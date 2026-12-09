@@ -1787,12 +1787,58 @@ app.patch('/api/admin/library/:id', async (c) => {
 	} catch {
 		return c.json({ error: 'Fant ikke denne tittelen i TMDB' }, 404)
 	}
-	const res = await c.env.DB.prepare(`UPDATE library SET tmdb_id = ?, tmdb_title = ?, poster_path = ?, media_type = ?, match = 'exact' WHERE id = ?`)
+	const res = await c.env.DB.prepare(`UPDATE library SET tmdb_id = ?, tmdb_title = ?, poster_path = CASE WHEN poster_path LIKE '/api/cover/%' THEN poster_path ELSE ? END, media_type = ?, match = 'exact' WHERE id = ?`)
 		.bind(tmdbId, d.title, d.poster_path, mt, id)
 		.run()
 	if (!res.meta.changes) return c.json({ error: 'Fant ikke filmen i biblioteket' }, 404)
 	await fillMissing(c, id, d)
 	return c.json({ ok: true })
+})
+
+// ---------- Eget cover (admin) ----------
+// For titler uten plakat hos TMDB. Nettleseren gjør bildet lite (ca. 342 px bredt, JPEG) og sender det som data-URL.
+// Bildet lagres i tabellen `covers` (D1), og `library.poster_path` settes til `/api/cover/<id>?v=<tid>`.
+// posterTag i app.js bruker slike stier direkte i stedet for TMDB-adressen. En senere TMDB-match beholder eget cover.
+const COVER_RE = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/
+app.post('/api/admin/library/:id/cover', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const id = Number(c.req.param('id'))
+	if (!Number.isInteger(id) || id <= 0) return c.json({ error: 'Ugyldig id' }, 400)
+	const b = await c.req.json<{ data?: string }>().catch(() => ({} as { data?: string }))
+	const m = COVER_RE.exec(String(b.data ?? ''))
+	if (!m) return c.json({ error: 'Ugyldig bilde (bruk JPEG, PNG eller WebP)' }, 400)
+	if (m[2].length > 400_000) return c.json({ error: 'Bildet er for stort' }, 400)
+	const row = await c.env.DB.prepare(`SELECT id FROM library WHERE id = ?`).bind(id).first()
+	if (!row) return c.json({ error: 'Fant ikke filmen i biblioteket' }, 404)
+	const path = `/api/cover/${id}?v=${Date.now()}`
+	await c.env.DB.batch([
+		c.env.DB.prepare(`INSERT INTO covers (library_id, mime, data) VALUES (?, ?, ?) ON CONFLICT (library_id) DO UPDATE SET mime = excluded.mime, data = excluded.data, updated_at = datetime('now')`).bind(id, m[1], m[2]),
+		c.env.DB.prepare(`UPDATE library SET poster_path = ? WHERE id = ?`).bind(path, id),
+	])
+	return c.json({ ok: true, poster_path: path })
+})
+
+// Fjern eget cover: plakaten fra TMDB brukes igjen (hvis filmen har treff)
+app.delete('/api/admin/library/:id/cover', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const id = Number(c.req.param('id'))
+	const r = await c.env.DB.prepare(`SELECT tmdb_id, media_type FROM library WHERE id = ?`).bind(id).first<{ tmdb_id: number | null; media_type: string }>()
+	if (!r) return c.json({ error: 'Fant ikke filmen i biblioteket' }, 404)
+	let poster: string | null = null
+	if (r.tmdb_id) poster = (await tmdbDetails(c, r.media_type === 'tv' ? 'tv' : 'movie', r.tmdb_id).catch(() => null))?.poster_path ?? null
+	await c.env.DB.batch([
+		c.env.DB.prepare(`DELETE FROM covers WHERE library_id = ?`).bind(id),
+		c.env.DB.prepare(`UPDATE library SET poster_path = ? WHERE id = ?`).bind(poster, id),
+	])
+	return c.json({ ok: true, poster_path: poster })
+})
+
+app.get('/api/cover/:id', async (c) => {
+	const r = await c.env.DB.prepare(`SELECT mime, data FROM covers WHERE library_id = ?`).bind(Number(c.req.param('id'))).first<{ mime: string; data: string }>()
+	if (!r) return c.json({ error: 'Ikke funnet' }, 404)
+	const bytes = Uint8Array.from(atob(r.data), (ch) => ch.charCodeAt(0))
+	// Adressen har ?v=<tid>, så et nytt bilde får ny adresse og kan hurtigbufres lenge
+	return new Response(bytes, { headers: { 'content-type': r.mime, 'cache-control': 'private, max-age=31536000, immutable' } })
 })
 
 // Opplysninger fra TMDB til biblioteket: tittel, år, regissør (TV: skaper), spilletid, sjangre og plakat
@@ -1964,7 +2010,7 @@ app.post('/api/admin/library/rematch', async (c) => {
 		if (o.kind === 'collection') return [c.env.DB.prepare(`UPDATE library SET collection = 1 WHERE id = ?`).bind(r.id)]
 		if (!o.m) return []
 		return [
-			c.env.DB.prepare(`UPDATE library SET tmdb_id = ?, tmdb_title = ?, poster_path = ?, media_type = ?, match = ? WHERE id = ?`).bind(
+			c.env.DB.prepare(`UPDATE library SET tmdb_id = ?, tmdb_title = ?, poster_path = CASE WHEN poster_path LIKE '/api/cover/%' THEN poster_path ELSE ? END, media_type = ?, match = ? WHERE id = ?`).bind(
 				o.m.tmdb_id,
 				o.m.tmdb_title,
 				o.m.poster_path,
@@ -2061,7 +2107,7 @@ app.post('/api/admin/library/remove', async (c) => {
 		if (left.length) {
 			left.forEach((f) => remaining.add(f))
 			stmts.push(c.env.DB.prepare(`UPDATE library SET formats = ? WHERE id = ?`).bind(left.sort().join('|'), r.id))
-		} else stmts.push(c.env.DB.prepare(`DELETE FROM library WHERE id = ?`).bind(r.id))
+		} else stmts.push(c.env.DB.prepare(`DELETE FROM library WHERE id = ?`).bind(r.id), c.env.DB.prepare(`DELETE FROM covers WHERE library_id = ?`).bind(r.id))
 	}
 	await c.env.DB.batch(stmts)
 	return c.json({ ok: true, formats: [...remaining].sort().join('|'), removed: rows.length })

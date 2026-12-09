@@ -223,6 +223,18 @@
 					class="flex-1 min-w-0 rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
 				<button id="fix-use-id" class="rounded-lg bg-slate-900 border border-slate-700 px-3 text-sm hover:border-amber-400">Bruk</button>
 			</div>
+			<div class="flex items-center gap-3 rounded-lg border border-slate-700 p-2">
+				<div id="fix-cover" class="h-24 w-16 shrink-0 overflow-hidden rounded bg-slate-700"></div>
+				<div class="min-w-0 space-y-1">
+					<div class="text-sm font-semibold">Eget cover</div>
+					<p class="text-xs text-slate-400">For titler uten plakat hos TMDB. Bildet gjøres lite før det lagres.</p>
+					<div class="flex flex-wrap gap-3 text-sm">
+						<button id="fix-cover-upload" type="button" class="underline">📷 Last opp cover</button>
+						<button id="fix-cover-remove" type="button" class="hidden underline text-red-300">Fjern eget cover</button>
+					</div>
+					<input id="fix-cover-file" type="file" accept="image/*" class="hidden" />
+				</div>
+			</div>
 			<p id="fix-error" class="text-red-400 text-sm hidden"></p>
 			<div class="flex gap-2 pt-1">
 				<button id="fix-clear" class="flex-1 rounded-lg bg-slate-900 border border-slate-700 py-3 text-sm text-red-300">Fjern match</button>
