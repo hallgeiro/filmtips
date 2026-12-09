@@ -256,9 +256,9 @@ function libBadge(formats) {
 const FMT_SHORT = { 'Blu-ray': 'Blu-ray', '4K UHD': '4K', DVD: 'DVD', Digital: 'Fil' };
 const fmtChips = (formats) =>
 	[...new Set(String(formats ?? '').split('|').map((f) => f.trim()).filter(Boolean))]
-		.map((f) => `<span class="rounded bg-slate-600 px-1.5 py-0.5 text-[11px] font-bold leading-none text-slate-100">${esc(FMT_SHORT[f] ?? f)}</span>`)
+		.map((f) => `<span class="fmt-chip rounded bg-slate-600 px-1.5 py-0.5 text-[11px] font-bold leading-none text-slate-100">${esc(FMT_SHORT[f] ?? f)}</span>`)
 		.join('<span class="text-slate-500">/</span>');
-const ratingBadge = (v, title = 'Snittkarakter fra oss') => (v ? `<span title="${title}" class="rounded bg-amber-400 px-1.5 py-0.5 text-sm font-bold leading-none text-slate-900">${esc(v)}</span>` : '');
+const ratingBadge = (v, title = 'Snittkarakter fra oss') => (v ? `<span title="${title}" class="rating-badge rounded bg-amber-400 px-1.5 py-0.5 text-sm font-bold leading-none text-slate-900">${esc(v)}</span>` : '');
 const fmtAddedDate = (v) => {
 	const d = new Date(v);
 	return Number.isNaN(d.getTime()) ? String(v ?? '') : d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -268,7 +268,7 @@ const dirSpan = (n) => `<span data-director="${esc(n)}" class="cursor-pointer ho
 const dirNames = (d) => {
 	const names = String(d ?? '').split('|').map((n) => n.trim()).filter(Boolean);
 	if (!names.length) return '';
-	return `<div class="mt-0.5 text-sm leading-tight text-slate-400">${names.map(dirSpan).join(', ')}</div>`;
+	return `<div class="dir-names mt-0.5 text-sm leading-tight text-slate-400">${names.map(dirSpan).join(', ')}</div>`;
 };
 const ROW_CLS = 'relative flex items-stretch bg-slate-800 border-b border-slate-700 last:border-b-0';
 const ROW_CLS_FLAT = 'relative flex items-stretch bg-slate-800';
@@ -946,6 +946,22 @@ function setTab(tab) {
 	if (tab === 'library') loadLibrary(true);
 }
 document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+// Utseende: lyst (standard) eller det gamle mørke. Valget huskes i nettleseren. Se public/lys.css.
+function renderTheme() {
+	const light = document.documentElement.classList.contains('lys');
+	$('#theme').textContent = light ? '🌙 Mørkt utseende' : '☀️ Lyst utseende';
+	$('#theme').title = light ? 'Bytt til mørkt utseende' : 'Bytt til lyst utseende';
+	document.querySelector('meta[name=theme-color]').content = light ? '#f7f7f5' : '#0f172a';
+}
+$('#theme').addEventListener('click', () => {
+	const light = document.documentElement.classList.toggle('lys');
+	try {
+		localStorage.setItem('filmtips_utseende', light ? 'lys' : 'mork');
+	} catch {}
+	renderTheme();
+});
+renderTheme();
 
 /* ---------- Søk ---------- */
 $('#q').addEventListener('input', (e) => {
