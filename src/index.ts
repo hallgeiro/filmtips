@@ -258,6 +258,50 @@ const hitFrom = (r: any, type: 'movie' | 'tv'): Hit => ({
 
 const IMDB_RE = /tt\d{6,10}/i
 
+// ---------- Regissør ----------
+// Regissør(er) til listevisninger: fra biblioteket når filmen finnes der, ellers fra TMDB (credits, eller `created_by` for TV).
+// Mellomlagres i minnet og i Cloudflares hurtigbuffer (24 t). Maks 15 nye oppslag per forespørsel; resten fylles ved neste innlasting.
+const directorCache = new Map<string, string>() // `${kind}:${id}` -> «A|B» ('' = ingen funnet)
+
+async function directorsFor(c: Ctx, kind: 'movie' | 'tv', id: number): Promise<string | null> {
+	const key = `${kind}:${id}`
+	const hit = directorCache.get(key)
+	if (hit !== undefined) return hit
+	try {
+		let names: string[]
+		if (kind === 'tv') {
+			const d = await tmdb(c, `/tv/${id}`, {}, 86400)
+			names = ((d.created_by ?? []) as any[]).map((p) => p.name)
+		} else {
+			const d = await tmdb(c, `/movie/${id}/credits`, {}, 86400)
+			names = ((d.crew ?? []) as any[]).filter((p) => p.job === 'Director').map((p) => p.name)
+		}
+		const value = [...new Set(names.filter(Boolean))].join('|')
+		directorCache.set(key, value)
+		return value
+	} catch {
+		return null
+	}
+}
+
+// Setter `director` («A|B») på rader som mangler den. `idKey` er feltet med TMDB-id (`id` i søketreff, ellers `tmdb_id`).
+async function fillDirectors(c: Ctx, rows: any[], idKey: 'id' | 'tmdb_id' = 'tmdb_id') {
+	const kindOf = (r: any): 'movie' | 'tv' => (r.media_type === 'tv' ? 'tv' : 'movie')
+	const todo = new Map<string, any>()
+	for (const r of rows) {
+		if (r.director || typeof r[idKey] !== 'number') continue
+		const k = `${kindOf(r)}:${r[idKey]}`
+		if (!directorCache.has(k)) todo.set(k, r)
+	}
+	await Promise.all([...todo.values()].slice(0, 15).map((r) => directorsFor(c, kindOf(r), r[idKey])))
+	for (const r of rows) {
+		if (r.director || typeof r[idKey] !== 'number') continue
+		const v = directorCache.get(`${kindOf(r)}:${r[idKey]}`)
+		if (v) r.director = v
+	}
+	return rows
+}
+
 // ---------- Engelske titler ----------
 // TMDB gir originaltittelen (f.eks. kinesiske tegn) når en film mangler tittel på språket man spør på.
 // `englishTitle` finner en engelsk tittel: først en-US, så oversettelser, så alternative titler.
@@ -390,15 +434,16 @@ async function searchTmdb(c: Ctx, q: string, mode: 'movie' | 'multi', page = '1'
 }
 
 // Legger `library_formats` på treff som finnes i biblioteket (samme TMDB-id og type), slik at klienten kan merke dem
-async function withLibrary(c: Ctx, hits: Hit[]): Promise<(Hit & { library_formats: string | null; avg_rating: number | null })[]> {
+async function withLibrary(c: Ctx, hits: Hit[]): Promise<(Hit & { library_formats: string | null; avg_rating: number | null; director: string | null })[]> {
 	const ids = [...new Set(hits.map((h) => h.id))]
 	if (!ids.length) return []
 	const { results } = await c.env.DB.prepare(
-		`SELECT tmdb_id, media_type, group_concat(formats, '|') AS formats FROM library WHERE tmdb_id IN (${ids.map(() => '?').join(',')}) GROUP BY tmdb_id, media_type`,
+		`SELECT tmdb_id, media_type, group_concat(formats, '|') AS formats, MAX(director) AS director FROM library WHERE tmdb_id IN (${ids.map(() => '?').join(',')}) GROUP BY tmdb_id, media_type`,
 	)
 		.bind(...ids)
-		.all<{ tmdb_id: number; media_type: string; formats: string }>()
+		.all<{ tmdb_id: number; media_type: string; formats: string; director: string | null }>()
 	const byKey = new Map(results.map((r) => [`${r.media_type}:${r.tmdb_id}`, r.formats]))
+	const dirByKey = new Map(results.map((r) => [`${r.media_type}:${r.tmdb_id}`, r.director]))
 	// Snittkarakter fra brukerne i appen (1–10), for filmer noen har gitt karakter
 	const { results: avgs } = await c.env.DB.prepare(
 		`SELECT tmdb_id, media_type, ROUND(AVG(rating), 1) AS avg FROM ratings WHERE tmdb_id IN (${ids.map(() => '?').join(',')}) GROUP BY tmdb_id, media_type`,
@@ -406,7 +451,7 @@ async function withLibrary(c: Ctx, hits: Hit[]): Promise<(Hit & { library_format
 		.bind(...ids)
 		.all<{ tmdb_id: number; media_type: string; avg: number }>()
 	const avgByKey = new Map(avgs.map((r) => [`${r.media_type}:${r.tmdb_id}`, r.avg]))
-	return hits.map((h) => ({ ...h, library_formats: byKey.get(`${h.media_type}:${h.id}`) ?? null, avg_rating: avgByKey.get(`${h.media_type}:${h.id}`) ?? null }))
+	return hits.map((h) => ({ ...h, library_formats: byKey.get(`${h.media_type}:${h.id}`) ?? null, avg_rating: avgByKey.get(`${h.media_type}:${h.id}`) ?? null, director: dirByKey.get(`${h.media_type}:${h.id}`) || null }))
 }
 
 app.get('/api/search', async (c) => {
@@ -414,7 +459,7 @@ app.get('/api/search', async (c) => {
 	if (q.length < 2) return c.json({ results: [] })
 	try {
 		const hits = await searchTmdb(c, q, c.req.query('type') === 'multi' ? 'multi' : 'movie', c.req.query('page') ?? '1')
-		return c.json({ results: await withLibrary(c, hits) })
+		return c.json({ results: await fillDirectors(c, await withLibrary(c, hits), 'id') })
 	} catch {
 		return c.json({ error: 'Søket mot TMDB feilet' }, 502)
 	}
@@ -690,6 +735,7 @@ app.get('/api/films/:username', async (c) => {
 		c.env.DB.prepare(
 			`SELECT s.id, s.tmdb_id, s.media_type, s.title, s.year, s.poster_path, substr(s.seen_at, 1, 10) AS seen_day, r.rating,
 			        (SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type) AS runtime,
+			        (SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type AND l.director <> '') AS director,
 			        (SELECT group_concat(l.formats, '|') FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type) AS library_formats
 			 FROM seen_films s
 			 LEFT JOIN ratings r ON r.tmdb_id = s.tmdb_id AND r.media_type = s.media_type AND r.username = s.username
@@ -714,6 +760,7 @@ app.get('/api/films/:username', async (c) => {
 			return { ...f, viewings, date: latest ?? f.seen_day }
 		})
 		.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.id - a.id))
+	await fillDirectors(c, results)
 	return c.json({ results })
 })
 
@@ -881,6 +928,7 @@ app.get('/api/lists/combined', async (c) => {
 		})
 	}
 	out.sort((a, b) => b.list_count - a.list_count || a.title.localeCompare(b.title))
+	await fillDirectors(c, out.flatMap((g) => g.films))
 	return c.json({ results: out })
 })
 
@@ -893,11 +941,13 @@ app.get('/api/lists/:id', async (c) => {
 		`SELECT i.id, i.tmdb_id, i.media_type, i.title, i.year, i.poster_path, i.position, substr(i.added_at, 1, 10) AS added_day,
 		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = i.tmdb_id AND r.media_type = i.media_type) AS avg_rating,
 		        (SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = i.tmdb_id AND l.media_type = i.media_type) AS runtime,
+		        (SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = i.tmdb_id AND l.media_type = i.media_type AND l.director <> '') AS director,
 		        (SELECT group_concat(l.formats, '|') FROM library l WHERE l.tmdb_id = i.tmdb_id AND l.media_type = i.media_type) AS library_formats
 		 FROM film_list_items i WHERE i.list_id = ? ORDER BY i.position, i.id`,
 	)
 		.bind(id)
 		.all()
+	await fillDirectors(c, results)
 	return c.json({ list, items: results, members: await listMembers(c, id), can_edit: await canEditItems(c, list), is_owner: await canEditList(c, list), max_items: MAX_LIST_ITEMS })
 })
 
