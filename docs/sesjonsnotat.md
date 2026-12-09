@@ -38,7 +38,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Medvirkende i filmvinduet | Regi, foto, manus og skuespillere (55). Slått sammen (PR #15), trangt på mobil ifølge brukeren, rettet i 56: etikett over navn, 5 skuespillere + «Mer» | 56 er PR åpnet, **ikke slått sammen og ikke prøvd på mobil**. 55 er live |
 | Tøm-knapp i søkefelt | ✕ i alle søkefelt (57). Slått sammen (PR #17), men ✕ lå langt unna feltet på nett; rettet i 58 | 58: PR åpnet, **ikke slått sammen og ikke sett** |
 | Regissør: søk og regissørside | Regissørtreff i Søk, klikkbare regissørnavn overalt, regissørside med filmene etter år (59) | PR åpnet, **ikke slått sammen og ikke sett i nettleser** |
-| Dobbel bibliotekliste | «Vis i biblioteket» ga hver film to ganger (60) | PR åpnet, **ikke slått sammen og ikke sett** |
+| Dobbel bibliotekliste | «Vis i biblioteket» ga hver film to ganger (60) | Slått sammen (PR #23), **virker live** (bekreftet av eieren 2026-12-09) |
 | Tilbake til regissørlisten | Film åpnet fra regissørsiden: × og «←» går tilbake til listen (61) | PR åpnet, **ikke slått sammen og ikke sett** |
 | Fjern film fra biblioteket (admin) | «🗑 Fjern fra biblioteket» i filmvinduet og «🗑 Slett film» i Rett match (62) | PR åpnet, **ikke slått sammen og ikke sett** |
 | Regissør med mange filmer | Miike ga feilmelding; id-ene deles i bolker (63) | PR åpnet, **ikke slått sammen og ikke sett** |
@@ -50,7 +50,6 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 ## Hva som ikke er testet mot virkeligheten
 
 - Listevisning i CLZ-stil (punkt 52): `filmRow()` er bare kjørt i Node mot en stubb, ikke sett i nettleser. Plakathøyde (min. 7,5 rem), tekstbryting på smal skjerm og rader uten plakat er ikke kontrollert visuelt.
-- Regissør med mange filmer (punkt 63): årsaken (D1s grense på 100 bundne parametere) er en antakelse, ikke bekreftet. Hvis feilen består etter rettelsen, er det TMDB-oppslaget som feiler; da må `GET /api/director` få en mer detaljert feilmelding.
 - Fjerning fra biblioteket (punkt 62): ikke prøvd i appen. Slettingen kan ikke angres (filmen kan legges til igjen).
 - Tilbake til regissørlisten (punkt 61): ikke sett i nettleser. Telefonens egen tilbake-knapp styres ikke av dette (appen bruker ikke nettleserhistorikk for vinduer).
 - Dobbel liste (punkt 60): rettelsen er ikke sett i nettleser.
