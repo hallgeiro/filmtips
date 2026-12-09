@@ -74,7 +74,7 @@ Alle `/api/*`-ruter krever innloggingscookie (PIN-identitet eller admin), unntat
 | `POST /api/nights/:id/rsvp` | `{username, status}` påmelding: `yes`, `maybe`, `no` |
 | `POST /api/nights/:id/carry` | ta med ønskene som ikke vant til en annen åpen kveld |
 | `POST /api/admin/nights`, `PATCH/DELETE /api/admin/nights/:id` | (admin) opprett kveld / velg vinner eller åpne igjen / slett |
-| `GET /api/library[?q=&format=&tmdb_id=&ids=]` | bibliotek (importert fra CLZ), adskilt fra anbefalinger |
+| `GET /api/library[?q=&format=&tmdb_id=&ids=&person=&role=]` | bibliotek (importert fra CLZ), adskilt fra anbefalinger |
 | `GET /api/library/facets` | tiår som finnes i biblioteket |
 | `GET /api/admin/barcode/:code` | (admin) slå opp strekkode (UPCitemdb, 100/dag) og foreslå TMDB-treff |
 | `POST /api/admin/library/add` | (admin) legg til én film med format(er) og evt. strekkode |
@@ -82,6 +82,7 @@ Alle `/api/*`-ruter krever innloggingscookie (PIN-identitet eller admin), unntat
 | `PATCH /api/admin/library/:id/info` | (admin) rett tittel, år og regissør for hånd |
 | `POST/DELETE /api/admin/library/:id/cover` | (admin) last opp eget cover (data-URL, gjøres lite i nettleseren) / fjern det. Vises via `GET /api/cover/:id` |
 | `POST /api/admin/library/remove` | (admin) fjern ett format eller hele filmen fra biblioteket |
+| `POST /api/admin/library/people` | (admin) hent medvirkende fra TMDB til `library_people`, 8 filmer om gangen |
 | `POST /api/admin/library/fill` | (admin) fyll inn manglende år, regissør, spilletid og plakat fra TMDB, 8 om gangen |
 | `GET /api/admin/library/plex-index`, `POST /api/admin/library/plex` | (admin) Plex-import: oversikt over biblioteket / importer filmer fra Plex-XML som «Fil», 8 om gangen |
 | `POST /api/admin/library/rematch` | (admin) kryssjekker titler uten treff og usikre treff: regissør + år mot TMDB (inkl. alternative titler), OMDb (hvis `OMDB_API_KEY`), Wikidata. Bokssett merkes «Samling». 3 om gangen |
@@ -91,7 +92,7 @@ Alle `/api/*`-ruter krever innloggingscookie (PIN-identitet eller admin), unntat
 
 ## Tabeller (D1)
 
-`recommendations`, `rec_comments`, `ratings`, `seen_films`, `viewings`, `user_pins`, `library`, `covers` (eget cover), `film_lists`, `film_list_items`, `film_list_members` (samarbeid), `movie_nights` (med `created_by`), `wishes`, `wish_votes`, `night_rsvps`. Se [schema.sql](schema.sql). Endringer i en eksisterende database kjøres med `ALTER TABLE` / `CREATE TABLE` i D1-konsollen før koden slås sammen.
+`recommendations`, `rec_comments`, `ratings`, `seen_films`, `viewings`, `user_pins`, `library` (med `source_title` og `manual`), `library_people` (medvirkende), `covers` (eget cover), `film_lists`, `film_list_items`, `film_list_members` (samarbeid), `movie_nights` (med `created_by`), `wishes`, `wish_votes`, `night_rsvps`. Se [schema.sql](schema.sql). Endringer i en eksisterende database kjøres med `ALTER TABLE` / `CREATE TABLE` i D1-konsollen før koden slås sammen.
 
 ## Merknader
 

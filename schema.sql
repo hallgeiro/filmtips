@@ -128,10 +128,14 @@ CREATE TABLE IF NOT EXISTS library (
   collection  INTEGER NOT NULL DEFAULT 0,          -- 1 = bokssett/samling, ikke én film
   director_sort TEXT,                      -- første regissør som 'Etternavn, Fornavn' (for sortering)
   match       TEXT    NOT NULL DEFAULT 'none' CHECK (match IN ('exact', 'fuzzy', 'none')),
-  UNIQUE (title, year)
+  source_title TEXT,                       -- tittelen fra importen (CLZ/Plex); nye importer finner raden på den selv om tittelen er rettet
+  manual      INTEGER NOT NULL DEFAULT 0,  -- 1 = rettet for hånd (tittel/år/regissør/match/cover); import overskriver ikke tittel, år og regissør
+  people_at   TEXT                         -- når medvirkende ble hentet til library_people (NULL = ikke ennå)
 );
 CREATE INDEX IF NOT EXISTS idx_library_tmdb ON library (tmdb_id);
 CREATE INDEX IF NOT EXISTS idx_library_title ON library (title COLLATE NOCASE);
+CREATE INDEX IF NOT EXISTS idx_library_title_year ON library (title, year);
+-- Tittel + år er ikke lenger unikt (fjernet 2026-12-09): samme tittel og år kan finnes som ulike utgaver, og retting for hånd skal ikke stoppes.
 CREATE INDEX IF NOT EXISTS idx_library_barcode ON library (barcode);
 -- Eksisterende database uten kolonnene: ALTER TABLE library ADD COLUMN barcode TEXT; ALTER TABLE library ADD COLUMN director_sort TEXT; ALTER TABLE library ADD COLUMN media_type TEXT NOT NULL DEFAULT 'movie'; ALTER TABLE library ADD COLUMN collection INTEGER NOT NULL DEFAULT 0;
 
@@ -182,3 +186,17 @@ CREATE TABLE IF NOT EXISTS covers (
   data       TEXT    NOT NULL,                       -- base64
   updated_at TEXT    NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Medvirkende til filmene i biblioteket (fra TMDB): søk på skuespillere i Bibliotek og «Vis i biblioteket» fra personsiden
+CREATE TABLE IF NOT EXISTS library_people (
+  tmdb_id    INTEGER NOT NULL,
+  media_type TEXT    NOT NULL DEFAULT 'movie',
+  person_id  INTEGER NOT NULL,                       -- TMDB person-id
+  name       TEXT    NOT NULL,
+  role       TEXT    NOT NULL CHECK (role IN ('director', 'actor', 'photo', 'writer')),
+  note       TEXT,                                   -- rollenavn (skuespiller) eller jobb (manus)
+  ord        INTEGER NOT NULL DEFAULT 0,             -- rekkefølge hos TMDB
+  PRIMARY KEY (tmdb_id, media_type, person_id, role)
+);
+CREATE INDEX IF NOT EXISTS idx_library_people_person ON library_people (person_id, role);
+CREATE INDEX IF NOT EXISTS idx_library_people_name ON library_people (name COLLATE NOCASE);

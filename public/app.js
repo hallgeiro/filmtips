@@ -457,7 +457,11 @@ async function loadLibrary(reset) {
 		if (lib.sort !== 'title') params.set('sort', lib.sort);
 		if (lib.decade) params.set('decade', String(lib.decade));
 		if (lib.director) params.set('director', lib.director);
-		if (lib.person) params.set('ids', lib.person.ids.join(','));
+		if (lib.person) {
+			params.set('person', String(lib.person.id));
+			params.set('role', lib.person.role);
+			params.set('ids', lib.person.ids.join(','));
+		}
 		const { results, total } = await api('/api/library?' + params);
 		if (seq !== libLoadSeq) return; // et nyere kall har overtatt
 		lib.total = total;
@@ -907,6 +911,36 @@ $('#fix-delete').addEventListener('click', async () => {
 });
 $('#fix-cancel').addEventListener('click', closeFix);
 $('#fix-modal').addEventListener('click', (e) => e.target.id === 'fix-modal' && closeFix());
+
+/* ---------- Hent medvirkende til biblioteket (admin) ---------- */
+// Fyller tabellen library_people (regi, foto, manus, skuespillere) fra TMDB, 8 filmer om gangen. Kan avbrytes og kjøres videre senere.
+$('#fill-people').addEventListener('click', async () => {
+	if (!confirm('Hente medvirkende (skuespillere, foto, manus og regi) fra TMDB for filmene i biblioteket? Første gang tar det 15–20 minutter. Siden må stå åpen; du kan fortsette senere der den slapp.')) return;
+	const status = $('#import-status');
+	let films = 0;
+	let people = 0;
+	let failed = 0;
+	try {
+		for (;;) {
+			let r;
+			try {
+				r = await api('/api/admin/library/people', { method: 'POST', body: '{}' });
+			} catch {
+				r = await api('/api/admin/library/people', { method: 'POST', body: '{}' }); // ett nytt forsøk
+			}
+			films += r.films;
+			people += r.people;
+			failed += r.failed;
+			status.textContent = `Henter medvirkende… ${films} filmer ferdig, ${r.left} igjen`;
+			if (!r.films || !r.left) break;
+		}
+		status.textContent = '';
+		alert(`Ferdig. ${films} filmer, ${people} medvirkende lagret.${failed ? `\n${failed} filmer kunne ikke hentes fra TMDB.` : ''}`);
+	} catch (err) {
+		status.textContent = '';
+		alert('Stoppet: ' + err.message + '\nTrykk «Hent medvirkende» igjen for å fortsette der den slapp.');
+	}
+});
 
 /* ---------- Fyll inn manglende opplysninger (admin) ---------- */
 // Titler med TMDB-treff som mangler år, regissør, spilletid eller plakat (f.eks. Plex-filer som fikk treff senere)
@@ -3287,7 +3321,7 @@ $('#modal-body').addEventListener('click', (e) => {
 			lib.person = null;
 		} else {
 			lib.director = '';
-			lib.person = { name: person.name, role: dirState.role, ids: films.filter((f) => f.library_formats).map((f) => f.id) };
+			lib.person = { id: person.id, name: person.name, role: dirState.role, ids: films.filter((f) => f.library_formats).map((f) => f.id) };
 		}
 		lib.kind = '';
 		lib.format = '';

@@ -1689,14 +1689,30 @@ app.get('/api/library', async (c) => {
 			} catch {}
 			if (!hits.length) where.push('0')
 			else (where.push('(' + hits.map(() => '(tmdb_id = ? AND media_type = ?)').join(' OR ') + ')'), hits.forEach((h) => args.push(h.id, h.media_type)))
-		} else (where.push('(title LIKE ? OR tmdb_title LIKE ? OR director LIKE ?)'), args.push(`%${q}%`, `%${q}%`, `%${q}%`))
+		} else
+			// Tittel, regissør, eller en person i medvirkende (skuespiller, foto, manus) fra `library_people`
+			(where.push(
+				`(title LIKE ? OR tmdb_title LIKE ? OR director LIKE ? OR EXISTS (SELECT 1 FROM library_people p WHERE p.tmdb_id = library.tmdb_id AND p.media_type = library.media_type AND p.name LIKE ?))`,
+			),
+			args.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`))
 	}
 	if (KIND_SQL[c.req.query('kind') ?? '']) where.push(KIND_SQL[c.req.query('kind') ?? ''])
 	if (format) (where.push('formats LIKE ?'), args.push(`%${format}%`))
 	if (director) (where.push('director LIKE ?'), args.push(`%${director}%`))
 	if (decade > 0) (where.push('(year >= ? AND year < ?)'), args.push(decade, decade + 10))
 	if (tmdbId) (where.push('tmdb_id = ?'), args.push(tmdbId))
-	if (c.req.query('ids') !== undefined) (where.push("media_type = 'movie' AND tmdb_id IN (SELECT value FROM json_each(?))"), args.push(JSON.stringify(ids)))
+	// Personfilter fra personsiden: filmene med personen i rollen (library_people), og/eller TMDB-id-ene fra personsiden (ids)
+	const personId = Math.trunc(Number(c.req.query('person'))) || 0
+	const personRole = c.req.query('role') ? asRole(c.req.query('role')) : null
+	if (personId || c.req.query('ids') !== undefined) {
+		const parts: string[] = []
+		if (personId)
+			(parts.push(`EXISTS (SELECT 1 FROM library_people p WHERE p.tmdb_id = library.tmdb_id AND p.media_type = library.media_type AND p.person_id = ?${personRole ? ' AND p.role = ?' : ''})`),
+			args.push(personId),
+			personRole && args.push(personRole))
+		if (c.req.query('ids') !== undefined) (parts.push("(media_type = 'movie' AND tmdb_id IN (SELECT value FROM json_each(?)))"), args.push(JSON.stringify(ids)))
+		where.push('(' + parts.join(' OR ') + ')')
+	}
 	const mediaType = c.req.query('media_type')
 	if (mediaType === 'movie' || mediaType === 'tv') (where.push('media_type = ?'), args.push(mediaType))
 	if (unmatched) where.push('tmdb_id IS NULL AND collection = 0')
@@ -1751,7 +1767,7 @@ app.post('/api/admin/library/import', async (c) => {
 		.filter((i) => i.title && i.formats)
 
 	// Hopp over filmer som allerede er matchet (sparer TMDB-oppslag ved ny import)
-	const { results: done } = await c.env.DB.prepare(`SELECT title, year FROM library WHERE tmdb_id IS NOT NULL`).all<{ title: string; year: number }>()
+	const { results: done } = await c.env.DB.prepare(`SELECT COALESCE(source_title, title) AS title, year FROM library WHERE tmdb_id IS NOT NULL`).all<{ title: string; year: number }>()
 	const matched = new Set(done.map((r) => `${r.title}\u0000${r.year}`))
 
 	const matches = await Promise.all(
@@ -1762,22 +1778,35 @@ app.post('/api/admin/library/import', async (c) => {
 		),
 	)
 
-	const stmts = items.map((i, k) => {
+	// Finn raden fra forrige import på importtittelen (`source_title`), så titler som er rettet for hånd ikke gir dobbeltrader.
+	// Rader merket `manual` (rettet for hånd) får bare nye formater og det som mangler; tittel, år og regissør beholdes.
+	for (const [k, i] of items.entries()) {
 		const m = matches[k] ?? { tmdb_id: null, tmdb_title: null, poster_path: null, media_type: 'movie' as const, match: 'none' as const }
-		return c.env.DB.prepare(
-			`INSERT INTO library (title, year, formats, genres, runtime, director, director_sort, distributor, added_date, tmdb_id, tmdb_title, poster_path, media_type, match)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-			 ON CONFLICT (title, year) DO UPDATE SET
-			   formats = excluded.formats, genres = excluded.genres, runtime = excluded.runtime,
-			   director = excluded.director, director_sort = excluded.director_sort, distributor = excluded.distributor, added_date = excluded.added_date,
-			   tmdb_id = COALESCE(library.tmdb_id, excluded.tmdb_id),
-			   tmdb_title = COALESCE(library.tmdb_title, excluded.tmdb_title),
-			   poster_path = COALESCE(library.poster_path, excluded.poster_path),
-			   media_type = CASE WHEN library.tmdb_id IS NULL THEN excluded.media_type ELSE library.media_type END,
-			   match = CASE WHEN library.tmdb_id IS NULL THEN excluded.match ELSE library.match END`,
-		).bind(i.title, i.year, i.formats, i.genres, i.runtime, i.director, directorSortKey(i.director), i.distributor, i.added_date, m.tmdb_id, m.tmdb_title, m.poster_path, m.media_type, m.match)
-	})
-	if (stmts.length) await c.env.DB.batch(stmts)
+		const row = await c.env.DB.prepare(
+			`SELECT id FROM library WHERE COALESCE(source_title, title) = ? AND (year = ? OR manual = 1) ORDER BY (year = ?) DESC, manual DESC LIMIT 1`,
+		)
+			.bind(i.title, i.year, i.year)
+			.first<{ id: number }>()
+		if (row) {
+			await c.env.DB.prepare(
+				`UPDATE library SET formats = ?, genres = COALESCE(?, genres), runtime = COALESCE(runtime, ?), distributor = ?, added_date = ?,
+				   director = CASE WHEN manual = 1 AND director IS NOT NULL AND director <> '' THEN director ELSE ? END,
+				   director_sort = CASE WHEN manual = 1 AND director IS NOT NULL AND director <> '' THEN director_sort ELSE ? END,
+				   tmdb_id = COALESCE(tmdb_id, ?), tmdb_title = COALESCE(tmdb_title, ?), poster_path = COALESCE(poster_path, ?),
+				   media_type = CASE WHEN tmdb_id IS NULL THEN ? ELSE media_type END, match = CASE WHEN tmdb_id IS NULL THEN ? ELSE match END
+				 WHERE id = ?`,
+			)
+				.bind(i.formats, i.genres, i.runtime, i.distributor, i.added_date, i.director, directorSortKey(i.director), m.tmdb_id, m.tmdb_title, m.poster_path, m.media_type, m.match, row.id)
+				.run()
+		} else {
+			await c.env.DB.prepare(
+				`INSERT INTO library (title, source_title, year, formats, genres, runtime, director, director_sort, distributor, added_date, tmdb_id, tmdb_title, poster_path, media_type, match)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			)
+				.bind(i.title, i.title, i.year, i.formats, i.genres, i.runtime, i.director, directorSortKey(i.director), i.distributor, i.added_date, m.tmdb_id, m.tmdb_title, m.poster_path, m.media_type, m.match)
+				.run()
+		}
+	}
 
 	const count = (k: string) => matches.filter((m) => m?.match === k).length
 	return c.json({
@@ -1803,10 +1832,9 @@ app.patch('/api/admin/library/:id/info', async (c) => {
 	if (!title || title.length > 200) return c.json({ error: 'Skriv en tittel (maks 200 tegn)' }, 400)
 	if (!Number.isInteger(year) || (year !== 0 && (year < 1880 || year > new Date().getFullYear() + 2))) return c.json({ error: 'Ugyldig år' }, 400)
 	if (director && director.length > 200) return c.json({ error: 'Regissørnavnet er for langt' }, 400)
-	const twin = await c.env.DB.prepare(`SELECT id FROM library WHERE title = ? AND year = ? AND id <> ?`).bind(title, year, id).first()
-	if (twin) return c.json({ error: 'Det finnes allerede en tittel med samme navn og år i biblioteket' }, 409)
 	const res = await c.env.DB.prepare(
-		`UPDATE library SET title = ?, year = ?, director = ?, director_sort = ?, tmdb_title = CASE WHEN tmdb_id IS NULL THEN tmdb_title ELSE ? END WHERE id = ?`,
+		`UPDATE library SET title = ?, year = ?, director = ?, director_sort = ?, manual = 1, source_title = COALESCE(source_title, title),
+		   tmdb_title = CASE WHEN tmdb_id IS NULL THEN tmdb_title ELSE ? END WHERE id = ?`,
 	)
 		.bind(title, year, director, directorSortKey(director), title, id)
 		.run()
@@ -1837,7 +1865,7 @@ app.patch('/api/admin/library/:id', async (c) => {
 	} catch {
 		return c.json({ error: 'Fant ikke denne tittelen i TMDB' }, 404)
 	}
-	const res = await c.env.DB.prepare(`UPDATE library SET tmdb_id = ?, tmdb_title = ?, poster_path = CASE WHEN poster_path LIKE '/api/cover/%' THEN poster_path ELSE ? END, media_type = ?, match = 'exact' WHERE id = ?`)
+	const res = await c.env.DB.prepare(`UPDATE library SET tmdb_id = ?, tmdb_title = ?, poster_path = CASE WHEN poster_path LIKE '/api/cover/%' THEN poster_path ELSE ? END, media_type = ?, match = 'exact', manual = 1, people_at = NULL WHERE id = ?`)
 		.bind(tmdbId, d.title, d.poster_path, mt, id)
 		.run()
 	if (!res.meta.changes) return c.json({ error: 'Fant ikke filmen i biblioteket' }, 404)
@@ -1863,7 +1891,7 @@ app.post('/api/admin/library/:id/cover', async (c) => {
 	const path = `/api/cover/${id}?v=${Date.now()}`
 	await c.env.DB.batch([
 		c.env.DB.prepare(`INSERT INTO covers (library_id, mime, data) VALUES (?, ?, ?) ON CONFLICT (library_id) DO UPDATE SET mime = excluded.mime, data = excluded.data, updated_at = datetime('now')`).bind(id, m[1], m[2]),
-		c.env.DB.prepare(`UPDATE library SET poster_path = ? WHERE id = ?`).bind(path, id),
+		c.env.DB.prepare(`UPDATE library SET poster_path = ?, manual = 1 WHERE id = ?`).bind(path, id),
 	])
 	return c.json({ ok: true, poster_path: path })
 })
@@ -1915,6 +1943,56 @@ const fillMissing = (c: Ctx, id: number, d: TmdbDetails) =>
 	)
 		.bind(d.year, d.director, directorSortKey(d.director), d.runtime, d.genres, d.poster_path, id)
 		.run()
+
+// Medvirkende i biblioteket (`library_people`): regi, foto, manus og de 15 første skuespillerne per film, fra TMDB.
+// Brukes til søk på skuespillere i Bibliotek og til «Vis i biblioteket» fra personsiden. `library.people_at` markerer
+// rader som er hentet. TV-serier hentes ikke (markeres bare). Nøkkel er TMDB-id, så dobbeltrader deler medvirkende.
+async function fillPeople(c: Ctx, tmdbId: number, mt: string): Promise<number> {
+	if (mt === 'tv') return 0
+	const cr = await tmdb(c, `/movie/${tmdbId}/credits`, {}, 86400)
+	const rows: [number, string, Role, string | null, number][] = []
+	const seen = new Set<string>()
+	const add = (p: any, role: Role, note: string | null, ord: number) => {
+		const k = `${p.id}:${role}`
+		if (!p?.id || !p.name || seen.has(k)) return
+		seen.add(k)
+		rows.push([p.id, String(p.name).slice(0, 200), role, note ? String(note).slice(0, 200) : null, ord])
+	}
+	for (const r of ['director', 'photo', 'writer'] as Role[]) peopleInRole(cr, r).forEach((p, i) => add(p, r, r === 'writer' ? p.job : null, i))
+	;((cr.cast ?? []) as any[]).slice(0, 15).forEach((p, i) => add(p, 'actor', p.character || null, i))
+	const stmts = [c.env.DB.prepare(`DELETE FROM library_people WHERE tmdb_id = ? AND media_type = 'movie'`).bind(tmdbId)]
+	// Inntil 14 rader per INSERT (6 bundne verdier per rad = 84; D1 tillater høyst 100)
+	for (let i = 0; i < rows.length; i += 14) {
+		const part = rows.slice(i, i + 14)
+		stmts.push(
+			c.env.DB.prepare(`INSERT OR IGNORE INTO library_people (tmdb_id, media_type, person_id, name, role, note, ord) VALUES ${part.map(() => "(?, 'movie', ?, ?, ?, ?, ?)").join(', ')}`).bind(
+				...part.flatMap((r) => [tmdbId, ...r]),
+			),
+		)
+	}
+	await c.env.DB.batch(stmts)
+	return rows.length
+}
+
+app.post('/api/admin/library/people', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const { results } = await c.env.DB.prepare(
+		`SELECT MIN(id) AS id, tmdb_id, media_type FROM library WHERE tmdb_id IS NOT NULL AND people_at IS NULL GROUP BY tmdb_id, media_type ORDER BY MIN(id) LIMIT 8`,
+	).all<{ id: number; tmdb_id: number; media_type: string }>()
+	let people = 0
+	let failed = 0
+	for (const r of results) {
+		try {
+			people += await fillPeople(c, r.tmdb_id, r.media_type)
+		} catch {
+			failed++
+		}
+		// Merkes også ved feil, så én film som ikke finnes hos TMDB ikke stopper resten (kan hentes på nytt via «Rett match»)
+		await c.env.DB.prepare(`UPDATE library SET people_at = datetime('now') WHERE tmdb_id = ? AND media_type = ?`).bind(r.tmdb_id, r.media_type).run()
+	}
+	const left = await c.env.DB.prepare(`SELECT COUNT(DISTINCT tmdb_id || ':' || media_type) AS n FROM library WHERE tmdb_id IS NOT NULL AND people_at IS NULL`).first<{ n: number }>()
+	return c.json({ films: results.length, people, failed, left: left?.n ?? 0 })
+})
 
 // Admin: fyll inn manglende år, regissør og spilletid for titler som har TMDB-treff. 8 om gangen, fortsett fra after_id.
 app.post('/api/admin/library/fill', async (c) => {
@@ -2267,9 +2345,9 @@ app.post('/api/admin/library/plex', async (c) => {
 			}
 			// 2) Finnes filmen fra før? Legg til «Digital»
 			const row = await c.env.DB.prepare(
-				`SELECT id, formats FROM library WHERE (? > 0 AND tmdb_id = ? AND media_type = 'movie') OR (title = ? AND year = ?) ORDER BY (tmdb_id = ?) DESC LIMIT 1`,
+				`SELECT id, formats FROM library WHERE (? > 0 AND tmdb_id = ? AND media_type = 'movie') OR (title = ? AND year = ?) OR source_title = ? ORDER BY (tmdb_id = ?) DESC LIMIT 1`,
 			)
-				.bind(tmdbId, tmdbId, i.title, i.year, tmdbId)
+				.bind(tmdbId, tmdbId, i.title, i.year, i.title, tmdbId)
 				.first<{ id: number; formats: string }>()
 			if (row) {
 				const fm = row.formats.split('|').filter(Boolean)
@@ -2283,9 +2361,9 @@ app.post('/api/admin/library/plex', async (c) => {
 			// 3) Ny film
 			if (!tmdbId) {
 				await c.env.DB.prepare(
-					`INSERT OR IGNORE INTO library (title, year, formats, runtime, director, director_sort, added_date, media_type, match) VALUES (?, ?, 'Digital', ?, ?, ?, ?, 'movie', 'none')`,
+					`INSERT INTO library (title, source_title, year, formats, runtime, director, director_sort, added_date, media_type, match) VALUES (?, ?, ?, 'Digital', ?, ?, ?, ?, 'movie', 'none')`,
 				)
-					.bind(i.title, i.year, i.runtime, i.director, directorSortKey(i.director), i.added_date)
+					.bind(i.title, i.title, i.year, i.runtime, i.director, directorSortKey(i.director), i.added_date)
 					.run()
 				out.none++
 				out.added++
@@ -2307,11 +2385,12 @@ app.post('/api/admin/library/plex', async (c) => {
 				continue
 			}
 			await c.env.DB.prepare(
-				`INSERT INTO library (title, year, formats, genres, runtime, director, director_sort, added_date, tmdb_id, tmdb_title, poster_path, media_type, match)
-				 VALUES (?, ?, 'Digital', ?, ?, ?, ?, ?, ?, ?, ?, 'movie', ?)`,
+				`INSERT INTO library (title, source_title, year, formats, genres, runtime, director, director_sort, added_date, tmdb_id, tmdb_title, poster_path, media_type, match)
+				 VALUES (?, ?, ?, 'Digital', ?, ?, ?, ?, ?, ?, ?, ?, 'movie', ?)`,
 			)
 				.bind(
 					title,
+					i.title,
 					year,
 					((d.genres ?? []) as any[]).map((g) => g.name).join(' | ') || null,
 					Number(d.runtime) || i.runtime,
