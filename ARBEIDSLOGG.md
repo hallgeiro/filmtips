@@ -195,6 +195,7 @@ Sammendrag av oppsett, arkitektur og utviklingsarbeid. Filmtips er en ikke-komme
 
 ## Kjente begrensninger og mulige neste steg
 
+- **Senere:** TV-visning for Google TV (stor tekst, piltaster). Eieren ønsker det, men ikke nå; se `docs/sesjonsnotat.md`.
 - **Neste økt:** test filmkveld-flyten med ekte data (sjekkliste i `docs/sesjonsnotat.md` under «Bestemt for neste økt»). Eieren har bedt om dette.
 - **Neste økt:** importer filmsamlingen fra Plex (XML med TMDB-id-er) til biblioteket som filsamling; planen står i `docs/sesjonsnotat.md`.
 - Plex-filmer som Plex ikke har kjent igjen, har filnavnet som tittel og år 0, og blir derfor ikke funnet blant eksisterende filmer. Ved ny Plex-import kan slike gi dobbeltrader; sjekk med `SELECT tmdb_id, COUNT(*) FROM library WHERE tmdb_id IS NOT NULL GROUP BY tmdb_id, media_type HAVING COUNT(*) > 1`.
