@@ -524,14 +524,28 @@ app.get('/api/search/people', async (c) => {
 app.get('/api/director', async (c) => {
 	let id = Math.trunc(Number(c.req.query('id'))) || 0
 	const name = (c.req.query('name') ?? '').trim()
+	const filmId = Math.trunc(Number(c.req.query('film'))) || 0
 	if (!id && name.length < 2) return c.json({ error: 'Mangler navn' }, 400)
+	// Navn sammenlignes uten store/små bokstaver, aksenter og tegnsetting («Issa López» = «issa lopez»)
+	const norm = (n: unknown) => String(n ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+	const last = (n: string) => norm(n).split(' ').pop() ?? ''
 	try {
+		if (!id && filmId && c.req.query('kind') !== 'tv') {
+			// Trykket fra en film: finn regissøren i filmens medvirkende. Sikrere enn navnesøk når navnet i
+			// biblioteket skrives annerledes enn hos TMDB (f.eks. «Thomas McCarthy» / «Tom McCarthy»).
+			try {
+				const cr = await tmdb(c, `/movie/${filmId}/credits`, {}, 86400)
+				const dirs = ((cr.crew ?? []) as any[]).filter((p) => p.job === 'Director')
+				const person = dirs.find((p) => norm(p.name) === norm(name)) ?? dirs.find((p) => last(p.name) === last(name)) ?? (dirs.length === 1 ? dirs[0] : null)
+				if (person) id = person.id
+			} catch {}
+		}
 		if (!id) {
 			// Uten id: finn regissøren på navn (helst med regi som hovedyrke og eksakt navn)
 			const s = await tmdb(c, '/search/person', { query: name, language: 'en-US', include_adult: 'false' }, 86400)
 			const list = (s.results ?? []) as any[]
 			const dirs = list.filter((p) => p.known_for_department === 'Directing')
-			const exact = (a: any[]) => a.find((p) => String(p.name).toLowerCase() === name.toLowerCase())
+			const exact = (a: any[]) => a.find((p) => norm(p.name) === norm(name))
 			const person = exact(dirs) ?? dirs[0] ?? exact(list) ?? list[0]
 			if (!person) return c.json({ error: 'Fant ikke regissøren' }, 404)
 			id = person.id

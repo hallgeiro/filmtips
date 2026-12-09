@@ -2956,7 +2956,8 @@ function returnToDirector() {
 	$('#modal-body').parentElement.scrollTop = dirScroll;
 }
 
-async function openDirector(name, personId, back) {
+// film: { id, media_type } for filmen navnet ble trykket fra; da finner serveren regissøren i filmens medvirkende
+async function openDirector(name, personId, back, film) {
 	filmFromDirector = false;
 	currentModalMovie = null;
 	$('#modal').classList.remove('hidden');
@@ -2964,7 +2965,8 @@ async function openDirector(name, personId, back) {
 	$('#modal-body').parentElement.scrollTop = 0;
 	$('#modal-body').innerHTML = `<p class="text-sm text-slate-400">Henter filmene til ${esc(name)}…</p>`;
 	try {
-		const data = await api(`/api/director?${personId ? `id=${encodeURIComponent(personId)}&` : ''}name=${encodeURIComponent(name)}`);
+		const filmQ = !personId && film?.id ? `film=${encodeURIComponent(film.id)}&kind=${film.media_type === 'tv' ? 'tv' : 'movie'}&` : '';
+		const data = await api(`/api/director?${personId ? `id=${encodeURIComponent(personId)}&` : ''}${filmQ}name=${encodeURIComponent(name)}`);
 		dirState.data = data;
 		dirState.back = back || null;
 		dirState.sort = 'desc';
@@ -2983,7 +2985,14 @@ document.addEventListener(
 		e.preventDefault();
 		e.stopPropagation();
 		const inModal = !$('#modal').classList.contains('hidden');
-		openDirector(el.dataset.director, el.dataset.personId || '', inModal ? currentModalMovie : null);
+		let film = null;
+		const host = el.closest('[data-movie]');
+		if (host) {
+			try {
+				film = JSON.parse(host.dataset.movie);
+			} catch {}
+		} else if (inModal) film = currentModalMovie;
+		openDirector(el.dataset.director, el.dataset.personId || '', inModal ? currentModalMovie : null, film);
 	},
 	true,
 );
