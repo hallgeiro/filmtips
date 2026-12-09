@@ -260,12 +260,12 @@ const fmtAddedDate = (v) => {
 	const d = new Date(v);
 	return Number.isNaN(d.getTime()) ? String(v ?? '') : d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' });
 };
-// Regissør(er) rett under tittelen. Med `links` kan navnet trykkes for å filtrere biblioteket.
-const dirNames = (d, links = false) => {
+// Regissør(er) rett under tittelen. Navnene kan trykkes og åpner regissørsiden (filmene hans/hennes etter år).
+const dirSpan = (n) => `<span data-director="${esc(n)}" class="cursor-pointer hover:text-amber-300 hover:underline">${esc(n)}</span>`;
+const dirNames = (d) => {
 	const names = String(d ?? '').split('|').map((n) => n.trim()).filter(Boolean);
 	if (!names.length) return '';
-	const one = (n) => (links ? `<span data-dir="${esc(n)}" class="hover:text-amber-300 hover:underline">${esc(n)}</span>` : esc(n));
-	return `<div class="mt-0.5 text-sm leading-tight text-slate-400">${names.map(one).join(', ')}</div>`;
+	return `<div class="mt-0.5 text-sm leading-tight text-slate-400">${names.map(dirSpan).join(', ')}</div>`;
 };
 const ROW_CLS = 'relative flex items-stretch bg-slate-800 border-b border-slate-700 last:border-b-0';
 const ROW_CLS_FLAT = 'relative flex items-stretch bg-slate-800';
@@ -281,7 +281,7 @@ function filmRow(o) {
 				<div class="flex items-start justify-between gap-2">
 					<div class="min-w-0">
 						<div class="break-words text-base font-bold leading-tight">${esc(o.title)}</div>
-						${dirNames(o.directors, o.dirLinks)}
+						${dirNames(o.directors)}
 					</div>
 					<div class="flex shrink-0 items-center gap-1.5 text-sm text-slate-300">${esc(o.year ?? '')}${o.tv ? ' · TV' : ''} ${ratingBadge(o.rating, o.ratingTitle)}</div>
 				</div>
@@ -372,7 +372,7 @@ function libItemHtml(m) {
 		: 'disabled';
 	const hover = m.tmdb_id ? 'hover:ring-2 hover:ring-amber-400' : 'opacity-70';
 	const dirTag = m.director
-		? `<span data-dir="${esc(firstDirector(m.director))}" class="inline-block text-xs text-slate-400 hover:text-amber-300 hover:underline">${esc(firstDirector(m.director))}</span>`
+		? `<span data-director="${esc(firstDirector(m.director))}" class="inline-block cursor-pointer text-xs text-slate-400 hover:text-amber-300 hover:underline">${esc(firstDirector(m.director))}</span>`
 		: '';
 	const notes = `${m.match === 'fuzzy' ? '<div class="text-xs text-amber-400">usikker match</div>' : ''}${m.tmdb_id ? '' : m.collection ? '<div class="text-xs text-sky-400">Samling</div>' : '<div class="text-xs text-slate-500">ikke funnet i TMDB</div>'}`;
 	const meta = `${m.year || ''}${m.media_type === 'tv' ? ' · TV' : ''} · ${esc(m.formats.split('|').map(fmtLabel).join(' · '))}`;
@@ -392,7 +392,6 @@ function libItemHtml(m) {
 			runtime: m.runtime,
 			right: m.added_date ? `Lagt til: ${esc(fmtAddedDate(m.added_date))}` : '',
 			directors: m.director,
-			dirLinks: true,
 			notes,
 			trail: isAdmin ? `<div class="flex items-center pr-2">${fix.replace('absolute top-1/2 -translate-y-1/2 right-2', 'relative')}</div>` : '',
 			dim: !m.tmdb_id,
@@ -936,7 +935,9 @@ $('#q').addEventListener('input', (e) => {
 	const q = e.target.value.trim();
 	if (q.length < 2) {
 		lastSearchResults = [];
+		searchPeopleSeq++;
 		$('#results').innerHTML = '';
+		$('#search-people').innerHTML = '';
 		$('#search-status').textContent = '';
 		return;
 	}
@@ -985,8 +986,28 @@ function renderSearchResults() {
 	$('#results').innerHTML = lastSearchResults.map(searchItemHtml).join('');
 }
 
+let searchPeopleSeq = 0;
+function renderSearchPeople(people) {
+	$('#search-people').innerHTML = people
+		.map(
+			(p) => `<button data-director="${esc(p.name)}" data-person-id="${p.id}" class="flex w-full items-center gap-3 rounded-xl bg-slate-800 p-2 text-left ring-1 ring-amber-400/40 hover:ring-2 hover:ring-amber-400">
+				<div class="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-slate-700">${p.profile_path ? `<img src="${IMG}w185${esc(p.profile_path)}" alt="" loading="lazy" class="h-full w-full object-cover" />` : ''}</div>
+				<div class="min-w-0 flex-1">
+					<div class="text-sm font-semibold">🎬 ${esc(p.name)} <span class="font-normal text-slate-400">· regissør</span></div>
+					<div class="truncate text-xs text-slate-400">${esc(p.known_for.join(', '))}</div>
+				</div>
+				<div class="shrink-0 text-sm text-amber-300">Vis filmer →</div>
+			</button>`,
+		)
+		.join('');
+}
+
 async function search(q) {
 	$('#search-status').textContent = 'Søker…';
+	const seq = ++searchPeopleSeq;
+	api('/api/search/people?q=' + encodeURIComponent(q))
+		.then(({ results }) => seq === searchPeopleSeq && renderSearchPeople(results))
+		.catch(() => {});
 	try {
 		const { results } = await api('/api/search?q=' + encodeURIComponent(q));
 		$('#search-status').textContent = results.length ? '' : 'Ingen treff.';
@@ -2025,7 +2046,10 @@ function initLibAdd(movie, mt) {
 	draw();
 }
 
+let currentModalMovie = null; // filmen i det åpne filmvinduet (for «Tilbake» fra regissørsiden)
+
 async function openMovie(movie) {
+	currentModalMovie = movie;
 	const mt = movie.media_type === 'tv' ? 'tv' : 'movie';
 	const isTv = mt === 'tv';
 	$('#modal').classList.remove('hidden');
@@ -2092,12 +2116,12 @@ async function openMovie(movie) {
 			if (!el || el.dataset.for !== `${mt}:${movie.id}`) return;
 			// På mobil står etiketten over navnene (smal skjerm), fra sm og oppover ved siden av
 			const LBL = 'text-[11px] uppercase tracking-wide text-slate-500 sm:w-24 sm:shrink-0 sm:pt-0.5';
-			const row = (label, names) => (names.length ? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">${label}</div><div class="min-w-0 text-slate-200">${names.map(esc).join(', ')}</div></div>` : '');
+			const row = (label, names, link = false) => (names.length ? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">${label}</div><div class="min-w-0 text-slate-200">${names.map((n) => (link ? dirSpan(n) : esc(n))).join(', ')}</div></div>` : '');
 			const actor = (p, hidden) => `<div${hidden ? ' data-more-cast class="hidden"' : ''}>${esc(p.name)}${p.character ? ` <span class="text-slate-500">som ${esc(p.character)}</span>` : ''}</div>`;
 			const cast = cr.cast.length
 				? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">Skuespillere</div><div class="min-w-0 text-slate-200">${cr.cast.map((p, i) => actor(p, i >= 5)).join('')}${cr.cast.length > 5 ? '<button type="button" data-cast-more class="mt-1 text-sm text-amber-300 hover:underline">Mer ▾</button>' : ''}</div></div>`
 				: '';
-			const html = [row('Regi', cr.directors), row('Foto', cr.photo), row('Manus', cr.writers), cast].filter(Boolean).join('');
+			const html = [row('Regi', cr.directors, true), row('Foto', cr.photo), row('Manus', cr.writers), cast].filter(Boolean).join('');
 			el.className = 'mt-4 space-y-2 text-sm';
 			el.innerHTML = html || '';
 			el.querySelector('[data-cast-more]')?.addEventListener('click', (e) => {
@@ -2558,4 +2582,108 @@ document.querySelectorAll('input[type="search"]').forEach((input) => {
 		input.focus();
 	});
 	sync();
+});
+
+/* ---------- Regissørside: filmene til én regissør, etter år ---------- */
+const dirState = { data: null, sort: 'desc', back: null };
+
+function renderDirector() {
+	const { person, films } = dirState.data;
+	const rows = dirState.sort === 'asc' ? [...films].reverse() : films;
+	const inLib = films.filter((f) => f.library_formats).length;
+	const sortBtn = (k, label) => `<button data-dir-sort="${k}" class="rounded-full px-3 py-1 text-xs ${dirState.sort === k ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300'}">${label}</button>`;
+	let lastYear = null;
+	$('#modal-body').innerHTML = `
+		${dirState.back ? `<button data-dir-back class="mb-3 text-sm text-slate-400 hover:text-white">← ${esc(dirState.back.title)}</button>` : ''}
+		<div class="flex items-center gap-4 pr-10">
+			<div class="h-20 w-20 shrink-0 overflow-hidden rounded-full bg-slate-700">${person.profile_path ? `<img src="${IMG}w185${esc(person.profile_path)}" alt="" class="h-full w-full object-cover" />` : ''}</div>
+			<div class="min-w-0">
+				<h2 class="text-xl font-bold leading-tight">${esc(person.name)}</h2>
+				<div class="text-sm text-slate-400">Regissør · ${films.length} ${films.length === 1 ? 'film' : 'filmer'}${inLib ? ` · ${inLib} i biblioteket` : ''}</div>
+				${person.born ? `<div class="text-xs text-slate-500">Født ${esc(person.born)}${person.place ? `, ${esc(person.place)}` : ''}</div>` : ''}
+			</div>
+		</div>
+		<div class="mt-4 flex flex-wrap items-center gap-2">
+			${sortBtn('desc', 'Nyeste først')}${sortBtn('asc', 'Eldste først')}
+			<button data-dir-lib class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300 hover:text-white">📀 Vis i biblioteket</button>
+		</div>
+		<div class="mt-3 overflow-hidden rounded-xl border border-slate-700">
+			${rows
+				.map((f) => {
+					const head = f.year !== lastYear ? `<div class="bg-slate-900 px-3 py-1 text-sm font-semibold text-amber-300">${esc(f.year ?? 'Uten år')}</div>` : '';
+					lastYear = f.year;
+					return (
+						head +
+						filmRow({
+							attr: `data-movie='${esc(JSON.stringify({ id: f.id, media_type: 'movie', title: f.title, year: f.year, poster_path: f.poster_path }))}'`,
+							cls: 'dir-film',
+							poster: f.poster_path,
+							title: f.title,
+							year: f.year,
+							rating: f.avg_rating,
+							formats: f.library_formats,
+							notes: f.original_title && f.original_title !== f.title ? `<div class="text-xs text-slate-500">${esc(f.original_title)}</div>` : '',
+						})
+					);
+				})
+				.join('')}
+		</div>`;
+}
+
+async function openDirector(name, personId, back) {
+	currentModalMovie = null;
+	$('#modal').classList.remove('hidden');
+	document.body.classList.add('overflow-hidden');
+	$('#modal-body').parentElement.scrollTop = 0;
+	$('#modal-body').innerHTML = `<p class="text-sm text-slate-400">Henter filmene til ${esc(name)}…</p>`;
+	try {
+		const data = await api(`/api/director?${personId ? `id=${encodeURIComponent(personId)}&` : ''}name=${encodeURIComponent(name)}`);
+		dirState.data = data;
+		dirState.back = back || null;
+		dirState.sort = 'desc';
+		renderDirector();
+	} catch (err) {
+		$('#modal-body').innerHTML = `<p class="pr-10 text-sm text-red-400">${esc(err.message)}</p>`;
+	}
+}
+
+// Fanger klikk på regissørnavn hvor som helst (lister, feed, Sett, filmvinduet) før raden under åpner filmen
+document.addEventListener(
+	'click',
+	(e) => {
+		const el = e.target.closest('[data-director]');
+		if (!el) return;
+		e.preventDefault();
+		e.stopPropagation();
+		const inModal = !$('#modal').classList.contains('hidden');
+		openDirector(el.dataset.director, el.dataset.personId || '', inModal ? currentModalMovie : null);
+	},
+	true,
+);
+
+$('#modal-body').addEventListener('click', (e) => {
+	if (e.target.closest('[data-dir-back]')) {
+		const b = dirState.back;
+		if (b) openMovie(b);
+		return;
+	}
+	const sort = e.target.closest('[data-dir-sort]');
+	if (sort) {
+		dirState.sort = sort.dataset.dirSort;
+		return renderDirector();
+	}
+	if (e.target.closest('[data-dir-lib]')) {
+		lib.director = dirState.data.person.name;
+		lib.kind = '';
+		lib.format = '';
+		closeModal();
+		setTab('library');
+		renderKinds();
+		renderFormatChips();
+		renderDirChip();
+		loadLibrary(true);
+		return;
+	}
+	const film = e.target.closest('.dir-film');
+	if (film) openMovie(JSON.parse(film.dataset.movie));
 });

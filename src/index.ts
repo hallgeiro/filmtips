@@ -485,6 +485,71 @@ async function providers(c: Ctx, kind: 'movie' | 'tv') {
 		return c.json({ error: 'Kunne ikke hente strømmetjenester' }, 502)
 	}
 }
+// Regissører: søk på navn, og filmene til én regissør (TMDB), sortert etter år.
+type PersonHit = { id: number; name: string; profile_path: string | null; known_for: string[] }
+app.get('/api/search/people', async (c) => {
+	const q = (c.req.query('q') ?? '').trim()
+	if (q.length < 3 || IMDB_RE.test(q)) return c.json({ results: [] })
+	try {
+		const d = await tmdb(c, '/search/person', { query: q, language: 'en-US', include_adult: 'false' }, 3600)
+		const results: PersonHit[] = ((d.results ?? []) as any[])
+			.filter((p) => p.known_for_department === 'Directing')
+			.slice(0, 3)
+			.map((p) => ({
+				id: p.id,
+				name: p.name,
+				profile_path: p.profile_path ?? null,
+				known_for: ((p.known_for ?? []) as any[]).map((k) => k.title ?? k.name).filter(Boolean).slice(0, 3),
+			}))
+		return c.json({ results })
+	} catch {
+		return c.json({ results: [] })
+	}
+})
+
+app.get('/api/director', async (c) => {
+	let id = Math.trunc(Number(c.req.query('id'))) || 0
+	const name = (c.req.query('name') ?? '').trim()
+	if (!id && name.length < 2) return c.json({ error: 'Mangler navn' }, 400)
+	try {
+		if (!id) {
+			// Uten id: finn regissøren på navn (helst med regi som hovedyrke og eksakt navn)
+			const s = await tmdb(c, '/search/person', { query: name, language: 'en-US', include_adult: 'false' }, 86400)
+			const list = (s.results ?? []) as any[]
+			const dirs = list.filter((p) => p.known_for_department === 'Directing')
+			const exact = (a: any[]) => a.find((p) => String(p.name).toLowerCase() === name.toLowerCase())
+			const person = exact(dirs) ?? dirs[0] ?? exact(list) ?? list[0]
+			if (!person) return c.json({ error: 'Fant ikke regissøren' }, 404)
+			id = person.id
+		}
+		const [p, cr] = await Promise.all([
+			tmdb(c, `/person/${id}`, { language: 'en-US' }, 86400),
+			tmdb(c, `/person/${id}/movie_credits`, { language: 'en-US' }, 86400),
+		])
+		const seen = new Set<number>()
+		const hits: Hit[] = []
+		for (const f of (cr.crew ?? []) as any[]) {
+			if (f.job !== 'Director' || seen.has(f.id)) continue
+			seen.add(f.id)
+			hits.push({
+				id: f.id,
+				media_type: 'movie',
+				title: f.title ?? f.original_title ?? '',
+				original_title: f.original_title ?? null,
+				year: String(f.release_date ?? '').slice(0, 4) || null,
+				poster_path: f.poster_path ?? null,
+				overview: '',
+			})
+		}
+		// Nyeste først; filmer uten år til slutt
+		hits.sort((a, b) => (b.year ?? '').localeCompare(a.year ?? '') || a.title.localeCompare(b.title))
+		const films = await withLibrary(c, hits.slice(0, 200))
+		return c.json({ person: { id, name: p.name, profile_path: p.profile_path ?? null, born: p.birthday ?? null, place: p.place_of_birth ?? null }, films })
+	} catch {
+		return c.json({ error: 'Kunne ikke hente regissøren' }, 502)
+	}
+})
+
 // Medvirkende: regissør, foto, manus og de ti første skuespillerne (TMDB credits)
 async function credits(c: Ctx, kind: 'movie' | 'tv') {
 	const id = Number(c.req.param('id'))
