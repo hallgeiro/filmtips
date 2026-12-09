@@ -369,6 +369,11 @@ function groupHeading(m) {
 		: `<h3 class="col-span-full text-sm font-semibold text-amber-300 mt-3 first:mt-0">${esc(key)}</h3>`;
 }
 
+// Rutenett (kort med plakat): tittel med karaktermerket til høyre, og spilletid i linjen under
+const gridTitle = (title, rating) =>
+	`<div class="flex items-start justify-between gap-2"><div class="min-w-0 text-sm font-medium leading-tight">${esc(title)}</div>${ratingBadge(rating)}</div>`;
+const withRuntime = (meta, runtime) => (runtime ? `${meta}${meta ? ' · ' : ''}${esc(runtime)} min` : meta);
+
 function libItemHtml(m) {
 	const shown = m.tmdb_title || m.title; // engelsk tittel fra TMDB når filmen er matchet
 	const list = lib.view === 'list';
@@ -380,7 +385,7 @@ function libItemHtml(m) {
 		? `<span data-director="${esc(firstDirector(m.director))}" class="inline-block cursor-pointer text-xs text-slate-400 hover:text-amber-300 hover:underline">${esc(firstDirector(m.director))}</span>`
 		: '';
 	const notes = `${m.match === 'fuzzy' ? '<div class="text-xs text-amber-400">usikker match</div>' : ''}${m.tmdb_id ? '' : m.collection ? '<div class="text-xs text-sky-400">Samling</div>' : '<div class="text-xs text-slate-500">ikke funnet i TMDB</div>'}`;
-	const meta = `${m.year || ''}${m.media_type === 'tv' ? ' · TV' : ''} · ${esc(m.formats.split('|').map(fmtLabel).join(' · '))}`;
+	const meta = [m.year || '', m.media_type === 'tv' ? 'TV' : '', m.runtime ? `${esc(m.runtime)} min` : '', esc(m.formats.split('|').map(fmtLabel).join(' · '))].filter(Boolean).join(' · ');
 	const fix = isAdmin
 		? `<button data-fix='${esc(JSON.stringify({ id: m.id, title: m.title, year: m.year, poster_path: m.poster_path }))}' class="fix-btn absolute ${list ? 'top-1/2 -translate-y-1/2 right-2' : 'top-2 right-2'} rounded bg-slate-900/90 text-xs px-2 py-1 hover:bg-amber-400 hover:text-slate-900">Rett</button>`
 		: '';
@@ -408,7 +413,7 @@ function libItemHtml(m) {
 				class="lib-item w-full text-left bg-slate-800 rounded-xl overflow-hidden ${hover}">
 				<div class="aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, shown)}</div>
 				<div class="p-2">
-					<div class="text-sm font-medium leading-tight">${esc(shown)}</div>
+					${gridTitle(shown, m.avg_rating)}
 					<div class="text-xs text-slate-400">${meta}</div>
 					${dirTag}${notes}
 				</div>
@@ -1223,8 +1228,8 @@ function searchItemHtml(m) {
 				class="movie text-left bg-slate-800 rounded-xl overflow-hidden hover:ring-2 hover:ring-amber-400">
 				<div class="aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, m.title)}</div>
 				<div class="p-2">
-					<div class="text-sm font-medium leading-tight">${esc(m.title)}</div>
-					<div class="text-xs text-slate-400">${meta}</div>
+					${gridTitle(m.title, m.avg_rating)}
+					<div class="text-xs text-slate-400">${withRuntime(meta, m.runtime)}</div>
 					${libBadge(m.library_formats)}
 				</div>
 			</button>`;
