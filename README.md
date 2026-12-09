@@ -89,6 +89,7 @@ Alle `/api/*`-ruter krever innloggingscookie (PIN-identitet eller admin), unntat
 | `POST /api/admin/library/import` | (admin) importerer opptil 8 filmer om gangen, matcher mot TMDB |
 | `GET /api/admin/backup` | (admin) last ned sikkerhetskopi (JSON, alle tabeller unntatt `user_pins` og `library_people`) |
 | `GET /api/admin/backups`, `GET /api/admin/backups/:navn` | (admin) nattlige kopier i R2 (`filmtips-backup`, de siste 30) |
+| `POST /api/admin/restore/start`, `POST /api/admin/restore/table` | (admin) gjenoppretting: ny kopi i R2 først, deretter tabell for tabell (`{table, clear, rows}`) |
 | `POST /api/admin/reset-pin` | `{username}` (admin) fjerner PIN slik at den kan lages på nytt |
 | `POST /api/admin/login` / `logout` | `{password}` mot `ADMIN_PASSWORD` gir admin-cookie |
 

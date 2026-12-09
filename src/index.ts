@@ -2465,6 +2465,48 @@ app.get('/api/admin/backups/:name', async (c) => {
 	return new Response(obj.body, { headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="filmtips-${name}"` } })
 })
 
+// ---------- Gjenoppretting fra sikkerhetskopi (admin) ----------
+// Nettleseren leser filen og sender den tabell for tabell i bolker. Først tas en ny sikkerhetskopi i R2
+// (`for-gjenoppretting/<tid>.json`), så tømmes hver valgt tabell (første bolk) og radene settes inn igjen.
+// Bare tabellene i BACKUP_TABLES (aldri user_pins), og bare kolonner som finnes i tabellen. Ikke atomisk: stopper det
+// underveis, kjøres gjenopprettingen på nytt med samme fil (INSERT OR REPLACE).
+app.post('/api/admin/restore/start', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	if (!c.env.BACKUP) return c.json({ error: 'R2 er ikke koblet til, så det kan ikke tas en sikkerhetskopi først' }, 500)
+	const key = `for-gjenoppretting/${new Date().toISOString().replace(/[:.]/g, '-')}.json`
+	await c.env.BACKUP.put(key, await makeBackup(c.env), { httpMetadata: { contentType: 'application/json' } })
+	return c.json({ ok: true, safety: key })
+})
+
+app.post('/api/admin/restore/table', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const b = await c.req.json<{ table?: string; clear?: boolean; rows?: Record<string, unknown>[] }>().catch(() => null)
+	const table = String(b?.table ?? '')
+	if (!BACKUP_TABLES.includes(table)) return c.json({ error: 'Ukjent tabell' }, 400)
+	const rows = Array.isArray(b?.rows) ? b!.rows.slice(0, 200) : []
+	const cols = (await c.env.DB.prepare(`SELECT name FROM pragma_table_info(?)`).bind(table).all<{ name: string }>()).results.map((r) => r.name)
+	if (!cols.length) return c.json({ error: `Tabellen ${table} finnes ikke` }, 400)
+	const stmts: D1PreparedStatement[] = []
+	if (b?.clear) stmts.push(c.env.DB.prepare(`DELETE FROM ${table}`))
+	if (rows.length) {
+		// Kolonnene som finnes både i filen og i tabellen (navnene kommer fra tabellen, aldri fra filen)
+		const use = cols.filter((k) => Object.prototype.hasOwnProperty.call(rows[0], k))
+		if (!use.length) return c.json({ error: 'Radene passer ikke til tabellen' }, 400)
+		const per = Math.max(1, Math.floor(100 / use.length)) // D1: høyst 100 bundne verdier per spørring
+		for (let i = 0; i < rows.length; i += per) {
+			const part = rows.slice(i, i + per)
+			const val = (v: unknown) => (v === undefined ? null : typeof v === 'object' && v !== null ? JSON.stringify(v) : (v as any))
+			stmts.push(
+				c.env.DB.prepare(`INSERT OR REPLACE INTO ${table} (${use.join(', ')}) VALUES ${part.map(() => `(${use.map(() => '?').join(', ')})`).join(', ')}`).bind(
+					...part.flatMap((r) => use.map((k) => val(r[k]))),
+				),
+			)
+		}
+	}
+	if (stmts.length) await c.env.DB.batch(stmts)
+	return c.json({ ok: true, inserted: rows.length })
+})
+
 // Nattlig kopi til R2 (Cron Trigger i wrangler.jsonc). Beholder de siste BACKUP_KEEP.
 async function nightlyBackup(env: Bindings) {
 	if (!env.BACKUP) return
