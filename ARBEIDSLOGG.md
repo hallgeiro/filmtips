@@ -196,6 +196,7 @@ Sammendrag av oppsett, arkitektur og utviklingsarbeid. Filmtips er en ikke-komme
 
 ## Kjente begrensninger og mulige neste steg
 
+- **Senere:** enkel bruksanvisning til appen for familie og venner (eieren ønsker det); se `docs/sesjonsnotat.md`.
 - **Senere:** TV-visning for Google TV (stor tekst, piltaster). Eieren ønsker det, men ikke nå; se `docs/sesjonsnotat.md`.
 - **Neste økt:** test «Hent medvirkende» og sjekk nattlige sikkerhetskopier, deretter filmkveld-flyten med ekte data (se «Bestemt for neste økt» i `docs/sesjonsnotat.md`).
 - Plex-importen er gjort (punkt 72–73, 85). Mulig oppfølging: merke «Tilgjengelig på Plex» med lenke (krever Plex-id, dvs. ny import og databaseendring).
