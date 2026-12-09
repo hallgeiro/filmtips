@@ -34,6 +34,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Knapperad i listevisning | Rediger, Samarbeid og Slett liste i fanestil (49, PR #10) | I `main`. **Virker live**, bekreftet av brukeren 2026-12-09 |
 | Listevisning i CLZ-stil | `filmRow()` i Bibliotek, Søk, lister, Sett og fellesliste (52) | PR åpnet, **ikke slått sammen og ikke prøvd i nettleser** |
 | Regissør i listevisninger | Under tittelen i Bibliotek, Søk, lister, Sett og fellesliste (53) | PR åpnet, **ikke slått sammen og ikke prøvd i nettleser** |
+| Anbefalinger i ny stil | Feed med `filmRow()`, regissør og engelsk tittel (54) | PR åpnet, **ikke slått sammen og ikke prøvd i nettleser** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -42,6 +43,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 ## Hva som ikke er testet mot virkeligheten
 
 - Listevisning i CLZ-stil (punkt 52): `filmRow()` er bare kjørt i Node mot en stubb, ikke sett i nettleser. Plakathøyde (min. 7,5 rem), tekstbryting på smal skjerm og rader uten plakat er ikke kontrollert visuelt.
+- Anbefalinger i ny stil (punkt 54): ikke sett i nettleser. Feeden viser ikke år (tabellen `recommendations` har ingen årskolonne). Kommentartråden under hver rad er flyttet inn i samme blokk og ikke testet.
 - Regissør i listevisninger (punkt 53): TMDB-oppslag for regissør er ikke prøvd mot ekte data (TMDB nås ikke fra skyøkta). Antall oppslag per innlasting er begrenset til 15, så regissør kan mangle på noen filmer første gang en stor liste vises.
 - Samarbeid og felleslister (PR #9): koden er syntakssjekket (`node --experimental-strip-types --check`) og SQL er prøvd mot SQLite, men ikke kjørt i appen. Poengberegningen i `GET /api/lists/combined` er ikke kjørt mot ekte data.
 - Automatiske titler: maks 20 nye TMDB-oppslag per forespørsel, så store lister kan trenge flere innlastinger. Mellomlagringen ligger i minnet og i Cloudflares hurtigbuffer, ikke i databasen, så kalde Worker-instanser slår opp på nytt.
@@ -56,7 +58,8 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 5. Sammenslåing: brukeren valgte at Claude slår sammen pull requests, men bare etter ja i chatten (punkt 50). Regelen står i `CLAUDE.md`.
 6. Listevisning i CLZ-stil etter skjermbilde fra brukeren (punkt 52). Valgt av brukeren: alle fire visninger, og snittkarakter fra appen i det gule merket.
 7. Listevisning i CLZ-stil er slått sammen (PR #12, punkt 52, ikke bekreftet av brukeren ennå). Brukeren ba deretter om regissør rett under tittelen i alle listevisninger (punkt 53).
-8. Dokumentasjonsreglene fra om-sorg innført: dette sesjonsnotatet, regler i `CLAUDE.md` og oppstartsprompt nederst.
+8. Regissør i listevisninger er slått sammen (PR #13, punkt 53). Anbefalinger (feed) fikk samme stil, regissør og engelsk tittel (punkt 54).
+9. Dokumentasjonsreglene fra om-sorg innført: dette sesjonsnotatet, regler i `CLAUDE.md` og oppstartsprompt nederst.
 
 ## Bestemt for neste økt, i rekkefølge
 
