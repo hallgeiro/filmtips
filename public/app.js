@@ -1,4 +1,6 @@
 const IMG = 'https://image.tmdb.org/t/p/';
+// Plakatadresse: TMDB-sti («/abc.jpg») eller eget opplastet cover («/api/cover/<id>?v=…», se «Eget cover» i src/index.ts)
+const posterSrc = (path, size = 'w342') => (String(path).startsWith('/api/') ? esc(path) : `${IMG}${size}${esc(path)}`);
 const $ = (s) => document.querySelector(s);
 // Enkelt øye-ikon (strek, arver tekstfargen) i stedet for emoji
 const EYE =
@@ -380,7 +382,7 @@ function libItemHtml(m) {
 	const notes = `${m.match === 'fuzzy' ? '<div class="text-xs text-amber-400">usikker match</div>' : ''}${m.tmdb_id ? '' : m.collection ? '<div class="text-xs text-sky-400">Samling</div>' : '<div class="text-xs text-slate-500">ikke funnet i TMDB</div>'}`;
 	const meta = `${m.year || ''}${m.media_type === 'tv' ? ' · TV' : ''} · ${esc(m.formats.split('|').map(fmtLabel).join(' · '))}`;
 	const fix = isAdmin
-		? `<button data-fix='${esc(JSON.stringify({ id: m.id, title: m.title, year: m.year }))}' class="fix-btn absolute ${list ? 'top-1/2 -translate-y-1/2 right-2' : 'top-2 right-2'} rounded bg-slate-900/90 text-xs px-2 py-1 hover:bg-amber-400 hover:text-slate-900">Rett</button>`
+		? `<button data-fix='${esc(JSON.stringify({ id: m.id, title: m.title, year: m.year, poster_path: m.poster_path }))}' class="fix-btn absolute ${list ? 'top-1/2 -translate-y-1/2 right-2' : 'top-2 right-2'} rounded bg-slate-900/90 text-xs px-2 py-1 hover:bg-amber-400 hover:text-slate-900">Rett</button>`
 		: '';
 	if (list) {
 		return filmRow({
@@ -729,9 +731,67 @@ function openFix(item) {
 	$('#fix-q').value = item.title;
 	$('#fix-id').value = '';
 	$('#fix-error').classList.add('hidden');
+	renderFixCover();
 	$('#fix-modal').classList.remove('hidden');
 	searchFix();
 }
+
+// Eget cover: vis nåværende plakat og om den er lastet opp her
+function renderFixCover() {
+	const pp = fixTarget?.poster_path;
+	$('#fix-cover').innerHTML = posterTag(pp, '', 'w92');
+	$('#fix-cover-remove').classList.toggle('hidden', !String(pp ?? '').startsWith('/api/cover/'));
+}
+// Gjør bildet lite i nettleseren (maks 342 px bredt, JPEG) før det sendes
+function shrinkImage(file) {
+	return new Promise((resolve, reject) => {
+		const url = URL.createObjectURL(file);
+		const img = new Image();
+		img.onload = () => {
+			const w = Math.min(342, img.naturalWidth);
+			const h = Math.round((img.naturalHeight / img.naturalWidth) * w);
+			const cv = document.createElement('canvas');
+			cv.width = w;
+			cv.height = h;
+			cv.getContext('2d').drawImage(img, 0, 0, w, h);
+			URL.revokeObjectURL(url);
+			resolve(cv.toDataURL('image/jpeg', 0.82));
+		};
+		img.onerror = () => {
+			URL.revokeObjectURL(url);
+			reject(new Error('Kunne ikke lese bildet'));
+		};
+		img.src = url;
+	});
+}
+$('#fix-cover-upload').addEventListener('click', () => $('#fix-cover-file').click());
+$('#fix-cover-file').addEventListener('change', async (e) => {
+	const file = e.target.files[0];
+	e.target.value = '';
+	if (!file || !fixTarget) return;
+	try {
+		const data = await shrinkImage(file);
+		const r = await api(`/api/admin/library/${fixTarget.id}/cover`, { method: 'POST', body: JSON.stringify({ data }) });
+		fixTarget.poster_path = r.poster_path;
+		renderFixCover();
+		loadLibrary(true);
+	} catch (err) {
+		$('#fix-error').textContent = err.message;
+		$('#fix-error').classList.remove('hidden');
+	}
+});
+$('#fix-cover-remove').addEventListener('click', async () => {
+	if (!fixTarget || !confirm('Fjerne det opplastede coveret? Plakaten fra TMDB brukes igjen hvis tittelen har treff.')) return;
+	try {
+		const r = await api(`/api/admin/library/${fixTarget.id}/cover`, { method: 'DELETE' });
+		fixTarget.poster_path = r.poster_path;
+		renderFixCover();
+		loadLibrary(true);
+	} catch (err) {
+		$('#fix-error').textContent = err.message;
+		$('#fix-error').classList.remove('hidden');
+	}
+});
 
 async function searchFix() {
 	const q = $('#fix-q').value.trim();
@@ -1134,7 +1194,7 @@ $('#q').addEventListener('input', (e) => {
 
 function posterTag(path, title, size = 'w342') {
 	return path
-		? `<img src="${IMG}${size}${esc(path)}" alt="${esc(title)}" loading="lazy" class="w-full h-full object-cover" />`
+		? `<img src="${posterSrc(path, size)}" alt="${esc(title)}" loading="lazy" class="w-full h-full object-cover" />`
 		: `<div class="w-full h-full flex items-center justify-center text-slate-500 text-xs p-2 text-center">${esc(title)}</div>`;
 }
 
@@ -1347,7 +1407,7 @@ async function loadLists() {
 				(g) => `
 			<button data-combined="${esc(g.key)}" class="w-full text-left bg-slate-800 rounded-xl p-3 hover:ring-2 hover:ring-amber-400 flex gap-3 ring-1 ring-amber-400/40">
 				<div class="flex -space-x-3 shrink-0 items-center w-24">
-					${g.films.filter((f) => f.poster_path).slice(0, 3).map((f) => `<img src="${IMG}w92${esc(f.poster_path)}" alt="" loading="lazy" class="w-10 aspect-[2/3] object-cover rounded border border-slate-800" />`).join('')}
+					${g.films.filter((f) => f.poster_path).slice(0, 3).map((f) => `<img src="${posterSrc(f.poster_path, 'w92')}" alt="" loading="lazy" class="w-10 aspect-[2/3] object-cover rounded border border-slate-800" />`).join('')}
 				</div>
 				<div class="min-w-0">
 					<div class="font-semibold">🤝 ${esc(g.title)} – felles</div>
@@ -1366,7 +1426,7 @@ async function loadLists() {
 				return `
 			<button data-list-seen="${esc(u)}" class="w-full text-left bg-slate-800 rounded-xl p-3 hover:ring-2 hover:ring-amber-400 flex gap-3 ring-1 ring-slate-700">
 				<div class="flex -space-x-3 shrink-0 items-center w-24 ${seenPosters.length ? '' : 'justify-center text-slate-300'}">
-					${seenPosters.length ? seenPosters.map((pp) => `<img src="${IMG}w92${esc(pp)}" alt="" loading="lazy" class="w-10 aspect-[2/3] object-cover rounded border border-slate-800" />`).join('') : EYE.replace('h-4 w-4', 'h-8 w-8')}
+					${seenPosters.length ? seenPosters.map((pp) => `<img src="${posterSrc(pp, 'w92')}" alt="" loading="lazy" class="w-10 aspect-[2/3] object-cover rounded border border-slate-800" />`).join('') : EYE.replace('h-4 w-4', 'h-8 w-8')}
 				</div>
 				<div class="min-w-0">
 					<div class="font-semibold">${EYE} Sett – ${esc(u)}</div>
@@ -1380,7 +1440,7 @@ async function loadLists() {
 				(l) => `
 			<button data-list="${l.id}" class="w-full text-left bg-slate-800 rounded-xl p-3 hover:ring-2 hover:ring-amber-400 flex gap-3">
 				<div class="flex -space-x-3 shrink-0 items-center w-24 ${l.posters.length ? '' : 'justify-center text-3xl'}">
-					${l.posters.length ? l.posters.slice(0, 3).map((pp) => `<img src="${IMG}w92${esc(pp)}" alt="" loading="lazy" class="w-10 aspect-[2/3] object-cover rounded border border-slate-800" />`).join('') : '📋'}
+					${l.posters.length ? l.posters.slice(0, 3).map((pp) => `<img src="${posterSrc(pp, 'w92')}" alt="" loading="lazy" class="w-10 aspect-[2/3] object-cover rounded border border-slate-800" />`).join('') : '📋'}
 				</div>
 				<div class="min-w-0">
 					<div class="font-semibold">${esc(l.title)}</div>

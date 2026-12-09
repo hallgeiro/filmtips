@@ -174,3 +174,11 @@ CREATE TABLE IF NOT EXISTS night_rsvps (
   updated_at TEXT    NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (night_id, username)
 );
+
+-- Eget cover for titler uten plakat hos TMDB (admin laster opp; bildet er lite og lagret som base64)
+CREATE TABLE IF NOT EXISTS covers (
+  library_id INTEGER PRIMARY KEY,                    -- library.id
+  mime       TEXT    NOT NULL,                       -- image/jpeg, image/png eller image/webp
+  data       TEXT    NOT NULL,                       -- base64
+  updated_at TEXT    NOT NULL DEFAULT (datetime('now'))
+);
