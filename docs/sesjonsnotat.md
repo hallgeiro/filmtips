@@ -44,9 +44,9 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Regissør med mange filmer | Miike ga feilmelding; id-ene deles i bolker (63) | Slått sammen (PR #23), **virker live** (bekreftet av eieren 2026-12-09) |
 | Filmkveld: steg og stemmesortering | Stegvisning (Svar → Foreslå → Stem → Vinner) og ønsker sortert etter stemmer med «Leder: …» (64) | Slått sammen (PR #25), **virker live** (bekreftet av eieren 2026-12-09) |
 | Filmkveld: C–F | Alle kan foreslå kveld, «Etter kvelden» (sett, karakter, ta med ønsker), presist varsel, kopier oppsummering (65) | PR åpnet, **ikke slått sammen og ikke sett av eieren** |
-| Spilletid overalt | Spilletid fra TMDB på filmer som ikke er i biblioteket, i alle listevisninger, også Søk, fellesliste og regissørside (66) | PR åpnet, **ikke slått sammen og ikke sett i nettleser** |
-| Lagre fellesliste | «💾 Lagre som min liste» i fellesliste-visningen (67) | PR åpnet, **ikke slått sammen og ikke sett av eieren** |
-| Varsel om ny liste | Banner og prikk når noen har lagt deg til i en liste (68) | PR åpnet, **ikke slått sammen og ikke sett av eieren** |
+| Spilletid overalt | Spilletid fra TMDB på filmer som ikke er i biblioteket, i alle listevisninger, også Søk, fellesliste og regissørside (66) | Slått sammen (PR #29), **virker live** (bekreftet av eieren 2026-12-09) |
+| Lagre fellesliste | «💾 Lagre som min liste» i fellesliste-visningen (67) | Slått sammen (PR #31), **ikke sett av eieren** |
+| Varsel om ny liste | Banner og prikk når noen har lagt deg til i en liste (68) | Slått sammen (PR #31), **ikke sett av eieren** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -114,9 +114,9 @@ Claudes kommentarer (til å bygge videre på):
 18. Dokumentasjonsreglene fra om-sorg innført: dette sesjonsnotatet, regler i `CLAUDE.md` og oppstartsprompt nederst.
 19. Miike-feilen rettet (PR #23, punkt 63), **bekreftet live** av eieren. Eieren fant filmkveld uklar; Claude foreslo seks forbedringer (A–F) og eieren ba om «det du foreslår». Tolket som Claudes anbefaling: A (stegvisning) og B (sortering etter stemmer) i punkt 64. C–F står i «Bestemt for neste økt».
 20. Filmkveld A og B slått sammen (PR #25, punkt 64), **bekreftet live** av eieren. Eieren ba om resten, C–F (punkt 65): alle kan foreslå kveld, etter kvelden (sett, karakter, ta med ønsker), presist varsel og kopier oppsummering. Automatisk avslutning utelatt fordi det trenger en databasekolonne.
-21. Økt 2 samme dag: eieren ville ha spilletid på alle filmer i alle lister, ikke bare biblioteksfilmene (punkt 66).
-
+21. Økt 2 samme dag: eieren ville ha spilletid på alle filmer i alle lister, ikke bare biblioteksfilmene (punkt 66). Slått sammen (PR #29) og bekreftet live av eieren.
 22. Eieren ba om å lagre en fellesliste som vanlig liste (punkt 67) og varsel når man blir lagt til i en liste (punkt 68), og deretter forslag til et lysere og mer moderne utseende.
+
 ## Bestemt for neste økt, i rekkefølge
 
 1. Sjekk om PR #9 er slått sammen og om brukeren har prøvd samarbeid og felleslister. Rett det de finner. Skriv «virker live» i dokumentasjonen først når de har bekreftet.
