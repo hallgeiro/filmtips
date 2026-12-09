@@ -41,6 +41,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Dobbel bibliotekliste | «Vis i biblioteket» ga hver film to ganger (60) | PR åpnet, **ikke slått sammen og ikke sett** |
 | Tilbake til regissørlisten | Film åpnet fra regissørsiden: × og «←» går tilbake til listen (61) | PR åpnet, **ikke slått sammen og ikke sett** |
 | Fjern film fra biblioteket (admin) | «🗑 Fjern fra biblioteket» i filmvinduet og «🗑 Slett film» i Rett match (62) | PR åpnet, **ikke slått sammen og ikke sett** |
+| Regissør med mange filmer | Miike ga feilmelding; id-ene deles i bolker (63) | PR åpnet, **ikke slått sammen og ikke sett** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -49,6 +50,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 ## Hva som ikke er testet mot virkeligheten
 
 - Listevisning i CLZ-stil (punkt 52): `filmRow()` er bare kjørt i Node mot en stubb, ikke sett i nettleser. Plakathøyde (min. 7,5 rem), tekstbryting på smal skjerm og rader uten plakat er ikke kontrollert visuelt.
+- Regissør med mange filmer (punkt 63): årsaken (D1s grense på 100 bundne parametere) er en antakelse, ikke bekreftet. Hvis feilen består etter rettelsen, er det TMDB-oppslaget som feiler; da må `GET /api/director` få en mer detaljert feilmelding.
 - Fjerning fra biblioteket (punkt 62): ikke prøvd i appen. Slettingen kan ikke angres (filmen kan legges til igjen).
 - Tilbake til regissørlisten (punkt 61): ikke sett i nettleser. Telefonens egen tilbake-knapp styres ikke av dette (appen bruker ikke nettleserhistorikk for vinduer).
 - Dobbel liste (punkt 60): rettelsen er ikke sett i nettleser.
@@ -79,7 +81,8 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 14. Regissørsøk og regissørside slått sammen (PR #19, punkt 59). Brukeren fant at «Vis i biblioteket» ga dobbel liste (Bertrand Tavernier, 3 filmer vist 6 ganger); rettet i punkt 60. Brukerens «Ja» etter PR #19 var uklart og er ikke tolket som bekreftelse.
 15. Dobbel liste rettet og slått sammen (PR #20, punkt 60). Brukeren ville tilbake til regissørlisten etter å ha lagt til en film, ikke ett hakk lenger; løst i punkt 61.
 16. Tilbake til regissørlisten slått sammen (PR #21, punkt 61). Brukeren la til «The French Minister» som test i biblioteket og fant ingen måte å ta den bort på; admin-fjerning lagt til (punkt 62).
-17. Dokumentasjonsreglene fra om-sorg innført: dette sesjonsnotatet, regler i `CLAUDE.md` og oppstartsprompt nederst.
+17. Fjerning fra biblioteket slått sammen (PR #22, punkt 62). Brukeren fikk «regissør kan ikke hentes» for Takashi Miike (13 Assassins); sannsynlig årsak var D1s grense på 100 parametere, rettet i punkt 63.
+18. Dokumentasjonsreglene fra om-sorg innført: dette sesjonsnotatet, regler i `CLAUDE.md` og oppstartsprompt nederst.
 
 ## Bestemt for neste økt, i rekkefølge
 
@@ -96,6 +99,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 - Hono: en middleware gjelder bare ruter som er registrert *etter* den. Titlene-middlewaren ligger før alle film-rutene.
 - TMDB gir originaltittelen (f.eks. kinesisk) når `nb-NO`/`en-US` mangler tittel. Løsning: `/translations`, så `/alternative_titles`.
 - Når en Python-heredoc skriver filer: `'\\n'` blir en bokstavelig `\n` i filen. Sjekk filen etterpå.
+- D1 tillater høyst 100 bundne parametere per spørring. Del lange `IN (…)`-lister i bolker (se `withLibrary`).
 - `setTab('library')` laster biblioteket selv. Kall aldri `loadLibrary(true)` rett etter, ellers får man dobbel liste. `loadLibrary` har nå en vakt mot samtidige kall.
 - Brukeren oppdager ting ved å bruke siden. Be om hvor feilen vises (eller skjermbilde) før du gjetter.
 - Nettverk i skyøkta er begrenset til en tillatelsesliste (npm, GitHub osv.). TMDB nås ikke fra skallet, så TMDB-oppslag kan ikke prøves lokalt.
