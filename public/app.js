@@ -980,6 +980,7 @@ function searchItemHtml(m) {
 			tv: m.media_type === 'tv',
 			rating: m.avg_rating,
 			formats: m.library_formats,
+			runtime: m.runtime,
 			notes: m.original_title && m.original_title !== m.title ? `<div class="text-xs text-slate-500">${esc(m.original_title)}</div>` : '',
 		});
 	}
@@ -1340,6 +1341,7 @@ async function openCombined(key) {
 					directors: m.director,
 					year: m.year,
 					tv: m.media_type === 'tv',
+					runtime: m.runtime,
 					lead: `<div class="flex w-9 shrink-0 items-center justify-center text-lg font-bold text-amber-300">${i + 1}</div>`,
 					notes: `<div class="text-xs text-slate-500">${m.places.map((p) => `${esc(p.user)}${p.place ? ` #${p.place}` : ''}`).join(' · ')}</div>`,
 					right: `på ${m.lists} av ${g.list_count} lister · <b class="text-slate-200">${m.score} p</b>`,
@@ -2833,6 +2835,7 @@ function renderDirector() {
 							year: f.year,
 							rating: f.avg_rating,
 							formats: f.library_formats,
+							runtime: f.runtime,
 							notes: f.original_title && f.original_title !== f.title ? `<div class="text-xs text-slate-500">${esc(f.original_title)}</div>` : '',
 						})
 					);

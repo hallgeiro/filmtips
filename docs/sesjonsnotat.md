@@ -44,6 +44,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Regissør med mange filmer | Miike ga feilmelding; id-ene deles i bolker (63) | Slått sammen (PR #23), **virker live** (bekreftet av eieren 2026-12-09) |
 | Filmkveld: steg og stemmesortering | Stegvisning (Svar → Foreslå → Stem → Vinner) og ønsker sortert etter stemmer med «Leder: …» (64) | Slått sammen (PR #25), **virker live** (bekreftet av eieren 2026-12-09) |
 | Filmkveld: C–F | Alle kan foreslå kveld, «Etter kvelden» (sett, karakter, ta med ønsker), presist varsel, kopier oppsummering (65) | PR åpnet, **ikke slått sammen og ikke sett av eieren** |
+| Spilletid overalt | Spilletid fra TMDB på filmer som ikke er i biblioteket, i alle listevisninger, også Søk, fellesliste og regissørside (66) | PR åpnet, **ikke slått sammen og ikke sett i nettleser** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -85,6 +86,7 @@ Claudes kommentarer (til å bygge videre på):
 - Regissør i listevisninger (punkt 53): TMDB-oppslag for regissør er ikke prøvd mot ekte data (TMDB nås ikke fra skyøkta). Antall oppslag per innlasting er begrenset til 15, så regissør kan mangle på noen filmer første gang en stor liste vises.
 - Samarbeid og felleslister (PR #9): koden er syntakssjekket (`node --experimental-strip-types --check`) og SQL er prøvd mot SQLite, men ikke kjørt i appen. Poengberegningen i `GET /api/lists/combined` er ikke kjørt mot ekte data.
 - Automatiske titler: maks 20 nye TMDB-oppslag per forespørsel, så store lister kan trenge flere innlastinger. Mellomlagringen ligger i minnet og i Cloudflares hurtigbuffer, ikke i databasen, så kalde Worker-instanser slår opp på nytt.
+- Spilletid overalt (punkt 66): `fillDirectors` prøvd i Node med falsk TMDB (bibliotek beholdes, manglende spilletid og regissør fylles, TV bruker `episode_run_time`). Ikke kjørt mot ekte TMDB. Nyere TV-serier har ofte tom `episode_run_time` og får da ingen spilletid.
 - `tsc` lar seg ikke kjøre i skyøkta (mangler `node_modules` og `@cloudflare/workers-types`).
 
 ## Økta 2026-12-09
@@ -109,6 +111,7 @@ Claudes kommentarer (til å bygge videre på):
 18. Dokumentasjonsreglene fra om-sorg innført: dette sesjonsnotatet, regler i `CLAUDE.md` og oppstartsprompt nederst.
 19. Miike-feilen rettet (PR #23, punkt 63), **bekreftet live** av eieren. Eieren fant filmkveld uklar; Claude foreslo seks forbedringer (A–F) og eieren ba om «det du foreslår». Tolket som Claudes anbefaling: A (stegvisning) og B (sortering etter stemmer) i punkt 64. C–F står i «Bestemt for neste økt».
 20. Filmkveld A og B slått sammen (PR #25, punkt 64), **bekreftet live** av eieren. Eieren ba om resten, C–F (punkt 65): alle kan foreslå kveld, etter kvelden (sett, karakter, ta med ønsker), presist varsel og kopier oppsummering. Automatisk avslutning utelatt fordi det trenger en databasekolonne.
+21. Økt 2 samme dag: eieren ville ha spilletid på alle filmer i alle lister, ikke bare biblioteksfilmene (punkt 66).
 
 ## Bestemt for neste økt, i rekkefølge
 
