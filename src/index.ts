@@ -1763,6 +1763,29 @@ app.post('/api/admin/library/import', async (c) => {
 })
 
 // Admin: rett (eller fjern) TMDB-match for en film/serie i biblioteket. Tittel og plakat hentes fra TMDB.
+// Admin: rett tittel, år og regissør for hånd (f.eks. Plex-filer der filnavnet ble tittel, eller titler uten treff hos TMDB).
+// Har tittelen treff hos TMDB, settes også den viste tittelen (tmdb_title). En ny «Rett match» kan bytte den tilbake.
+app.patch('/api/admin/library/:id/info', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const id = Number(c.req.param('id'))
+	if (!Number.isInteger(id) || id <= 0) return c.json({ error: 'Ugyldig id' }, 400)
+	const b = await c.req.json<any>().catch(() => ({}))
+	const title = String(b.title ?? '').trim()
+	const year = b.year === '' || b.year == null ? 0 : Math.trunc(Number(b.year))
+	const director = String(b.director ?? '').trim() || null
+	if (!title || title.length > 200) return c.json({ error: 'Skriv en tittel (maks 200 tegn)' }, 400)
+	if (!Number.isInteger(year) || (year !== 0 && (year < 1880 || year > new Date().getFullYear() + 2))) return c.json({ error: 'Ugyldig år' }, 400)
+	if (director && director.length > 200) return c.json({ error: 'Regissørnavnet er for langt' }, 400)
+	const twin = await c.env.DB.prepare(`SELECT id FROM library WHERE title = ? AND year = ? AND id <> ?`).bind(title, year, id).first()
+	if (twin) return c.json({ error: 'Det finnes allerede en tittel med samme navn og år i biblioteket' }, 409)
+	const res = await c.env.DB.prepare(
+		`UPDATE library SET title = ?, year = ?, director = ?, director_sort = ?, tmdb_title = CASE WHEN tmdb_id IS NULL THEN tmdb_title ELSE ? END WHERE id = ?`,
+	)
+		.bind(title, year, director, directorSortKey(director), title, id)
+		.run()
+	return res.meta.changes ? c.json({ ok: true }) : c.json({ error: 'Fant ikke filmen i biblioteket' }, 404)
+})
+
 app.patch('/api/admin/library/:id', async (c) => {
 	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
 	const id = Number(c.req.param('id'))
