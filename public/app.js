@@ -774,6 +774,33 @@ $('#rematch').addEventListener('click', async () => {
 	}
 });
 
+/* ---------- Engelske titler på lagrede filmer (admin) ---------- */
+$('#refresh-titles').addEventListener('click', async () => {
+	if (!confirm('Oppdatere lagrede titler (anbefalinger, karakterer, «sett», lister og filmkveld-ønsker) til engelsk tittel fra TMDB? Ikke lukk siden underveis.')) return;
+	const status = $('#import-status');
+	let next = 0, changed = 0, failed = 0;
+	try {
+		for (;;) {
+			let r;
+			try {
+				r = await api('/api/admin/titles/refresh', { method: 'POST', body: JSON.stringify({ offset: next }) });
+			} catch {
+				r = await api('/api/admin/titles/refresh', { method: 'POST', body: JSON.stringify({ offset: next }) }); // ett nytt forsøk
+			}
+			changed += r.changed;
+			failed += r.failed;
+			next = r.next;
+			status.textContent = `Oppdaterer titler… ${next} filmer sjekket`;
+			if (!r.more) break;
+		}
+		status.textContent = '';
+		alert(`Ferdig: ${next} filmer sjekket, ${changed} titler endret${failed ? `, ${failed} ikke funnet i TMDB` : ''}.`);
+	} catch (err) {
+		status.textContent = '';
+		alert('Oppdatering feilet: ' + err.message);
+	}
+});
+
 /* ---------- Import fra CLZ (admin) ---------- */
 function parseCSV(text) {
 	const rows = [];

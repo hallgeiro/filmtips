@@ -1399,6 +1399,51 @@ async function wikidataMatch(c: Ctx, title: string, year: number): Promise<Match
 type RematchRow = { id: number; title: string; year: number; director: string | null; tmdb_id: number | null; match: string }
 
 // Admin: kryssjekk titler uten treff og usikre treff (3 om gangen pga. grensen på 50 oppslag). Klienten sender last_id videre til alle er gått gjennom.
+// Setter engelsk tittel (TMDB en-US) på filmer som allerede er lagret med norsk eller utenlandsk tittel.
+// Går gjennom alle unike filmer i anbefalinger, karakterer, «sett», lister og ønsker, 20 om gangen (offset).
+app.post('/api/admin/titles/refresh', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const body = await c.req.json<{ offset?: number }>().catch(() => ({} as { offset?: number }))
+	const offset = Math.max(Math.trunc(Number(body.offset)) || 0, 0)
+	const { results: keys } = await c.env.DB.prepare(
+		`SELECT tmdb_id, media_type FROM (
+		   SELECT tmdb_id, 'movie' AS media_type FROM recommendations
+		   UNION SELECT tmdb_id, 'movie' FROM wishes
+		   UNION SELECT tmdb_id, media_type FROM ratings
+		   UNION SELECT tmdb_id, media_type FROM seen_films
+		   UNION SELECT tmdb_id, media_type FROM film_list_items
+		 ) ORDER BY media_type, tmdb_id LIMIT 20 OFFSET ?`,
+	)
+		.bind(offset)
+		.all<{ tmdb_id: number; media_type: string }>()
+	const found = await Promise.all(
+		keys.map(async (k) => {
+			try {
+				const d = await tmdb(c, `/${k.media_type === 'tv' ? 'tv' : 'movie'}/${k.tmdb_id}`, { language: 'en-US' })
+				const title = String((k.media_type === 'tv' ? d.name : d.title) ?? '').trim().slice(0, 200)
+				return title ? { ...k, title } : null
+			} catch {
+				return null
+			}
+		}),
+	)
+	const stmts: D1PreparedStatement[] = []
+	for (const f of found) {
+		if (!f) continue
+		const mt = f.media_type === 'tv' ? 'tv' : 'movie'
+		const one = (sql: string, ...args: (string | number)[]) => stmts.push(c.env.DB.prepare(sql).bind(f.title, ...args))
+		if (mt === 'movie') {
+			one(`UPDATE recommendations SET title = ? WHERE tmdb_id = ? AND title <> ?`, f.tmdb_id, f.title)
+			one(`UPDATE wishes SET title = ? WHERE tmdb_id = ? AND title <> ?`, f.tmdb_id, f.title)
+		}
+		for (const t of ['ratings', 'seen_films', 'film_list_items'])
+			one(`UPDATE ${t} SET title = ? WHERE tmdb_id = ? AND media_type = ? AND title <> ?`, f.tmdb_id, mt, f.title)
+	}
+	let changed = 0
+	if (stmts.length) for (const r of await c.env.DB.batch(stmts)) changed += r.meta?.changes ?? 0
+	return c.json({ processed: keys.length, changed, failed: found.filter((f) => !f).length, next: offset + keys.length, more: keys.length === 20 })
+})
+
 app.post('/api/admin/library/rematch', async (c) => {
 	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
 	const body = await c.req.json<{ after_id?: number }>().catch(() => ({} as { after_id?: number }))
