@@ -259,21 +259,42 @@ const hitFrom = (r: any, type: 'movie' | 'tv'): Hit => ({
 const IMDB_RE = /tt\d{6,10}/i
 
 // Søk i TMDB. En IMDb-kode (tt1234567) eller IMDb-lenke slås opp direkte. mode 'multi' tar med TV-serier.
+// Treffene vises med engelsk tittel (en-US). Søket kjøres også mot norske titler (nb-NO), slik at man
+// finner filmen enten man søker på engelsk, norsk eller originaltittel (TMDB søker i alle titler).
 async function searchTmdb(c: Ctx, q: string, mode: 'movie' | 'multi', page = '1'): Promise<Hit[]> {
 	const imdb = q.match(IMDB_RE)
 	if (imdb) {
-		const data = await tmdb(c, `/find/${imdb[0].toLowerCase()}`, { external_source: 'imdb_id', language: 'nb-NO' })
+		const data = await tmdb(c, `/find/${imdb[0].toLowerCase()}`, { external_source: 'imdb_id', language: 'en-US' })
 		return [...(data.movie_results ?? []).map((r: any) => hitFrom(r, 'movie')), ...(data.tv_results ?? []).map((r: any) => hitFrom(r, 'tv'))]
 	}
-	if (mode === 'movie') {
-		const data = await tmdb(c, '/search/movie', { query: q, language: 'nb-NO', include_adult: 'false', page })
-		return (data.results ?? []).slice(0, 20).map((r: any) => hitFrom(r, 'movie'))
-	}
-	const data = await tmdb(c, '/search/multi', { query: q, language: 'nb-NO', include_adult: 'false', page })
-	return (data.results ?? [])
-		.filter((r: any) => r.media_type === 'movie' || r.media_type === 'tv')
-		.slice(0, 20)
-		.map((r: any) => hitFrom(r, r.media_type))
+	const path = mode === 'movie' ? '/search/movie' : '/search/multi'
+	const ask = (language: string) => tmdb(c, path, { query: q, language, include_adult: 'false', page })
+	const [en, nb] = await Promise.allSettled([ask('en-US'), ask('nb-NO')])
+	if (en.status === 'rejected' && nb.status === 'rejected') throw en.reason
+	const toHits = (d: any): Hit[] =>
+		((d?.results ?? []) as any[])
+			.filter((r) => (mode === 'movie' ? true : r.media_type === 'movie' || r.media_type === 'tv'))
+			.map((r) => hitFrom(r, mode === 'movie' ? 'movie' : r.media_type))
+	const enHits = en.status === 'fulfilled' ? toHits(en.value) : []
+	const nbHits = nb.status === 'fulfilled' ? toHits(nb.value) : []
+	const nbById = new Map(nbHits.map((h) => [`${h.media_type}:${h.id}`, h]))
+	// Engelsk tittel først, men behold norsk oversikt når den finnes
+	const merged: Hit[] = enHits.map((h) => ({ ...h, overview: nbById.get(`${h.media_type}:${h.id}`)?.overview || h.overview }))
+	if (en.status === 'rejected') return nbHits.slice(0, 20)
+	// Treff som bare kom på norsk søk: hent engelsk tittel (maks 5, for å spare oppslag)
+	const seen = new Set(merged.map((h) => `${h.media_type}:${h.id}`))
+	const extra = nbHits.filter((h) => !seen.has(`${h.media_type}:${h.id}`)).slice(0, 5)
+	const fixed = await Promise.all(
+		extra.map(async (h) => {
+			try {
+				const d = await tmdb(c, `/${h.media_type}/${h.id}`, { language: 'en-US' })
+				return { ...h, title: (h.media_type === 'tv' ? d.name : d.title) || h.title }
+			} catch {
+				return h
+			}
+		}),
+	)
+	return [...merged, ...fixed].slice(0, 20)
 }
 
 // Legger `library_formats` på treff som finnes i biblioteket (samme TMDB-id og type), slik at klienten kan merke dem
@@ -1160,7 +1181,7 @@ app.get('/api/library', async (c) => {
 			} catch {}
 			if (!hits.length) where.push('0')
 			else (where.push('(' + hits.map(() => '(tmdb_id = ? AND media_type = ?)').join(' OR ') + ')'), hits.forEach((h) => args.push(h.id, h.media_type)))
-		} else (where.push('(title LIKE ? OR director LIKE ?)'), args.push(`%${q}%`, `%${q}%`))
+		} else (where.push('(title LIKE ? OR tmdb_title LIKE ? OR director LIKE ?)'), args.push(`%${q}%`, `%${q}%`, `%${q}%`))
 	}
 	if (KIND_SQL[c.req.query('kind') ?? '']) where.push(KIND_SQL[c.req.query('kind') ?? ''])
 	if (format) (where.push('formats LIKE ?'), args.push(`%${format}%`))
