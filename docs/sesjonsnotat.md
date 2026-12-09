@@ -60,6 +60,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Eget cover | Admin laster opp cover i «Rett match»; lagres i ny tabell `covers` (83). Tabellen ble opprettet i D1 2026-12-09 før sammenslåing | Slått sammen (PR #52), **virker live** (bekreftet av eieren 2026-12-09, f.eks. «Lovers Rock») |
 | Rett tittel/år/regissør | Felt i «Rett match» for å rette tittel, år og regissør for hånd (84) | Slått sammen (PR #54), **virker live** (bekreftet av eieren 2026-12-09, Small Axe-titlene rettet) |
 | Sikkerhet: PIN-lås | Samtidige PIN-forsøk kan ikke lenger omgå låsen; README oppdatert (86) | PR åpnet, **ikke slått sammen** |
+| Personsider | Søk og sider for skuespillere, foto og manus, som for regissører (87) | PR åpnet, **ikke slått sammen** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.

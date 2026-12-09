@@ -266,7 +266,12 @@ const fmtAddedDate = (v) => {
 	return Number.isNaN(d.getTime()) ? String(v ?? '') : d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 // Regissør(er) rett under tittelen. Navnene kan trykkes og åpner regissørsiden (filmene hans/hennes etter år).
-const dirSpan = (n) => `<span data-director="${esc(n)}" class="cursor-pointer hover:text-amber-300 hover:underline">${esc(n)}</span>`;
+// Personer kan trykkes og åpner personsiden (filmene etter år) for rollen: regi, skuespill, foto eller manus
+const ROLE_LABEL = { director: 'regissør', actor: 'skuespiller', photo: 'foto', writer: 'manus' };
+const ROLE_ICON = { director: '🎬', actor: '🎭', photo: '📷', writer: '✍️' };
+const personSpan = (n, role = 'director') =>
+	`<span data-director="${esc(n)}"${role !== 'director' ? ` data-role="${role}"` : ''} class="cursor-pointer hover:text-amber-300 hover:underline">${esc(n)}</span>`;
+const dirSpan = (n) => personSpan(n, 'director');
 const dirNames = (d) => {
 	const names = String(d ?? '').split('|').map((n) => n.trim()).filter(Boolean);
 	if (!names.length) return '';
@@ -1265,10 +1270,10 @@ let searchPeopleSeq = 0;
 function renderSearchPeople(people) {
 	$('#search-people').innerHTML = people
 		.map(
-			(p) => `<button data-director="${esc(p.name)}" data-person-id="${p.id}" class="flex w-full items-center gap-3 rounded-xl bg-slate-800 p-2 text-left ring-1 ring-amber-400/40 hover:ring-2 hover:ring-amber-400">
+			(p) => `<button data-director="${esc(p.name)}" data-person-id="${p.id}" data-role="${esc(p.role || 'director')}" class="flex w-full items-center gap-3 rounded-xl bg-slate-800 p-2 text-left ring-1 ring-amber-400/40 hover:ring-2 hover:ring-amber-400">
 				<div class="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-slate-700">${p.profile_path ? `<img src="${IMG}w185${esc(p.profile_path)}" alt="" loading="lazy" class="h-full w-full object-cover" />` : ''}</div>
 				<div class="min-w-0 flex-1">
-					<div class="text-sm font-semibold">🎬 ${esc(p.name)} <span class="font-normal text-slate-400">· regissør</span></div>
+					<div class="text-sm font-semibold">${ROLE_ICON[p.role] || '🎬'} ${esc(p.name)} <span class="font-normal text-slate-400">· ${ROLE_LABEL[p.role] || 'regissør'}</span></div>
 					<div class="truncate text-xs text-slate-400">${esc(p.known_for.join(', '))}</div>
 				</div>
 				<div class="shrink-0 text-sm text-amber-300">Vis filmer →</div>
@@ -2500,12 +2505,12 @@ async function openMovie(movie) {
 			if (!el || el.dataset.for !== `${mt}:${movie.id}`) return;
 			// På mobil står etiketten over navnene (smal skjerm), fra sm og oppover ved siden av
 			const LBL = 'text-[11px] uppercase tracking-wide text-slate-500 sm:w-24 sm:shrink-0 sm:pt-0.5';
-			const row = (label, names, link = false) => (names.length ? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">${label}</div><div class="min-w-0 text-slate-200">${names.map((n) => (link ? dirSpan(n) : esc(n))).join(', ')}</div></div>` : '');
-			const actor = (p, hidden) => `<div${hidden ? ' data-more-cast class="hidden"' : ''}>${esc(p.name)}${p.character ? ` <span class="text-slate-500">som ${esc(p.character)}</span>` : ''}</div>`;
+			const row = (label, names, role) => (names.length ? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">${label}</div><div class="min-w-0 text-slate-200">${names.map((n) => (mt === 'tv' && role !== 'director' ? esc(n) : personSpan(n, role))).join(', ')}</div></div>` : '');
+			const actor = (p, hidden) => `<div${hidden ? ' data-more-cast class="hidden"' : ''}>${mt === 'tv' ? esc(p.name) : personSpan(p.name, 'actor')}${p.character ? ` <span class="text-slate-500">som ${esc(p.character)}</span>` : ''}</div>`;
 			const cast = cr.cast.length
 				? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">Skuespillere</div><div class="min-w-0 text-slate-200">${cr.cast.map((p, i) => actor(p, i >= 5)).join('')}${cr.cast.length > 5 ? '<button type="button" data-cast-more class="mt-1 text-sm text-amber-300 hover:underline">Mer ▾</button>' : ''}</div></div>`
 				: '';
-			const html = [row('Regi', cr.directors, true), row('Foto', cr.photo), row('Manus', cr.writers), cast].filter(Boolean).join('');
+			const html = [row('Regi', cr.directors, 'director'), row('Foto', cr.photo, 'photo'), row('Manus', cr.writers, 'writer'), cast].filter(Boolean).join('');
 			el.className = 'mt-4 space-y-2 text-sm';
 			el.innerHTML = html || '';
 			el.querySelector('[data-cast-more]')?.addEventListener('click', (e) => {
@@ -3164,7 +3169,7 @@ document.querySelectorAll('input[type="search"]').forEach((input) => {
 });
 
 /* ---------- Regissørside: filmene til én regissør, etter år ---------- */
-const dirState = { data: null, sort: 'desc', back: null };
+const dirState = { data: null, sort: 'desc', back: null, role: 'director' };
 
 function renderDirector() {
 	const { person, films } = dirState.data;
@@ -3178,13 +3183,13 @@ function renderDirector() {
 			<div class="h-20 w-20 shrink-0 overflow-hidden rounded-full bg-slate-700">${person.profile_path ? `<img src="${IMG}w185${esc(person.profile_path)}" alt="" class="h-full w-full object-cover" />` : ''}</div>
 			<div class="min-w-0">
 				<h2 class="text-xl font-bold leading-tight">${esc(person.name)}</h2>
-				<div class="text-sm text-slate-400">Regissør · ${films.length} ${films.length === 1 ? 'film' : 'filmer'}${inLib ? ` · ${inLib} i biblioteket` : ''}</div>
+				<div class="text-sm text-slate-400">${(ROLE_LABEL[dirState.role] || 'regissør').replace(/^./, (ch) => ch.toUpperCase())} · ${films.length} ${films.length === 1 ? 'film' : 'filmer'}${inLib ? ` · ${inLib} i biblioteket` : ''}</div>
 				${person.born ? `<div class="text-xs text-slate-500">Født ${esc(person.born)}${person.place ? `, ${esc(person.place)}` : ''}</div>` : ''}
 			</div>
 		</div>
 		<div class="mt-4 flex flex-wrap items-center gap-2">
 			${sortBtn('desc', 'Nyeste først')}${sortBtn('asc', 'Eldste først')}
-			<button data-dir-lib class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300 hover:text-white">📀 Vis i biblioteket</button>
+			${dirState.role !== 'director' ? '' : `<button data-dir-lib class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300 hover:text-white">📀 Vis i biblioteket</button>`}
 		</div>
 		<div class="mt-3 overflow-hidden rounded-xl border border-slate-700">
 			${rows
@@ -3202,7 +3207,9 @@ function renderDirector() {
 							rating: f.avg_rating,
 							formats: f.library_formats,
 							runtime: f.runtime,
-							notes: f.original_title && f.original_title !== f.title ? `<div class="text-xs text-slate-500">${esc(f.original_title)}</div>` : '',
+							notes:
+								(f.as ? `<div class="text-xs text-slate-400">${dirState.role === 'actor' ? 'som ' : ''}${esc(f.as)}</div>` : '') +
+								(f.original_title && f.original_title !== f.title ? `<div class="text-xs text-slate-500">${esc(f.original_title)}</div>` : ''),
 						})
 					);
 				})
@@ -3218,7 +3225,7 @@ function returnToDirector() {
 }
 
 // film: { id, media_type } for filmen navnet ble trykket fra; da finner serveren regissøren i filmens medvirkende
-async function openDirector(name, personId, back, film) {
+async function openDirector(name, personId, back, film, role = 'director') {
 	filmFromDirector = false;
 	currentModalMovie = null;
 	$('#modal').classList.remove('hidden');
@@ -3227,8 +3234,9 @@ async function openDirector(name, personId, back, film) {
 	$('#modal-body').innerHTML = `<p class="text-sm text-slate-400">Henter filmene til ${esc(name)}…</p>`;
 	try {
 		const filmQ = !personId && film?.id ? `film=${encodeURIComponent(film.id)}&kind=${film.media_type === 'tv' ? 'tv' : 'movie'}&` : '';
-		const data = await api(`/api/director?${personId ? `id=${encodeURIComponent(personId)}&` : ''}${filmQ}name=${encodeURIComponent(name)}`);
+		const data = await api(`/api/director?role=${encodeURIComponent(role)}&${personId ? `id=${encodeURIComponent(personId)}&` : ''}${filmQ}name=${encodeURIComponent(name)}`);
 		dirState.data = data;
+		dirState.role = data.role || role;
 		dirState.back = back || null;
 		dirState.sort = 'desc';
 		renderDirector();
@@ -3253,7 +3261,7 @@ document.addEventListener(
 				film = JSON.parse(host.dataset.movie);
 			} catch {}
 		} else if (inModal) film = currentModalMovie;
-		openDirector(el.dataset.director, el.dataset.personId || '', inModal ? currentModalMovie : null, film);
+		openDirector(el.dataset.director, el.dataset.personId || '', inModal ? currentModalMovie : null, film, el.dataset.role || 'director');
 	},
 	true,
 );

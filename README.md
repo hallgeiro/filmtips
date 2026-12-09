@@ -44,8 +44,8 @@ Alle `/api/*`-ruter krever innloggingscookie (PIN-identitet eller admin), unntat
 | `POST /api/logout` | sletter innloggingscookien |
 | `GET /api/config` | navn, hvem som har PIN, valgt identitet og om du er admin |
 | `GET /api/search?q=[&type=multi]` | søk i TMDB (norsk). Støtter IMDb-kode/-lenke (tt1234567). `type=multi` tar med TV-serier |
-| `GET /api/search/people?q=` | regissørtreff i Søk (fra 3 tegn) |
-| `GET /api/director?id=&name=&film=&kind=` | regissørsiden: person og filmene etter år. Med `film` finnes regissøren i filmens medvirkende i stedet for navnesøk |
+| `GET /api/search/people?q=` | persontreff i Søk (fra 3 tegn): regissør, skuespiller, foto eller manus |
+| `GET /api/director?role=&id=&name=&film=&kind=` | personsiden (`role`: director, actor, photo, writer): person og filmene etter år. Med `film` finnes regissøren i filmens medvirkende i stedet for navnesøk |
 | `GET /api/movie/:id/credits`, `/api/tv/:id/credits` | regi, foto, manus og ti skuespillere til filmvinduet |
 | `GET /api/movie/:id/providers`, `/api/tv/:id/providers` | strømmetjenester i Norge |
 | `GET /api/recommendations[?tmdb_id=]` | hent anbefalinger |
