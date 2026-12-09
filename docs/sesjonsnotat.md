@@ -59,6 +59,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Rutenett: tid og karakter | Spilletid og karaktermerke på kortene i Bibliotek og Søk (82) | Slått sammen (PR #51), **virker live** (sett i eierens skjermbilde 2026-12-09, f.eks. «128 min · Fil») |
 | Eget cover | Admin laster opp cover i «Rett match»; lagres i ny tabell `covers` (83). Tabellen ble opprettet i D1 2026-12-09 før sammenslåing | Slått sammen (PR #52), **virker live** (bekreftet av eieren 2026-12-09, f.eks. «Lovers Rock») |
 | Rett tittel/år/regissør | Felt i «Rett match» for å rette tittel, år og regissør for hånd (84) | Slått sammen (PR #54), **virker live** (bekreftet av eieren 2026-12-09, Small Axe-titlene rettet) |
+| Sikkerhet: PIN-lås | Samtidige PIN-forsøk kan ikke lenger omgå låsen; README oppdatert (86) | PR åpnet, **ikke slått sammen** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -95,6 +96,15 @@ Claudes kommentarer (til å bygge videre på):
 6. I Filmtips: Admin → «Importer Plex-XML…» → velg filen → les oversikten → OK.
 
 Nøkkelen (`X-Plex-Token`) er et passord: aldri i chatten eller i repoet. Filen kan importeres på nytt senere; filmer som har Fil fra før, endres ikke.
+
+## Gjøremål for eieren (sikkerhet og rydding, fra gjennomgangen 2026-12-09)
+
+- [ ] Sjekk at `ADMIN_PASSWORD` er langt og tilfeldig (Cloudflare → Workers & Pages → filmtips → Settings → Variables and Secrets). Admin-cookien gjelder i 90 dager og kan bare trekkes tilbake ved å bytte passordet.
+- [ ] Slå av grenbygg (Cloudflare → filmtips → Settings → Build → Branch control), så grenbyggene slutter å feile. Bare bygget for `main` teller.
+- [ ] Slå på «Automatically delete head branches» (GitHub → hallgeiro/filmtips → Settings → General → Pull Requests). Claude kan ikke endre repo-innstillinger herfra.
+- [ ] Slett gamle grener (52 grener 2026-12-09) under GitHub → Branches, eller la dem stå; de er alle slått sammen.
+- [ ] Nullstill eventuelle gamle 4–5-sifrede PIN-er (Admin → «Nullstill PIN for valgt navn»). Kan ikke sees fra databasen.
+- (Lav prioritet) PBKDF2 med 100 000 runder er under dagens anbefaling.
 
 ## Hva som ikke er testet mot virkeligheten
 

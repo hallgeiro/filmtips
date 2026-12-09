@@ -44,6 +44,9 @@ Alle `/api/*`-ruter krever innloggingscookie (PIN-identitet eller admin), unntat
 | `POST /api/logout` | sletter innloggingscookien |
 | `GET /api/config` | navn, hvem som har PIN, valgt identitet og om du er admin |
 | `GET /api/search?q=[&type=multi]` | søk i TMDB (norsk). Støtter IMDb-kode/-lenke (tt1234567). `type=multi` tar med TV-serier |
+| `GET /api/search/people?q=` | regissørtreff i Søk (fra 3 tegn) |
+| `GET /api/director?id=&name=&film=&kind=` | regissørsiden: person og filmene etter år. Med `film` finnes regissøren i filmens medvirkende i stedet for navnesøk |
+| `GET /api/movie/:id/credits`, `/api/tv/:id/credits` | regi, foto, manus og ti skuespillere til filmvinduet |
 | `GET /api/movie/:id/providers`, `/api/tv/:id/providers` | strømmetjenester i Norge |
 | `GET /api/recommendations[?tmdb_id=]` | hent anbefalinger |
 | `POST /api/recommendations` | lagre/oppdater (én per person per film) |
@@ -62,15 +65,33 @@ Alle `/api/*`-ruter krever innloggingscookie (PIN-identitet eller admin), unntat
 | `GET/PATCH/DELETE /api/lists/:id` | hent liste med filmer / endre / slett (eier eller admin) |
 | `POST /api/lists/:id/items` | `{tmdb_id, media_type, title, year, poster_path}` legger film i listen (maks 200) |
 | `DELETE /api/lists/:id/items/:itemId`, `POST .../move` | fjern film / flytt opp eller ned `{direction:'up'|'down'}` |
+| `POST /api/lists/:id/members`, `DELETE /api/lists/:id/members/:username` | samarbeid: eieren legger til / fjerner medlemmer (medlemmer kan forlate listen selv) |
+| `GET /api/lists/combined` | felleslister: lister med samme navn slått sammen og rangert |
+| `POST /api/lists/combined/save` | `{username, key, title, description?}` lagrer en fellesliste som egen, rangert liste |
+| `GET /api/nights`, `POST /api/nights` | filmkvelder / foreslå ny kveld `{username, title, date, note?}` (alle med navn) |
+| `GET /api/nights/:id`, `DELETE /api/nights/:id` | en kveld med ønsker, stemmer og påmeldinger / slett (den som opprettet kvelden, eller admin) |
+| `POST /api/nights/:id/wishes`, `DELETE /api/wishes/:id`, `POST /api/wishes/:id/vote` | ønsk film (maks 3 per person), slett ønske, stem 👍 |
+| `POST /api/nights/:id/rsvp` | `{username, status}` påmelding: `yes`, `maybe`, `no` |
+| `POST /api/nights/:id/carry` | ta med ønskene som ikke vant til en annen åpen kveld |
+| `POST /api/admin/nights`, `PATCH/DELETE /api/admin/nights/:id` | (admin) opprett kveld / velg vinner eller åpne igjen / slett |
 | `GET /api/library[?q=&format=&tmdb_id=]` | bibliotek (importert fra CLZ), adskilt fra anbefalinger |
 | `GET /api/library/facets` | tiår som finnes i biblioteket |
 | `GET /api/admin/barcode/:code` | (admin) slå opp strekkode (UPCitemdb, 100/dag) og foreslå TMDB-treff |
 | `POST /api/admin/library/add` | (admin) legg til én film med format(er) og evt. strekkode |
 | `PATCH /api/admin/library/:id` | (admin) rett eller fjern TMDB-match |
+| `PATCH /api/admin/library/:id/info` | (admin) rett tittel, år og regissør for hånd |
+| `POST/DELETE /api/admin/library/:id/cover` | (admin) last opp eget cover (data-URL, gjøres lite i nettleseren) / fjern det. Vises via `GET /api/cover/:id` |
+| `POST /api/admin/library/remove` | (admin) fjern ett format eller hele filmen fra biblioteket |
+| `POST /api/admin/library/fill` | (admin) fyll inn manglende år, regissør, spilletid og plakat fra TMDB, 8 om gangen |
+| `GET /api/admin/library/plex-index`, `POST /api/admin/library/plex` | (admin) Plex-import: oversikt over biblioteket / importer filmer fra Plex-XML som «Fil», 8 om gangen |
 | `POST /api/admin/library/rematch` | (admin) kryssjekker titler uten treff og usikre treff: regissør + år mot TMDB (inkl. alternative titler), OMDb (hvis `OMDB_API_KEY`), Wikidata. Bokssett merkes «Samling». 3 om gangen |
-| `POST /api/admin/library/import` | (admin) importerer opptil 20 filmer om gangen, matcher mot TMDB |
+| `POST /api/admin/library/import` | (admin) importerer opptil 8 filmer om gangen, matcher mot TMDB |
 | `POST /api/admin/reset-pin` | `{username}` (admin) fjerner PIN slik at den kan lages på nytt |
 | `POST /api/admin/login` / `logout` | `{password}` mot `ADMIN_PASSWORD` gir admin-cookie |
+
+## Tabeller (D1)
+
+`recommendations`, `rec_comments`, `ratings`, `seen_films`, `viewings`, `user_pins`, `library`, `covers` (eget cover), `film_lists`, `film_list_items`, `film_list_members` (samarbeid), `movie_nights` (med `created_by`), `wishes`, `wish_votes`, `night_rsvps`. Se [schema.sql](schema.sql). Endringer i en eksisterende database kjøres med `ALTER TABLE` / `CREATE TABLE` i D1-konsollen før koden slås sammen.
 
 ## Merknader
 
