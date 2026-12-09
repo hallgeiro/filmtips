@@ -2640,6 +2640,7 @@ const RSVP_GRUPPER = [
 	['no', 'Kan ikke'],
 ];
 let nightId = null;
+let nightCache = null; // åpen kveld: tittel og antall ønsker/stemmer/svar (til varselet før sletting)
 let nightTimer;
 const nightDate = (d) => {
 	const s = new Date(d + 'T12:00:00').toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -2861,7 +2862,9 @@ async function openNight(id) {
 			${afterHtml}
 			<div class="mt-2"><button data-night-copy class="text-sm underline text-slate-300">📋 Kopier oppsummering</button></div>
 			${!open && !winner ? '<div class="mt-3 text-sm text-slate-400">Kvelden er avsluttet.</div>' : ''}
-			${isAdmin ? `<div class="mt-2 flex gap-3 text-xs">${!open ? '<button data-night-reopen class="underline text-slate-300">Åpne igjen</button>' : ''}<button data-night-del class="underline text-red-400">Slett kveld</button></div>` : ''}`;
+			${isAdmin || (me && night.created_by === me) ? `<div class="mt-2 flex gap-3 text-xs">${isAdmin && !open ? '<button data-night-reopen class="underline text-slate-300">Åpne igjen</button>' : ''}<button data-night-del class="underline text-red-400">Slett kveld</button></div>` : ''}
+			${night.created_by ? `<div class="mt-1 text-xs text-slate-500">Opprettet av ${esc(night.created_by)}</div>` : ''}`;
+		nightCache = { title: night.title, wishes: wishes.length, votes: wishes.reduce((a, w) => a + w.voters.length, 0), rsvps: rsvps.length };
 		$('#night-add').classList.toggle('hidden', !open);
 		const mineCount = wishes.filter((w) => w.username === me).length;
 		$('#night-q').placeholder = me ? `Søk etter film… (${mineCount}/${max_wishes} ønsker)` : 'Velg navnet ditt øverst for å legge inn ønsker';
@@ -2931,8 +2934,10 @@ $('#night-head').addEventListener('click', async (e) => {
 			return openNight(nightId);
 		}
 		if (e.target.closest('[data-night-del]')) {
-			if (!confirm('Slette hele filmkvelden med alle ønsker og stemmer?')) return;
-			await api(`/api/admin/nights/${nightId}`, { method: 'DELETE' });
+			const n = nightCache || {};
+			const lost = [n.wishes ? `${n.wishes} ${n.wishes === 1 ? 'ønske' : 'ønsker'}` : '', n.votes ? `${n.votes} ${n.votes === 1 ? 'stemme' : 'stemmer'}` : '', n.rsvps ? `${n.rsvps} ${n.rsvps === 1 ? 'svar' : 'svar'} på hvem som kommer` : ''].filter(Boolean);
+			if (!confirm(`Slette filmkvelden «${n.title ?? ''}»?${lost.length ? `\n\nDette slettes også: ${lost.join(', ')}.` : ''}\n\nDet kan ikke angres.`)) return;
+			await api(`/api/nights/${nightId}`, { method: 'DELETE' });
 			nightId = null;
 			loadNights();
 		} else if (e.target.closest('[data-night-reopen]')) {

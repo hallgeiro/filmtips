@@ -143,8 +143,10 @@ CREATE TABLE IF NOT EXISTS movie_nights (
   note           TEXT,
   status         TEXT    NOT NULL DEFAULT 'open' CHECK (status IN ('open','closed')),
   winner_wish_id INTEGER,
-  created_at     TEXT    NOT NULL DEFAULT (datetime('now'))
+  created_at     TEXT    NOT NULL DEFAULT (datetime('now')),
+  created_by     TEXT                                     -- navnet til den som opprettet kvelden (kan slette den); NULL for eldre kvelder
 );
+-- Eksisterende database uten kolonnen: ALTER TABLE movie_nights ADD COLUMN created_by TEXT;
 CREATE TABLE IF NOT EXISTS wishes (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   night_id    INTEGER NOT NULL,

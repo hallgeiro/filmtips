@@ -1312,20 +1312,20 @@ app.post('/api/nights/:id/rsvp', async (c) => {
 })
 
 // Opprett en filmkveld: admin via /api/admin/nights, alle andre (med bekreftet navn) via /api/nights
-async function createNight(c: Ctx, b: any) {
+async function createNight(c: Ctx, b: any, by: string | null) {
 	const title = String(b?.title ?? '').trim()
 	const date = String(b?.date ?? '').trim()
 	const note = String(b?.note ?? '').trim()
 	if (!title || title.length > 100) return c.json({ error: 'Gi kvelden en tittel (maks 100 tegn)' }, 400)
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return c.json({ error: 'Velg en dato' }, 400)
 	if (note.length > 500) return c.json({ error: 'Notatet er for langt (maks 500 tegn)' }, 400)
-	const res = await c.env.DB.prepare(`INSERT INTO movie_nights (title, date, note) VALUES (?, ?, ?)`).bind(title, date, note || null).run()
+	const res = await c.env.DB.prepare(`INSERT INTO movie_nights (title, date, note, created_by) VALUES (?, ?, ?, ?)`).bind(title, date, note || null, by).run()
 	return c.json({ ok: true, id: res.meta.last_row_id }, 201)
 }
 
 app.post('/api/admin/nights', async (c) => {
 	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
-	return createNight(c, await c.req.json<any>().catch(() => null))
+	return createNight(c, await c.req.json<any>().catch(() => null), await getIdentity(c))
 })
 
 // Alle brukere kan foreslå en filmkveld. Admin velger fortsatt vinner og kan slette kvelder.
@@ -1334,7 +1334,7 @@ app.post('/api/nights', async (c) => {
 	if (!b) return c.json({ error: 'Ugyldig JSON' }, 400)
 	const who = await actAs(c, b.username)
 	if ('error' in who) return c.json({ error: who.error }, who.status)
-	return createNight(c, b)
+	return createNight(c, b, who.user)
 })
 
 // Ta med ønskene som ikke vant til en annen åpen kveld. Hvert ønske får forslagsstillerens stemme, som et nytt ønske.
@@ -1391,9 +1391,25 @@ app.patch('/api/admin/nights/:id', async (c) => {
 	return c.json({ ok: true })
 })
 
+// Slett en filmkveld: admin, eller den som opprettet den (`created_by`)
+app.delete('/api/nights/:id', async (c) => {
+	const id = Number(c.req.param('id'))
+	if (!Number.isInteger(id)) return c.json({ error: 'Ugyldig forespørsel' }, 400)
+	const night = await c.env.DB.prepare(`SELECT created_by FROM movie_nights WHERE id = ?`).bind(id).first<{ created_by: string | null }>()
+	if (!night) return c.json({ error: 'Fant ikke filmkvelden' }, 404)
+	if (!(await isAdmin(c))) {
+		const me = await getIdentity(c)
+		if (!me || me !== night.created_by) return c.json({ error: 'Bare den som opprettet kvelden (eller admin) kan slette den' }, 403)
+	}
+	return deleteNight(c, id)
+})
+
 app.delete('/api/admin/nights/:id', async (c) => {
 	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
-	const id = Number(c.req.param('id'))
+	return deleteNight(c, Number(c.req.param('id')))
+})
+
+async function deleteNight(c: Ctx, id: number) {
 	await c.env.DB.batch([
 		c.env.DB.prepare(`DELETE FROM wish_votes WHERE wish_id IN (SELECT id FROM wishes WHERE night_id = ?)`).bind(id),
 		c.env.DB.prepare(`DELETE FROM wishes WHERE night_id = ?`).bind(id),
@@ -1401,7 +1417,7 @@ app.delete('/api/admin/nights/:id', async (c) => {
 		c.env.DB.prepare(`DELETE FROM movie_nights WHERE id = ?`).bind(id),
 	])
 	return c.json({ ok: true })
-})
+}
 
 // Legg inn et ønske (en film) på en åpen filmkveld. Ønsket får automatisk din stemme.
 app.post('/api/nights/:id/wishes', async (c) => {
