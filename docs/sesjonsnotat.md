@@ -35,7 +35,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Listevisning i CLZ-stil | `filmRow()` i Bibliotek, Søk, lister, Sett og fellesliste (52) | PR åpnet, **ikke slått sammen og ikke prøvd i nettleser** |
 | Regissør i listevisninger | Under tittelen i Bibliotek, Søk, lister, Sett og fellesliste (53) | PR åpnet, **ikke slått sammen og ikke prøvd i nettleser** |
 | Anbefalinger i ny stil | Feed med `filmRow()`, regissør og engelsk tittel (54) | PR åpnet, **ikke slått sammen og ikke prøvd i nettleser** |
-| Medvirkende i filmvinduet | Regi, foto, manus og 10 skuespillere (55) | PR åpnet, **ikke slått sammen og ikke prøvd i nettleser** |
+| Medvirkende i filmvinduet | Regi, foto, manus og skuespillere (55). Slått sammen (PR #15), trangt på mobil ifølge brukeren, rettet i 56: etikett over navn, 5 skuespillere + «Mer» | 56 er PR åpnet, **ikke slått sammen og ikke prøvd på mobil**. 55 er live |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -44,7 +44,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 ## Hva som ikke er testet mot virkeligheten
 
 - Listevisning i CLZ-stil (punkt 52): `filmRow()` er bare kjørt i Node mot en stubb, ikke sett i nettleser. Plakathøyde (min. 7,5 rem), tekstbryting på smal skjerm og rader uten plakat er ikke kontrollert visuelt.
-- Medvirkende i filmvinduet (punkt 55): TMDB-oppslaget er ikke prøvd mot ekte data. Jobbtitlene (`Director of Photography`, `Screenplay`, `Writer`, `Story`, `Novel`) er TMDBs; filmer som bruker andre titler, kan mangle foto eller manus. Oversikten viser ikke bilder av skuespillerne.
+- Medvirkende i filmvinduet (punkt 55–56): oppslaget virker i praksis (brukeren så «The Dark Knight» på mobil 2026-12-09 med regi, foto, manus og ti skuespillere). Den kompakte mobilvisningen og «Mer»-knappen er ikke sett ennå. Jobbtitlene (`Director of Photography`, `Screenplay`, `Writer`, `Story`, `Novel`) er TMDBs; filmer som bruker andre titler, kan mangle foto eller manus. Oversikten viser ikke bilder av skuespillerne.
 - Anbefalinger i ny stil (punkt 54): ikke sett i nettleser. Feeden viser ikke år (tabellen `recommendations` har ingen årskolonne). Kommentartråden under hver rad er flyttet inn i samme blokk og ikke testet.
 - Regissør i listevisninger (punkt 53): TMDB-oppslag for regissør er ikke prøvd mot ekte data (TMDB nås ikke fra skyøkta). Antall oppslag per innlasting er begrenset til 15, så regissør kan mangle på noen filmer første gang en stor liste vises.
 - Samarbeid og felleslister (PR #9): koden er syntakssjekket (`node --experimental-strip-types --check`) og SQL er prøvd mot SQLite, men ikke kjørt i appen. Poengberegningen i `GET /api/lists/combined` er ikke kjørt mot ekte data.
@@ -62,7 +62,8 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 7. Listevisning i CLZ-stil er slått sammen (PR #12, punkt 52, ikke bekreftet av brukeren ennå). Brukeren ba deretter om regissør rett under tittelen i alle listevisninger (punkt 53).
 8. Regissør i listevisninger er slått sammen (PR #13, punkt 53). Anbefalinger (feed) fikk samme stil, regissør og engelsk tittel (punkt 54).
 9. Anbefalinger i ny stil er slått sammen (PR #14, punkt 54). Filmvinduet fikk regi, foto, manus og ti skuespillere (punkt 55).
-10. Dokumentasjonsreglene fra om-sorg innført: dette sesjonsnotatet, regler i `CLAUDE.md` og oppstartsprompt nederst.
+10. Filmvinduet fikk medvirkende (PR #15 slått sammen). Brukeren testet på mobil: for trangt. Gjort mer kompakt, fem skuespillere med «Mer» (punkt 56).
+11. Dokumentasjonsreglene fra om-sorg innført: dette sesjonsnotatet, regler i `CLAUDE.md` og oppstartsprompt nederst.
 
 ## Bestemt for neste økt, i rekkefølge
 
