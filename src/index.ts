@@ -258,46 +258,53 @@ const hitFrom = (r: any, type: 'movie' | 'tv'): Hit => ({
 
 const IMDB_RE = /tt\d{6,10}/i
 
-// ---------- Regissør ----------
-// Regissør(er) til listevisninger: fra biblioteket når filmen finnes der, ellers fra TMDB (credits, eller `created_by` for TV).
+// ---------- Regissør og spilletid ----------
+// Regissør(er) og spilletid til listevisninger: fra biblioteket når filmen finnes der, ellers fra TMDB i ett oppslag
+// (`/movie/:id?append_to_response=credits`, eller `/tv/:id` med `created_by` og `episode_run_time`).
 // Mellomlagres i minnet og i Cloudflares hurtigbuffer (24 t). Maks 15 nye oppslag per forespørsel; resten fylles ved neste innlasting.
-const directorCache = new Map<string, string>() // `${kind}:${id}` -> «A|B» ('' = ingen funnet)
+type FilmInfo = { director: string; runtime: number | null } // director «A|B» ('' = ingen funnet)
+const infoCache = new Map<string, FilmInfo>() // `${kind}:${id}`
 
-async function directorsFor(c: Ctx, kind: 'movie' | 'tv', id: number): Promise<string | null> {
+async function filmInfoFor(c: Ctx, kind: 'movie' | 'tv', id: number): Promise<FilmInfo | null> {
 	const key = `${kind}:${id}`
-	const hit = directorCache.get(key)
-	if (hit !== undefined) return hit
+	const hit = infoCache.get(key)
+	if (hit) return hit
 	try {
-		let names: string[]
+		let names: string[], runtime: number | null
 		if (kind === 'tv') {
 			const d = await tmdb(c, `/tv/${id}`, {}, 86400)
 			names = ((d.created_by ?? []) as any[]).map((p) => p.name)
+			runtime = Number(d.episode_run_time?.[0]) || null
 		} else {
-			const d = await tmdb(c, `/movie/${id}/credits`, {}, 86400)
-			names = ((d.crew ?? []) as any[]).filter((p) => p.job === 'Director').map((p) => p.name)
+			const d = await tmdb(c, `/movie/${id}`, { append_to_response: 'credits' }, 86400)
+			names = ((d.credits?.crew ?? []) as any[]).filter((p) => p.job === 'Director').map((p) => p.name)
+			runtime = Number(d.runtime) || null
 		}
-		const value = [...new Set(names.filter(Boolean))].join('|')
-		directorCache.set(key, value)
+		const value = { director: [...new Set(names.filter(Boolean))].join('|'), runtime }
+		infoCache.set(key, value)
 		return value
 	} catch {
 		return null
 	}
 }
 
-// Setter `director` («A|B») på rader som mangler den. `idKey` er feltet med TMDB-id (`id` i søketreff, ellers `tmdb_id`).
+// Setter `director` («A|B») og `runtime` (minutter) på rader som mangler dem. `idKey` er feltet med TMDB-id (`id` i søketreff, ellers `tmdb_id`).
 async function fillDirectors(c: Ctx, rows: any[], idKey: 'id' | 'tmdb_id' = 'tmdb_id') {
 	const kindOf = (r: any): 'movie' | 'tv' => (r.media_type === 'tv' ? 'tv' : 'movie')
+	const lacks = (r: any) => (!r.director || !r.runtime) && typeof r[idKey] === 'number'
 	const todo = new Map<string, any>()
 	for (const r of rows) {
-		if (r.director || typeof r[idKey] !== 'number') continue
+		if (!lacks(r)) continue
 		const k = `${kindOf(r)}:${r[idKey]}`
-		if (!directorCache.has(k)) todo.set(k, r)
+		if (!infoCache.has(k)) todo.set(k, r)
 	}
-	await Promise.all([...todo.values()].slice(0, 15).map((r) => directorsFor(c, kindOf(r), r[idKey])))
+	await Promise.all([...todo.values()].slice(0, 15).map((r) => filmInfoFor(c, kindOf(r), r[idKey])))
 	for (const r of rows) {
-		if (r.director || typeof r[idKey] !== 'number') continue
-		const v = directorCache.get(`${kindOf(r)}:${r[idKey]}`)
-		if (v) r.director = v
+		if (!lacks(r)) continue
+		const v = infoCache.get(`${kindOf(r)}:${r[idKey]}`)
+		if (!v) continue
+		if (!r.director && v.director) r.director = v.director
+		if (!r.runtime && v.runtime) r.runtime = v.runtime
 	}
 	return rows
 }
@@ -434,7 +441,7 @@ async function searchTmdb(c: Ctx, q: string, mode: 'movie' | 'multi', page = '1'
 }
 
 // Legger `library_formats` på treff som finnes i biblioteket (samme TMDB-id og type), slik at klienten kan merke dem
-async function withLibrary(c: Ctx, hits: Hit[]): Promise<(Hit & { library_formats: string | null; avg_rating: number | null; director: string | null })[]> {
+async function withLibrary(c: Ctx, hits: Hit[]): Promise<(Hit & { library_formats: string | null; avg_rating: number | null; director: string | null; runtime: number | null })[]> {
 	const ids = [...new Set(hits.map((h) => h.id))]
 	if (!ids.length) return []
 	// D1 tillater høyst 100 bundne parametere per spørring, så lange lister (f.eks. en regissør med over 100 filmer)
@@ -444,7 +451,7 @@ async function withLibrary(c: Ctx, hits: Hit[]): Promise<(Hit & { library_format
 	const marks = (n: number[]) => n.map(() => '?').join(',')
 	const stmts = [
 		...chunks.map((n) =>
-			c.env.DB.prepare(`SELECT tmdb_id, media_type, group_concat(formats, '|') AS formats, MAX(director) AS director FROM library WHERE tmdb_id IN (${marks(n)}) GROUP BY tmdb_id, media_type`).bind(...n),
+			c.env.DB.prepare(`SELECT tmdb_id, media_type, group_concat(formats, '|') AS formats, MAX(director) AS director, MAX(runtime) AS runtime FROM library WHERE tmdb_id IN (${marks(n)}) GROUP BY tmdb_id, media_type`).bind(...n),
 		),
 		// Snittkarakter fra brukerne i appen (1–10), for filmer noen har gitt karakter
 		...chunks.map((n) =>
@@ -452,12 +459,13 @@ async function withLibrary(c: Ctx, hits: Hit[]): Promise<(Hit & { library_format
 		),
 	]
 	const out = await c.env.DB.batch(stmts)
-	const libRows = out.slice(0, chunks.length).flatMap((r) => r.results as { tmdb_id: number; media_type: string; formats: string; director: string | null }[])
+	const libRows = out.slice(0, chunks.length).flatMap((r) => r.results as { tmdb_id: number; media_type: string; formats: string; director: string | null; runtime: number | null }[])
 	const avgRows = out.slice(chunks.length).flatMap((r) => r.results as { tmdb_id: number; media_type: string; avg: number }[])
 	const byKey = new Map(libRows.map((r) => [`${r.media_type}:${r.tmdb_id}`, r.formats]))
 	const dirByKey = new Map(libRows.map((r) => [`${r.media_type}:${r.tmdb_id}`, r.director]))
+	const rtByKey = new Map(libRows.map((r) => [`${r.media_type}:${r.tmdb_id}`, r.runtime]))
 	const avgByKey = new Map(avgRows.map((r) => [`${r.media_type}:${r.tmdb_id}`, r.avg]))
-	return hits.map((h) => ({ ...h, library_formats: byKey.get(`${h.media_type}:${h.id}`) ?? null, avg_rating: avgByKey.get(`${h.media_type}:${h.id}`) ?? null, director: dirByKey.get(`${h.media_type}:${h.id}`) || null }))
+	return hits.map((h) => ({ ...h, library_formats: byKey.get(`${h.media_type}:${h.id}`) ?? null, avg_rating: avgByKey.get(`${h.media_type}:${h.id}`) ?? null, director: dirByKey.get(`${h.media_type}:${h.id}`) || null, runtime: rtByKey.get(`${h.media_type}:${h.id}`) || null }))
 }
 
 app.get('/api/search', async (c) => {
@@ -549,7 +557,7 @@ app.get('/api/director', async (c) => {
 		}
 		// Nyeste først; filmer uten år til slutt
 		hits.sort((a, b) => (b.year ?? '').localeCompare(a.year ?? '') || a.title.localeCompare(b.title))
-		const films = await withLibrary(c, hits.slice(0, 200))
+		const films = await fillDirectors(c, await withLibrary(c, hits.slice(0, 200)), 'id')
 		return c.json({ person: { id, name: p.name, profile_path: p.profile_path ?? null, born: p.birthday ?? null, place: p.place_of_birth ?? null }, films })
 	} catch {
 		return c.json({ error: 'Kunne ikke hente regissøren' }, 502)
@@ -579,7 +587,6 @@ async function credits(c: Ctx, kind: 'movie' | 'tv') {
 			writers = crewWith('Screenplay', 'Writer', 'Story', 'Novel')
 			cast = ((d.cast ?? []) as any[]).slice(0, 10).map((p) => ({ name: p.name, character: p.character || null }))
 		}
-		if (directors.length) directorCache.set(`${kind}:${id}`, directors.join('|'))
 		return c.json({ directors, photo, writers, cast })
 	} catch {
 		return c.json({ error: 'Kunne ikke hente medvirkende' }, 502)
