@@ -485,6 +485,38 @@ async function providers(c: Ctx, kind: 'movie' | 'tv') {
 		return c.json({ error: 'Kunne ikke hente strømmetjenester' }, 502)
 	}
 }
+// Medvirkende: regissør, foto, manus og de ti første skuespillerne (TMDB credits)
+async function credits(c: Ctx, kind: 'movie' | 'tv') {
+	const id = Number(c.req.param('id'))
+	if (!Number.isInteger(id) || id <= 0) return c.json({ error: 'Ugyldig id' }, 400)
+	try {
+		const uniq = (a: (string | undefined)[]) => [...new Set(a.filter((n): n is string => !!n))]
+		let directors: string[], photo: string[], writers: string[], cast: { name: string; character: string | null }[]
+		if (kind === 'tv') {
+			const d = await tmdb(c, `/tv/${id}/aggregate_credits`, {}, 86400)
+			const crewWith = (...jobs: string[]) =>
+				uniq(((d.crew ?? []) as any[]).filter((p) => (p.jobs ?? []).some((j: any) => jobs.includes(j.job))).map((p) => p.name))
+			directors = crewWith('Director')
+			photo = crewWith('Director of Photography')
+			writers = crewWith('Writer', 'Screenplay', 'Story', 'Creator')
+			cast = ((d.cast ?? []) as any[]).slice(0, 10).map((p) => ({ name: p.name, character: p.roles?.[0]?.character || null }))
+		} else {
+			const d = await tmdb(c, `/movie/${id}/credits`, {}, 86400)
+			const crewWith = (...jobs: string[]) => uniq(((d.crew ?? []) as any[]).filter((p) => jobs.includes(p.job)).map((p) => p.name))
+			directors = crewWith('Director')
+			photo = crewWith('Director of Photography')
+			writers = crewWith('Screenplay', 'Writer', 'Story', 'Novel')
+			cast = ((d.cast ?? []) as any[]).slice(0, 10).map((p) => ({ name: p.name, character: p.character || null }))
+		}
+		if (directors.length) directorCache.set(`${kind}:${id}`, directors.join('|'))
+		return c.json({ directors, photo, writers, cast })
+	} catch {
+		return c.json({ error: 'Kunne ikke hente medvirkende' }, 502)
+	}
+}
+app.get('/api/movie/:id/credits', (c) => credits(c, 'movie'))
+app.get('/api/tv/:id/credits', (c) => credits(c, 'tv'))
+
 app.get('/api/movie/:id/providers', (c) => providers(c, 'movie'))
 app.get('/api/tv/:id/providers', (c) => providers(c, 'tv'))
 

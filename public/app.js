@@ -2043,6 +2043,8 @@ async function openMovie(movie) {
 			</div>
 		</div>
 
+		<div id="credits" data-for="${mt}:${movie.id}" class="mt-4 text-sm text-slate-400">Henter medvirkende…</div>
+
 		<h3 class="font-semibold mt-5 mb-2">Hvor kan du se den i Norge?</h3>
 		<div id="providers" class="text-sm text-slate-400">Henter…</div>
 
@@ -2083,6 +2085,23 @@ async function openMovie(movie) {
 		showRecRating();
 	});
 
+	// Medvirkende (regissør, foto, manus, skuespillere)
+	api(`/api/${mt}/${movie.id}/credits`)
+		.then((cr) => {
+			const el = $('#credits');
+			if (!el || el.dataset.for !== `${mt}:${movie.id}`) return;
+			const row = (label, names) => (names.length ? `<div class="flex gap-3"><div class="w-20 shrink-0 text-xs uppercase tracking-wide text-slate-500 pt-0.5">${label}</div><div class="min-w-0 text-slate-200">${names.map(esc).join(', ')}</div></div>` : '');
+			const cast = cr.cast.length
+				? `<div class="flex gap-3"><div class="w-20 shrink-0 text-xs uppercase tracking-wide text-slate-500 pt-0.5">Skuespillere</div><div class="min-w-0 text-slate-200">${cr.cast.map((p) => `<div>${esc(p.name)}${p.character ? ` <span class="text-slate-500">som ${esc(p.character)}</span>` : ''}</div>`).join('')}</div></div>`
+				: '';
+			const html = [row('Regi', cr.directors), row('Foto', cr.photo), row('Manus', cr.writers), cast].filter(Boolean).join('');
+			el.className = 'mt-4 space-y-2 text-sm';
+			el.innerHTML = html || '';
+		})
+		.catch(() => {
+			const el = $('#credits');
+			if (el && el.dataset.for === `${mt}:${movie.id}`) el.textContent = '';
+		});
 	// Strømmetjenester + eksisterende anbefalinger + bibliotek parallelt
 	api(`/api/library?tmdb_id=${movie.id}&media_type=${mt}`)
 		.then(({ results }) => {
