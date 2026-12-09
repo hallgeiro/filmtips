@@ -53,6 +53,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Logo til start | Trykk på «🎬 Filmtips» går til Søk-fanen og nullstiller (74) | Slått sammen (PR #39), **virker live** (bekreftet av eieren 2026-12-09) |
 | «Slett» i Anbefalinger | Flyttet ned til «Kommenter»-linjen, så karakterene står på linje (75). Gjorde at «Kommenter» ikke virket; rettet i 77 | Slått sammen (PR #41 og #43). **Virker live** (bekreftet av eieren 2026-12-09: karakterene står på linje, og kommentering virker) |
 | Dato på visning | Årstallet ble feil (0026) mens man skrev; lagres nå først når året er helt (76) | Slått sammen (PR #42), **virker live** (bekreftet av eieren 2026-12-09) |
+| Hel beskrivelse | Filmvinduet viser hele beskrivelsen, ikke kuttet etter 300 tegn (78) | PR åpnet, **ikke slått sammen** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
