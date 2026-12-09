@@ -815,6 +815,37 @@ $('#fix-delete').addEventListener('click', async () => {
 $('#fix-cancel').addEventListener('click', closeFix);
 $('#fix-modal').addEventListener('click', (e) => e.target.id === 'fix-modal' && closeFix());
 
+/* ---------- Fyll inn manglende opplysninger (admin) ---------- */
+// Titler med TMDB-treff som mangler år, regissør, spilletid eller plakat (f.eks. Plex-filer som fikk treff senere)
+$('#fill-missing').addEventListener('click', async () => {
+	if (!confirm('Fylle inn manglende år, regissør, spilletid og plakat fra TMDB for titler som har treff? Det som allerede står, endres ikke.')) return;
+	const status = $('#import-status');
+	let after = 0;
+	let checked = 0;
+	let filled = 0;
+	try {
+		for (;;) {
+			status.textContent = `Fyller inn… (${checked} sjekket, ${filled} oppdatert)`;
+			let r;
+			try {
+				r = await api('/api/admin/library/fill', { method: 'POST', body: JSON.stringify({ after_id: after }) });
+			} catch {
+				r = await api('/api/admin/library/fill', { method: 'POST', body: JSON.stringify({ after_id: after }) }); // ett nytt forsøk
+			}
+			checked += r.checked;
+			filled += r.filled;
+			after = r.last_id;
+			if (!r.more) break;
+		}
+		status.textContent = '';
+		alert(`Ferdig. ${checked} titler sjekket, ${filled} fikk nye opplysninger.${checked > filled ? '\nResten mangler opplysningene hos TMDB også (f.eks. TV-serier uten regissør).' : ''}`);
+		if (!$('#tab-library').classList.contains('hidden')) loadLibrary(true);
+	} catch (err) {
+		status.textContent = '';
+		alert('Feilet: ' + err.message);
+	}
+});
+
 /* ---------- Match på nytt (admin) ---------- */
 $('#rematch').addEventListener('click', async () => {
 	if (!confirm('Kryssjekke titler uten treff og usikre treff (regissør, alternative titler, OMDb og Wikidata)? Det tar flere minutter. Ikke lukk siden underveis.')) return;
