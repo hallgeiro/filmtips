@@ -1,6 +1,6 @@
 # Sesjonsnotat
 
-Skrevet 2026-12-09, sist oppdatert samme dag ved slutten av andre økt (spilletid overalt, lagre fellesliste, varsel om ny liste, lyst utseende). Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
+Skrevet 2026-12-09, sist oppdatert samme dag ved slutten av tredje økt (Plex-import, eget cover, personsider, ny bibliotekstruktur, sikkerhetskopi og gjenoppretting). Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
 
 ## Hva prosjektet er
 
@@ -24,26 +24,26 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 - Titler vises på engelsk automatisk (se «Status nå»). Lagre ikke egne titlerettelser i tabellene; vis-laget tar seg av det.
 - Ikke rør andre prosjekter på Cloudflare-kontoen (`cd-samling`, `vindusrekka`, `om-sorg`, `karmoy-fiskeapp`).
 
-## Status nå (slutten av andre økt 2026-12-09)
+## Status nå (slutten av tredje økt 2026-12-09)
 
 | Område | Hva | Status |
 |---|---|---|
 | Engelske titler | Søk spør TMDB på `en-US` og `nb-NO`, viser engelsk tittel med originaltittel under (ARBEIDSLOGG 45). Lagrede titler byttes til engelsk ved visning av en middleware på `GET /api/*` (46) | I `main`. **Virker live**: «Hard Boiled» og en spansk tittel bekreftet av brukeren 2026-12-09 |
-| Samarbeid om lister | Eieren legger til medlemmer direkte; medlemmer kan legge til, fjerne og flytte filmer (47) | PR #9, **ikke slått sammen og ikke prøvd i nettleser** |
-| Felles «Best 2026» | Lister med samme navn slås sammen til en levende rangert visning (plassering + 0,25 per liste) (47) | PR #9, **ikke slått sammen og ikke prøvd i nettleser** |
+| Samarbeid om lister | Eieren legger til medlemmer direkte; medlemmer kan legge til, fjerne og flytte filmer (47) | Slått sammen (PR #9). Samarbeid **ikke bekreftet** av eieren |
+| Felles «Best 2026» | Lister med samme navn slås sammen til en levende rangert visning (plassering + 0,25 per liste) (47) | Slått sammen (PR #9), **i bruk** (eieren lagret en fellesliste 2026-12-09) |
 | Knapperad i listevisning | Rediger, Samarbeid og Slett liste i fanestil (49, PR #10) | I `main`. **Virker live**, bekreftet av brukeren 2026-12-09 |
-| Listevisning i CLZ-stil | `filmRow()` i Bibliotek, Søk, lister, Sett og fellesliste (52) | PR åpnet, **ikke slått sammen og ikke prøvd i nettleser** |
-| Regissør i listevisninger | Under tittelen i Bibliotek, Søk, lister, Sett og fellesliste (53) | PR åpnet, **ikke slått sammen og ikke prøvd i nettleser** |
-| Anbefalinger i ny stil | Feed med `filmRow()`, regissør og engelsk tittel (54) | PR åpnet, **ikke slått sammen og ikke prøvd i nettleser** |
-| Medvirkende i filmvinduet | Regi, foto, manus og skuespillere (55). Slått sammen (PR #15), trangt på mobil ifølge brukeren, rettet i 56: etikett over navn, 5 skuespillere + «Mer» | 56 er PR åpnet, **ikke slått sammen og ikke prøvd på mobil**. 55 er live |
-| Tøm-knapp i søkefelt | ✕ i alle søkefelt (57). Slått sammen (PR #17), men ✕ lå langt unna feltet på nett; rettet i 58 | 58: PR åpnet, **ikke slått sammen og ikke sett** |
-| Regissør: søk og regissørside | Regissørtreff i Søk, klikkbare regissørnavn overalt, regissørside med filmene etter år (59) | PR åpnet, **ikke slått sammen og ikke sett i nettleser** |
+| Listevisning i CLZ-stil | `filmRow()` i Bibliotek, Søk, lister, Sett og fellesliste (52) | Slått sammen (PR #12), **virker live** (sett i eierens skjermbilder 2026-12-09) |
+| Regissør i listevisninger | Under tittelen i Bibliotek, Søk, lister, Sett og fellesliste (53) | Slått sammen (PR #13), **virker live** (sett i eierens skjermbilder 2026-12-09) |
+| Anbefalinger i ny stil | Feed med `filmRow()`, regissør og engelsk tittel (54) | Slått sammen (PR #14), **virker live** (sett i eierens skjermbilder 2026-12-09) |
+| Medvirkende i filmvinduet | Regi, foto, manus og skuespillere (55). Slått sammen (PR #15), trangt på mobil ifølge brukeren, rettet i 56: etikett over navn, 5 skuespillere + «Mer» | Slått sammen (PR #15 og #16), **i bruk**; den kompakte mobilvisningen er ikke eksplisitt bekreftet |
+| Tøm-knapp i søkefelt | ✕ i alle søkefelt (57). Slått sammen (PR #17), men ✕ lå langt unna feltet på nett; rettet i 58 | Slått sammen (PR #17 og #18), **ikke bekreftet** av eieren |
+| Regissør: søk og regissørside | Regissørtreff i Søk, klikkbare regissørnavn overalt, regissørside med filmene etter år (59) | Slått sammen (PR #19), **virker live** (brukt av eieren, rettet i 71) |
 | Dobbel bibliotekliste | «Vis i biblioteket» ga hver film to ganger (60) | Slått sammen (PR #20), **ikke bekreftet av eieren** |
 | Tilbake til regissørlisten | Film åpnet fra regissørsiden: × og «←» går tilbake til listen (61) | Slått sammen (PR #21), **ikke bekreftet av eieren** |
 | Fjern film fra biblioteket (admin) | «🗑 Fjern fra biblioteket» i filmvinduet og «🗑 Slett film» i Rett match (62) | Slått sammen (PR #22), **ikke bekreftet av eieren** |
 | Regissør med mange filmer | Miike ga feilmelding; id-ene deles i bolker (63) | Slått sammen (PR #23), **virker live** (bekreftet av eieren 2026-12-09) |
 | Filmkveld: steg og stemmesortering | Stegvisning (Svar → Foreslå → Stem → Vinner) og ønsker sortert etter stemmer med «Leder: …» (64) | Slått sammen (PR #25), **virker live** (bekreftet av eieren 2026-12-09) |
-| Filmkveld: C–F | Alle kan foreslå kveld, «Etter kvelden» (sett, karakter, ta med ønsker), presist varsel, kopier oppsummering (65) | PR åpnet, **ikke slått sammen og ikke sett av eieren** |
+| Filmkveld: C–F | Alle kan foreslå kveld, «Etter kvelden» (sett, karakter, ta med ønsker), presist varsel, kopier oppsummering (65) | Slått sammen (PR #26), **i bruk**; hele flyten er ikke testet (se «Bestemt for neste økt») |
 | Spilletid overalt | Spilletid fra TMDB på filmer som ikke er i biblioteket, i alle listevisninger, også Søk, fellesliste og regissørside (66) | Slått sammen (PR #29), **virker live** (bekreftet av eieren 2026-12-09) |
 | Lagre fellesliste | «💾 Lagre som min liste» i fellesliste-visningen (67) | Slått sammen (PR #31), **virker live** (bekreftet av eieren 2026-12-09) |
 | Varsel om ny liste | Banner og prikk når noen har lagt deg til i en liste (68) | Slått sammen (PR #31), **ikke sett av eieren** |
@@ -59,8 +59,8 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Rutenett: tid og karakter | Spilletid og karaktermerke på kortene i Bibliotek og Søk (82) | Slått sammen (PR #51), **virker live** (sett i eierens skjermbilde 2026-12-09, f.eks. «128 min · Fil») |
 | Eget cover | Admin laster opp cover i «Rett match»; lagres i ny tabell `covers` (83). Tabellen ble opprettet i D1 2026-12-09 før sammenslåing | Slått sammen (PR #52), **virker live** (bekreftet av eieren 2026-12-09, f.eks. «Lovers Rock») |
 | Rett tittel/år/regissør | Felt i «Rett match» for å rette tittel, år og regissør for hånd (84) | Slått sammen (PR #54), **virker live** (bekreftet av eieren 2026-12-09, Small Axe-titlene rettet) |
-| Sikkerhet: PIN-lås | Samtidige PIN-forsøk kan ikke lenger omgå låsen; README oppdatert (86) | PR åpnet, **ikke slått sammen** |
-| Personsider | Søk og sider for skuespillere, foto og manus, som for regissører (87), og «Vis i biblioteket» for alle roller (88) | 87 slått sammen (PR #58), **ikke bekreftet av eieren**; 88 PR åpnet |
+| Sikkerhet: PIN-lås | Samtidige PIN-forsøk kan ikke lenger omgå låsen; README oppdatert (86) | Slått sammen (PR #57), live; eieren har ikke meldt om problemer med innlogging |
+| Personsider | Søk og sider for skuespillere, foto og manus, som for regissører (87), og «Vis i biblioteket» for alle roller (88) | Slått sammen (PR #58 og #59). 88 **virker live** (eieren fant Christian Bales filmer via «Vis i biblioteket»); 87 er i bruk |
 | Bibliotekstruktur | Uten UNIQUE(title, year), med `source_title`/`manual`, og `library_people` for søk på skuespillere (89). SQL kjørt i D1 2026-12-09 (6 667 rader, alle like etter kopiering; 3 merket manual) | Slått sammen (PR #60). «Hent medvirkende» **ikke kjørt ennå** |
 | Sikkerhetskopi | «⬇ Sikkerhetskopi» (lokal fil) og nattlig kopi til R2 `filmtips-backup`, 30 beholdes (90) | Slått sammen (PR #61). Nedlasting **virker live** (eieren 2026-12-09); nattlig kopi ikke sjekket ennå |
 | Gjenoppretting | «↺ Gjenopprett…» under Admin, med ny kopi i R2 først og bekreftelse med GJENOPPRETT (91) | Slått sammen (PR #62), **ikke prøvd mot ekte data** |
@@ -70,7 +70,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
 - **Drift:** Cloudflare Workers Builds deployer fra `main`. Grenbyggene feiler alltid; bare bygget for `main` teller.
 
-## Plex-idé fra eieren (2026-12-09, hel beskrivelse, ikke prøvd)
+## Plex-idé fra eieren (2026-12-09; importen er laget og kjørt, se ARBEIDSLOGG 72–73 og 85. «Tilgjengelig på Plex»-merke og -lenke er ikke laget)
 
 Eieren limte inn denne beskrivelsen og vil at den følger med til neste økt. Teksten står her slik han ga den (uten å være verifisert av Claude); kommentarer fra Claude står under.
 
@@ -118,7 +118,7 @@ Nøkkelen (`X-Plex-Token`) er et passord: aldri i chatten eller i repoet. Filen 
 - Listevisning i CLZ-stil (punkt 52): `filmRow()` er bare kjørt i Node mot en stubb, ikke sett i nettleser. Plakathøyde (min. 7,5 rem), tekstbryting på smal skjerm og rader uten plakat er ikke kontrollert visuelt.
 - Filmkveld C–F (punkt 65): prøvd i Chromium på 390 px med falsk API (skjema for vanlig bruker, etter-kvelden-boksen, kopiert tekst, `seen`- og `carry`-kall, presist banner), men aldri mot ekte data. Rutene `POST /api/nights` og `POST /api/nights/:id/carry` er bare syntakssjekket og SQL-semantikken (`id IS NOT ?`) prøvd i SQLite, ikke kjørt i Workers/D1. «Kopier» bruker utklippstavlen; på telefon uten HTTPS-tillatelse brukes en reserve (`execCommand`), ikke prøvd der.
 - Filmkveld steg og sortering (punkt 64): prøvd i Chromium på 390 px med falsk API (steg, «Leder: Beta (3 stemmer)», sortering, ingen JS-feil), men ikke mot ekte data og ikke sett av eieren. Visningen etter at vinner er valgt er ikke prøvd; da skjules stegene hvis kvelden er avsluttet uten vinner.
-- Fjerning fra biblioteket (punkt 62): ikke prøvd i appen. Slettingen kan ikke angres (filmen kan legges til igjen).
+- Fjerning fra biblioteket (punkt 62): ikke bekreftet av eieren. Slettingen kan ikke angres (filmen kan legges til igjen).
 - Tilbake til regissørlisten (punkt 61): ikke sett i nettleser. Telefonens egen tilbake-knapp styres ikke av dette (appen bruker ikke nettleserhistorikk for vinduer).
 - Dobbel liste (punkt 60): rettelsen er ikke sett i nettleser.
 - Regissør (punkt 59): regissørsiden ble brukt av brukeren (Tavernier) og viste filmene riktig i biblioteket, bortsett fra dobbeltvisningen. Resten er ikke bekreftet. ikke sett i nettleser, og TMDB-oppslagene er ikke prøvd mot ekte data. Uten person-id søkes det på navn, så to regissører med samme navn kan forveksles (id brukes bare fra regissørtreff i Søk). Regissørsiden viser bare filmer, ikke TV. Filmer uten utgivelsesår havner nederst under «Uten år».
@@ -160,21 +160,29 @@ Nøkkelen (`X-Plex-Token`) er et passord: aldri i chatten eller i repoet. Filen 
 22. Eieren ba om å lagre en fellesliste som vanlig liste (punkt 67) og varsel når man blir lagt til i en liste (punkt 68), og deretter forslag til et lysere og mer moderne utseende.
 23. Eieren valgte variant A (lys og luftig) av tre skisser og ville at det gamle oppsettet skulle tas vare på. Løst med et lyst lag over det gamle og en bryter nederst på siden (punkt 69). Eieren fant grønn tekst på grønt vanskelig å lese på Filmkveld; rettet i punkt 70 og bekreftet live.
 
+## Tredje økt 2026-12-09 (kort)
+
+Regissørside via filmen (71), hel beskrivelse med «Mer» (78–79), filmkveld: synlig dato og sletting for den som opprettet (80, kolonne `created_by`), fyll inn manglende (81), rutenett med tid og karakter (82), eget cover (83, tabell `covers`), rett tittel/år/regissør (84), Plex-import kjørt og ryddet (72–73, 85), sikkerhetsgjennomgang med PIN-lås og README (86, PR #6 lukket), personsøk og personsider for skuespiller/foto/manus (87–88, 92), ny bibliotekstruktur uten UNIQUE(title, year) med `source_title`, `manual` og `library_people` (89), sikkerhetskopi lokalt og i R2 (90), gjenoppretting (91), flytteplan (93). Detaljer i ARBEIDSLOGG.
+
 ## Bestemt for neste økt, i rekkefølge
 
-1. Sjekk om PR #9 er slått sammen og om brukeren har prøvd samarbeid og felleslister. Rett det de finner. Skriv «virker live» i dokumentasjonen først når de har bekreftet.
-2. **Test filmkveld (eieren ba om dette 2026-12-09):** gå gjennom hele filmkveld-flyten i appen med ekte data og rett det som finnes. Sjekkliste: (a) vanlig bruker (ikke admin) foreslår en kveld; (b) svar på «Kommer du?» og se at banneret og prikken forsvinner; (c) foreslå film, stem, og se at «Leder: …» og sorteringen stemmer; (d) admin velger vinner, så «Åpne igjen»; (e) «Etter kvelden»: «Jeg har sett den», «Gi karakter» og «Ta med» til en annen åpen kveld (sjekk at stemmer, grensen på 3 og duplikater blir riktig); (f) «Kopier oppsummering» på mobil og PC, lim inn i en chat; (g) kveld med dato i fortiden. Skriv «virker live» først når eieren har bekreftet.
-3. **Importer filmsamlingen fra Plex til biblioteket (filsamling)**; hele eierbeskrivelsen står i «Plex-idé fra eieren» lenger ned (eieren ba om dette 2026-12-09; han var ikke ved Macen, så dette venter). Planen: eieren åpner `http://localhost:32400/library/sections/<BIBLIOTEK-ID>/all?includeGuids=1&X-Plex-Token=<TOKEN>` i nettleseren på Macen, lagrer siden som `plex-filmer.xml` og kobler mappen til chatten («Add folder» i Claude-appen på Macen). Tokenet skal **aldri** limes inn i chatten eller legges i repoet. Claude leser XML-en (`Video`-elementer med `title`, `year`, `Guid id="tmdb://…"`, oppløsning i `Media`, Plex-id i `ratingKey`), viser antall og usikre treff **før** noe legges inn, og legger filmene i `library` med format «fil» (sjekk hvordan eksisterende filsamling-import setter `formats`, og unngå duplikater mot det som allerede ligger der). Mulig oppfølging: merke «Tilgjengelig på Plex» og lenke til filmen, bygget på den importerte listen (appen kjører i skyen og kan ikke spørre Plex-serveren direkte), og en jevnlig synkronisering fra et skript på Macen hjemme.
-4. Filmkveld: C–F er laget (punkt 65). Det som gjenstår er automatisk avslutning på datoen med flest stemmer. Det krever en ny kolonne (f.eks. `movie_nights.auto_close`) og dermed D1-SQL kjørt før sammenslåing, så spør brukeren først. Rett det brukeren finner ved bruk.
-5. Forslag (spør brukeren hva som er viktigst): justere vekten på stemmebonusen (`COMBINED_VOTE_BONUS`) etter bruk; la en delt liste telle som flere stemmer. (Lagre fellesliste og varsel om ny liste ble laget i andre økt, punkt 67–68.)
-5b. Varsel om ny liste (punkt 68) er ikke bekreftet. Test: eieren legger en annen til i en liste under «🤝 Samarbeid», og den personen åpner appen.
-5c. Lyst utseende (punkt 69–70): rett farger eieren finner rare i skjermbilder som ikke er sett (filmvindu, Bibliotek, Søk, innlogging, admin-vinduene). Alt lyst ligger i `public/lys.css`; det mørke utseendet skal ikke endres.
-5c2. **TV-visning (eieren ønsker dette, «kan vente til en annen dag», 2026-12-09):** en egen visning for Google TV med større tekst og plakater og styring med piltastene på fjernkontrollen (fokusmarkering, ingen hover), f.eks. filmkveld på storskjerm (ønsker, stemmer, vinner). Appen åpnes i en nettleser installert fra Google Play på TV-en. Inntil da: cast Chrome-fanen fra PC/Mac (⋮ → Cast → Cast fane). Spør eieren hvilke visninger som skal med før du starter, og vis en skisse først.
-5d. Flytting til egen server (f.eks. Gigahost) er utredet i [flytting.md](flytting.md); ikke bestemt. Ta det bare opp hvis eieren spør.
-6. Fra «Kjente begrensninger» i ARBEIDSLOGG: de ca. 30 titlene som må rettes med «Rett match». Plex-filer uten treff står i ARBEIDSLOGG punkt 85 (12 titler).
-7. Arbeidsflyt som virket: plan først ved større endringer, gren, test, pull request, brukeren slår sammen, sjekk live med `?sjekk=<tall>`.
+1. **Test «Hent medvirkende» (eieren ba om dette ved slutten av tredje økt).** Hentingen stod 2026-12-09 kl. 21:22 norsk tid med 86 458 medvirkende og **1 746 filmer igjen** (den stopper når siden lastes på nytt; trykk knappen igjen, den fortsetter). Be eieren kjøre den ferdig, sjekk i D1 at `SELECT COUNT(DISTINCT tmdb_id || ':' || media_type) FROM library WHERE tmdb_id IS NOT NULL AND people_at IS NULL` er 0 (TV-serier markeres uten medvirkende), og la eieren søke på f.eks. «Bale» og «Deakins» i Bibliotek-søkefeltet og bruke «Vis i biblioteket» fra en skuespillerside. Skriv «virker live» først når eieren har bekreftet.
+2. **Sjekk sikkerhetskopiene:** at nattlige kopier kommer i R2 (`filmtips-backup`, `natt/ÅÅÅÅ-MM-DD.json`; meldingen etter «⬇ Sikkerhetskopi» viser antall og siste dato). Den første skulle komme natt til 2026-12-10. Gjenoppretting (punkt 91) er ikke prøvd mot ekte data; ikke gjør det uten grunn.
+3. **Test filmkveld** med ekte data (sjekkliste: vanlig bruker foreslår kveld; svar på «Kommer du?»; foreslå og stem, «Leder: …»; admin velger vinner og «Åpne igjen»; «Etter kvelden» med sett/karakter/«Ta med»; «Kopier oppsummering»; kveld i fortiden). Sletting av egen kveld virker live (punkt 80).
+4. **TV-visning for Google TV** (eieren ønsker det, «kan vente til en annen dag»): stor tekst og plakater, styring med piltastene (fokusmarkering), f.eks. filmkveld på storskjerm. Spør hvilke visninger som skal med og vis en skisse først. Eierens TV: TCL 85" C735 (Google TV, har AirPlay 2), så skjermspeiling fra iPhone virker allerede.
+5. Ikke bekreftet av eieren: varsel om ny liste (68), datofeltet i «Ny filmkveld» på mobil (80a), beskrivelsen med «Mer ▾» (79), personsider for skuespiller/foto/manus (87–88).
+6. Gjøremål for eieren står under «Gjøremål for eieren» (ADMIN_PASSWORD, grenbygg, automatisk sletting av grener, gamle grener, gamle PIN-er, sikkerhetskopi i Google Drive, og `DROP TABLE library_backup_20261209` når biblioteket ser riktig ut).
+7. Rett match: 12 Plex-filer uten treff (ARBEIDSLOGG 85) og de ca. 30 eldre. Automatisk avslutning av filmkveld (krever kolonne, spør først). Stemmebonus i felleslister etter bruk.
+8. Flytting til egen server er utredet i [flytting.md](flytting.md); ikke bestemt. Ta det bare opp hvis eieren spør.
+9. Arbeidsflyt som virket: plan først, gren, test (Chromium med falsk API og Tailwind bygget lokalt, SQL i SQLite), pull request, eieren svarer ja, Claude slår sammen og venter på grønt bygg.
 
 ## Lærdom fra økta
+
+- (Tredje økt) Når flere PR-er endrer `ARBEIDSLOGG.md` og `docs/sesjonsnotat.md`, får den siste konflikt. Slå `origin/main` inn i grenen og løs konflikten (ta begge punktene), eller legg dokumentasjonsendringen i samme PR. Hent `main` med `git fetch --depth=30 origin main:refs/remotes/origin/main`.
+- (Tredje økt) D1: høyst 100 bundne verdier per spørring og et begrenset antall spørringer per forespørsel; jobb i bolker på 8 (TMDB) eller 200 rader. `json_each(?)` gir en hel id-liste som én verdi. Store endringer: kopier tabellen først (`CREATE TABLE … AS SELECT`), kontroller med en sammenligning, bytt så.
+- (Tredje økt) Plex: adressen er `http://127.0.0.1:32400/library/sections/<nr>/all?includeGuids=1&X-Plex-Token=…` (ikke `librarysections`, ingen anførselstegn rundt nummeret). Filer Plex ikke kjenner, får filnavnet som tittel og år 0.
+- (Tredje økt) Repo-innstillinger og grener kan ikke endres fra økta (proxyen avviser). R2-bøtter som lages med Cloudflare-verktøyet, havner i ENAM; EU må velges i dashbordet.
+- (Tredje økt) En «Ja» fra eieren gjelder spørsmålet som ble stilt. Spør igjen før SQL i D1, og vis tallene før og etter.
 
 - (Andre økt) Brukeren kan sende skjermbilder fra nettleseren på PC; be om dem når noe ser feil ut. «Autocompact near 400k» er Claude-appens grense for når samtalen oppsummeres, ikke noe i appen.
 - (Andre økt) Når en PR slås sammen etter at en annen er slått sammen, kan dokumentasjonen få konflikt (`ARBEIDSLOGG.md`, `docs/sesjonsnotat.md`). Slå `origin/main` inn i grenen, løs konflikten, push og slå sammen. Hent `main` med `git fetch --depth=20 origin main:refs/remotes/origin/main` før en ny gren, ellers står `origin/main` på en gammel commit.
@@ -194,24 +202,33 @@ Nøkkelen (`X-Plex-Token`) er et passord: aldri i chatten eller i repoet. Filen 
 
 ## Oppstartsprompt til neste økt
 
+Skrevet ved slutten av tredje økt 2026-12-09. Kopier blokken under inn som første melding i en ny økt.
+
 ```
-Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtips.hallgeirolsen.com.
+Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtips.hallgeirolsen.com.
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md. Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
-2. Sjekk om åpne pull requests er slått sammen (gh api repos/hallgeiro/filmtips/pulls …).
-3. Lag en oppgaveliste og spør meg hva som er viktigst (forslag står i «Bestemt for neste økt»). Det som venter: (a) test av filmkveld-flyten og (b) import av filmene mine fra Plex til biblioteket (filsamling; bare når jeg er ved Macen). Appen har nå lyst utseende som standard (public/lys.css over det gamle mørke); det mørke skal ikke endres. Les «Plex-idé fra eieren» i sesjonsnotatet og vis meg beskrivelsen og planen før du starter. Spør bare når noe ikke kan angres, er uklart eller gjelder utseende.
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–94). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+2. Sjekk at ingen pull requests står åpne (gh api repos/hallgeiro/filmtips/pulls).
+3. Start med disse to, i rekkefølge:
+   a) «Hent medvirkende»: forrige økt stoppet med 1 746 filmer igjen. Sjekk tallet i D1, be meg kjøre knappen ferdig (Admin → «Hent medvirkende», siden må stå åpen), og la meg teste søk på «Bale» og «Deakins» i Bibliotek-søkefeltet og «Vis i biblioteket» fra en skuespillerside.
+   b) Sikkerhetskopi: sjekk at nattlige kopier kommer i R2-bøtta filmtips-backup (natt/ÅÅÅÅ-MM-DD.json).
+   Deretter: lag en oppgaveliste fra «Bestemt for neste økt» og spør meg hva som er viktigst (bl.a. test av filmkveld og TV-visning for Google TV).
 
 SLIK ER DET SATT OPP
-- Kode: src/index.ts (hele backend), public/app.js, public/index.html, schema.sql. Språk i appen og dokumentasjon: norsk bokmål.
-- Publisering: alltid gren + pull request mot main. Spør meg «Skal jeg slå sammen?» og slå sammen først når jeg svarer ja (gh api -X PUT …/pulls/<n>/merge). Aldri før eventuell SQL er kjørt, og aldri push til main. gh pr create virker ikke; bruk gh api. Cloudflare Workers Builds deployer main automatisk. Grenbyggene feiler alltid.
-- Databaseendringer: kjør SQL mot remote D1 «filmtips» før koden slås sammen (bare når jeg ber om det), og oppdater schema.sql i samme PR. Jeg har ikke terminal.
-- Titler vises på engelsk automatisk via en middleware på GET /api/* (se ARBEIDSLOGG 45–46).
-- Secrets settes i Cloudflare (Runtime), aldri i koden. Ikke rør andre Workers på kontoen.
+- Kode: src/index.ts (hele backend), public/app.js, public/index.html, public/lys.css (lyst utseende, standard; det gamle mørke skal ikke endres), schema.sql, wrangler.jsonc (D1, R2-binding BACKUP, nattlig cron).
+- Publisering: alltid gren + pull request mot main. Spør meg «Skal jeg slå sammen?» og slå sammen først når jeg svarer ja (gh api -X PUT …/pulls/<n>/merge). Vent på grønt «Workers Builds» for main. Aldri før eventuell SQL er kjørt, og aldri push til main. gh pr create virker ikke; bruk gh api. Grenbyggene feiler alltid. Flere PR-er som endrer dokumentasjonen, gir konflikt: slå main inn i grenen og løs den.
+- Databaseendringer: kjør SQL mot remote D1 «filmtips» (Cloudflare-verktøyet) før koden slås sammen, bare når jeg har sagt ja, og vis tallene før og etter. Oppdater schema.sql i samme PR. Lesing (tellinger, oppslag) kan gjøres fritt; PIN-tabellen leses aldri utover navn.
+- Biblioteket: `manual = 1` på rader jeg har rettet for hånd (tittel/år/regissør/match/cover). Import skal aldri overskrive tittel, år eller regissør på dem. `source_title` er importtittelen. Medvirkende ligger i library_people. Tittel + år er ikke unikt lenger.
+- Sikkerhetskopi: Admin → «⬇ Sikkerhetskopi» (lokal fil) og nattlig kopi i R2 (30 beholdes). Gjenoppretting: Admin → «↺ Gjenopprett…» (tar ny kopi først). user_pins er aldri med.
+- Titler vises på engelsk automatisk via en middleware på GET /api/* (ARBEIDSLOGG 45–46).
+- TMDB og live-siden nås ikke fra skyøkta. Test i Chromium med falsk API og Tailwind bygget lokalt, og SQL i SQLite. Si ærlig hva som ikke er prøvd.
+- Secrets settes i Cloudflare (Runtime), aldri i koden. Ikke rør andre Workers på kontoen. Repo-innstillinger kan ikke endres herfra.
+- Flytting til egen server er utredet i docs/flytting.md (ikke bestemt).
 
 VIKTIG
-- Jeg har ikke terminal på jobb-PC-en. Alt jeg skal gjøre må være klikk i nettleser eller GitHub.
-- Dokumenter underveis: nytt punkt i ARBEIDSLOGG.md, schema.sql ved databaseendring, og docs/sesjonsnotat.md ved slutten av en økt. «Virker live» skrives først når jeg har bekreftet.
-- Vis meg en plan før endringer i mange filer. Gi meg valg når noe er uklart.
+- Jeg har ikke terminal på jobb-PC-en. Alt jeg skal gjøre må være klikk i nettleser, GitHub eller Cloudflare. Plex-filer hentes på Macen hjemme; Plex-tokenet skal aldri i chatten.
+- Dokumenter underveis: nytt punkt i ARBEIDSLOGG.md, schema.sql ved databaseendring, og docs/sesjonsnotat.md (status, neste økt, lærdom og ny oppstartsprompt) ved slutten av økta. «Virker live» skrives først når jeg har bekreftet.
+- Vis meg en plan før endringer i mange filer, og en skisse (skjermbilde) før synlige endringer. Gi meg valg når noe er uklart.
 - Korte, konkrete svar med mine gjøremål punktvis.
 ```
