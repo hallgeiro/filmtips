@@ -412,7 +412,9 @@ function libItemHtml(m) {
 			</div>`;
 }
 
+let libLoadSeq = 0; // bare det siste kallet får skrive til listen (to samtidige innlastinger ga dobbel liste)
 async function loadLibrary(reset) {
+	const seq = ++libLoadSeq;
 	$('#lib-add').classList.toggle('hidden', !isAdmin);
 	if (reset) {
 		lib.offset = 0;
@@ -442,6 +444,7 @@ async function loadLibrary(reset) {
 		if (lib.decade) params.set('decade', String(lib.decade));
 		if (lib.director) params.set('director', lib.director);
 		const { results, total } = await api('/api/library?' + params);
+		if (seq !== libLoadSeq) return; // et nyere kall har overtatt
 		lib.total = total;
 		lib.offset += results.length;
 		$('#lib-status').textContent = total ? `${total} filmer` : 'Ingen filmer i biblioteket ennå.';
@@ -453,7 +456,7 @@ async function loadLibrary(reset) {
 		);
 		$('#lib-more').classList.toggle('hidden', lib.offset >= total);
 	} catch (err) {
-		$('#lib-status').textContent = err.message;
+		if (seq === libLoadSeq) $('#lib-status').textContent = err.message;
 	}
 }
 
@@ -2677,11 +2680,7 @@ $('#modal-body').addEventListener('click', (e) => {
 		lib.kind = '';
 		lib.format = '';
 		closeModal();
-		setTab('library');
-		renderKinds();
-		renderFormatChips();
-		renderDirChip();
-		loadLibrary(true);
+		setTab('library'); // laster biblioteket selv (loadLibrary(true)) med filteret over
 		return;
 	}
 	const film = e.target.closest('.dir-film');
