@@ -170,6 +170,7 @@ Regissørside via filmen (71), hel beskrivelse med «Mer» (78–79), filmkveld:
 2. **Sjekk sikkerhetskopiene:** at nattlige kopier kommer i R2 (`filmtips-backup`, `natt/ÅÅÅÅ-MM-DD.json`; meldingen etter «⬇ Sikkerhetskopi» viser antall og siste dato). Den første skulle komme natt til 2026-12-10. Gjenoppretting (punkt 91) er ikke prøvd mot ekte data; ikke gjør det uten grunn.
 3. **Test filmkveld** med ekte data (sjekkliste: vanlig bruker foreslår kveld; svar på «Kommer du?»; foreslå og stem, «Leder: …»; admin velger vinner og «Åpne igjen»; «Etter kvelden» med sett/karakter/«Ta med»; «Kopier oppsummering»; kveld i fortiden). Sletting av egen kveld virker live (punkt 80).
 4. **TV-visning for Google TV** (eieren ønsker det, «kan vente til en annen dag»): stor tekst og plakater, styring med piltastene (fokusmarkering), f.eks. filmkveld på storskjerm. Spør hvilke visninger som skal med og vis en skisse først. Eierens TV: TCL 85" C735 (Google TV, har AirPlay 2), så skjermspeiling fra iPhone virker allerede.
+4b. **Enkel bruksanvisning til appen (eieren ønsker dette, 2026-12-09).** Kort og enkel, for familie og venner: logge inn med navn og PIN, søke og anbefale, karakter og «sett», lister og samarbeid, filmkveld, Bibliotek og personsider, lyst/mørkt utseende, og kort for admin (import, Rett match, cover, sikkerhetskopi). Spør eieren hvor den skal ligge (f.eks. egen side «Hjelp» i appen og/eller PDF/Google Docs) og vis et utkast før det publiseres.
 5. Ikke bekreftet av eieren: varsel om ny liste (68), datofeltet i «Ny filmkveld» på mobil (80a), beskrivelsen med «Mer ▾» (79), personsider for skuespiller/foto/manus (87–88).
 6. Gjøremål for eieren står under «Gjøremål for eieren» (ADMIN_PASSWORD, grenbygg, automatisk sletting av grener, gamle grener, gamle PIN-er, sikkerhetskopi i Google Drive, og `DROP TABLE library_backup_20261209` når biblioteket ser riktig ut).
 7. Rett match: 12 Plex-filer uten treff (ARBEIDSLOGG 85) og de ca. 30 eldre. Automatisk avslutning av filmkveld (krever kolonne, spør først). Stemmebonus i felleslister etter bruk.
@@ -213,7 +214,7 @@ START
 3. Start med disse to, i rekkefølge:
    a) «Hent medvirkende»: forrige økt stoppet med 1 746 filmer igjen. Sjekk tallet i D1, be meg kjøre knappen ferdig (Admin → «Hent medvirkende», siden må stå åpen), og la meg teste søk på «Bale» og «Deakins» i Bibliotek-søkefeltet og «Vis i biblioteket» fra en skuespillerside.
    b) Sikkerhetskopi: sjekk at nattlige kopier kommer i R2-bøtta filmtips-backup (natt/ÅÅÅÅ-MM-DD.json).
-   Deretter: lag en oppgaveliste fra «Bestemt for neste økt» og spør meg hva som er viktigst (bl.a. test av filmkveld og TV-visning for Google TV).
+   Deretter: lag en oppgaveliste fra «Bestemt for neste økt» og spør meg hva som er viktigst (bl.a. test av filmkveld, enkel bruksanvisning til appen og TV-visning for Google TV).
 
 SLIK ER DET SATT OPP
 - Kode: src/index.ts (hele backend), public/app.js, public/index.html, public/lys.css (lyst utseende, standard; det gamle mørke skal ikke endres), schema.sql, wrangler.jsonc (D1, R2-binding BACKUP, nattlig cron).
