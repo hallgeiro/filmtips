@@ -47,6 +47,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Spilletid overalt | Spilletid fra TMDB på filmer som ikke er i biblioteket, i alle listevisninger, også Søk, fellesliste og regissørside (66) | Slått sammen (PR #29), **virker live** (bekreftet av eieren 2026-12-09) |
 | Lagre fellesliste | «💾 Lagre som min liste» i fellesliste-visningen (67) | Slått sammen (PR #31), **ikke sett av eieren** |
 | Varsel om ny liste | Banner og prikk når noen har lagt deg til i en liste (68) | Slått sammen (PR #31), **ikke sett av eieren** |
+| Lyst utseende (A) | Lyst som standard, det gamle mørke kan velges nederst på siden; alt lyst i `public/lys.css` (69) | PR åpnet, **ikke slått sammen og ikke sett av eieren** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -90,6 +91,7 @@ Claudes kommentarer (til å bygge videre på):
 - Automatiske titler: maks 20 nye TMDB-oppslag per forespørsel, så store lister kan trenge flere innlastinger. Mellomlagringen ligger i minnet og i Cloudflares hurtigbuffer, ikke i databasen, så kalde Worker-instanser slår opp på nytt.
 - Spilletid overalt (punkt 66): `fillDirectors` prøvd i Node med falsk TMDB (bibliotek beholdes, manglende spilletid og regissør fylles, TV bruker `episode_run_time`). Ikke kjørt mot ekte TMDB. Nyere TV-serier har ofte tom `episode_run_time` og får da ingen spilletid.
 - Lagre fellesliste og varsel om ny liste (punkt 67–68): prøvd i Chromium (390 px) med falsk API (banner, prikk, «Åpne» fjerner varselet og overlever ny innlasting, lagring sender riktig navn/nøkkel/beskrivelse). Ruten `POST /api/lists/combined/save` er bare syntakssjekket, ikke kjørt mot D1. Varselet huskes per nettleser, så det kan komme igjen på en ny enhet.
+- Lyst utseende (punkt 69): sett i Chromium på 390 px (Anbefalinger, Lister, bunnteksten, begge utseender) med falsk API og Tailwind bygget lokalt. Filmvinduet, Bibliotek, Søk, Filmkveld, admin-vinduene og innloggingen er ikke kontrollert i lyst utseende; enkelte farger der kan se rare ut og rettes i `lys.css`.
 - `tsc` lar seg ikke kjøre i skyøkta (mangler `node_modules` og `@cloudflare/workers-types`).
 
 ## Økta 2026-12-09
@@ -116,6 +118,7 @@ Claudes kommentarer (til å bygge videre på):
 20. Filmkveld A og B slått sammen (PR #25, punkt 64), **bekreftet live** av eieren. Eieren ba om resten, C–F (punkt 65): alle kan foreslå kveld, etter kvelden (sett, karakter, ta med ønsker), presist varsel og kopier oppsummering. Automatisk avslutning utelatt fordi det trenger en databasekolonne.
 21. Økt 2 samme dag: eieren ville ha spilletid på alle filmer i alle lister, ikke bare biblioteksfilmene (punkt 66). Slått sammen (PR #29) og bekreftet live av eieren.
 22. Eieren ba om å lagre en fellesliste som vanlig liste (punkt 67) og varsel når man blir lagt til i en liste (punkt 68), og deretter forslag til et lysere og mer moderne utseende.
+23. Eieren valgte variant A (lys og luftig) av tre skisser og ville at det gamle oppsettet skulle tas vare på. Løst med et lyst lag over det gamle og en bryter nederst på siden (punkt 69).
 
 ## Bestemt for neste økt, i rekkefølge
 
@@ -138,6 +141,7 @@ Claudes kommentarer (til å bygge videre på):
 - D1 tillater høyst 100 bundne parametere per spørring. Del lange `IN (…)`-lister i bolker (se `withLibrary`).
 - `setTab('library')` laster biblioteket selv. Kall aldri `loadLibrary(true)` rett etter, ellers får man dobbel liste. `loadLibrary` har nå en vakt mot samtidige kall.
 - Brukeren oppdager ting ved å bruke siden. Be om hvor feilen vises (eller skjermbilde) før du gjetter.
+- Tailwind via CDN nås ikke fra skyøkta. For skjermbilder: bygg Tailwind lokalt (`npx tailwindcss` med `public/**/*.{html,js}` som innhold) og la Playwright svare på CDN-adressen med et skript som legger inn CSS-en. I Playwright vinner ruten som er lagt til sist, så en «blokker alt»-rute må legges til først.
 - Nettverk i skyøkta er begrenset til en tillatelsesliste (npm, GitHub osv.). TMDB nås ikke fra skallet, så TMDB-oppslag kan ikke prøves lokalt.
 
 ## Oppstartsprompt til neste økt

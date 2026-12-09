@@ -1,0 +1,71 @@
+/*
+ * Lyst utseende (variant A «Lys og luftig», valgt av eieren 2026-12-09).
+ * Legges over det gamle mørke utseendet (Tailwind-klassene i index.html og app.js), og gjelder bare når
+ * <html> har klassen «lys». Uten klassen ser appen ut akkurat som før. Bytt med ☀️/🌙-knappen øverst
+ * (lagres i nettleseren som `filmtips_utseende`). Fjern denne filen og skriptet i <head> for å gå helt tilbake.
+ */
+html.lys { color-scheme: light; }
+html.lys body { background: #f7f7f5; color: #18181b; }
+
+/* Flater */
+html.lys .bg-slate-900 { background-color: #f4f4f5; }
+html.lys .bg-slate-900\/95 { background-color: rgba(247, 247, 245, 0.92); }
+html.lys .bg-slate-900\/90 { background-color: rgba(255, 255, 255, 0.92); }
+html.lys .bg-slate-800 { background-color: #ffffff; }
+html.lys .bg-slate-700 { background-color: #e4e4e7; }
+html.lys .bg-slate-600 { background-color: #f4f4f5; }
+html.lys .hover\:bg-slate-700:hover,
+html.lys .hover\:bg-slate-700\/60:hover { background-color: #f4f4f5; }
+html.lys .bg-black\/70 { background-color: rgba(24, 24, 27, 0.45); }
+
+/* Kort og vinduer: avrundet med myk skygge */
+html.lys .rounded-xl.bg-slate-800,
+html.lys .rounded-2xl.bg-slate-800,
+html.lys .rounded-xl.border-slate-700 {
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 4px 14px rgba(0, 0, 0, 0.05);
+}
+html.lys .rounded-xl.border-slate-700 { border-color: #ececee; }
+html.lys #modal > div, html.lys #add-modal > div, html.lys #fix-modal > div, html.lys #pin-modal > div { background-color: #ffffff; }
+
+/* Kanter */
+html.lys .border-slate-700 { border-color: #e4e4e7; }
+html.lys .border-slate-800 { border-color: #f4f4f5; }
+html.lys .divide-slate-800 > * + * { border-color: #f4f4f5; }
+html.lys .ring-slate-700 { --tw-ring-color: #e4e4e7; }
+
+/* Tekst */
+html.lys .text-slate-100 { color: #18181b; }
+html.lys .text-slate-200 { color: #27272a; }
+html.lys .text-slate-300 { color: #52525b; }
+html.lys .text-slate-400 { color: #71717a; }
+html.lys .text-slate-500 { color: #a1a1aa; }
+html.lys .hover\:text-white:hover,
+html.lys .hover\:text-slate-200:hover { color: #000000; }
+html.lys .text-red-400, html.lys .text-red-300 { color: #dc2626; }
+html.lys .text-emerald-300 { color: #047857; }
+html.lys .text-sky-400 { color: #0369a1; }
+
+/* Aksent: oransje tekst, sorte hovedknapper */
+html.lys .text-amber-300, html.lys .text-amber-400 { color: #ea580c; }
+html.lys .hover\:text-amber-300:hover, html.lys .hover\:text-amber-200:hover { color: #c2410c; }
+html.lys .bg-amber-400 { background-color: #18181b; color: #ffffff; }
+html.lys .hover\:bg-amber-300:hover, html.lys .hover\:bg-amber-400:hover { background-color: #3f3f46; color: #ffffff; }
+html.lys .bg-amber-400.text-slate-900, html.lys .hover\:bg-amber-400:hover.hover\:text-slate-900 { color: #ffffff; }
+html.lys .bg-amber-400\/15 { background-color: #fff7ed; }
+html.lys .border-amber-400\/40 { border-color: #fed7aa; }
+html.lys .ring-amber-400\/40 { --tw-ring-color: #fed7aa; }
+html.lys .ring-amber-400, html.lys .hover\:ring-amber-400:hover, html.lys .focus\:ring-amber-400:focus { --tw-ring-color: #fb923c; }
+html.lys .hover\:border-amber-400:hover { border-color: #fb923c; }
+
+/* Faner som piller */
+html.lys .tab { border-radius: 999px; border: 1px solid #e4e4e7; color: #3f3f46; }
+html.lys .tab.bg-amber-400 { border-color: #18181b; color: #ffffff; }
+
+/* Karaktermerke, formatmerker og regissør */
+html.lys span.rating-badge.bg-amber-400.text-slate-900 { background-color: #fff7ed; color: #c2410c; border-radius: 0.5rem; padding: 0.2rem 0.5rem; font-weight: 800; }
+html.lys .fmt-chip { background-color: #f4f4f5; color: #3f3f46; border-radius: 0.375rem; }
+html.lys .dir-names { color: #ea580c; }
+
+/* Inndatafelt: hvite med tynn kant */
+html.lys input:not([type='checkbox']):not([type='radio']), html.lys select, html.lys textarea { background-color: #ffffff; color: #18181b; }
+html.lys input::placeholder, html.lys textarea::placeholder { color: #a1a1aa; }
