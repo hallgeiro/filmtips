@@ -61,6 +61,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Rett tittel/år/regissør | Felt i «Rett match» for å rette tittel, år og regissør for hånd (84) | Slått sammen (PR #54), **virker live** (bekreftet av eieren 2026-12-09, Small Axe-titlene rettet) |
 | Sikkerhet: PIN-lås | Samtidige PIN-forsøk kan ikke lenger omgå låsen; README oppdatert (86) | PR åpnet, **ikke slått sammen** |
 | Personsider | Søk og sider for skuespillere, foto og manus, som for regissører (87), og «Vis i biblioteket» for alle roller (88) | 87 slått sammen (PR #58), **ikke bekreftet av eieren**; 88 PR åpnet |
+| Bibliotekstruktur | Uten UNIQUE(title, year), med `source_title`/`manual`, og `library_people` for søk på skuespillere (89). SQL kjørt i D1 2026-12-09 (6 667 rader, alle like etter kopiering; 3 merket manual) | Slått sammen (PR #60). «Hent medvirkende» **ikke kjørt ennå** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
