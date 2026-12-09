@@ -13,6 +13,8 @@ let me = '';
 const NIGHT_HIDDEN_KEY = 'filmtips_skjulte_kvelder';
 const NIGHT_CHECK_MIN_MS = 60000; // ikke spør serveren oftere enn dette når appen kommer tilbake i fokus
 let pendingNights = [];
+let newListInvites = []; // lister du nylig er lagt til i (varsel)
+const knownListsKey = () => `filmtips_kjente_lister_${me}`;
 let lastNightCheck = 0;
 
 let identity = null; // navn bekreftet med PIN av serveren (null = ikke valgt ennå)
@@ -146,6 +148,7 @@ async function refreshConfig() {
 	renderAdmin();
 	renderUser();
 	checkNights();
+	checkListInvites();
 }
 
 function askPin(name) {
@@ -937,6 +940,7 @@ function setTab(tab) {
 	$('#tab-lists').classList.toggle('hidden', tab !== 'lists');
 	renderNightBanner();
 	if (tab === 'lists') applyListsSub();
+	if (tab === 'lists') checkListInvites();
 	if (tab === 'nights') loadNights();
 	if (tab === 'feed') loadFeed();
 	if (tab === 'library') loadLibrary(true);
@@ -1250,6 +1254,7 @@ $('#list-back').addEventListener('click', () => {
 });
 
 async function openList(id) {
+	if (newListInvites.some((l) => l.id === id)) markListKnown([id]);
 	listId = id;
 	combinedKey = null;
 	$('#lists-view').classList.add('hidden');
@@ -1330,7 +1335,8 @@ async function openCombined(key) {
 		$('#list-head').innerHTML = `
 			<h2 class="text-xl font-bold break-words">🤝 ${esc(g.title)} – felles</h2>
 			<div class="text-sm text-slate-400">${g.list_count} lister fra ${esc(g.contributors.join(', '))} · ${g.film_count} filmer</div>
-			<p class="text-sm text-slate-300 mt-1">Slått sammen automatisk og oppdateres når listene endres. Plassering teller mest, men filmer som er med på flere lister får bonus.</p>`;
+			<p class="text-sm text-slate-300 mt-1">Slått sammen automatisk og oppdateres når listene endres. Plassering teller mest, men filmer som er med på flere lister får bonus.</p>
+			${me ? `<div class="mt-3 flex gap-2"><button data-combined-save class="flex-1 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap">💾 Lagre som min liste</button></div>` : ''}`;
 		$('#list-items').innerHTML = g.films
 			.map((m, i) =>
 				filmRow({
@@ -1352,6 +1358,30 @@ async function openCombined(key) {
 		combinedKey = null;
 		alert(err.message);
 		loadLists();
+	}
+}
+
+// Lagre felleslisten som en vanlig, rangert liste (øyeblikksbilde). Navnet må være et annet enn fellesnavnet.
+async function saveCombined() {
+	const g = combinedCache.find((x) => x.key === combinedKey);
+	const today = new Date().toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' });
+	const base = g ? g.title : 'Felles';
+	const title = prompt('Navn på din nye liste (må være et annet enn felleslisten):', `${base} – felles ${today}`);
+	if (title === null) return;
+	try {
+		const r = await api('/api/lists/combined/save', {
+			method: 'POST',
+			body: JSON.stringify({
+				username: me,
+				key: combinedKey,
+				title,
+				description: g ? `Lagret fra felleslisten «${g.title}» ${today} (${g.list_count} lister fra ${g.contributors.join(', ')})` : '',
+			}),
+		});
+		alert(`Lagret som «${title.trim()}» med ${r.count} filmer. Listen endres ikke når de andre listene endres.`);
+		openList(r.id);
+	} catch (err) {
+		alert(err.message);
 	}
 }
 
@@ -1381,6 +1411,7 @@ $('#tab-lists').addEventListener('submit', async (e) => {
 });
 
 $('#tab-lists').addEventListener('click', async (e) => {
+	if (e.target.closest('[data-combined-save]')) return saveCombined();
 	if (e.target.closest('[data-list-cancel]')) {
 		$('#list-create').classList.add('hidden');
 		$('#list-edit').classList.add('hidden');
@@ -2381,7 +2412,65 @@ $('#night-banner').addEventListener('click', (e) => {
 });
 
 document.addEventListener('visibilitychange', () => {
-	if (document.visibilityState === 'visible' && me && Date.now() - lastNightCheck > NIGHT_CHECK_MIN_MS) checkNights();
+	if (document.visibilityState === 'visible' && me && Date.now() - lastNightCheck > NIGHT_CHECK_MIN_MS) {
+		checkNights();
+		checkListInvites();
+	}
+});
+
+/* ---------- Varsel: noen har lagt deg til i en liste ---------- */
+// Listene du er medlem av (ikke eier) og ennå ikke har sett, huskes per navn i nettleseren (ingen databaseendring).
+// Varselet vises derfor én gang per enhet.
+function knownLists() {
+	try {
+		return JSON.parse(localStorage.getItem(knownListsKey()) || '[]');
+	} catch {
+		return [];
+	}
+}
+function markListKnown(ids) {
+	try {
+		localStorage.setItem(knownListsKey(), JSON.stringify([...new Set([...knownLists(), ...ids])]));
+	} catch {}
+	newListInvites = newListInvites.filter((l) => !ids.includes(l.id));
+	renderListBanner();
+}
+async function checkListInvites() {
+	if (!me) return;
+	try {
+		const { results } = await api('/api/lists');
+		const known = knownLists();
+		newListInvites = results.filter((l) => l.username !== me && (l.members ?? []).includes(me) && !known.includes(l.id));
+	} catch {
+		newListInvites = [];
+	}
+	renderListBanner();
+}
+function renderListBanner() {
+	$('#lists-dot').classList.toggle('hidden', !newListInvites.length);
+	$('#list-banner').classList.toggle('hidden', !newListInvites.length);
+	$('#list-banner').innerHTML = newListInvites
+		.map(
+			(l) => `
+		<div class="rounded-xl bg-sky-400/15 border border-sky-400/40 p-3 text-sm">
+			<div>📋 <b>${esc(l.username)}</b> har lagt deg til i listen <b>«${esc(l.title)}»</b></div>
+			<div class="text-slate-300 mt-1">Du kan legge til, fjerne og flytte filmer i den.</div>
+			<div class="mt-2 flex gap-4"><button data-invite-open="${l.id}" class="rounded-full bg-sky-400 text-slate-900 font-semibold px-4 min-h-[40px]">Åpne</button><button data-invite-ok="${l.id}" class="text-slate-400 underline min-h-[40px]">OK</button></div>
+		</div>`,
+		)
+		.join('');
+}
+$('#list-banner').addEventListener('click', (e) => {
+	const open = e.target.closest('[data-invite-open]');
+	const ok = e.target.closest('[data-invite-ok]');
+	if (open) {
+		const id = Number(open.dataset.inviteOpen);
+		markListKnown([id]);
+		listsSub = 'lists';
+		combinedKey = null;
+		listId = id;
+		setTab('lists');
+	} else if (ok) markListKnown([Number(ok.dataset.inviteOk)]);
 });
 
 /* ---------- Filmkveld ---------- */
