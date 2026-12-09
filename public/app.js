@@ -2042,7 +2042,7 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 				<select data-view-how class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm" title="Hvordan så du den?">
 					<option value="">Hvordan?</option>${SEEN_HOW.map(([k, l]) => `<option value="${k}" ${v.how === k ? 'selected' : ''}>${l}</option>`).join('')}
 				</select>
-				<input data-view-on type="date" value="${esc(v.seen_on ?? '')}" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm" title="Dato (valgfritt)" />
+				<input data-view-on type="date" min="1900-01-01" max="${new Date().getFullYear() + 1}-12-31" value="${esc(v.seen_on ?? '')}" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm" title="Dato (valgfritt)" />
 				<button type="button" data-view-date class="text-xs text-slate-300 underline">${v.seen_on ? 'Tøm dato' : 'I dag'}</button>
 				<button type="button" data-view-del class="px-2 py-1 text-red-400" aria-label="Fjern visning">✕</button>
 			</div>`,
@@ -2126,6 +2126,10 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 	$('#viewings')?.addEventListener('change', async (e) => {
 		const row = e.target.closest('[data-view]');
 		if (!row) return;
+		// Datofeltet sender «change» for hvert siffer i årstallet (0002, 0020, 0202, 2026). Lagre først når året er helt,
+		// og tegn ikke feltet på nytt mens man skriver (det ga år som 0026).
+		const dateIn = e.target.matches('[data-view-on]') ? e.target : null;
+		if (dateIn && dateIn.value && Number(dateIn.value.slice(0, 4)) < 1900) return;
 		try {
 			await api(`/api/viewings/${row.dataset.view}`, {
 				method: 'PATCH',
@@ -2133,7 +2137,7 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 			});
 			saved('✓ Lagret');
 			if (seenVisible()) loadSeen();
-			if (e.target.matches('[data-view-on]')) initRatings(movie, mt, onMine); // oppdater «I dag» / «Tøm dato»
+			if (dateIn) row.querySelector('[data-view-date]').textContent = dateIn.value ? 'Tøm dato' : 'I dag';
 		} catch (err) {
 			saved(err.message, false);
 		}

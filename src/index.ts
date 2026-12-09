@@ -795,6 +795,7 @@ function viewingFields(b: { how?: unknown; seen_on?: unknown }): { how: string |
 	if (how && !SEEN_HOW.includes(how)) return 'Ugyldig valg for hvordan filmen ble sett'
 	const seen_on = b.seen_on ? String(b.seen_on) : null
 	if (seen_on && (!/^\d{4}-\d{2}-\d{2}$/.test(seen_on) || Number.isNaN(Date.parse(seen_on)))) return 'Ugyldig dato'
+	if (seen_on && (Number(seen_on.slice(0, 4)) < 1900 || Number(seen_on.slice(0, 4)) > new Date().getFullYear() + 1)) return 'Ugyldig år'
 	return { how, seen_on }
 }
 
