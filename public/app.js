@@ -2537,8 +2537,9 @@ $('#night-results').addEventListener('click', async (e) => {
 document.querySelectorAll('input[type="search"]').forEach((input) => {
 	const wrap = document.createElement('div');
 	wrap.className = 'relative' + (input.classList.contains('flex-1') ? ' flex-1 min-w-0' : '') + (input.classList.contains('mt-2') ? ' mt-2' : '');
-	input.classList.remove('mt-2');
-	input.classList.add('pr-10');
+	// Feltet fyller boksen (ellers blir det smalt og × havner langt unna)
+	input.classList.remove('mt-2', 'flex-1');
+	input.classList.add('pr-10', 'w-full');
 	input.parentNode.insertBefore(wrap, input);
 	wrap.appendChild(input);
 	const btn = document.createElement('button');

@@ -36,7 +36,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Regissør i listevisninger | Under tittelen i Bibliotek, Søk, lister, Sett og fellesliste (53) | PR åpnet, **ikke slått sammen og ikke prøvd i nettleser** |
 | Anbefalinger i ny stil | Feed med `filmRow()`, regissør og engelsk tittel (54) | PR åpnet, **ikke slått sammen og ikke prøvd i nettleser** |
 | Medvirkende i filmvinduet | Regi, foto, manus og skuespillere (55). Slått sammen (PR #15), trangt på mobil ifølge brukeren, rettet i 56: etikett over navn, 5 skuespillere + «Mer» | 56 er PR åpnet, **ikke slått sammen og ikke prøvd på mobil**. 55 er live |
-| Tøm-knapp i søkefelt | ✕ i alle søkefelt (57), for mobil | PR åpnet, **ikke slått sammen og ikke prøvd på mobil** |
+| Tøm-knapp i søkefelt | ✕ i alle søkefelt (57). Slått sammen (PR #17), men ✕ lå langt unna feltet på nett; rettet i 58 | 58: PR åpnet, **ikke slått sammen og ikke sett** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -66,7 +66,8 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 9. Anbefalinger i ny stil er slått sammen (PR #14, punkt 54). Filmvinduet fikk regi, foto, manus og ti skuespillere (punkt 55).
 10. Filmvinduet fikk medvirkende (PR #15 slått sammen). Brukeren testet på mobil: for trangt. Gjort mer kompakt, fem skuespillere med «Mer» (punkt 56).
 11. Medvirkende kompakt på mobil er slått sammen (PR #16, punkt 56). Brukeren fikk ikke tømt søkefeltet på mobil; egen ✕-knapp lagt til (punkt 57).
-12. Dokumentasjonsreglene fra om-sorg innført: dette sesjonsnotatet, regler i `CLAUDE.md` og oppstartsprompt nederst.
+12. Tøm-knapp (PR #17, punkt 57) slått sammen. Brukeren så at ✕ lå for langt fra feltet på nett (feltet beholdt `flex-1` i boksen); rettet i punkt 58.
+13. Dokumentasjonsreglene fra om-sorg innført: dette sesjonsnotatet, regler i `CLAUDE.md` og oppstartsprompt nederst.
 
 ## Bestemt for neste økt, i rekkefølge
 
