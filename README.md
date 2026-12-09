@@ -87,6 +87,8 @@ Alle `/api/*`-ruter krever innloggingscookie (PIN-identitet eller admin), unntat
 | `GET /api/admin/library/plex-index`, `POST /api/admin/library/plex` | (admin) Plex-import: oversikt over biblioteket / importer filmer fra Plex-XML som «Fil», 8 om gangen |
 | `POST /api/admin/library/rematch` | (admin) kryssjekker titler uten treff og usikre treff: regissør + år mot TMDB (inkl. alternative titler), OMDb (hvis `OMDB_API_KEY`), Wikidata. Bokssett merkes «Samling». 3 om gangen |
 | `POST /api/admin/library/import` | (admin) importerer opptil 8 filmer om gangen, matcher mot TMDB |
+| `GET /api/admin/backup` | (admin) last ned sikkerhetskopi (JSON, alle tabeller unntatt `user_pins` og `library_people`) |
+| `GET /api/admin/backups`, `GET /api/admin/backups/:navn` | (admin) nattlige kopier i R2 (`filmtips-backup`, de siste 30) |
 | `POST /api/admin/reset-pin` | `{username}` (admin) fjerner PIN slik at den kan lages på nytt |
 | `POST /api/admin/login` / `logout` | `{password}` mot `ADMIN_PASSWORD` gir admin-cookie |
 

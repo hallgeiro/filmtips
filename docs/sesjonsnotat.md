@@ -62,6 +62,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Sikkerhet: PIN-lås | Samtidige PIN-forsøk kan ikke lenger omgå låsen; README oppdatert (86) | PR åpnet, **ikke slått sammen** |
 | Personsider | Søk og sider for skuespillere, foto og manus, som for regissører (87), og «Vis i biblioteket» for alle roller (88) | 87 slått sammen (PR #58), **ikke bekreftet av eieren**; 88 PR åpnet |
 | Bibliotekstruktur | Uten UNIQUE(title, year), med `source_title`/`manual`, og `library_people` for søk på skuespillere (89). SQL kjørt i D1 2026-12-09 (6 667 rader, alle like etter kopiering; 3 merket manual) | Slått sammen (PR #60). «Hent medvirkende» **ikke kjørt ennå** |
+| Sikkerhetskopi | «⬇ Sikkerhetskopi» (lokal fil) og nattlig kopi til R2 `filmtips-backup`, 30 beholdes (90) | PR åpnet, **ikke slått sammen** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -101,6 +102,8 @@ Nøkkelen (`X-Plex-Token`) er et passord: aldri i chatten eller i repoet. Filen 
 
 ## Gjøremål for eieren (sikkerhet og rydding, fra gjennomgangen 2026-12-09)
 
+- [ ] Last ned en sikkerhetskopi av og til (Admin → «⬇ Sikkerhetskopi») og legg den i Google Drive eller på PC. Sjekk av og til at det kommer nattlige kopier (meldingen etter nedlasting viser antall og siste dato).
+- [ ] Når biblioteket ser riktig ut etter ombyggingen 2026-12-09, kan sikkerhetskopien `library_backup_20261209` slettes i D1 (`DROP TABLE library_backup_20261209;`). Den tar plass, men gjør ingen skade.
 - [ ] Sjekk at `ADMIN_PASSWORD` er langt og tilfeldig (Cloudflare → Workers & Pages → filmtips → Settings → Variables and Secrets). Admin-cookien gjelder i 90 dager og kan bare trekkes tilbake ved å bytte passordet.
 - [ ] Slå av grenbygg (Cloudflare → filmtips → Settings → Build → Branch control), så grenbyggene slutter å feile. Bare bygget for `main` teller.
 - [ ] Slå på «Automatically delete head branches» (GitHub → hallgeiro/filmtips → Settings → General → Pull Requests). Claude kan ikke endre repo-innstillinger herfra.

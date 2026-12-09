@@ -912,6 +912,34 @@ $('#fix-delete').addEventListener('click', async () => {
 $('#fix-cancel').addEventListener('click', closeFix);
 $('#fix-modal').addEventListener('click', (e) => e.target.id === 'fix-modal' && closeFix());
 
+/* ---------- Sikkerhetskopi (admin) ---------- */
+// Laster ned en fersk kopi (alle tabeller unntatt PIN-er og medvirkende) og viser de nattlige kopiene i skyen (R2)
+$('#backup').addEventListener('click', async () => {
+	const status = $('#import-status');
+	try {
+		status.textContent = 'Lager sikkerhetskopi…';
+		const res = await fetch('/api/admin/backup');
+		if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Noe gikk galt');
+		const blob = await res.blob();
+		const a = document.createElement('a');
+		a.href = URL.createObjectURL(blob);
+		a.download = `filmtips-sikkerhetskopi-${new Date().toLocaleDateString('sv-SE')}.json`;
+		document.body.append(a);
+		a.click();
+		a.remove();
+		setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+		status.textContent = '';
+		const { results } = await api('/api/admin/backups').catch(() => ({ results: [] }));
+		alert(
+			`Sikkerhetskopien er lastet ned (${Math.round(blob.size / 1024)} kB). Legg den gjerne i Google Drive eller på PC-en.` +
+				(results.length ? `\n\nNattlige kopier i skyen: ${results.length}, siste ${results[0].key.replace('natt/', '').replace('.json', '')}.` : '\n\nIngen nattlige kopier i skyen ennå (den første lages i natt).'),
+		);
+	} catch (err) {
+		status.textContent = '';
+		alert('Sikkerhetskopi feilet: ' + err.message);
+	}
+});
+
 /* ---------- Hent medvirkende til biblioteket (admin) ---------- */
 // Fyller tabellen library_people (regi, foto, manus, skuespillere) fra TMDB, 8 filmer om gangen. Kan avbrytes og kjøres videre senere.
 $('#fill-people').addEventListener('click', async () => {
