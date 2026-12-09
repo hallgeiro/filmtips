@@ -1670,6 +1670,8 @@ app.get('/api/library', async (c) => {
 	const director = (c.req.query('director') ?? '').trim()
 	const decade = Math.trunc(Number(c.req.query('decade'))) || 0
 	const tmdbId = Number(c.req.query('tmdb_id')) || 0
+	// ids: kommaliste med TMDB-id-er (filmer), f.eks. filmene til en skuespiller fra personsiden. json_each gir én bundet verdi.
+	const ids = (c.req.query('ids') ?? '').split(',').map((x) => Math.trunc(Number(x))).filter((x) => x > 0).slice(0, 500)
 	const unmatched = c.req.query('unmatched') === '1'
 	const orderBy = LIB_SORTS[c.req.query('sort') ?? ''] ?? LIB_SORTS.title
 	const limit = Math.min(Math.max(Number(c.req.query('limit')) || 60, 1), 200)
@@ -1694,6 +1696,7 @@ app.get('/api/library', async (c) => {
 	if (director) (where.push('director LIKE ?'), args.push(`%${director}%`))
 	if (decade > 0) (where.push('(year >= ? AND year < ?)'), args.push(decade, decade + 10))
 	if (tmdbId) (where.push('tmdb_id = ?'), args.push(tmdbId))
+	if (c.req.query('ids') !== undefined) (where.push("media_type = 'movie' AND tmdb_id IN (SELECT value FROM json_each(?))"), args.push(JSON.stringify(ids)))
 	const mediaType = c.req.query('media_type')
 	if (mediaType === 'movie' || mediaType === 'tv') (where.push('media_type = ?'), args.push(mediaType))
 	if (unmatched) where.push('tmdb_id IS NULL AND collection = 0')

@@ -74,7 +74,7 @@ Alle `/api/*`-ruter krever innloggingscookie (PIN-identitet eller admin), unntat
 | `POST /api/nights/:id/rsvp` | `{username, status}` påmelding: `yes`, `maybe`, `no` |
 | `POST /api/nights/:id/carry` | ta med ønskene som ikke vant til en annen åpen kveld |
 | `POST /api/admin/nights`, `PATCH/DELETE /api/admin/nights/:id` | (admin) opprett kveld / velg vinner eller åpne igjen / slett |
-| `GET /api/library[?q=&format=&tmdb_id=]` | bibliotek (importert fra CLZ), adskilt fra anbefalinger |
+| `GET /api/library[?q=&format=&tmdb_id=&ids=]` | bibliotek (importert fra CLZ), adskilt fra anbefalinger |
 | `GET /api/library/facets` | tiår som finnes i biblioteket |
 | `GET /api/admin/barcode/:code` | (admin) slå opp strekkode (UPCitemdb, 100/dag) og foreslå TMDB-treff |
 | `POST /api/admin/library/add` | (admin) legg til én film med format(er) og evt. strekkode |

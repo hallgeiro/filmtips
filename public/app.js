@@ -238,7 +238,7 @@ async function start() {
 
 /* ---------- Bibliotek (CLZ) ---------- */
 const FORMAT_FILTERS = ['4K UHD', 'Blu-ray', 'DVD', 'Digital'];
-const lib = { view: 'grid', kind: 'physical', q: '', format: '', review: false, sort: 'title', decade: 0, director: '', facets: null, lastKey: null, offset: 0, total: 0, timer: null };
+const lib = { view: 'grid', kind: 'physical', q: '', format: '', review: false, sort: 'title', decade: 0, director: '', person: null, facets: null, lastKey: null, offset: 0, total: 0, timer: null };
 const firstDirector = (d) => String(d ?? '').split('|')[0].trim();
 
 const fmtLabel = (f) => (f === 'Digital' ? 'Fil' : f);
@@ -358,9 +358,8 @@ function renderDecades() {
 }
 
 function renderDirChip() {
-	$('#lib-dir').innerHTML = lib.director
-		? `<button id="lib-dir-clear" class="rounded-full bg-amber-400 text-slate-900 text-xs px-3 py-1">Regissør: ${esc(lib.director)} ✕</button>`
-		: '';
+	const label = lib.person ? `${(ROLE_LABEL[lib.person.role] || '').replace(/^./, (ch) => ch.toUpperCase())}: ${lib.person.name}` : lib.director ? `Regissør: ${lib.director}` : '';
+	$('#lib-dir').innerHTML = label ? `<button id="lib-dir-clear" class="rounded-full bg-amber-400 text-slate-900 text-xs px-3 py-1">${esc(label)} ✕</button>` : '';
 }
 
 function groupHeading(m) {
@@ -458,6 +457,7 @@ async function loadLibrary(reset) {
 		if (lib.sort !== 'title') params.set('sort', lib.sort);
 		if (lib.decade) params.set('decade', String(lib.decade));
 		if (lib.director) params.set('director', lib.director);
+		if (lib.person) params.set('ids', lib.person.ids.join(','));
 		const { results, total } = await api('/api/library?' + params);
 		if (seq !== libLoadSeq) return; // et nyere kall har overtatt
 		lib.total = total;
@@ -521,6 +521,7 @@ $('#lib-decades').addEventListener('change', (e) => {
 $('#lib-dir').addEventListener('click', (e) => {
 	if (!e.target.closest('#lib-dir-clear')) return;
 	lib.director = '';
+	lib.person = null;
 	loadLibrary(true);
 });
 $('#lib-list').addEventListener('click', (e) => {
@@ -529,6 +530,7 @@ $('#lib-list').addEventListener('click', (e) => {
 	const dir = e.target.closest('[data-dir]');
 	if (dir) {
 		lib.director = dir.dataset.dir;
+		lib.person = null;
 		loadLibrary(true);
 		return;
 	}
@@ -3189,7 +3191,7 @@ function renderDirector() {
 		</div>
 		<div class="mt-4 flex flex-wrap items-center gap-2">
 			${sortBtn('desc', 'Nyeste først')}${sortBtn('asc', 'Eldste først')}
-			${dirState.role !== 'director' ? '' : `<button data-dir-lib class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300 hover:text-white">📀 Vis i biblioteket</button>`}
+			${dirState.role !== 'director' && !inLib ? '' : `<button data-dir-lib class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300 hover:text-white">📀 Vis i biblioteket</button>`}
 		</div>
 		<div class="mt-3 overflow-hidden rounded-xl border border-slate-700">
 			${rows
@@ -3278,7 +3280,15 @@ $('#modal-body').addEventListener('click', (e) => {
 		return renderDirector();
 	}
 	if (e.target.closest('[data-dir-lib]')) {
-		lib.director = dirState.data.person.name;
+		// Regissør: filter på regissørfeltet i biblioteket. Skuespiller, foto og manus: filmene fra personsiden som finnes i biblioteket.
+		const { person, films } = dirState.data;
+		if (dirState.role === 'director') {
+			lib.director = person.name;
+			lib.person = null;
+		} else {
+			lib.director = '';
+			lib.person = { name: person.name, role: dirState.role, ids: films.filter((f) => f.library_formats).map((f) => f.id) };
+		}
 		lib.kind = '';
 		lib.format = '';
 		closeModal(true);
