@@ -49,6 +49,27 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
 - **Drift:** Cloudflare Workers Builds deployer fra `main`. Grenbyggene feiler alltid; bare bygget for `main` teller.
 
+## Plex-idé fra eieren (2026-12-09, hel beskrivelse, ikke prøvd)
+
+Eieren limte inn denne beskrivelsen og vil at den følger med til neste økt. Teksten står her slik han ga den (uten å være verifisert av Claude); kommentarer fra Claude står under.
+
+> **Slik utnytter du Plex-serveren i appen din**
+>
+> **Lynrask import på sekunder (uten å mase på TMDB):** Du kan kalle Plex sitt lokale API direkte på nettverket ditt (én enkelt forespørsel til `http://[DIN-PLEX-IP]:32400/library/sections/[ID]/all?includeGuids=1&X-Plex-Token=[DIN-TOKEN]`). Dette gir deg en ferdig liste over alle 5 000 filmene med ferdig matchet TMDB-ID, tittel, årstall, oppløsning (4K/1080p) og Plex-ID. Importen som ellers ville tatt flere minutter med gjetting på filnavn, blir nå 100 % nøyaktig og tar bare noen få sekunder.
+>
+> **Direkte «Se på Plex»-knapp i anbefalingsappen:** Hvis familie og venner allerede har tilgang til Plex-serveren din (eller når dere sitter i stua og bruker appen), kan appen vise en grønn/oransje [▶️ Tilgjengelig på Plex]-merkelapp på alle de 5 000 filmene. Du kan til og med legge inn en direktelenke (`https://plex.tv[SERVER-ID]/details?key=%2Flibrary%2Fmetadata%2F[PLEX-ID]`) som åpner filmen rett i Plex med ett klikk!
+>
+> **Enkel synkronisering når du legger til nye filmer:** Siden det bare er ett API-kall mot Plex, kan du kjøre dette synkroniseringsskriptet på nytt når som helst (eller sette det opp som en automatisk jobb) for å oppdatere appen med nye filmer du legger inn på Plex.
+
+Claudes kommentarer (til å bygge videre på):
+
+- Eieren har filene i Plex Media Server på en Mac, og var ikke ved den maskinen da dette kom opp. Plex-serveren kan ikke nås fra skyen eller fra Claudes skall; bare mapper koblet til via Claude-appen på Macen («Add folder») er tilgjengelige.
+- Tokenet (`X-Plex-Token`) er en hemmelighet: aldri i chatten, i koden eller i repoet. Eieren åpner adressen selv i nettleseren og lagrer svaret som `plex-filmer.xml` i en mappe som kobles til chatten.
+- Detaljer å sjekke mot ekte XML før import: at `Guid`-elementene faktisk har `tmdb://`-id-er (ellers: bruk tittel og år og TMDB-søk), at antallet stemmer (eieren sier 5 000), at serier og filmer holdes fra hverandre, og hvordan oppløsning (`videoResolution` i `Media`) skal vises.
+- Direktelenken i teksten over ser ikke helt riktig ut (Plex-lenker til filmer pleier å se ut som `https://app.plex.tv/desktop/#!/server/<SERVER-ID>/details?key=%2Flibrary%2Fmetadata%2F<PLEX-ID>`). Sjekk riktig format mot en ekte lenke fra eierens Plex før den bygges inn. Lenkene virker bare for dem som har tilgang til serveren.
+- «Tilgjengelig på Plex»-merke bygges på den importerte listen (en kolonne eller tabell med Plex-id per film), siden appen kjører i skyen og ikke kan spørre serveren direkte. Databaseendring betyr D1-SQL kjørt før sammenslåing, og bare når eieren ber om det.
+- Synkronisering senere: et skript på Macen som henter listen og sender den til appen (admin-rute med innlogging), eller ny manuell import med samme fremgangsmåte. Spør eieren hva han vil.
+
 ## Hva som ikke er testet mot virkeligheten
 
 - Listevisning i CLZ-stil (punkt 52): `filmRow()` er bare kjørt i Node mot en stubb, ikke sett i nettleser. Plakathøyde (min. 7,5 rem), tekstbryting på smal skjerm og rader uten plakat er ikke kontrollert visuelt.
@@ -93,10 +114,11 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 
 1. Sjekk om PR #9 er slått sammen og om brukeren har prøvd samarbeid og felleslister. Rett det de finner. Skriv «virker live» i dokumentasjonen først når de har bekreftet.
 2. **Test filmkveld (eieren ba om dette 2026-12-09):** gå gjennom hele filmkveld-flyten i appen med ekte data og rett det som finnes. Sjekkliste: (a) vanlig bruker (ikke admin) foreslår en kveld; (b) svar på «Kommer du?» og se at banneret og prikken forsvinner; (c) foreslå film, stem, og se at «Leder: …» og sorteringen stemmer; (d) admin velger vinner, så «Åpne igjen»; (e) «Etter kvelden»: «Jeg har sett den», «Gi karakter» og «Ta med» til en annen åpen kveld (sjekk at stemmer, grensen på 3 og duplikater blir riktig); (f) «Kopier oppsummering» på mobil og PC, lim inn i en chat; (g) kveld med dato i fortiden. Skriv «virker live» først når eieren har bekreftet.
-3. Filmkveld: C–F er laget (punkt 65). Det som gjenstår er automatisk avslutning på datoen med flest stemmer. Det krever en ny kolonne (f.eks. `movie_nights.auto_close`) og dermed D1-SQL kjørt før sammenslåing, så spør brukeren først. Rett det brukeren finner ved bruk.
-4. Forslag (spør brukeren hva som er viktigst): justere vekten på stemmebonusen (`COMBINED_VOTE_BONUS`) etter bruk; la en delt liste telle som flere stemmer; knapp for å lagre en fellesliste som vanlig liste; varsel i appen når man blir lagt til i en liste.
-5. Fra «Kjente begrensninger» i ARBEIDSLOGG: de ca. 30 titlene som må rettes med «Rett match».
-6. Arbeidsflyt som virket: plan først ved større endringer, gren, test, pull request, brukeren slår sammen, sjekk live med `?sjekk=<tall>`.
+3. **Importer filmsamlingen fra Plex til biblioteket (filsamling)**; hele eierbeskrivelsen står i «Plex-idé fra eieren» lenger ned (eieren ba om dette 2026-12-09; han var ikke ved Macen, så dette venter). Planen: eieren åpner `http://localhost:32400/library/sections/<BIBLIOTEK-ID>/all?includeGuids=1&X-Plex-Token=<TOKEN>` i nettleseren på Macen, lagrer siden som `plex-filmer.xml` og kobler mappen til chatten («Add folder» i Claude-appen på Macen). Tokenet skal **aldri** limes inn i chatten eller legges i repoet. Claude leser XML-en (`Video`-elementer med `title`, `year`, `Guid id="tmdb://…"`, oppløsning i `Media`, Plex-id i `ratingKey`), viser antall og usikre treff **før** noe legges inn, og legger filmene i `library` med format «fil» (sjekk hvordan eksisterende filsamling-import setter `formats`, og unngå duplikater mot det som allerede ligger der). Mulig oppfølging: merke «Tilgjengelig på Plex» og lenke til filmen, bygget på den importerte listen (appen kjører i skyen og kan ikke spørre Plex-serveren direkte), og en jevnlig synkronisering fra et skript på Macen hjemme.
+4. Filmkveld: C–F er laget (punkt 65). Det som gjenstår er automatisk avslutning på datoen med flest stemmer. Det krever en ny kolonne (f.eks. `movie_nights.auto_close`) og dermed D1-SQL kjørt før sammenslåing, så spør brukeren først. Rett det brukeren finner ved bruk.
+5. Forslag (spør brukeren hva som er viktigst): justere vekten på stemmebonusen (`COMBINED_VOTE_BONUS`) etter bruk; la en delt liste telle som flere stemmer; knapp for å lagre en fellesliste som vanlig liste; varsel i appen når man blir lagt til i en liste.
+6. Fra «Kjente begrensninger» i ARBEIDSLOGG: de ca. 30 titlene som må rettes med «Rett match».
+7. Arbeidsflyt som virket: plan først ved større endringer, gren, test, pull request, brukeren slår sammen, sjekk live med `?sjekk=<tall>`.
 
 ## Lærdom fra økta
 
@@ -119,7 +141,7 @@ Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloud
 START
 1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md. Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
 2. Sjekk om åpne pull requests er slått sammen (gh api repos/hallgeiro/filmtips/pulls …).
-3. Lag en oppgaveliste og spør meg hva som er viktigst (forslag står i «Bestemt for neste økt»). Spør bare når noe ikke kan angres, er uklart eller gjelder utseende.
+3. Lag en oppgaveliste og spør meg hva som er viktigst (forslag står i «Bestemt for neste økt»). Jeg har bedt om to ting til denne økta: (a) test av filmkveld-flyten og (b) import av filmene mine fra Plex til biblioteket (filsamling). Les «Plex-idé fra eieren» i sesjonsnotatet og vis meg beskrivelsen og planen før du starter. Spør bare når noe ikke kan angres, er uklart eller gjelder utseende.
 
 SLIK ER DET SATT OPP
 - Kode: src/index.ts (hele backend), public/app.js, public/index.html, schema.sql. Språk i appen og dokumentasjon: norsk bokmål.
