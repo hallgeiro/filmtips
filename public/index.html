@@ -6,6 +6,10 @@
 	<meta name="theme-color" content="#0f172a" />
 	<title>Filmtips</title>
 	<script src="https://cdn.tailwindcss.com"></script>
+	<style>
+		/* Egen tøm-knapp (×) i søkefeltene; skjul nettleserens egen, som ikke vises på mobil */
+		input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+	</style>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen">
 

@@ -2530,3 +2530,31 @@ $('#night-results').addEventListener('click', async (e) => {
 		alert(err.message);
 	}
 });
+
+
+/* ---------- Tøm-knapp (×) i alle søkefelt ---------- */
+// Nettleserens egen tøm-knapp vises ikke i Tailwind-stilte felt på mobil, så hvert søkefelt får en egen ×.
+document.querySelectorAll('input[type="search"]').forEach((input) => {
+	const wrap = document.createElement('div');
+	wrap.className = 'relative' + (input.classList.contains('flex-1') ? ' flex-1 min-w-0' : '') + (input.classList.contains('mt-2') ? ' mt-2' : '');
+	input.classList.remove('mt-2');
+	input.classList.add('pr-10');
+	input.parentNode.insertBefore(wrap, input);
+	wrap.appendChild(input);
+	const btn = document.createElement('button');
+	btn.type = 'button';
+	btn.setAttribute('aria-label', 'Tøm søkefeltet');
+	btn.className = 'hidden absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-lg text-slate-400 hover:text-white';
+	btn.textContent = '✕';
+	wrap.appendChild(btn);
+	const sync = () => btn.classList.toggle('hidden', !input.value);
+	input.addEventListener('input', sync);
+	input.addEventListener('focus', sync);
+	btn.addEventListener('click', () => {
+		input.value = '';
+		sync();
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		input.focus();
+	});
+	sync();
+});
