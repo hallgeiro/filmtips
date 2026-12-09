@@ -991,7 +991,7 @@ app.post('/api/lists', async (c) => {
 // Poeng per liste: plass 1 = 1, synker jevnt til 1/N for siste plass (uordnet liste gir 0,5), pluss 0,25 per liste filmen er med på.
 // Plassering teller mest, men en film som er på flere lister vinner over en som bare er nr. 1 på én.
 const COMBINED_VOTE_BONUS = 0.25
-app.get('/api/lists/combined', async (c) => {
+async function combinedLists(c: Ctx) {
 	const { results: lists } = await c.env.DB.prepare(`SELECT id, username, title, ranked FROM film_lists`).all<{ id: number; username: string; title: string; ranked: number }>()
 	const { results: rows } = await c.env.DB.prepare(
 		`SELECT list_id, tmdb_id, media_type, title, year, poster_path, position FROM film_list_items ORDER BY list_id, position, id`,
@@ -1004,7 +1004,7 @@ app.get('/api/lists/combined', async (c) => {
 
 	const groups = new Map<string, typeof lists>()
 	for (const l of lists) {
-		const key = l.title.trim().toLowerCase().replace(/\s+/g, ' ')
+		const key = normListTitle(l.title)
 		if (key) groups.set(key, [...(groups.get(key) ?? []), l])
 	}
 	const out = []
@@ -1035,12 +1035,52 @@ app.get('/api/lists/combined', async (c) => {
 			list_count: withItems.length,
 			contributors: [...new Set(withItems.flatMap((l) => [l.username, ...(membersByList.get(l.id) ?? [])]))],
 			film_count: ranked.length,
-			films: ranked.slice(0, 100),
+			films: ranked,
 		})
 	}
 	out.sort((a, b) => b.list_count - a.list_count || a.title.localeCompare(b.title))
+	return out
+}
+const normListTitle = (t: string) => t.trim().toLowerCase().replace(/\s+/g, ' ')
+
+app.get('/api/lists/combined', async (c) => {
+	const out = (await combinedLists(c)).map((g) => ({ ...g, films: g.films.slice(0, 100) }))
 	await fillDirectors(c, out.flatMap((g) => g.films))
 	return c.json({ results: out })
+})
+
+// Lagre en fellesliste som en vanlig, rangert liste (et øyeblikksbilde som ikke endres når de andre listene endres).
+// Navnet må være et annet enn fellesnavnet, ellers ville den nye listen selv bli slått sammen med de andre.
+app.post('/api/lists/combined/save', async (c) => {
+	const b = await c.req.json<any>().catch(() => null)
+	if (!b) return c.json({ error: 'Ugyldig JSON' }, 400)
+	const who = await actAs(c, b.username)
+	if ('error' in who) return c.json({ error: who.error }, who.status)
+	const g = (await combinedLists(c)).find((x) => x.key === String(b.key ?? ''))
+	if (!g) return c.json({ error: 'Felleslisten finnes ikke lenger' }, 404)
+	const f = listFields({ title: b.title, description: b.description, ranked: true })
+	if (typeof f === 'string') return c.json({ error: f }, 400)
+	if (normListTitle(f.title) === g.key) return c.json({ error: 'Velg et annet navn enn felleslisten, ellers blir den slått sammen med de andre' }, 400)
+	const res = await c.env.DB.prepare(`INSERT INTO film_lists (username, title, description, ranked) VALUES (?, ?, ?, 1)`)
+		.bind(who.user, f.title, f.description)
+		.run()
+	const listId = res.meta.last_row_id
+	const films = g.films.slice(0, MAX_LIST_ITEMS)
+	if (films.length)
+		await c.env.DB.batch(
+			films.map((m, i) =>
+				c.env.DB.prepare(`INSERT OR IGNORE INTO film_list_items (list_id, tmdb_id, media_type, title, year, poster_path, position) VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(
+					listId,
+					m.tmdb_id,
+					m.media_type,
+					m.title,
+					m.year,
+					m.poster_path,
+					i + 1,
+				),
+			),
+		)
+	return c.json({ ok: true, id: listId, count: films.length }, 201)
 })
 
 app.get('/api/lists/:id', async (c) => {
