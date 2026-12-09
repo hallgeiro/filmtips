@@ -940,6 +940,83 @@ $('#backup').addEventListener('click', async () => {
 	}
 });
 
+/* ---------- Gjenoppretting fra sikkerhetskopi (admin) ---------- */
+const RESTORE_LABEL = {
+	library: 'Bibliotek', covers: 'Egne cover', recommendations: 'Anbefalinger', rec_comments: 'Kommentarer', ratings: 'Karakterer',
+	seen_films: 'Sett', viewings: 'Visninger', film_lists: 'Lister', film_list_items: 'Filmer i lister', film_list_members: 'Samarbeid om lister',
+	movie_nights: 'Filmkvelder', wishes: 'Ønsker (filmkveld)', wish_votes: 'Stemmer (filmkveld)', night_rsvps: 'Påmeldinger (filmkveld)',
+};
+let restoreData = null;
+let restoreBusy = false;
+function closeRestore() {
+	if (restoreBusy) return;
+	$('#restore-modal').classList.add('hidden');
+	restoreData = null;
+}
+$('#restore').addEventListener('click', () => $('#restore-file').click());
+$('#restore-file').addEventListener('change', async (e) => {
+	const file = e.target.files[0];
+	e.target.value = '';
+	if (!file) return;
+	try {
+		const data = JSON.parse(await file.text());
+		if (data?.app !== 'filmtips' || !data.tables) throw new Error('Dette er ikke en sikkerhetskopi fra Filmtips.');
+		restoreData = data;
+		const when = data.created ? new Date(data.created).toLocaleString('nb-NO') : 'ukjent tidspunkt';
+		$('#restore-info').textContent = `${file.name} · tatt ${when}`;
+		$('#restore-tables').innerHTML = Object.keys(RESTORE_LABEL)
+			.filter((t) => Array.isArray(data.tables[t]))
+			.map((t) => `<label class="flex items-center gap-2"><input type="checkbox" data-restore-table="${t}" /> ${esc(RESTORE_LABEL[t])} <span class="text-slate-400">(${data.tables[t].length} ${data.tables[t].length === 1 ? 'rad' : 'rader'})</span></label>`)
+			.join('');
+		$('#restore-confirm').value = '';
+		$('#restore-status').textContent = '';
+		$('#restore-go').disabled = true;
+		$('#restore-modal').classList.remove('hidden');
+	} catch (err) {
+		alert('Kunne ikke lese filen: ' + err.message);
+	}
+});
+const restoreReady = () => ($('#restore-go').disabled = restoreBusy || $('#restore-confirm').value.trim() !== 'GJENOPPRETT' || !$('#restore-tables input:checked'));
+$('#restore-confirm').addEventListener('input', restoreReady);
+$('#restore-tables').addEventListener('change', restoreReady);
+$('#restore-cancel').addEventListener('click', closeRestore);
+$('#restore-go').addEventListener('click', async () => {
+	const tables = [...document.querySelectorAll('#restore-tables input:checked')].map((i) => i.dataset.restoreTable);
+	if (!restoreData || !tables.length) return;
+	const st = $('#restore-status');
+	restoreBusy = true;
+	restoreReady();
+	try {
+		st.className = 'text-sm text-slate-300';
+		st.textContent = 'Tar en ny sikkerhetskopi først…';
+		const { safety } = await api('/api/admin/restore/start', { method: 'POST', body: '{}' });
+		for (const t of tables) {
+			const rows = restoreData.tables[t];
+			const size = t === 'covers' ? 10 : 200; // cover er store (bilder)
+			for (let i = 0; i === 0 || i < rows.length; i += size) {
+				st.textContent = `${RESTORE_LABEL[t]}: ${Math.min(i + size, rows.length)} / ${rows.length}`;
+				const body = JSON.stringify({ table: t, clear: i === 0, rows: rows.slice(i, i + size) });
+				try {
+					await api('/api/admin/restore/table', { method: 'POST', body });
+				} catch {
+					await api('/api/admin/restore/table', { method: 'POST', body }); // ett nytt forsøk
+				}
+			}
+		}
+		st.className = 'text-sm text-emerald-300';
+		st.textContent = `✓ Ferdig. Kopien fra før gjenopprettingen ligger i skyen som ${safety}.`;
+		restoreBusy = false;
+		$('#restore-confirm').value = '';
+		restoreReady();
+		if (tables.includes('library')) alert('Biblioteket er gjenopprettet. Trykk «Hent medvirkende» for å hente skuespillere og annet på nytt hvis noe mangler.');
+	} catch (err) {
+		restoreBusy = false;
+		restoreReady();
+		st.className = 'text-sm text-red-400';
+		st.textContent = 'Stoppet: ' + err.message + ' Kjør gjenopprettingen på nytt med samme fil.';
+	}
+});
+
 /* ---------- Hent medvirkende til biblioteket (admin) ---------- */
 // Fyller tabellen library_people (regi, foto, manus, skuespillere) fra TMDB, 8 filmer om gangen. Kan avbrytes og kjøres videre senere.
 $('#fill-people').addEventListener('click', async () => {
