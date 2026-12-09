@@ -32,8 +32,11 @@ aldri med `wrangler deploy` selv. Foreslå det heller ikke.
 1. Arbeid på en gren (aldri rett på `main`). Test, commit og push grenen.
 2. Åpne en pull request mot `main`. `gh pr create` virker ikke (GraphQL er blokkert); bruk
    `gh api repos/hallgeiro/filmtips/pulls -f title=… -f head=… -f base=main -f body=…`.
-3. Si fra til eieren, med lenke, at hen må trykke «Merge pull request» på GitHub. Claude slår
-   ikke sammen selv og pusher ikke til `main`.
+3. Si fra til eieren, med lenke, og spør «Skal jeg slå sammen?». **Først når eieren svarer ja i
+   chatten** slår Claude sammen med
+   `gh api -X PUT repos/hallgeiro/filmtips/pulls/<n>/merge -f merge_method=merge` og går til
+   punkt 5. Aldri uten ja, aldri før en nødvendig D1-endring er kjørt, og Claude pusher aldri
+   direkte til `main`. Eieren kan fortsatt trykke «Merge pull request» selv.
 4. Cloudflare Workers Builds publiserer automatisk når `main` endres.
 5. Etter sammenslåing: sjekk at siden er live, f.eks. en endret fil på
    <https://filmtips.hallgeirolsen.com> med `?sjekk=<tall>` bak adressen for å komme rundt

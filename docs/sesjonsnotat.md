@@ -18,7 +18,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 
 ## Regler som gjelder hele tiden
 
-- Arbeid på en gren, aldri rett på `main`. Pull request mot `main`, brukeren trykker «Merge pull request». Claude slår ikke sammen selv. Sjekk `gh api repos/hallgeiro/filmtips/pulls/<n> --jq .merged` før hver ny push.
+- Arbeid på en gren, aldri rett på `main`. Pull request mot `main`. Claude spør «Skal jeg slå sammen?», og slår bare sammen (`gh api -X PUT …/pulls/<n>/merge`) etter at brukeren har svart ja i chatten (bestemt 2026-12-09). Aldri før SQL er kjørt, og aldri push til `main`. Sjekk `gh api repos/hallgeiro/filmtips/pulls/<n> --jq .merged` før hver ny push.
 - Databaseendringer (D1) kjøres i remote-databasen *før* koden slås sammen, og `schema.sql` oppdateres i samme pull request.
 - Hemmeligheter settes bare i Cloudflare (Runtime), aldri i koden. Repoet er offentlig.
 - Titler vises på engelsk automatisk (se «Status nå»). Lagre ikke egne titlerettelser i tabellene; vis-laget tar seg av det.
@@ -38,6 +38,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 
 ## Hva som ikke er testet mot virkeligheten
 
+- Sammenslåing via `gh api -X PUT …/merge` er ikke prøvd ennå (første gang er PR #10). Grenen `main` er ikke beskyttet, og kontoen har admin-rettigheter på repoet.
 - Samarbeid og felleslister (PR #9): koden er syntakssjekket (`node --experimental-strip-types --check`) og SQL er prøvd mot SQLite, men ikke kjørt i appen. Poengberegningen i `GET /api/lists/combined` er ikke kjørt mot ekte data.
 - Automatiske titler: maks 20 nye TMDB-oppslag per forespørsel, så store lister kan trenge flere innlastinger. Mellomlagringen ligger i minnet og i Cloudflares hurtigbuffer, ikke i databasen, så kalde Worker-instanser slår opp på nytt.
 - `tsc` lar seg ikke kjøre i skyøkta (mangler `node_modules` og `@cloudflare/workers-types`).
@@ -47,7 +48,9 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 1. Søk og visning på engelsk tittel, søk på norsk og originaltittel (PR #7, punkt 45). Et admin-verktøy for å rette lagrede titler ble laget (punkt 46 i første versjon), men brukeren ville ha det automatisk.
 2. Titler automatisk på engelsk, admin-knappen fjernet, fallback til oversettelser og alternative titler når TMDB gir kinesiske tegn (PR #8, punkt 46). Ingen databaseendring.
 3. Samarbeid om lister og levende felleslister (PR #9, punkt 47). Valgt av brukeren: legg til direkte (ingen invitasjon), levende visning, og plassering viktigst men antall lister teller.
-4. Dokumentasjonsreglene fra om-sorg innført: dette sesjonsnotatet, regler i `CLAUDE.md` og oppstartsprompt nederst.
+4. Listevisningen: Rediger, Samarbeid og Slett liste som knapperad i fanestil (punkt 49, ny PR, ikke prøvd i nettleser). PR #9 er slått sammen; brukeren har sett «Samarbeid»-knappen i appen, men ikke bekreftet at samarbeidet virker.
+5. Sammenslåing: brukeren valgte at Claude slår sammen pull requests, men bare etter ja i chatten (punkt 50). Regelen står i `CLAUDE.md`.
+6. Dokumentasjonsreglene fra om-sorg innført: dette sesjonsnotatet, regler i `CLAUDE.md` og oppstartsprompt nederst.
 
 ## Bestemt for neste økt, i rekkefølge
 
@@ -78,7 +81,7 @@ START
 
 SLIK ER DET SATT OPP
 - Kode: src/index.ts (hele backend), public/app.js, public/index.html, schema.sql. Språk i appen og dokumentasjon: norsk bokmål.
-- Publisering: alltid gren + pull request mot main; jeg trykker «Merge pull request». Du slår ikke sammen og pusher ikke til main. gh pr create virker ikke; bruk gh api. Cloudflare Workers Builds deployer main automatisk. Grenbyggene feiler alltid.
+- Publisering: alltid gren + pull request mot main. Spør meg «Skal jeg slå sammen?» og slå sammen først når jeg svarer ja (gh api -X PUT …/pulls/<n>/merge). Aldri før eventuell SQL er kjørt, og aldri push til main. gh pr create virker ikke; bruk gh api. Cloudflare Workers Builds deployer main automatisk. Grenbyggene feiler alltid.
 - Databaseendringer: kjør SQL mot remote D1 «filmtips» før koden slås sammen (bare når jeg ber om det), og oppdater schema.sql i samme PR. Jeg har ikke terminal.
 - Titler vises på engelsk automatisk via en middleware på GET /api/* (se ARBEIDSLOGG 45–46).
 - Secrets settes i Cloudflare (Runtime), aldri i koden. Ikke rør andre Workers på kontoen.
