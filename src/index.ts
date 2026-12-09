@@ -437,20 +437,26 @@ async function searchTmdb(c: Ctx, q: string, mode: 'movie' | 'multi', page = '1'
 async function withLibrary(c: Ctx, hits: Hit[]): Promise<(Hit & { library_formats: string | null; avg_rating: number | null; director: string | null })[]> {
 	const ids = [...new Set(hits.map((h) => h.id))]
 	if (!ids.length) return []
-	const { results } = await c.env.DB.prepare(
-		`SELECT tmdb_id, media_type, group_concat(formats, '|') AS formats, MAX(director) AS director FROM library WHERE tmdb_id IN (${ids.map(() => '?').join(',')}) GROUP BY tmdb_id, media_type`,
-	)
-		.bind(...ids)
-		.all<{ tmdb_id: number; media_type: string; formats: string; director: string | null }>()
-	const byKey = new Map(results.map((r) => [`${r.media_type}:${r.tmdb_id}`, r.formats]))
-	const dirByKey = new Map(results.map((r) => [`${r.media_type}:${r.tmdb_id}`, r.director]))
-	// Snittkarakter fra brukerne i appen (1–10), for filmer noen har gitt karakter
-	const { results: avgs } = await c.env.DB.prepare(
-		`SELECT tmdb_id, media_type, ROUND(AVG(rating), 1) AS avg FROM ratings WHERE tmdb_id IN (${ids.map(() => '?').join(',')}) GROUP BY tmdb_id, media_type`,
-	)
-		.bind(...ids)
-		.all<{ tmdb_id: number; media_type: string; avg: number }>()
-	const avgByKey = new Map(avgs.map((r) => [`${r.media_type}:${r.tmdb_id}`, r.avg]))
+	// D1 tillater høyst 100 bundne parametere per spørring, så lange lister (f.eks. en regissør med over 100 filmer)
+	// deles i bolker og kjøres som ett batch-kall.
+	const chunks: number[][] = []
+	for (let i = 0; i < ids.length; i += 90) chunks.push(ids.slice(i, i + 90))
+	const marks = (n: number[]) => n.map(() => '?').join(',')
+	const stmts = [
+		...chunks.map((n) =>
+			c.env.DB.prepare(`SELECT tmdb_id, media_type, group_concat(formats, '|') AS formats, MAX(director) AS director FROM library WHERE tmdb_id IN (${marks(n)}) GROUP BY tmdb_id, media_type`).bind(...n),
+		),
+		// Snittkarakter fra brukerne i appen (1–10), for filmer noen har gitt karakter
+		...chunks.map((n) =>
+			c.env.DB.prepare(`SELECT tmdb_id, media_type, ROUND(AVG(rating), 1) AS avg FROM ratings WHERE tmdb_id IN (${marks(n)}) GROUP BY tmdb_id, media_type`).bind(...n),
+		),
+	]
+	const out = await c.env.DB.batch(stmts)
+	const libRows = out.slice(0, chunks.length).flatMap((r) => r.results as { tmdb_id: number; media_type: string; formats: string; director: string | null }[])
+	const avgRows = out.slice(chunks.length).flatMap((r) => r.results as { tmdb_id: number; media_type: string; avg: number }[])
+	const byKey = new Map(libRows.map((r) => [`${r.media_type}:${r.tmdb_id}`, r.formats]))
+	const dirByKey = new Map(libRows.map((r) => [`${r.media_type}:${r.tmdb_id}`, r.director]))
+	const avgByKey = new Map(avgRows.map((r) => [`${r.media_type}:${r.tmdb_id}`, r.avg]))
 	return hits.map((h) => ({ ...h, library_formats: byKey.get(`${h.media_type}:${h.id}`) ?? null, avg_rating: avgByKey.get(`${h.media_type}:${h.id}`) ?? null, director: dirByKey.get(`${h.media_type}:${h.id}`) || null }))
 }
 
