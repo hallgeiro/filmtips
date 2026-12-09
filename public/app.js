@@ -2319,7 +2319,7 @@ async function openMovie(movie) {
 				<div id="lib-badge"></div>
 				<div id="lib-add-box"></div>
 				<div id="lib-remove-box"></div>
-				${movie.overview ? `<p class="text-sm text-slate-300 mt-2 line-clamp-6">${esc(movie.overview)}</p>` : ''}
+				${movie.overview ? `<p class="text-sm text-slate-300 mt-2">${esc(movie.overview)}</p>` : ''}
 			</div>
 		</div>
 

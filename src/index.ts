@@ -253,7 +253,7 @@ const hitFrom = (r: any, type: 'movie' | 'tv'): Hit => ({
 	original_title: (type === 'tv' ? r.original_name : r.original_title) ?? null,
 	year: ((type === 'tv' ? r.first_air_date : r.release_date) ?? '').slice(0, 4) || null,
 	poster_path: r.poster_path ?? null,
-	overview: String(r.overview ?? '').slice(0, 300),
+	overview: String(r.overview ?? '').slice(0, 2000), // hele beskrivelsen (TMDB-tekster er sjelden over 1 000 tegn)
 })
 
 const IMDB_RE = /tt\d{6,10}/i
