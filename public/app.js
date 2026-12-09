@@ -1053,6 +1053,23 @@ function setTab(tab) {
 }
 document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
 
+// Logoen øverst går til start (Søk-fanen, som når appen åpnes): lukker vinduer, går ut av åpne lister og kvelder, tømmer søket
+$('#home').addEventListener('click', (e) => {
+	e.preventDefault();
+	closeModal(true);
+	listId = null;
+	combinedKey = null;
+	listsSub = 'lists';
+	nightId = null;
+	const q = $('#q');
+	if (q.value) {
+		q.value = '';
+		q.dispatchEvent(new Event('input', { bubbles: true }));
+	}
+	setTab('search');
+	window.scrollTo({ top: 0 });
+});
+
 // Utseende: lyst (standard) eller det gamle mørke. Valget huskes i nettleseren. Se public/lys.css.
 function renderTheme() {
 	const light = document.documentElement.classList.contains('lys');
