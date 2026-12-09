@@ -42,7 +42,7 @@ html.lys .text-slate-500 { color: #a1a1aa; }
 html.lys .hover\:text-white:hover,
 html.lys .hover\:text-slate-200:hover { color: #000000; }
 html.lys .text-red-400, html.lys .text-red-300 { color: #dc2626; }
-html.lys .text-emerald-300 { color: #047857; }
+html.lys .text-emerald-300 { color: #15803d; }
 html.lys .text-sky-400 { color: #0369a1; }
 
 /* Aksent: oransje tekst, sorte hovedknapper */
@@ -69,3 +69,12 @@ html.lys .dir-names { color: #ea580c; }
 /* Inndatafelt: hvite med tynn kant */
 html.lys input:not([type='checkbox']):not([type='radio']), html.lys select, html.lys textarea { background-color: #ffffff; color: #18181b; }
 html.lys input::placeholder, html.lys textarea::placeholder { color: #a1a1aa; }
+
+/* Grønt («finnes i biblioteket», fullførte steg, grønne knapper): alltid lys grønn bunn med mørk grønn tekst */
+html.lys .bg-emerald-900\/60, html.lys .bg-emerald-500\/20,
+html.lys .bg-emerald-600, html.lys .bg-emerald-700 {
+	background-color: #dcfce7; color: #166534; box-shadow: inset 0 0 0 1px #bbf7d0;
+}
+html.lys .bg-emerald-900\/60.text-emerald-300, html.lys .bg-emerald-500\/20.text-emerald-300,
+html.lys .bg-emerald-600.text-white, html.lys .bg-emerald-700.text-white { color: #166534; }
+html.lys .hover\:bg-emerald-500:hover { background-color: #bbf7d0; }
