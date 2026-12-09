@@ -146,22 +146,25 @@ app.get('/api/config', async (c) => {
 // Sjekker PIN mot lagret hash med sperre ved for mange feil. Returnerer feilsvar, eller null hvis PIN er riktig.
 async function checkPin(c: Ctx, name: string, row: PinRow, pin: string): Promise<Response | null> {
 	if (row.locked) return c.json({ error: `For mange feil forsøk. Prøv igjen om ${LOCK_MINUTES} minutter.` }, 429)
+	// Reserver forsøket atomisk FØR PIN-en sjekkes, så mange samtidige gjetninger ikke kan dele samme teller.
+	// Forsøk nr. MAX_ATTEMPTS låser kontoen med en gang; blir det riktig PIN, oppheves låsen under.
+	const slot = await c.env.DB.prepare(
+		`UPDATE user_pins SET
+		   failed_attempts = CASE WHEN failed_attempts + 1 >= ?1 THEN 0 ELSE failed_attempts + 1 END,
+		   locked_until = CASE WHEN failed_attempts + 1 >= ?1 THEN datetime('now', ?2) ELSE locked_until END
+		 WHERE username = ?3 AND (locked_until IS NULL OR locked_until <= datetime('now'))
+		 RETURNING failed_attempts, locked_until IS NOT NULL AND locked_until > datetime('now') AS locked`,
+	)
+		.bind(MAX_ATTEMPTS, `+${LOCK_MINUTES} minutes`, name)
+		.first<{ failed_attempts: number; locked: number }>()
+	if (!slot) return c.json({ error: `For mange feil forsøk. Prøv igjen om ${LOCK_MINUTES} minutter.` }, 429)
 	const ok = await safeEqual(await hashPin(pin, row.salt), row.pin_hash)
-	if (!ok) {
-		const failed = row.failed_attempts + 1
-		if (failed >= MAX_ATTEMPTS) {
-			await c.env.DB.prepare(`UPDATE user_pins SET failed_attempts = 0, locked_until = datetime('now', ?) WHERE username = ?`)
-				.bind(`+${LOCK_MINUTES} minutes`, name)
-				.run()
-			return c.json({ error: `For mange feil forsøk. Låst i ${LOCK_MINUTES} minutter.` }, 429)
-		}
-		await c.env.DB.prepare(`UPDATE user_pins SET failed_attempts = ? WHERE username = ?`).bind(failed, name).run()
-		return c.json({ error: `Feil PIN (${MAX_ATTEMPTS - failed} forsøk igjen)` }, 403)
-	}
-	if (row.failed_attempts > 0) {
+	if (ok) {
 		await c.env.DB.prepare(`UPDATE user_pins SET failed_attempts = 0, locked_until = NULL WHERE username = ?`).bind(name).run()
+		return null
 	}
-	return null
+	if (slot.locked) return c.json({ error: `For mange feil forsøk. Låst i ${LOCK_MINUTES} minutter.` }, 429)
+	return c.json({ error: `Feil PIN (${MAX_ATTEMPTS - slot.failed_attempts} forsøk igjen)` }, 403)
 }
 
 async function setIdentityCookie(c: Ctx, name: string, pinHash: string) {
