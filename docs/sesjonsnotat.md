@@ -51,7 +51,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Regissørside via filmen | Regissøren finnes i filmens medvirkende i stedet for navnesøk (71), rettet etter tom regissørside for «Tigers Are Not Afraid» og «The Visitor» | Slått sammen (PR #35), **virker live** (bekreftet av eieren 2026-12-09) |
 | Plex-import | «Importer Plex-XML…» under Admin: oversikt først, så Fil på eksisterende og nye filmer fra TMDB (72). Kjørt av eieren 2026-12-09 og dobbeltrader ryddet (73) | Slått sammen (PR #37), **virker live** (importen kjørt med ekte Plex-fil, 6 668 titler etter rydding) |
 | Logo til start | Trykk på «🎬 Filmtips» går til Søk-fanen og nullstiller (74) | Slått sammen (PR #39), **virker live** (bekreftet av eieren 2026-12-09) |
-| «Slett» i Anbefalinger | Flyttet ned til «Kommenter»-linjen, så karakterene står på linje (75). Gjorde at «Kommenter» ikke virket; rettet i 77 | Slått sammen (PR #41 og #43). 77 **virker live** (eieren kan kommentere, bekreftet 2026-12-09); plasseringen av «Slett» (75) er ikke bekreftet |
+| «Slett» i Anbefalinger | Flyttet ned til «Kommenter»-linjen, så karakterene står på linje (75). Gjorde at «Kommenter» ikke virket; rettet i 77 | Slått sammen (PR #41 og #43). **Virker live** (bekreftet av eieren 2026-12-09: karakterene står på linje, og kommentering virker) |
 | Dato på visning | Årstallet ble feil (0026) mens man skrev; lagres nå først når året er helt (76) | Slått sammen (PR #42), **virker live** (bekreftet av eieren 2026-12-09) |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
