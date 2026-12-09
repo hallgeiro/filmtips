@@ -268,11 +268,12 @@ const dirNames = (d, links = false) => {
 	return `<div class="mt-0.5 text-sm leading-tight text-slate-400">${names.map(one).join(', ')}</div>`;
 };
 const ROW_CLS = 'relative flex items-stretch bg-slate-800 border-b border-slate-700 last:border-b-0';
+const ROW_CLS_FLAT = 'relative flex items-stretch bg-slate-800';
 
 // o: { attr, cls, poster, title, directors («A|B»), dirLinks, year, tv, rating, ratingTitle, formats, runtime, right, lead, trail, notes, dim }
 function filmRow(o) {
 	const left = [fmtChips(o.formats), o.runtime ? `<span>${esc(o.runtime)} min</span>` : ''].filter(Boolean).join('');
-	return `<div class="${ROW_CLS}${o.dim ? ' opacity-70' : ''}">
+	return `<div class="${o.flat ? ROW_CLS_FLAT : ROW_CLS}${o.dim ? ' opacity-70' : ''}">
 		${o.lead ?? ''}
 		<button ${o.attr} class="${o.cls ?? ''} flex min-w-0 flex-1 items-stretch text-left hover:bg-slate-700/60">
 			<div class="relative min-h-[7.5rem] w-20 shrink-0 overflow-hidden bg-slate-700"><div class="absolute inset-0">${posterTag(o.poster, o.title, 'w154')}</div></div>
@@ -1588,19 +1589,23 @@ async function loadFeed() {
 		$('#feed').innerHTML = results
 			.map(
 				(r) => `
-			<div class="relative">
-				<button data-movie='${esc(JSON.stringify({ id: r.tmdb_id, title: r.title, poster_path: r.poster_path }))}'
-					class="movie-feed w-full flex gap-3 text-left bg-slate-800 rounded-xl p-3 hover:ring-2 hover:ring-amber-400">
-					<div class="w-16 shrink-0 aspect-[2/3] bg-slate-700 rounded overflow-hidden">${posterTag(r.poster_path, r.title, 'w154')}</div>
-					<div class="min-w-0 pr-12">
-						<div class="font-semibold">${esc(r.title)}</div>
-						<div class="text-sm text-amber-300">${dice(r.rating)} <span class="text-slate-400">· ${esc(r.username)} · ${fmtDate(r.created_at)}</span></div>
-						${r.comment ? `<p class="text-sm text-slate-300 mt-1 break-words">${esc(r.comment)}</p>` : ''}
-						${libBadge(r.library_formats)}
-					</div>
-				</button>
+			<div class="border-b border-slate-700 bg-slate-800 last:border-b-0">
+				${filmRow({
+					flat: true,
+					attr: `data-movie='${esc(JSON.stringify({ id: r.tmdb_id, title: r.title, poster_path: r.poster_path }))}'`,
+					cls: 'movie-feed',
+					poster: r.poster_path,
+					title: r.title,
+					directors: r.director,
+					rating: r.rating,
+					ratingTitle: `Karakter fra ${esc(r.username)}`,
+					formats: r.library_formats,
+					runtime: r.runtime,
+					notes: r.comment ? `<p class="break-words text-sm text-slate-300">${esc(r.comment)}</p>` : '',
+					right: `${esc(r.username)} · ${fmtDate(r.created_at)}`,
+					trail: r.username === me || isAdmin ? `<div class="flex items-start p-2"><button data-feed-del="${r.id}" class="text-xs text-red-400 hover:underline">Slett</button></div>` : '',
+				})}
 				${commentStrip(r)}
-				${r.username === me || isAdmin ? `<button data-feed-del="${r.id}" class="absolute top-3 right-3 text-xs text-red-400 hover:underline">Slett</button>` : ''}
 			</div>`,
 			)
 			.join('');
