@@ -1854,6 +1854,34 @@ app.get('/api/admin/barcode/:code', async (c) => {
 })
 
 // Admin: legg til én film eller serie (valgt i TMDB) i biblioteket med ett eller flere formater
+// Fjern en film (eller bare ett format) fra biblioteket. Enten `id` (bibliotekrad) eller `tmdb_id` + `media_type`.
+// Med `format` fjernes bare det formatet; er det siste formatet, slettes hele raden. Uten `format` slettes raden(e).
+app.post('/api/admin/library/remove', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const b = await c.req.json<{ id?: number; tmdb_id?: number; media_type?: string; format?: string }>().catch(() => null)
+	if (!b) return c.json({ error: 'Ugyldig JSON' }, 400)
+	const id = Math.trunc(Number(b.id)) || 0
+	const tmdbId = Math.trunc(Number(b.tmdb_id)) || 0
+	const mt: 'movie' | 'tv' = b.media_type === 'tv' ? 'tv' : 'movie'
+	const format = b.format && FORMATS.includes(b.format) ? b.format : null
+	if (!id && !tmdbId) return c.json({ error: 'Ugyldig forespørsel' }, 400)
+	const { results: rows } = id
+		? await c.env.DB.prepare(`SELECT id, formats FROM library WHERE id = ?`).bind(id).all<{ id: number; formats: string }>()
+		: await c.env.DB.prepare(`SELECT id, formats FROM library WHERE tmdb_id = ? AND media_type = ?`).bind(tmdbId, mt).all<{ id: number; formats: string }>()
+	if (!rows.length) return c.json({ ok: true, formats: '', removed: 0 })
+	const remaining = new Set<string>()
+	const stmts: D1PreparedStatement[] = []
+	for (const r of rows) {
+		const left = format ? r.formats.split('|').filter((f) => f && f !== format) : []
+		if (left.length) {
+			left.forEach((f) => remaining.add(f))
+			stmts.push(c.env.DB.prepare(`UPDATE library SET formats = ? WHERE id = ?`).bind(left.sort().join('|'), r.id))
+		} else stmts.push(c.env.DB.prepare(`DELETE FROM library WHERE id = ?`).bind(r.id))
+	}
+	await c.env.DB.batch(stmts)
+	return c.json({ ok: true, formats: [...remaining].sort().join('|'), removed: rows.length })
+})
+
 app.post('/api/admin/library/add', async (c) => {
 	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
 	const b = await c.req.json<{ tmdb_id?: number; media_type?: string; formats?: string[]; barcode?: string }>().catch(() => null)
