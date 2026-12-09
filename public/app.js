@@ -2325,9 +2325,12 @@ function nightTodo(n, today) {
 	if (!me || n.date < today) return [];
 	const todo = [];
 	const answered = String(n.rsvps ?? '').split('|').some((r) => r.split(':')[0] === me);
-	if (!answered) todo.push('si om du kommer');
+	if (!answered) todo.push('du har ikke svart på om du kommer');
 	const voted = String(n.vote_users ?? '').split('|').includes(me);
-	if (n.status === 'open' && !voted) todo.push('foreslå eller stem på film');
+	if (n.status === 'open' && !voted) {
+		const k = Number(n.wish_count) || 0;
+		todo.push(k ? `${k} film${k === 1 ? '' : 'er'} er foreslått, og du har ikke stemt` : 'ingen filmer er foreslått ennå, så foreslå den første');
+	}
 	return todo;
 }
 
@@ -2354,7 +2357,7 @@ function renderNightBanner() {
 			({ n, todo }) => `
 		<div class="rounded-xl bg-amber-400/15 border border-amber-400/40 p-3 text-sm">
 			<div>🎬 <b>Filmkveld: ${esc(n.title)}</b> <span class="text-slate-300">${esc(nightDate(n.date))} · ${nightWhen(n.date)}</span></div>
-			<div class="text-slate-300 mt-1">Du kan ${todo.map(esc).join(' og ')}.</div>
+			<div class="text-slate-300 mt-1">${todo.map((t) => esc(t.charAt(0).toUpperCase() + t.slice(1))).join('. ')}.</div>
 			<div class="mt-2 flex gap-4"><button data-banner-open="${n.id}" class="rounded-full bg-amber-400 text-slate-900 font-semibold px-4 min-h-[40px]">Åpne</button><button data-banner-hide="${n.id}" class="text-slate-400 underline min-h-[40px]">Skjul</button></div>
 		</div>`,
 		)
@@ -2463,15 +2466,80 @@ function nightLeadHtml(wishes) {
 	return `<p class="text-sm text-amber-300 mb-2">${ledere.length === 1 ? `Leder: <b>${esc(ledere[0].title)}</b> (${stemmer})` : `Likt mellom ${ledere.map((w) => `<b>${esc(w.title)}</b>`).join(' og ')} (${stemmer} hver)`}</p>`
 }
 
+// Tekst til å lime inn i en gruppechat: kveld, vinner eller ønsker, og hvem som kommer
+function nightSummary(night, wishes, rsvps, users, winner) {
+	const film = (w) => `${w.title}${w.year ? ` (${w.year})` : ''}`;
+	const rader = [`🎬 ${night.title}`, `${nightDate(night.date)} (${nightWhen(night.date)})`];
+	if (night.note) rader.push(night.note);
+	rader.push('');
+	if (winner) rader.push(`🏆 Vi ser: ${film(winner)}`);
+	else if (wishes.length) {
+		rader.push('Ønsker:');
+		for (const w of [...wishes].sort((a, b) => b.voters.length - a.voters.length)) rader.push(`• ${film(w)}, ${w.voters.length} stemme${w.voters.length === 1 ? '' : 'r'}`);
+	} else rader.push('Ingen filmer er foreslått ennå.');
+	rader.push('');
+	for (const [v, navn] of RSVP_GRUPPER) {
+		const l = rsvps.filter((r) => r.status === v).map((r) => r.username);
+		if (l.length) rader.push(`${navn}: ${l.join(', ')}`);
+	}
+	const ikke = users.filter((u) => !rsvps.some((r) => r.username === u));
+	if (ikke.length) rader.push(`Ikke svart: ${ikke.join(', ')}`);
+	return rader.join('\n');
+}
+
+async function copyText(t) {
+	try {
+		await navigator.clipboard.writeText(t);
+		return true;
+	} catch {
+		const ta = document.createElement('textarea');
+		ta.value = t;
+		ta.style.cssText = 'position:fixed;opacity:0';
+		document.body.appendChild(ta);
+		ta.select();
+		let ok = false;
+		try {
+			ok = document.execCommand('copy');
+		} catch {}
+		ta.remove();
+		return ok;
+	}
+}
+let nightSummaryText = '';
+
+// «Etter kvelden»: marker vinnerfilmen som sett, gi karakter og ta med ønskene som ikke vant til en annen åpen kveld
+async function nightAfterHtml(night, wishes, winner) {
+	if (!me || !winner) return '';
+	const movie = esc(JSON.stringify({ id: winner.tmdb_id, title: winner.title, year: winner.year, poster_path: winner.poster_path }));
+	let carry = '';
+	const rest = wishes.filter((w) => w.id !== winner.id);
+	if (rest.length) {
+		try {
+			const { results } = await api('/api/nights');
+			const open = results.filter((n) => n.status === 'open' && n.id !== night.id);
+			carry = open.length
+				? `<div class="pt-2 border-t border-slate-700"><div class="text-slate-300 mb-1">Ta med de ${rest.length} andre ønskene til en annen kveld:</div>
+					<div class="flex gap-2"><select id="night-carry-to" class="min-w-0 flex-1 rounded-lg bg-slate-900 px-2 py-2 text-base">${open.map((n) => `<option value="${n.id}">${esc(n.title)} (${esc(n.date)})</option>`).join('')}</select>
+					<button data-night-carry class="shrink-0 rounded-lg bg-slate-700 px-3 min-h-[44px]">Ta med</button></div></div>`
+				: '<div class="pt-2 border-t border-slate-700 text-slate-400">Foreslå en ny kveld for å kunne ta med de andre ønskene dit.</div>';
+		} catch {}
+	}
+	return `<div class="mt-3 rounded-xl bg-slate-800 p-3 text-sm space-y-2">
+		<div class="font-semibold">Etter kvelden</div>
+		<div class="flex flex-wrap gap-2"><button data-night-seen='${movie}' class="rounded-lg bg-slate-700 px-3 min-h-[44px]">✔ Jeg har sett den</button><button data-movie='${movie}' class="night-movie rounded-lg bg-slate-700 px-3 min-h-[44px]">⭐ Gi karakter</button></div>
+		${carry}
+	</div>`;
+}
+
 async function loadNights() {
-	$('#night-form').classList.toggle('hidden', !isAdmin);
+	$('#night-form').classList.toggle('hidden', !(isAdmin || me));
 	if (nightId) return openNight(nightId);
 	$('#nights-list-view').classList.remove('hidden');
 	$('#night-view').classList.add('hidden');
 	$('#nights-status').textContent = 'Henter…';
 	try {
 		const { results } = await api('/api/nights');
-		$('#nights-status').textContent = results.length ? '' : isAdmin ? 'Ingen filmkvelder ennå. Opprett den første over.' : 'Ingen filmkvelder ennå.';
+		$('#nights-status').textContent = results.length ? '' : isAdmin ? 'Ingen filmkvelder ennå. Opprett den første over.' : me ? 'Ingen filmkvelder ennå. Foreslå den første over.' : 'Ingen filmkvelder ennå.';
 		$('#nights-list').innerHTML = results
 			.map(
 				(n) => `
@@ -2501,9 +2569,10 @@ $('#nights-list').addEventListener('click', (e) => {
 $('#night-form').addEventListener('submit', async (e) => {
 	e.preventDefault();
 	try {
-		const r = await api('/api/admin/nights', {
+		// Admin bruker admin-ruten; alle andre foreslår kvelden som seg selv
+		const r = await api(isAdmin ? '/api/admin/nights' : '/api/nights', {
 			method: 'POST',
-			body: JSON.stringify({ title: $('#night-title').value, date: $('#night-date').value, note: $('#night-note').value }),
+			body: JSON.stringify({ username: me, title: $('#night-title').value, date: $('#night-date').value, note: $('#night-note').value }),
 		});
 		$('#night-title').value = '';
 		$('#night-note').value = '';
@@ -2526,6 +2595,8 @@ async function openNight(id) {
 		const { night, wishes, max_wishes, rsvps, users } = await api(`/api/nights/${id}`);
 		const open = night.status === 'open';
 		const winner = wishes.find((w) => w.id === night.winner_wish_id);
+		const afterHtml = await nightAfterHtml(night, wishes, winner);
+		nightSummaryText = nightSummary(night, wishes, rsvps, users, winner);
 		$('#night-head').innerHTML = `
 			<h2 class="text-xl font-bold">${esc(night.title)}</h2>
 			<div class="text-slate-400 text-sm">${esc(nightDate(night.date))} · ${nightWhen(night.date)}</div>
@@ -2538,8 +2609,11 @@ async function openNight(id) {
 			</div>`
 					: ''
 			}
+			${open && night.date < new Date().toLocaleDateString('sv-SE') ? `<p class="mt-3 text-sm text-amber-300">Kvelden er over, men fortsatt åpen. ${isAdmin ? 'Velg vinner under.' : 'Admin velger vinner.'}</p>` : ''}
 			${nightStepsHtml(open, winner, rsvps, wishes, max_wishes)}
 			${rsvpHtml(rsvps, users)}
+			${afterHtml}
+			<div class="mt-2"><button data-night-copy class="text-sm underline text-slate-300">📋 Kopier oppsummering</button></div>
 			${!open && !winner ? '<div class="mt-3 text-sm text-slate-400">Kvelden er avsluttet.</div>' : ''}
 			${isAdmin ? `<div class="mt-2 flex gap-3 text-xs">${!open ? '<button data-night-reopen class="underline text-slate-300">Åpne igjen</button>' : ''}<button data-night-del class="underline text-red-400">Slett kveld</button></div>` : ''}`;
 		$('#night-add').classList.toggle('hidden', !open);
@@ -2583,6 +2657,26 @@ $('#night-head').addEventListener('click', async (e) => {
 	const movie = e.target.closest('.night-movie');
 	if (movie) return openMovie(JSON.parse(movie.dataset.movie));
 	try {
+		const copy = e.target.closest('[data-night-copy]');
+		if (copy) {
+			const ok = await copyText(nightSummaryText);
+			copy.textContent = ok ? '✓ Kopiert' : 'Kunne ikke kopiere';
+			return;
+		}
+		const seen = e.target.closest('[data-night-seen]');
+		if (seen) {
+			const m = JSON.parse(seen.dataset.nightSeen);
+			await api('/api/seen', { method: 'POST', body: JSON.stringify({ username: me, tmdb_id: m.id, title: m.title, year: m.year, poster_path: m.poster_path, seen: true }) });
+			seen.textContent = '✓ Markert som sett';
+			return;
+		}
+		const carry = e.target.closest('[data-night-carry]');
+		if (carry) {
+			const to = Number($('#night-carry-to').value);
+			const r = await api(`/api/nights/${nightId}/carry`, { method: 'POST', body: JSON.stringify({ username: me, to }) });
+			alert(`${r.copied} ønske${r.copied === 1 ? '' : 'r'} tatt med.${r.skipped ? ` ${r.skipped} hoppet over (finnes allerede der, eller personen har nådd grensen).` : ''}`);
+			return;
+		}
 		const rsvp = e.target.closest('[data-rsvp]');
 		if (rsvp) {
 			if (!me) return alert('Velg navnet ditt først.');

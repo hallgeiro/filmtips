@@ -42,7 +42,8 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Tilbake til regissørlisten | Film åpnet fra regissørsiden: × og «←» går tilbake til listen (61) | Slått sammen (PR #21), **ikke bekreftet av eieren** |
 | Fjern film fra biblioteket (admin) | «🗑 Fjern fra biblioteket» i filmvinduet og «🗑 Slett film» i Rett match (62) | Slått sammen (PR #22), **ikke bekreftet av eieren** |
 | Regissør med mange filmer | Miike ga feilmelding; id-ene deles i bolker (63) | Slått sammen (PR #23), **virker live** (bekreftet av eieren 2026-12-09) |
-| Filmkveld: steg og stemmesortering | Stegvisning (Svar → Foreslå → Stem → Vinner) og ønsker sortert etter stemmer med «Leder: …» (64) | PR åpnet, **ikke slått sammen og ikke sett av eieren** |
+| Filmkveld: steg og stemmesortering | Stegvisning (Svar → Foreslå → Stem → Vinner) og ønsker sortert etter stemmer med «Leder: …» (64) | Slått sammen (PR #25), **virker live** (bekreftet av eieren 2026-12-09) |
+| Filmkveld: C–F | Alle kan foreslå kveld, «Etter kvelden» (sett, karakter, ta med ønsker), presist varsel, kopier oppsummering (65) | PR åpnet, **ikke slått sammen og ikke sett av eieren** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -51,6 +52,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 ## Hva som ikke er testet mot virkeligheten
 
 - Listevisning i CLZ-stil (punkt 52): `filmRow()` er bare kjørt i Node mot en stubb, ikke sett i nettleser. Plakathøyde (min. 7,5 rem), tekstbryting på smal skjerm og rader uten plakat er ikke kontrollert visuelt.
+- Filmkveld C–F (punkt 65): prøvd i Chromium på 390 px med falsk API (skjema for vanlig bruker, etter-kvelden-boksen, kopiert tekst, `seen`- og `carry`-kall, presist banner), men aldri mot ekte data. Rutene `POST /api/nights` og `POST /api/nights/:id/carry` er bare syntakssjekket og SQL-semantikken (`id IS NOT ?`) prøvd i SQLite, ikke kjørt i Workers/D1. «Kopier» bruker utklippstavlen; på telefon uten HTTPS-tillatelse brukes en reserve (`execCommand`), ikke prøvd der.
 - Filmkveld steg og sortering (punkt 64): prøvd i Chromium på 390 px med falsk API (steg, «Leder: Beta (3 stemmer)», sortering, ingen JS-feil), men ikke mot ekte data og ikke sett av eieren. Visningen etter at vinner er valgt er ikke prøvd; da skjules stegene hvis kvelden er avsluttet uten vinner.
 - Fjerning fra biblioteket (punkt 62): ikke prøvd i appen. Slettingen kan ikke angres (filmen kan legges til igjen).
 - Tilbake til regissørlisten (punkt 61): ikke sett i nettleser. Telefonens egen tilbake-knapp styres ikke av dette (appen bruker ikke nettleserhistorikk for vinduer).
@@ -85,11 +87,12 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 17. Fjerning fra biblioteket slått sammen (PR #22, punkt 62). Brukeren fikk «regissør kan ikke hentes» for Takashi Miike (13 Assassins); sannsynlig årsak var D1s grense på 100 parametere, rettet i punkt 63.
 18. Dokumentasjonsreglene fra om-sorg innført: dette sesjonsnotatet, regler i `CLAUDE.md` og oppstartsprompt nederst.
 19. Miike-feilen rettet (PR #23, punkt 63), **bekreftet live** av eieren. Eieren fant filmkveld uklar; Claude foreslo seks forbedringer (A–F) og eieren ba om «det du foreslår». Tolket som Claudes anbefaling: A (stegvisning) og B (sortering etter stemmer) i punkt 64. C–F står i «Bestemt for neste økt».
+20. Filmkveld A og B slått sammen (PR #25, punkt 64), **bekreftet live** av eieren. Eieren ba om resten, C–F (punkt 65): alle kan foreslå kveld, etter kvelden (sett, karakter, ta med ønsker), presist varsel og kopier oppsummering. Automatisk avslutning utelatt fordi det trenger en databasekolonne.
 
 ## Bestemt for neste økt, i rekkefølge
 
 1. Sjekk om PR #9 er slått sammen og om brukeren har prøvd samarbeid og felleslister. Rett det de finner. Skriv «virker live» i dokumentasjonen først når de har bekreftet.
-2. Filmkveld, resten av forslagene: C alle kan foreslå en kveld (evt. automatisk avslutning på dato med flest stemmer), D etter kvelden: «Merk som sett», karakter og flytt uvalgte ønsker til neste kveld (trenger trolig databaseendring), E mer presist varsel («Du har ikke stemt på …»), F kopier kveldens oppsummering til gruppechat. Spør brukeren hva som er viktigst.
+2. Filmkveld: C–F er laget (punkt 65). Det som gjenstår er automatisk avslutning på datoen med flest stemmer. Det krever en ny kolonne (f.eks. `movie_nights.auto_close`) og dermed D1-SQL kjørt før sammenslåing, så spør brukeren først. Rett det brukeren finner ved bruk.
 3. Forslag (spør brukeren hva som er viktigst): justere vekten på stemmebonusen (`COMBINED_VOTE_BONUS`) etter bruk; la en delt liste telle som flere stemmer; knapp for å lagre en fellesliste som vanlig liste; varsel i appen når man blir lagt til i en liste.
 4. Fra «Kjente begrensninger» i ARBEIDSLOGG: de ca. 30 titlene som må rettes med «Rett match».
 5. Arbeidsflyt som virket: plan først ved større endringer, gren, test, pull request, brukeren slår sammen, sjekk live med `?sjekk=<tall>`.

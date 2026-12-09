@@ -1249,18 +1249,69 @@ app.post('/api/nights/:id/rsvp', async (c) => {
 	return c.json({ ok: true, status })
 })
 
-// Admin: opprett, endre (velg vinner / åpne igjen) og slett filmkvelder
-app.post('/api/admin/nights', async (c) => {
-	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
-	const b = await c.req.json<any>().catch(() => null)
+// Opprett en filmkveld: admin via /api/admin/nights, alle andre (med bekreftet navn) via /api/nights
+async function createNight(c: Ctx, b: any) {
 	const title = String(b?.title ?? '').trim()
 	const date = String(b?.date ?? '').trim()
 	const note = String(b?.note ?? '').trim()
 	if (!title || title.length > 100) return c.json({ error: 'Gi kvelden en tittel (maks 100 tegn)' }, 400)
-	if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return c.json({ error: 'Velg en dato' }, 400)
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return c.json({ error: 'Velg en dato' }, 400)
 	if (note.length > 500) return c.json({ error: 'Notatet er for langt (maks 500 tegn)' }, 400)
 	const res = await c.env.DB.prepare(`INSERT INTO movie_nights (title, date, note) VALUES (?, ?, ?)`).bind(title, date, note || null).run()
 	return c.json({ ok: true, id: res.meta.last_row_id }, 201)
+}
+
+app.post('/api/admin/nights', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	return createNight(c, await c.req.json<any>().catch(() => null))
+})
+
+// Alle brukere kan foreslå en filmkveld. Admin velger fortsatt vinner og kan slette kvelder.
+app.post('/api/nights', async (c) => {
+	const b = await c.req.json<any>().catch(() => null)
+	if (!b) return c.json({ error: 'Ugyldig JSON' }, 400)
+	const who = await actAs(c, b.username)
+	if ('error' in who) return c.json({ error: who.error }, who.status)
+	return createNight(c, b)
+})
+
+// Ta med ønskene som ikke vant til en annen åpen kveld. Hvert ønske får forslagsstillerens stemme, som et nytt ønske.
+// Filmer som allerede er ønsket der, og ønsker over grensen per person, hoppes over.
+app.post('/api/nights/:id/carry', async (c) => {
+	const from = Number(c.req.param('id'))
+	const b = await c.req.json<any>().catch(() => null)
+	if (!b) return c.json({ error: 'Ugyldig JSON' }, 400)
+	const to = Number(b.to)
+	const who = await actAs(c, b.username)
+	if ('error' in who) return c.json({ error: who.error }, who.status)
+	if (!Number.isInteger(to) || to === from) return c.json({ error: 'Velg en annen kveld' }, 400)
+	const src = await c.env.DB.prepare(`SELECT id, winner_wish_id FROM movie_nights WHERE id = ?`).bind(from).first<{ id: number; winner_wish_id: number | null }>()
+	const dst = await c.env.DB.prepare(`SELECT status FROM movie_nights WHERE id = ?`).bind(to).first<{ status: string }>()
+	if (!src || !dst) return c.json({ error: 'Fant ikke filmkvelden' }, 404)
+	if (dst.status !== 'open') return c.json({ error: 'Den kvelden er avsluttet' }, 409)
+	const { results: wishes } = await c.env.DB.prepare(`SELECT id, tmdb_id, title, year, poster_path, username, comment FROM wishes WHERE night_id = ? AND id IS NOT ? ORDER BY id`)
+		.bind(from, src.winner_wish_id)
+		.all<{ id: number; tmdb_id: number; title: string; year: number | null; poster_path: string | null; username: string; comment: string | null }>()
+	const { results: existing } = await c.env.DB.prepare(`SELECT tmdb_id, username FROM wishes WHERE night_id = ?`).bind(to).all<{ tmdb_id: number; username: string }>()
+	const have = new Set(existing.map((e) => e.tmdb_id))
+	const perUser = new Map<string, number>()
+	for (const e of existing) perUser.set(e.username, (perUser.get(e.username) ?? 0) + 1)
+	const stmts: D1PreparedStatement[] = []
+	let skipped = 0
+	for (const w of wishes) {
+		if (have.has(w.tmdb_id) || (perUser.get(w.username) ?? 0) >= MAX_WISHES) {
+			skipped++
+			continue
+		}
+		have.add(w.tmdb_id)
+		perUser.set(w.username, (perUser.get(w.username) ?? 0) + 1)
+		stmts.push(
+			c.env.DB.prepare(`INSERT INTO wishes (night_id, tmdb_id, title, year, poster_path, username, comment) VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(to, w.tmdb_id, w.title, w.year, w.poster_path, w.username, w.comment),
+			c.env.DB.prepare(`INSERT OR IGNORE INTO wish_votes (wish_id, username) SELECT id, ? FROM wishes WHERE night_id = ? AND tmdb_id = ?`).bind(w.username, to, w.tmdb_id),
+		)
+	}
+	if (stmts.length) await c.env.DB.batch(stmts)
+	return c.json({ ok: true, copied: stmts.length / 2, skipped })
 })
 
 app.patch('/api/admin/nights/:id', async (c) => {
