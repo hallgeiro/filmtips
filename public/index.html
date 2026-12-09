@@ -223,6 +223,16 @@
 					class="flex-1 min-w-0 rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
 				<button id="fix-use-id" class="rounded-lg bg-slate-900 border border-slate-700 px-3 text-sm hover:border-amber-400">Bruk</button>
 			</div>
+			<form id="fix-info" class="space-y-2 rounded-lg border border-slate-700 p-2">
+				<div class="text-sm font-semibold">Tittel, år og regissør</div>
+				<p class="text-xs text-slate-400">Rett for hånd, f.eks. når filnavnet fra Plex er blitt tittel.</p>
+				<input id="fix-info-title" maxlength="200" placeholder="Tittel" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm" />
+				<div class="flex gap-2">
+					<input id="fix-info-year" type="number" inputmode="numeric" min="1880" max="2100" placeholder="År" class="w-24 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm" />
+					<input id="fix-info-director" maxlength="200" placeholder="Regissør (flere: A | B)" class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm" />
+				</div>
+				<div class="flex items-center gap-3"><button class="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900">Lagre</button><span id="fix-info-msg" class="text-xs"></span></div>
+			</form>
 			<div class="flex items-center gap-3 rounded-lg border border-slate-700 p-2">
 				<div id="fix-cover" class="h-24 w-16 shrink-0 overflow-hidden rounded bg-slate-700"></div>
 				<div class="min-w-0 space-y-1">

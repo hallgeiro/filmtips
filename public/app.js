@@ -387,7 +387,7 @@ function libItemHtml(m) {
 	const notes = `${m.match === 'fuzzy' ? '<div class="text-xs text-amber-400">usikker match</div>' : ''}${m.tmdb_id ? '' : m.collection ? '<div class="text-xs text-sky-400">Samling</div>' : '<div class="text-xs text-slate-500">ikke funnet i TMDB</div>'}`;
 	const meta = [m.year || '', m.media_type === 'tv' ? 'TV' : '', m.runtime ? `${esc(m.runtime)} min` : '', esc(m.formats.split('|').map(fmtLabel).join(' · '))].filter(Boolean).join(' · ');
 	const fix = isAdmin
-		? `<button data-fix='${esc(JSON.stringify({ id: m.id, title: m.title, year: m.year, poster_path: m.poster_path }))}' class="fix-btn absolute ${list ? 'top-1/2 -translate-y-1/2 right-2' : 'top-2 right-2'} rounded bg-slate-900/90 text-xs px-2 py-1 hover:bg-amber-400 hover:text-slate-900">Rett</button>`
+		? `<button data-fix='${esc(JSON.stringify({ id: m.id, title: m.title, shown: m.tmdb_title || m.title, year: m.year, director: m.director, poster_path: m.poster_path }))}' class="fix-btn absolute ${list ? 'top-1/2 -translate-y-1/2 right-2' : 'top-2 right-2'} rounded bg-slate-900/90 text-xs px-2 py-1 hover:bg-amber-400 hover:text-slate-900">Rett</button>`
 		: '';
 	if (list) {
 		return filmRow({
@@ -737,6 +737,10 @@ function openFix(item) {
 	$('#fix-id').value = '';
 	$('#fix-error').classList.add('hidden');
 	renderFixCover();
+	$('#fix-info-title').value = item.shown || item.title || '';
+	$('#fix-info-year').value = item.year || '';
+	$('#fix-info-director').value = item.director || '';
+	$('#fix-info-msg').textContent = '';
 	$('#fix-modal').classList.remove('hidden');
 	searchFix();
 }
@@ -769,6 +773,23 @@ function shrinkImage(file) {
 		img.src = url;
 	});
 }
+$('#fix-info').addEventListener('submit', async (e) => {
+	e.preventDefault();
+	if (!fixTarget) return;
+	const msg = $('#fix-info-msg');
+	try {
+		await api(`/api/admin/library/${fixTarget.id}/info`, {
+			method: 'PATCH',
+			body: JSON.stringify({ title: $('#fix-info-title').value, year: $('#fix-info-year').value, director: $('#fix-info-director').value }),
+		});
+		msg.className = 'text-xs text-emerald-300';
+		msg.textContent = '✓ Lagret';
+		loadLibrary(true);
+	} catch (err) {
+		msg.className = 'text-xs text-red-400';
+		msg.textContent = err.message;
+	}
+});
 $('#fix-cover-upload').addEventListener('click', () => $('#fix-cover-file').click());
 $('#fix-cover-file').addEventListener('change', async (e) => {
 	const file = e.target.files[0];

@@ -58,6 +58,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Fyll inn manglende | «Rett match» fyller inn år/regissør/spilletid, og ny admin-knapp «Fyll inn manglende» for de 58 som mangler (81) | Slått sammen (PR #50), **ikke kjørt ennå** |
 | Rutenett: tid og karakter | Spilletid og karaktermerke på kortene i Bibliotek og Søk (82) | Slått sammen (PR #51), **virker live** (sett i eierens skjermbilde 2026-12-09, f.eks. «128 min · Fil») |
 | Eget cover | Admin laster opp cover i «Rett match»; lagres i ny tabell `covers` (83). Tabellen ble opprettet i D1 2026-12-09 før sammenslåing | Slått sammen (PR #52), **virker live** (bekreftet av eieren 2026-12-09, f.eks. «Lovers Rock») |
+| Rett tittel/år/regissør | Felt i «Rett match» for å rette tittel, år og regissør for hånd (84) | PR åpnet, **ikke slått sammen** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
