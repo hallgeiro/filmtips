@@ -49,6 +49,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Varsel om ny liste | Banner og prikk når noen har lagt deg til i en liste (68) | Slått sammen (PR #31), **ikke sett av eieren** |
 | Lyst utseende (A) | Lyst som standard, det gamle mørke kan velges nederst på siden; alt lyst i `public/lys.css` (69). Grønt gjort lysere og lettere å lese (70) | Slått sammen (PR #32 og #33). **Virker live** (bekreftet av eieren 2026-12-09: lyst utseende i bruk, grønt lett å lese). Ikke alle skjermbilder er sett enkeltvis |
 | Regissørside via filmen | Regissøren finnes i filmens medvirkende i stedet for navnesøk (71), rettet etter tom regissørside for «Tigers Are Not Afraid» og «The Visitor» | PR åpnet, **ikke slått sammen og ikke sett av eieren** |
+| Plex-import | «Importer Plex-XML…» under Admin: oversikt først, så Fil på eksisterende og nye filmer fra TMDB (72) | PR åpnet, **ikke slått sammen og ikke prøvd med ekte Plex-fil** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -75,6 +76,17 @@ Claudes kommentarer (til å bygge videre på):
 - «Tilgjengelig på Plex»-merke bygges på den importerte listen (en kolonne eller tabell med Plex-id per film), siden appen kjører i skyen og ikke kan spørre serveren direkte. Databaseendring betyr D1-SQL kjørt før sammenslåing, og bare når eieren ber om det.
 - Synkronisering senere: et skript på Macen som henter listen og sender den til appen (admin-rute med innlogging), eller ny manuell import med samme fremgangsmåte. Spør eieren hva han vil.
 
+## Slik henter du Plex-listen (for Plex-importen, punkt 72)
+
+1. Åpne Plex i nettleseren (app.plex.tv eller `http://localhost:32400/web` på Macen). Serveren må være på.
+2. Åpne en hvilken som helst film → ⋯ → «Get Info» → «View XML». Det åpnes en adresse som slutter med `…/library/metadata/<tall>?…X-Plex-Token=<nøkkel>`.
+3. Finn `librarySectionID="<nr>"` i XML-en som vises (nummeret til filmbiblioteket).
+4. I adressefeltet: bytt ut `/library/metadata/<tall>` med `/library/sections/<nr>/all`, og legg til `includeGuids=1&` rett etter `?`. Behold `X-Plex-Token=…` slik den er.
+5. Lagre siden (Ctrl+S / Cmd+S) som `plex-filmer.xml`.
+6. I Filmtips: Admin → «Importer Plex-XML…» → velg filen → les oversikten → OK.
+
+Nøkkelen (`X-Plex-Token`) er et passord: aldri i chatten eller i repoet. Filen kan importeres på nytt senere; filmer som har Fil fra før, endres ikke.
+
 ## Hva som ikke er testet mot virkeligheten
 
 - Listevisning i CLZ-stil (punkt 52): `filmRow()` er bare kjørt i Node mot en stubb, ikke sett i nettleser. Plakathøyde (min. 7,5 rem), tekstbryting på smal skjerm og rader uten plakat er ikke kontrollert visuelt.
@@ -93,6 +105,7 @@ Claudes kommentarer (til å bygge videre på):
 - Spilletid overalt (punkt 66): `fillDirectors` prøvd i Node med falsk TMDB (bibliotek beholdes, manglende spilletid og regissør fylles, TV bruker `episode_run_time`). Ikke kjørt mot ekte TMDB. Nyere TV-serier har ofte tom `episode_run_time` og får da ingen spilletid.
 - Lagre fellesliste og varsel om ny liste (punkt 67–68): prøvd i Chromium (390 px) med falsk API (banner, prikk, «Åpne» fjerner varselet og overlever ny innlasting, lagring sender riktig navn/nøkkel/beskrivelse). Ruten `POST /api/lists/combined/save` er bare syntakssjekket, ikke kjørt mot D1. Varselet huskes per nettleser, så det kan komme igjen på en ny enhet.
 - Lyst utseende (punkt 69): sett i Chromium på 390 px (Anbefalinger, Lister, bunnteksten, begge utseender) med falsk API og Tailwind bygget lokalt. Filmvinduet, Bibliotek, Søk, Filmkveld, admin-vinduene og innloggingen er ikke kontrollert i lyst utseende; enkelte farger der kan se rare ut og rettes i `lys.css`.
+- Plex-import (punkt 72): lesing av XML, oversikt og bolkene er prøvd i Chromium med en liten falsk Plex-fil og falsk API; SQL-en er prøvd i SQLite. Ruten `POST /api/admin/library/plex` er ikke kjørt i Workers/D1, og ekte Plex-XML er ikke sett (feltnavnene er Plex sine vanlige). D1-grensen på spørringer per forespørsel er grunnen til bolker på 8; går det for sakte, kan det økes forsiktig.
 - `tsc` lar seg ikke kjøre i skyøkta (mangler `node_modules` og `@cloudflare/workers-types`).
 
 ## Økta 2026-12-09

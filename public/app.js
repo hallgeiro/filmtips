@@ -925,6 +925,112 @@ $('#clz-file').addEventListener('change', async (e) => {
 	}
 });
 
+/* ---------- Plex-import (admin) ---------- */
+// Leser XML fra Plex (`/library/sections/<nr>/all?includeGuids=1`) i nettleseren. Bare titler, år, TMDB-/IMDb-id,
+// spilletid, regissør og dato sendes til serveren (aldri noe Plex-token).
+function parsePlex(text) {
+	const doc = new DOMParser().parseFromString(text, 'application/xml');
+	if (doc.querySelector('parsererror')) throw new Error('Filen er ikke gyldig XML. Lagre siden fra Plex som XML (Ctrl+S) og prøv igjen.');
+	const videos = [...doc.querySelectorAll('Video')].filter((v) => (v.getAttribute('type') || 'movie') === 'movie');
+	if (!videos.length) throw new Error('Fant ingen filmer i filen. Er det filmbiblioteket (type «movie») du har lagret?');
+	const seen = new Set();
+	const items = [];
+	for (const v of videos) {
+		const guids = [...v.querySelectorAll('Guid')].map((g) => g.getAttribute('id') || '');
+		const tmdb = Number((guids.find((g) => g.startsWith('tmdb://')) || '').slice(7)) || 0;
+		const imdb = (guids.find((g) => g.startsWith('imdb://')) || '').slice(7);
+		const title = (v.getAttribute('title') || '').trim();
+		const year = Number(v.getAttribute('year')) || 0;
+		const key = tmdb ? `t${tmdb}` : `${title.toLowerCase()}\u0000${year}`;
+		if (!title || seen.has(key)) continue;
+		seen.add(key);
+		const added = Number(v.getAttribute('addedAt')) || 0;
+		items.push({
+			title,
+			year,
+			tmdb_id: tmdb || null,
+			imdb: imdb || null,
+			runtime: Math.round((Number(v.getAttribute('duration')) || 0) / 60000) || null,
+			director: [...v.querySelectorAll('Director')].map((d) => d.getAttribute('tag')).filter(Boolean).join(' | ') || null,
+			added_date: added ? new Date(added * 1000).toISOString().slice(0, 10) : null,
+		});
+	}
+	return { items, videos: videos.length };
+}
+
+// Sammenlign med biblioteket: hva finnes fra før (med eller uten Fil), og hva blir nytt
+function plexPreview(items, lib) {
+	const byTmdb = new Map();
+	const byTitle = new Map();
+	for (const r of lib) {
+		if (r.tmdb_id && r.media_type === 'movie') byTmdb.set(r.tmdb_id, r);
+		for (const t of [r.title, r.tmdb_title]) if (t) byTitle.set(`${t.toLowerCase()}\u0000${r.year}`, r);
+	}
+	const p = { hasFile: [], addFile: [], newWithId: [], newNoId: [] };
+	for (const i of items) {
+		const row = (i.tmdb_id && byTmdb.get(i.tmdb_id)) || byTitle.get(`${i.title.toLowerCase()}\u0000${i.year}`);
+		if (row) (String(row.formats).split('|').includes('Digital') ? p.hasFile : p.addFile).push(i);
+		else (i.tmdb_id ? p.newWithId : p.newNoId).push(i);
+	}
+	return p;
+}
+
+$('#import-plex').addEventListener('click', () => $('#plex-file').click());
+$('#plex-file').addEventListener('change', async (e) => {
+	const file = e.target.files[0];
+	e.target.value = '';
+	if (!file) return;
+	const status = $('#import-status');
+	try {
+		status.textContent = 'Leser Plex-filen…';
+		const { items, videos } = parsePlex(await file.text());
+		const { results: lib } = await api('/api/admin/library/plex-index');
+		const p = plexPreview(items, lib);
+		status.textContent = '';
+		const noId = p.newNoId.slice(0, 10).map((i) => `  · ${i.title}${i.year ? ` (${i.year})` : ''}`).join('\n');
+		const todo = [...p.addFile, ...p.newWithId, ...p.newNoId];
+		const msg =
+			`${file.name}: ${videos} filmer i Plex (${items.length} etter at like er slått sammen).\n\n` +
+			`Finnes i biblioteket og har Fil fra før: ${p.hasFile.length} (endres ikke)\n` +
+			`Finnes i biblioteket, får Fil lagt til: ${p.addFile.length}\n` +
+			`Nye filmer med TMDB-id fra Plex: ${p.newWithId.length}\n` +
+			`Nye filmer uten TMDB-id (slås opp på IMDb-id eller tittel, kan bli usikre): ${p.newNoId.length}` +
+			(noId ? `\n${noId}${p.newNoId.length > 10 ? '\n  · …' : ''}` : '') +
+			(todo.length ? `\n\nImportere ${todo.length} filmer nå? Det tar noen minutter. Ikke lukk siden underveis.` : '\n\nIngenting å importere.');
+		if (!todo.length) return alert(msg);
+		if (!confirm(msg)) return;
+		const tot = { added: 0, updated: 0, already: 0, fuzzy: 0, none: 0 };
+		const failed = [];
+		for (let i = 0; i < todo.length; i += 8) {
+			status.textContent = `Importerer fra Plex ${Math.min(i + 8, todo.length)} / ${todo.length}…`;
+			const batch = todo.slice(i, i + 8);
+			let res;
+			try {
+				res = await api('/api/admin/library/plex', { method: 'POST', body: JSON.stringify({ items: batch }) });
+			} catch {
+				try {
+					res = await api('/api/admin/library/plex', { method: 'POST', body: JSON.stringify({ items: batch }) }); // ett nytt forsøk
+				} catch {
+					failed.push(...batch.map((b) => `${b.title} (${b.year})`));
+					continue;
+				}
+			}
+			for (const k of Object.keys(tot)) tot[k] += res[k];
+			failed.push(...res.failed);
+		}
+		status.textContent = '';
+		alert(
+			`Plex-import ferdig.\nNye filmer: ${tot.added} (usikre treff: ${tot.fuzzy}, ikke funnet i TMDB: ${tot.none})\nFil lagt til på eksisterende: ${tot.updated}\nHadde Fil fra før: ${tot.already + p.hasFile.length}` +
+				(failed.length ? `\n\nFeilet (${failed.length}), prøv å importere filen igjen:\n${failed.slice(0, 15).join('\n')}${failed.length > 15 ? '\n…' : ''}` : '') +
+				(tot.fuzzy || tot.none ? '\n\nUsikre treff og titler uten treff finner du under «⚠ Å sjekke» i Bibliotek.' : ''),
+		);
+		if (!$('#tab-library').classList.contains('hidden')) loadLibrary(true);
+	} catch (err) {
+		status.textContent = '';
+		alert('Plex-import feilet: ' + err.message);
+	}
+});
+
 /* ---------- Faner ---------- */
 function setTab(tab) {
 	document.querySelectorAll('.tab').forEach((b) => {
