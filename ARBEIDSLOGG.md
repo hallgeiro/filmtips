@@ -145,6 +145,7 @@ Sammendrag av oppsett, arkitektur og utviklingsarbeid. Filmtips er en ikke-komme
 48. Dokumentasjonsregler fra om-sorg innført: `docs/sesjonsnotat.md` (status, regler, lærdom og oppstartsprompt nederst), nye dokumentasjonsregler i `CLAUDE.md`, og lenke fra `README.md`. Ingen kodeendring.
 49. Listevisningen: «Rediger», «Samarbeid» og «Slett liste» (og «Forlat listen» for medlemmer) er en knapperad i samme stil som fanene øverst (`bg-slate-800`, avrundet, like brede), i stedet for understrekede lenker. Ingen databaseendring.
 50. Arbeidsmåte endret: Claude slår sammen pull requests (`gh api -X PUT repos/hallgeiro/filmtips/pulls/<n>/merge`), men bare etter at eieren har svart ja på «Skal jeg slå sammen?» i chatten, og aldri før en nødvendig D1-endring er kjørt. Oppdatert i `CLAUDE.md` og `docs/sesjonsnotat.md`. Ingen kodeendring.
+51. Bekreftet av eieren 2026-12-09: knapperaden i listevisningen (punkt 49) virker live. Sammenslåing via `gh api` (punkt 50) er prøvd og virker. Samarbeid og felleslister (punkt 47) er ikke bekreftet i bruk ennå.
 
 ## Kjente begrensninger og mulige neste steg
 
