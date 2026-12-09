@@ -202,24 +202,33 @@ Regissørside via filmen (71), hel beskrivelse med «Mer» (78–79), filmkveld:
 
 ## Oppstartsprompt til neste økt
 
+Skrevet ved slutten av tredje økt 2026-12-09. Kopier blokken under inn som første melding i en ny økt.
+
 ```
-Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtips.hallgeirolsen.com.
+Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtips.hallgeirolsen.com.
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md. Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
-2. Sjekk om åpne pull requests er slått sammen (gh api repos/hallgeiro/filmtips/pulls …).
-3. Lag en oppgaveliste og spør meg hva som er viktigst (forslag står i «Bestemt for neste økt»). Start med testen av «Hent medvirkende» (punkt 1) og sjekk av nattlige sikkerhetskopier (punkt 2). Appen har lyst utseende som standard (public/lys.css over det gamle mørke); det mørke skal ikke endres. Biblioteket har `manual` på rader jeg har rettet for hånd: de skal aldri overskrives av import. Spør bare når noe ikke kan angres, er uklart eller gjelder utseende.
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–94). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+2. Sjekk at ingen pull requests står åpne (gh api repos/hallgeiro/filmtips/pulls).
+3. Start med disse to, i rekkefølge:
+   a) «Hent medvirkende»: forrige økt stoppet med 1 746 filmer igjen. Sjekk tallet i D1, be meg kjøre knappen ferdig (Admin → «Hent medvirkende», siden må stå åpen), og la meg teste søk på «Bale» og «Deakins» i Bibliotek-søkefeltet og «Vis i biblioteket» fra en skuespillerside.
+   b) Sikkerhetskopi: sjekk at nattlige kopier kommer i R2-bøtta filmtips-backup (natt/ÅÅÅÅ-MM-DD.json).
+   Deretter: lag en oppgaveliste fra «Bestemt for neste økt» og spør meg hva som er viktigst (bl.a. test av filmkveld og TV-visning for Google TV).
 
 SLIK ER DET SATT OPP
-- Kode: src/index.ts (hele backend), public/app.js, public/index.html, schema.sql. Språk i appen og dokumentasjon: norsk bokmål.
-- Publisering: alltid gren + pull request mot main. Spør meg «Skal jeg slå sammen?» og slå sammen først når jeg svarer ja (gh api -X PUT …/pulls/<n>/merge). Aldri før eventuell SQL er kjørt, og aldri push til main. gh pr create virker ikke; bruk gh api. Cloudflare Workers Builds deployer main automatisk. Grenbyggene feiler alltid.
-- Databaseendringer: kjør SQL mot remote D1 «filmtips» før koden slås sammen (bare når jeg ber om det), og oppdater schema.sql i samme PR. Jeg har ikke terminal.
-- Titler vises på engelsk automatisk via en middleware på GET /api/* (se ARBEIDSLOGG 45–46).
-- Secrets settes i Cloudflare (Runtime), aldri i koden. Ikke rør andre Workers på kontoen.
+- Kode: src/index.ts (hele backend), public/app.js, public/index.html, public/lys.css (lyst utseende, standard; det gamle mørke skal ikke endres), schema.sql, wrangler.jsonc (D1, R2-binding BACKUP, nattlig cron).
+- Publisering: alltid gren + pull request mot main. Spør meg «Skal jeg slå sammen?» og slå sammen først når jeg svarer ja (gh api -X PUT …/pulls/<n>/merge). Vent på grønt «Workers Builds» for main. Aldri før eventuell SQL er kjørt, og aldri push til main. gh pr create virker ikke; bruk gh api. Grenbyggene feiler alltid. Flere PR-er som endrer dokumentasjonen, gir konflikt: slå main inn i grenen og løs den.
+- Databaseendringer: kjør SQL mot remote D1 «filmtips» (Cloudflare-verktøyet) før koden slås sammen, bare når jeg har sagt ja, og vis tallene før og etter. Oppdater schema.sql i samme PR. Lesing (tellinger, oppslag) kan gjøres fritt; PIN-tabellen leses aldri utover navn.
+- Biblioteket: `manual = 1` på rader jeg har rettet for hånd (tittel/år/regissør/match/cover). Import skal aldri overskrive tittel, år eller regissør på dem. `source_title` er importtittelen. Medvirkende ligger i library_people. Tittel + år er ikke unikt lenger.
+- Sikkerhetskopi: Admin → «⬇ Sikkerhetskopi» (lokal fil) og nattlig kopi i R2 (30 beholdes). Gjenoppretting: Admin → «↺ Gjenopprett…» (tar ny kopi først). user_pins er aldri med.
+- Titler vises på engelsk automatisk via en middleware på GET /api/* (ARBEIDSLOGG 45–46).
+- TMDB og live-siden nås ikke fra skyøkta. Test i Chromium med falsk API og Tailwind bygget lokalt, og SQL i SQLite. Si ærlig hva som ikke er prøvd.
+- Secrets settes i Cloudflare (Runtime), aldri i koden. Ikke rør andre Workers på kontoen. Repo-innstillinger kan ikke endres herfra.
+- Flytting til egen server er utredet i docs/flytting.md (ikke bestemt).
 
 VIKTIG
-- Jeg har ikke terminal på jobb-PC-en. Alt jeg skal gjøre må være klikk i nettleser eller GitHub.
-- Dokumenter underveis: nytt punkt i ARBEIDSLOGG.md, schema.sql ved databaseendring, og docs/sesjonsnotat.md ved slutten av en økt. «Virker live» skrives først når jeg har bekreftet.
-- Vis meg en plan før endringer i mange filer. Gi meg valg når noe er uklart.
+- Jeg har ikke terminal på jobb-PC-en. Alt jeg skal gjøre må være klikk i nettleser, GitHub eller Cloudflare. Plex-filer hentes på Macen hjemme; Plex-tokenet skal aldri i chatten.
+- Dokumenter underveis: nytt punkt i ARBEIDSLOGG.md, schema.sql ved databaseendring, og docs/sesjonsnotat.md (status, neste økt, lærdom og ny oppstartsprompt) ved slutten av økta. «Virker live» skrives først når jeg har bekreftet.
+- Vis meg en plan før endringer i mange filer, og en skisse (skjermbilde) før synlige endringer. Gi meg valg når noe er uklart.
 - Korte, konkrete svar med mine gjøremål punktvis.
 ```
