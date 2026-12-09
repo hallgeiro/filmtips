@@ -64,7 +64,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Bibliotekstruktur | Uten UNIQUE(title, year), med `source_title`/`manual`, og `library_people` for søk på skuespillere (89). SQL kjørt i D1 2026-12-09 (6 667 rader, alle like etter kopiering; 3 merket manual) | Slått sammen (PR #60). «Hent medvirkende» **ikke kjørt ennå** |
 | Sikkerhetskopi | «⬇ Sikkerhetskopi» (lokal fil) og nattlig kopi til R2 `filmtips-backup`, 30 beholdes (90) | Slått sammen (PR #61). Nedlasting **virker live** (eieren 2026-12-09); nattlig kopi ikke sjekket ennå |
 | Gjenoppretting | «↺ Gjenopprett…» under Admin, med ny kopi i R2 først og bekreftelse med GJENOPPRETT (91) | Slått sammen (PR #62), **ikke prøvd mot ekte data** |
-| Personkort i Bibliotek | Søk i Bibliotek viser personkort øverst, som i Søk (92) | PR åpnet, **ikke slått sammen** |
+| Personkort i Bibliotek | Søk i Bibliotek viser personkort øverst, som i Søk (92) | Slått sammen (PR #63), **virker live** (bekreftet av eieren 2026-12-09) |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
