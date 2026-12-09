@@ -1781,16 +1781,66 @@ app.patch('/api/admin/library/:id', async (c) => {
 	const mt: 'movie' | 'tv' = body.media_type === 'tv' ? 'tv' : 'movie'
 	if (!Number.isInteger(tmdbId) || tmdbId <= 0) return c.json({ error: 'Ugyldig TMDB-id' }, 400)
 
-	let m: any
+	let d: TmdbDetails
 	try {
-		m = await tmdb(c, `/${mt}/${tmdbId}`, { language: 'en-US' })
+		d = await tmdbDetails(c, mt, tmdbId)
 	} catch {
 		return c.json({ error: 'Fant ikke denne tittelen i TMDB' }, 404)
 	}
 	const res = await c.env.DB.prepare(`UPDATE library SET tmdb_id = ?, tmdb_title = ?, poster_path = ?, media_type = ?, match = 'exact' WHERE id = ?`)
-		.bind(tmdbId, (mt === 'tv' ? m.name : m.title) ?? null, m.poster_path ?? null, mt, id)
+		.bind(tmdbId, d.title, d.poster_path, mt, id)
 		.run()
-	return res.meta.changes ? c.json({ ok: true }) : c.json({ error: 'Fant ikke filmen i biblioteket' }, 404)
+	if (!res.meta.changes) return c.json({ error: 'Fant ikke filmen i biblioteket' }, 404)
+	await fillMissing(c, id, d)
+	return c.json({ ok: true })
+})
+
+// Opplysninger fra TMDB til biblioteket: tittel, år, regissør (TV: skaper), spilletid, sjangre og plakat
+type TmdbDetails = { title: string | null; year: number; director: string | null; runtime: number | null; genres: string | null; poster_path: string | null }
+async function tmdbDetails(c: Ctx, mt: 'movie' | 'tv', id: number): Promise<TmdbDetails> {
+	const m = await tmdb(c, `/${mt}/${id}`, { language: 'en-US', ...(mt === 'movie' ? { append_to_response: 'credits' } : {}) }, 86400)
+	const names = mt === 'tv' ? ((m.created_by ?? []) as any[]).map((p) => p.name) : ((m.credits?.crew ?? []) as any[]).filter((p) => p.job === 'Director').map((p) => p.name)
+	return {
+		title: (mt === 'tv' ? m.name : m.title) ?? null,
+		year: Number(String((mt === 'tv' ? m.first_air_date : m.release_date) ?? '').slice(0, 4)) || 0,
+		director: [...new Set(names.filter(Boolean))].join(' | ') || null,
+		runtime: (mt === 'tv' ? Number(m.episode_run_time?.[0]) : Number(m.runtime)) || null,
+		genres: ((m.genres ?? []) as any[]).map((g) => g.name).join(' | ') || null,
+		poster_path: m.poster_path ?? null,
+	}
+}
+// Fyll bare inn det som mangler (år 0, tom regissør, spilletid, sjangre, plakat). Endrer aldri det som finnes.
+// OR IGNORE: hvis nytt år gir samme tittel + år som en annen rad (UNIQUE), hoppes raden over.
+const fillMissing = (c: Ctx, id: number, d: TmdbDetails) =>
+	c.env.DB.prepare(
+		`UPDATE OR IGNORE library SET year = CASE WHEN year = 0 THEN ? ELSE year END, director = COALESCE(NULLIF(director, ''), ?),
+		   director_sort = COALESCE(NULLIF(director_sort, ''), ?), runtime = COALESCE(runtime, ?), genres = COALESCE(NULLIF(genres, ''), ?),
+		   poster_path = COALESCE(poster_path, ?) WHERE id = ?`,
+	)
+		.bind(d.year, d.director, directorSortKey(d.director), d.runtime, d.genres, d.poster_path, id)
+		.run()
+
+// Admin: fyll inn manglende år, regissør og spilletid for titler som har TMDB-treff. 8 om gangen, fortsett fra after_id.
+app.post('/api/admin/library/fill', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const b = await c.req.json<{ after_id?: number }>().catch(() => ({} as { after_id?: number }))
+	const after = Math.max(Math.trunc(Number(b.after_id)) || 0, 0)
+	const { results } = await c.env.DB.prepare(
+		`SELECT id, tmdb_id, media_type FROM library WHERE id > ? AND tmdb_id IS NOT NULL AND collection = 0
+		   AND (year = 0 OR director IS NULL OR director = '' OR runtime IS NULL OR poster_path IS NULL) ORDER BY id LIMIT 8`,
+	)
+		.bind(after)
+		.all<{ id: number; tmdb_id: number; media_type: string }>()
+	let filled = 0
+	for (const r of results) {
+		try {
+			const before = await c.env.DB.prepare(`SELECT year, director, runtime FROM library WHERE id = ?`).bind(r.id).first<any>()
+			await fillMissing(c, r.id, await tmdbDetails(c, r.media_type === 'tv' ? 'tv' : 'movie', r.tmdb_id))
+			const after = await c.env.DB.prepare(`SELECT year, director, runtime FROM library WHERE id = ?`).bind(r.id).first<any>()
+			if (JSON.stringify(before) !== JSON.stringify(after)) filled++
+		} catch {}
+	}
+	return c.json({ checked: results.length, filled, last_id: results.at(-1)?.id ?? after, more: results.length === 8 })
 })
 
 // Bokssett og samlinger kan ikke matches mot én film
