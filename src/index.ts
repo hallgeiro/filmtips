@@ -259,21 +259,42 @@ const hitFrom = (r: any, type: 'movie' | 'tv'): Hit => ({
 const IMDB_RE = /tt\d{6,10}/i
 
 // Søk i TMDB. En IMDb-kode (tt1234567) eller IMDb-lenke slås opp direkte. mode 'multi' tar med TV-serier.
+// Treffene vises med engelsk tittel (en-US). Søket kjøres også mot norske titler (nb-NO), slik at man
+// finner filmen enten man søker på engelsk, norsk eller originaltittel (TMDB søker i alle titler).
 async function searchTmdb(c: Ctx, q: string, mode: 'movie' | 'multi', page = '1'): Promise<Hit[]> {
 	const imdb = q.match(IMDB_RE)
 	if (imdb) {
-		const data = await tmdb(c, `/find/${imdb[0].toLowerCase()}`, { external_source: 'imdb_id', language: 'nb-NO' })
+		const data = await tmdb(c, `/find/${imdb[0].toLowerCase()}`, { external_source: 'imdb_id', language: 'en-US' })
 		return [...(data.movie_results ?? []).map((r: any) => hitFrom(r, 'movie')), ...(data.tv_results ?? []).map((r: any) => hitFrom(r, 'tv'))]
 	}
-	if (mode === 'movie') {
-		const data = await tmdb(c, '/search/movie', { query: q, language: 'nb-NO', include_adult: 'false', page })
-		return (data.results ?? []).slice(0, 20).map((r: any) => hitFrom(r, 'movie'))
-	}
-	const data = await tmdb(c, '/search/multi', { query: q, language: 'nb-NO', include_adult: 'false', page })
-	return (data.results ?? [])
-		.filter((r: any) => r.media_type === 'movie' || r.media_type === 'tv')
-		.slice(0, 20)
-		.map((r: any) => hitFrom(r, r.media_type))
+	const path = mode === 'movie' ? '/search/movie' : '/search/multi'
+	const ask = (language: string) => tmdb(c, path, { query: q, language, include_adult: 'false', page })
+	const [en, nb] = await Promise.allSettled([ask('en-US'), ask('nb-NO')])
+	if (en.status === 'rejected' && nb.status === 'rejected') throw en.reason
+	const toHits = (d: any): Hit[] =>
+		((d?.results ?? []) as any[])
+			.filter((r) => (mode === 'movie' ? true : r.media_type === 'movie' || r.media_type === 'tv'))
+			.map((r) => hitFrom(r, mode === 'movie' ? 'movie' : r.media_type))
+	const enHits = en.status === 'fulfilled' ? toHits(en.value) : []
+	const nbHits = nb.status === 'fulfilled' ? toHits(nb.value) : []
+	const nbById = new Map(nbHits.map((h) => [`${h.media_type}:${h.id}`, h]))
+	// Engelsk tittel først, men behold norsk oversikt når den finnes
+	const merged: Hit[] = enHits.map((h) => ({ ...h, overview: nbById.get(`${h.media_type}:${h.id}`)?.overview || h.overview }))
+	if (en.status === 'rejected') return nbHits.slice(0, 20)
+	// Treff som bare kom på norsk søk: hent engelsk tittel (maks 5, for å spare oppslag)
+	const seen = new Set(merged.map((h) => `${h.media_type}:${h.id}`))
+	const extra = nbHits.filter((h) => !seen.has(`${h.media_type}:${h.id}`)).slice(0, 5)
+	const fixed = await Promise.all(
+		extra.map(async (h) => {
+			try {
+				const d = await tmdb(c, `/${h.media_type}/${h.id}`, { language: 'en-US' })
+				return { ...h, title: (h.media_type === 'tv' ? d.name : d.title) || h.title }
+			} catch {
+				return h
+			}
+		}),
+	)
+	return [...merged, ...fixed].slice(0, 20)
 }
 
 // Legger `library_formats` på treff som finnes i biblioteket (samme TMDB-id og type), slik at klienten kan merke dem
@@ -1160,7 +1181,7 @@ app.get('/api/library', async (c) => {
 			} catch {}
 			if (!hits.length) where.push('0')
 			else (where.push('(' + hits.map(() => '(tmdb_id = ? AND media_type = ?)').join(' OR ') + ')'), hits.forEach((h) => args.push(h.id, h.media_type)))
-		} else (where.push('(title LIKE ? OR director LIKE ?)'), args.push(`%${q}%`, `%${q}%`))
+		} else (where.push('(title LIKE ? OR tmdb_title LIKE ? OR director LIKE ?)'), args.push(`%${q}%`, `%${q}%`, `%${q}%`))
 	}
 	if (KIND_SQL[c.req.query('kind') ?? '']) where.push(KIND_SQL[c.req.query('kind') ?? ''])
 	if (format) (where.push('formats LIKE ?'), args.push(`%${format}%`))
@@ -1378,6 +1399,51 @@ async function wikidataMatch(c: Ctx, title: string, year: number): Promise<Match
 type RematchRow = { id: number; title: string; year: number; director: string | null; tmdb_id: number | null; match: string }
 
 // Admin: kryssjekk titler uten treff og usikre treff (3 om gangen pga. grensen på 50 oppslag). Klienten sender last_id videre til alle er gått gjennom.
+// Setter engelsk tittel (TMDB en-US) på filmer som allerede er lagret med norsk eller utenlandsk tittel.
+// Går gjennom alle unike filmer i anbefalinger, karakterer, «sett», lister og ønsker, 20 om gangen (offset).
+app.post('/api/admin/titles/refresh', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const body = await c.req.json<{ offset?: number }>().catch(() => ({} as { offset?: number }))
+	const offset = Math.max(Math.trunc(Number(body.offset)) || 0, 0)
+	const { results: keys } = await c.env.DB.prepare(
+		`SELECT tmdb_id, media_type FROM (
+		   SELECT tmdb_id, 'movie' AS media_type FROM recommendations
+		   UNION SELECT tmdb_id, 'movie' FROM wishes
+		   UNION SELECT tmdb_id, media_type FROM ratings
+		   UNION SELECT tmdb_id, media_type FROM seen_films
+		   UNION SELECT tmdb_id, media_type FROM film_list_items
+		 ) ORDER BY media_type, tmdb_id LIMIT 20 OFFSET ?`,
+	)
+		.bind(offset)
+		.all<{ tmdb_id: number; media_type: string }>()
+	const found = await Promise.all(
+		keys.map(async (k) => {
+			try {
+				const d = await tmdb(c, `/${k.media_type === 'tv' ? 'tv' : 'movie'}/${k.tmdb_id}`, { language: 'en-US' })
+				const title = String((k.media_type === 'tv' ? d.name : d.title) ?? '').trim().slice(0, 200)
+				return title ? { ...k, title } : null
+			} catch {
+				return null
+			}
+		}),
+	)
+	const stmts: D1PreparedStatement[] = []
+	for (const f of found) {
+		if (!f) continue
+		const mt = f.media_type === 'tv' ? 'tv' : 'movie'
+		const one = (sql: string, ...args: (string | number)[]) => stmts.push(c.env.DB.prepare(sql).bind(f.title, ...args))
+		if (mt === 'movie') {
+			one(`UPDATE recommendations SET title = ? WHERE tmdb_id = ? AND title <> ?`, f.tmdb_id, f.title)
+			one(`UPDATE wishes SET title = ? WHERE tmdb_id = ? AND title <> ?`, f.tmdb_id, f.title)
+		}
+		for (const t of ['ratings', 'seen_films', 'film_list_items'])
+			one(`UPDATE ${t} SET title = ? WHERE tmdb_id = ? AND media_type = ? AND title <> ?`, f.tmdb_id, mt, f.title)
+	}
+	let changed = 0
+	if (stmts.length) for (const r of await c.env.DB.batch(stmts)) changed += r.meta?.changes ?? 0
+	return c.json({ processed: keys.length, changed, failed: found.filter((f) => !f).length, next: offset + keys.length, more: keys.length === 20 })
+})
+
 app.post('/api/admin/library/rematch', async (c) => {
 	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
 	const body = await c.req.json<{ after_id?: number }>().catch(() => ({} as { after_id?: number }))

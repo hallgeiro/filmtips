@@ -314,9 +314,10 @@ function groupHeading(m) {
 }
 
 function libItemHtml(m) {
+	const shown = m.tmdb_title || m.title; // engelsk tittel fra TMDB når filmen er matchet
 	const list = lib.view === 'list';
 	const movieAttr = m.tmdb_id
-		? `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year || null, poster_path: m.poster_path }))}'`
+		? `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: shown, year: m.year || null, poster_path: m.poster_path }))}'`
 		: 'disabled';
 	const hover = m.tmdb_id ? 'hover:ring-2 hover:ring-amber-400' : 'opacity-70';
 	const dirTag = m.director
@@ -333,7 +334,7 @@ function libItemHtml(m) {
 			<button ${movieAttr} class="lib-item w-full text-left bg-slate-800 rounded-xl overflow-hidden flex items-center gap-3 p-2 ${isAdmin ? 'pr-16' : ''} ${hover}">
 				<div class="w-10 shrink-0 aspect-[2/3] bg-slate-700 rounded overflow-hidden">${posterTag(m.poster_path, '', 'w92')}</div>
 				<div class="min-w-0 flex-1">
-					<div class="text-sm font-medium leading-tight">${esc(m.title)}</div>
+					<div class="text-sm font-medium leading-tight">${esc(shown)}</div>
 					<div class="text-xs text-slate-400">${meta}</div>
 					${dirTag}${notes}
 				</div>
@@ -345,9 +346,9 @@ function libItemHtml(m) {
 			<div class="relative">
 			<button ${movieAttr}
 				class="lib-item w-full text-left bg-slate-800 rounded-xl overflow-hidden ${hover}">
-				<div class="aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, m.title)}</div>
+				<div class="aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, shown)}</div>
 				<div class="p-2">
-					<div class="text-sm font-medium leading-tight">${esc(m.title)}</div>
+					<div class="text-sm font-medium leading-tight">${esc(shown)}</div>
 					<div class="text-xs text-slate-400">${meta}</div>
 					${dirTag}${notes}
 				</div>
@@ -770,6 +771,33 @@ $('#rematch').addEventListener('click', async () => {
 	} catch (err) {
 		status.textContent = '';
 		alert('Matching feilet: ' + err.message);
+	}
+});
+
+/* ---------- Engelske titler på lagrede filmer (admin) ---------- */
+$('#refresh-titles').addEventListener('click', async () => {
+	if (!confirm('Oppdatere lagrede titler (anbefalinger, karakterer, «sett», lister og filmkveld-ønsker) til engelsk tittel fra TMDB? Ikke lukk siden underveis.')) return;
+	const status = $('#import-status');
+	let next = 0, changed = 0, failed = 0;
+	try {
+		for (;;) {
+			let r;
+			try {
+				r = await api('/api/admin/titles/refresh', { method: 'POST', body: JSON.stringify({ offset: next }) });
+			} catch {
+				r = await api('/api/admin/titles/refresh', { method: 'POST', body: JSON.stringify({ offset: next }) }); // ett nytt forsøk
+			}
+			changed += r.changed;
+			failed += r.failed;
+			next = r.next;
+			status.textContent = `Oppdaterer titler… ${next} filmer sjekket`;
+			if (!r.more) break;
+		}
+		status.textContent = '';
+		alert(`Ferdig: ${next} filmer sjekket, ${changed} titler endret${failed ? `, ${failed} ikke funnet i TMDB` : ''}.`);
+	} catch (err) {
+		status.textContent = '';
+		alert('Oppdatering feilet: ' + err.message);
 	}
 });
 
