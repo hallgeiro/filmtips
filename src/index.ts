@@ -761,6 +761,14 @@ const getList = (c: Ctx, id: number) => c.env.DB.prepare(`SELECT * FROM film_lis
 async function canEditList(c: Ctx, list: ListRow): Promise<boolean> {
 	return (await isAdmin(c)) || (await getIdentity(c)) === list.username
 }
+// Medlemmer (samarbeid): kan legge til, fjerne og flytte filmer, men ikke endre navn, slette eller styre medlemmer
+const listMembers = async (c: Ctx, id: number): Promise<string[]> =>
+	(await c.env.DB.prepare(`SELECT username FROM film_list_members WHERE list_id = ? ORDER BY added_at, username`).bind(id).all<{ username: string }>()).results.map((r) => r.username)
+async function canEditItems(c: Ctx, list: ListRow): Promise<boolean> {
+	if (await canEditList(c, list)) return true
+	const me = await getIdentity(c)
+	return !!me && (await listMembers(c, list.id)).includes(me)
+}
 const touchList = (c: Ctx, id: number) => c.env.DB.prepare(`UPDATE film_lists SET updated_at = datetime('now') WHERE id = ?`).bind(id).run()
 
 function listFields(b: { title?: unknown; description?: unknown; ranked?: unknown }): { title: string; description: string | null; ranked: number } | string {
@@ -778,6 +786,7 @@ app.get('/api/lists', async (c) => {
 	const mediaType = c.req.query('media_type') === 'tv' ? 'tv' : 'movie'
 	const { results } = await c.env.DB.prepare(
 		`SELECT l.*, (SELECT COUNT(*) FROM film_list_items i WHERE i.list_id = l.id) AS item_count,
+		        (SELECT group_concat(m.username, '|') FROM film_list_members m WHERE m.list_id = l.id) AS members,
 		        EXISTS (SELECT 1 FROM film_list_items i WHERE i.list_id = l.id AND i.tmdb_id = ? AND i.media_type = ?) AS has_item,
 		        (SELECT i.id FROM film_list_items i WHERE i.list_id = l.id AND i.tmdb_id = ? AND i.media_type = ?) AS item_id,
 		        (SELECT COUNT(*) + 1 FROM film_list_items j WHERE j.list_id = l.id
@@ -785,7 +794,7 @@ app.get('/api/lists', async (c) => {
 		 FROM film_lists l ORDER BY l.updated_at DESC, l.id DESC LIMIT 200`,
 	)
 		.bind(tmdbId, mediaType, tmdbId, mediaType, tmdbId, mediaType)
-		.all<ListRow & { item_count: number; has_item: number; item_id: number | null; item_rank: number }>()
+		.all<ListRow & { item_count: number; members: string | null; has_item: number; item_id: number | null; item_rank: number }>()
 	// De fire første plakatene per liste, til forhåndsvisning
 	const { results: posters } = await c.env.DB.prepare(
 		`SELECT i.list_id, i.poster_path FROM film_list_items i
@@ -795,7 +804,7 @@ app.get('/api/lists', async (c) => {
 	).all<{ list_id: number; poster_path: string }>()
 	const byList = new Map<number, string[]>()
 	for (const p of posters) byList.set(p.list_id, [...(byList.get(p.list_id) ?? []), p.poster_path])
-	return c.json({ results: results.map((l) => ({ ...l, posters: byList.get(l.id) ?? [] })) })
+	return c.json({ results: results.map((l) => ({ ...l, members: l.members ? String(l.members).split('|') : [], posters: byList.get(l.id) ?? [] })) })
 })
 
 app.post('/api/lists', async (c) => {
@@ -811,6 +820,61 @@ app.post('/api/lists', async (c) => {
 	return c.json({ ok: true, id: res.meta.last_row_id }, 201)
 })
 
+// Felles «Best 2026»: lister med samme navn fra flere lister slås sammen til en levende, rangert visning.
+// Poeng per liste: plass 1 = 1, synker jevnt til 1/N for siste plass (uordnet liste gir 0,5), pluss 0,25 per liste filmen er med på.
+// Plassering teller mest, men en film som er på flere lister vinner over en som bare er nr. 1 på én.
+const COMBINED_VOTE_BONUS = 0.25
+app.get('/api/lists/combined', async (c) => {
+	const { results: lists } = await c.env.DB.prepare(`SELECT id, username, title, ranked FROM film_lists`).all<{ id: number; username: string; title: string; ranked: number }>()
+	const { results: rows } = await c.env.DB.prepare(
+		`SELECT list_id, tmdb_id, media_type, title, year, poster_path, position FROM film_list_items ORDER BY list_id, position, id`,
+	).all<{ list_id: number; tmdb_id: number; media_type: string; title: string; year: string | null; poster_path: string | null; position: number }>()
+	const { results: mem } = await c.env.DB.prepare(`SELECT list_id, username FROM film_list_members`).all<{ list_id: number; username: string }>()
+	const itemsByList = new Map<number, typeof rows>()
+	for (const r of rows) itemsByList.set(r.list_id, [...(itemsByList.get(r.list_id) ?? []), r])
+	const membersByList = new Map<number, string[]>()
+	for (const m of mem) membersByList.set(m.list_id, [...(membersByList.get(m.list_id) ?? []), m.username])
+
+	const groups = new Map<string, typeof lists>()
+	for (const l of lists) {
+		const key = l.title.trim().toLowerCase().replace(/\s+/g, ' ')
+		if (key) groups.set(key, [...(groups.get(key) ?? []), l])
+	}
+	const out = []
+	for (const [key, ls] of groups) {
+		const withItems = ls.filter((l) => (itemsByList.get(l.id)?.length ?? 0) > 0)
+		if (withItems.length < 2) continue
+		type Film = { tmdb_id: number; media_type: string; title: string; year: string | null; poster_path: string | null; score: number; lists: number; places: { user: string; place: number | null }[] }
+		const films = new Map<string, Film>()
+		for (const l of withItems) {
+			const items = itemsByList.get(l.id) ?? []
+			const n = items.length
+			items.forEach((it, idx) => {
+				const k = `${it.media_type}:${it.tmdb_id}`
+				const f = films.get(k) ?? { tmdb_id: it.tmdb_id, media_type: it.media_type, title: it.title, year: it.year, poster_path: it.poster_path, score: 0, lists: 0, places: [] }
+				f.score += (l.ranked ? (n - idx) / n : 0.5) + COMBINED_VOTE_BONUS
+				f.lists += 1
+				f.places.push({ user: [l.username, ...(membersByList.get(l.id) ?? [])].join(' + '), place: l.ranked ? idx + 1 : null })
+				if (!f.poster_path && it.poster_path) f.poster_path = it.poster_path
+				films.set(k, f)
+			})
+		}
+		const ranked = [...films.values()]
+			.map((f) => ({ ...f, score: Math.round(f.score * 100) / 100 }))
+			.sort((a, b) => b.score - a.score || b.lists - a.lists || a.title.localeCompare(b.title))
+		out.push({
+			key,
+			title: withItems[0].title.trim(),
+			list_count: withItems.length,
+			contributors: [...new Set(withItems.flatMap((l) => [l.username, ...(membersByList.get(l.id) ?? [])]))],
+			film_count: ranked.length,
+			films: ranked.slice(0, 100),
+		})
+	}
+	out.sort((a, b) => b.list_count - a.list_count || a.title.localeCompare(b.title))
+	return c.json({ results: out })
+})
+
 app.get('/api/lists/:id', async (c) => {
 	const id = Number(c.req.param('id'))
 	if (!Number.isInteger(id)) return c.json({ error: 'Ugyldig forespørsel' }, 400)
@@ -823,7 +887,7 @@ app.get('/api/lists/:id', async (c) => {
 	)
 		.bind(id)
 		.all()
-	return c.json({ list, items: results, can_edit: await canEditList(c, list), max_items: MAX_LIST_ITEMS })
+	return c.json({ list, items: results, members: await listMembers(c, id), can_edit: await canEditItems(c, list), is_owner: await canEditList(c, list), max_items: MAX_LIST_ITEMS })
 })
 
 app.patch('/api/lists/:id', async (c) => {
@@ -850,6 +914,7 @@ app.delete('/api/lists/:id', async (c) => {
 	if (!(await canEditList(c, list))) return c.json({ error: 'Bare eieren kan slette listen' }, 403)
 	await c.env.DB.batch([
 		c.env.DB.prepare(`DELETE FROM film_list_items WHERE list_id = ?`).bind(id),
+		c.env.DB.prepare(`DELETE FROM film_list_members WHERE list_id = ?`).bind(id),
 		c.env.DB.prepare(`DELETE FROM film_lists WHERE id = ?`).bind(id),
 	])
 	return c.json({ ok: true, deleted: 1 })
@@ -860,7 +925,7 @@ app.post('/api/lists/:id/items', async (c) => {
 	if (!Number.isInteger(id)) return c.json({ error: 'Ugyldig forespørsel' }, 400)
 	const list = await getList(c, id)
 	if (!list) return c.json({ error: 'Listen finnes ikke' }, 404)
-	if (!(await canEditList(c, list))) return c.json({ error: 'Bare eieren kan legge til filmer' }, 403)
+	if (!(await canEditItems(c, list))) return c.json({ error: 'Bare eieren og medlemmene kan legge til filmer' }, 403)
 	const b = await c.req.json<any>().catch(() => null)
 	if (!b) return c.json({ error: 'Ugyldig JSON' }, 400)
 	const tmdb_id = Number(b.tmdb_id)
@@ -889,7 +954,7 @@ app.delete('/api/lists/:id/items/:itemId', async (c) => {
 	if (!Number.isInteger(id) || !Number.isInteger(itemId)) return c.json({ error: 'Ugyldig forespørsel' }, 400)
 	const list = await getList(c, id)
 	if (!list) return c.json({ error: 'Listen finnes ikke' }, 404)
-	if (!(await canEditList(c, list))) return c.json({ error: 'Bare eieren kan endre listen' }, 403)
+	if (!(await canEditItems(c, list))) return c.json({ error: 'Bare eieren og medlemmene kan endre listen' }, 403)
 	await c.env.DB.prepare(`DELETE FROM film_list_items WHERE id = ? AND list_id = ?`).bind(itemId, id).run()
 	await touchList(c, id)
 	return c.json({ ok: true })
@@ -902,7 +967,7 @@ app.post('/api/lists/:id/items/:itemId/move', async (c) => {
 	if (!Number.isInteger(id) || !Number.isInteger(itemId)) return c.json({ error: 'Ugyldig forespørsel' }, 400)
 	const list = await getList(c, id)
 	if (!list) return c.json({ error: 'Listen finnes ikke' }, 404)
-	if (!(await canEditList(c, list))) return c.json({ error: 'Bare eieren kan endre listen' }, 403)
+	if (!(await canEditItems(c, list))) return c.json({ error: 'Bare eieren og medlemmene kan endre listen' }, 403)
 	const b = await c.req.json<{ direction?: string }>().catch(() => ({} as { direction?: string }))
 	const dir = b.direction === 'up' ? -1 : b.direction === 'down' ? 1 : 0
 	if (!dir) return c.json({ error: 'Ugyldig retning' }, 400)
@@ -915,6 +980,36 @@ app.post('/api/lists/:id/items/:itemId/move', async (c) => {
 	await c.env.DB.batch(ids.map((x, k) => c.env.DB.prepare(`UPDATE film_list_items SET position = ? WHERE id = ?`).bind(k + 1, x)))
 	await touchList(c, id)
 	return c.json({ ok: true })
+})
+
+
+// Samarbeid: eieren (eller admin) legger til og fjerner medlemmer. Et medlem kan også forlate listen selv.
+app.post('/api/lists/:id/members', async (c) => {
+	const id = Number(c.req.param('id'))
+	if (!Number.isInteger(id)) return c.json({ error: 'Ugyldig forespørsel' }, 400)
+	const list = await getList(c, id)
+	if (!list) return c.json({ error: 'Listen finnes ikke' }, 404)
+	if (!(await canEditList(c, list))) return c.json({ error: 'Bare eieren kan invitere til listen' }, 403)
+	const b = await c.req.json<{ username?: string }>().catch(() => ({} as { username?: string }))
+	const user = String(b.username ?? '').trim()
+	if (!getUsers(c.env).includes(user)) return c.json({ error: 'Ukjent navn' }, 400)
+	if (user === list.username) return c.json({ error: 'Eieren er allerede med' }, 400)
+	await c.env.DB.prepare(`INSERT OR IGNORE INTO film_list_members (list_id, username) VALUES (?, ?)`).bind(id, user).run()
+	await touchList(c, id)
+	return c.json({ ok: true, members: await listMembers(c, id) }, 201)
+})
+
+app.delete('/api/lists/:id/members/:username', async (c) => {
+	const id = Number(c.req.param('id'))
+	if (!Number.isInteger(id)) return c.json({ error: 'Ugyldig forespørsel' }, 400)
+	const list = await getList(c, id)
+	if (!list) return c.json({ error: 'Listen finnes ikke' }, 404)
+	const user = decodeURIComponent(c.req.param('username'))
+	const me = await getIdentity(c)
+	if (!(await canEditList(c, list)) && me !== user) return c.json({ error: 'Bare eieren kan fjerne medlemmer' }, 403)
+	await c.env.DB.prepare(`DELETE FROM film_list_members WHERE list_id = ? AND username = ?`).bind(id, user).run()
+	await touchList(c, id)
+	return c.json({ ok: true, members: await listMembers(c, id) })
 })
 
 /* ---------- Filmkveld ---------- */
