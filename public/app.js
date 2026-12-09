@@ -1182,10 +1182,11 @@ $('#results').addEventListener('click', (e) => {
 });
 
 /* ---------- Kommentarer på anbefalinger ---------- */
-function commentStrip(r) {
+// extra: valgfri knapp til høyre på samme linje (f.eks. «Slett» i Anbefalinger)
+function commentStrip(r, extra = '') {
 	const n = Number(r.comment_count) || 0;
 	return `<div class="mt-1 px-1">
-		<button data-thread-toggle="${r.id}" class="text-xs text-slate-400 hover:text-amber-300">${commentLabel(n)}</button>
+		<div class="flex items-center justify-between gap-3"><button data-thread-toggle="${r.id}" class="text-xs text-slate-400 hover:text-amber-300">${commentLabel(n)}</button>${extra}</div>
 		<div data-thread="${r.id}" class="hidden mt-2 space-y-2"></div>
 	</div>`;
 }
@@ -1810,9 +1811,8 @@ async function loadFeed() {
 					runtime: r.runtime,
 					notes: r.comment ? `<p class="break-words text-sm text-slate-300">${esc(r.comment)}</p>` : '',
 					right: `${esc(r.username)} · ${fmtDate(r.created_at)}`,
-					trail: r.username === me || isAdmin ? `<div class="flex items-start p-2"><button data-feed-del="${r.id}" class="text-xs text-red-400 hover:underline">Slett</button></div>` : '',
 				})}
-				${commentStrip(r)}
+				${commentStrip(r, r.username === me || isAdmin ? `<button data-feed-del="${r.id}" class="px-2 py-1 text-xs text-red-400 hover:underline">Slett</button>` : '')}
 			</div>`,
 			)
 			.join('');
