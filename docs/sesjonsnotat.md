@@ -47,7 +47,8 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 1. Søk og visning på engelsk tittel, søk på norsk og originaltittel (PR #7, punkt 45). Et admin-verktøy for å rette lagrede titler ble laget (punkt 46 i første versjon), men brukeren ville ha det automatisk.
 2. Titler automatisk på engelsk, admin-knappen fjernet, fallback til oversettelser og alternative titler når TMDB gir kinesiske tegn (PR #8, punkt 46). Ingen databaseendring.
 3. Samarbeid om lister og levende felleslister (PR #9, punkt 47). Valgt av brukeren: legg til direkte (ingen invitasjon), levende visning, og plassering viktigst men antall lister teller.
-4. Dokumentasjonsreglene fra om-sorg innført: dette sesjonsnotatet, regler i `CLAUDE.md` og oppstartsprompt nederst.
+4. Listevisningen: Rediger, Samarbeid og Slett liste som knapperad i fanestil (punkt 49, ny PR, ikke prøvd i nettleser). PR #9 er slått sammen; brukeren har sett «Samarbeid»-knappen i appen, men ikke bekreftet at samarbeidet virker.
+5. Dokumentasjonsreglene fra om-sorg innført: dette sesjonsnotatet, regler i `CLAUDE.md` og oppstartsprompt nederst.
 
 ## Bestemt for neste økt, i rekkefølge
 
