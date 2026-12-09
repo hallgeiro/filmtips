@@ -2319,7 +2319,7 @@ async function openMovie(movie) {
 				<div id="lib-badge"></div>
 				<div id="lib-add-box"></div>
 				<div id="lib-remove-box"></div>
-				${movie.overview ? `<p class="text-sm text-slate-300 mt-2">${esc(movie.overview)}</p>` : ''}
+				${movie.overview ? `<p id="overview" class="text-sm text-slate-300 mt-2" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:10;overflow:hidden">${esc(movie.overview)}</p><button type="button" id="overview-more" class="hidden mt-1 text-sm text-amber-300 hover:underline">Mer ▾</button>` : ''}
 			</div>
 		</div>
 
@@ -2349,6 +2349,17 @@ async function openMovie(movie) {
 			<p id="rec-error" class="text-red-400 text-sm hidden"></p>
 			<button id="rec-btn" class="w-full rounded-lg bg-amber-400 text-slate-900 font-semibold py-3 hover:bg-amber-300">⭐ Anbefal denne filmen</button>
 		</form>`}`;
+	// Beskrivelsen: ti linjer, med «Mer ▾» når teksten er lengre
+	const ov = $('#overview');
+	if (ov && ov.scrollHeight > ov.clientHeight + 2) {
+		const more = $('#overview-more');
+		more.classList.remove('hidden');
+		more.addEventListener('click', () => {
+			const open = ov.style.webkitLineClamp !== 'unset';
+			ov.style.webkitLineClamp = open ? 'unset' : '10';
+			more.textContent = open ? 'Færre ▴' : 'Mer ▾';
+		});
+	}
 
 	initModalLists(movie, mt);
 	initLibAdd(movie, mt);
