@@ -92,10 +92,11 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 ## Bestemt for neste økt, i rekkefølge
 
 1. Sjekk om PR #9 er slått sammen og om brukeren har prøvd samarbeid og felleslister. Rett det de finner. Skriv «virker live» i dokumentasjonen først når de har bekreftet.
-2. Filmkveld: C–F er laget (punkt 65). Det som gjenstår er automatisk avslutning på datoen med flest stemmer. Det krever en ny kolonne (f.eks. `movie_nights.auto_close`) og dermed D1-SQL kjørt før sammenslåing, så spør brukeren først. Rett det brukeren finner ved bruk.
-3. Forslag (spør brukeren hva som er viktigst): justere vekten på stemmebonusen (`COMBINED_VOTE_BONUS`) etter bruk; la en delt liste telle som flere stemmer; knapp for å lagre en fellesliste som vanlig liste; varsel i appen når man blir lagt til i en liste.
-4. Fra «Kjente begrensninger» i ARBEIDSLOGG: de ca. 30 titlene som må rettes med «Rett match».
-5. Arbeidsflyt som virket: plan først ved større endringer, gren, test, pull request, brukeren slår sammen, sjekk live med `?sjekk=<tall>`.
+2. **Test filmkveld (eieren ba om dette 2026-12-09):** gå gjennom hele filmkveld-flyten i appen med ekte data og rett det som finnes. Sjekkliste: (a) vanlig bruker (ikke admin) foreslår en kveld; (b) svar på «Kommer du?» og se at banneret og prikken forsvinner; (c) foreslå film, stem, og se at «Leder: …» og sorteringen stemmer; (d) admin velger vinner, så «Åpne igjen»; (e) «Etter kvelden»: «Jeg har sett den», «Gi karakter» og «Ta med» til en annen åpen kveld (sjekk at stemmer, grensen på 3 og duplikater blir riktig); (f) «Kopier oppsummering» på mobil og PC, lim inn i en chat; (g) kveld med dato i fortiden. Skriv «virker live» først når eieren har bekreftet.
+3. Filmkveld: C–F er laget (punkt 65). Det som gjenstår er automatisk avslutning på datoen med flest stemmer. Det krever en ny kolonne (f.eks. `movie_nights.auto_close`) og dermed D1-SQL kjørt før sammenslåing, så spør brukeren først. Rett det brukeren finner ved bruk.
+4. Forslag (spør brukeren hva som er viktigst): justere vekten på stemmebonusen (`COMBINED_VOTE_BONUS`) etter bruk; la en delt liste telle som flere stemmer; knapp for å lagre en fellesliste som vanlig liste; varsel i appen når man blir lagt til i en liste.
+5. Fra «Kjente begrensninger» i ARBEIDSLOGG: de ca. 30 titlene som må rettes med «Rett match».
+6. Arbeidsflyt som virket: plan først ved større endringer, gren, test, pull request, brukeren slår sammen, sjekk live med `?sjekk=<tall>`.
 
 ## Lærdom fra økta
 
