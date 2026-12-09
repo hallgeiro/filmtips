@@ -47,7 +47,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Spilletid overalt | Spilletid fra TMDB på filmer som ikke er i biblioteket, i alle listevisninger, også Søk, fellesliste og regissørside (66) | Slått sammen (PR #29), **virker live** (bekreftet av eieren 2026-12-09) |
 | Lagre fellesliste | «💾 Lagre som min liste» i fellesliste-visningen (67) | Slått sammen (PR #31), **ikke sett av eieren** |
 | Varsel om ny liste | Banner og prikk når noen har lagt deg til i en liste (68) | Slått sammen (PR #31), **ikke sett av eieren** |
-| Lyst utseende (A) | Lyst som standard, det gamle mørke kan velges nederst på siden; alt lyst i `public/lys.css` (69). Grønt gjort lysere og lettere å lese (70) | 69 slått sammen (PR #32) og sett av eieren; 70 er PR åpnet, **ikke slått sammen** |
+| Lyst utseende (A) | Lyst som standard, det gamle mørke kan velges nederst på siden; alt lyst i `public/lys.css` (69). Grønt gjort lysere og lettere å lese (70) | Slått sammen (PR #32 og #33). **Virker live** (bekreftet av eieren 2026-12-09: lyst utseende i bruk, grønt lett å lese). Ikke alle skjermbilder er sett enkeltvis |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -118,7 +118,7 @@ Claudes kommentarer (til å bygge videre på):
 20. Filmkveld A og B slått sammen (PR #25, punkt 64), **bekreftet live** av eieren. Eieren ba om resten, C–F (punkt 65): alle kan foreslå kveld, etter kvelden (sett, karakter, ta med ønsker), presist varsel og kopier oppsummering. Automatisk avslutning utelatt fordi det trenger en databasekolonne.
 21. Økt 2 samme dag: eieren ville ha spilletid på alle filmer i alle lister, ikke bare biblioteksfilmene (punkt 66). Slått sammen (PR #29) og bekreftet live av eieren.
 22. Eieren ba om å lagre en fellesliste som vanlig liste (punkt 67) og varsel når man blir lagt til i en liste (punkt 68), og deretter forslag til et lysere og mer moderne utseende.
-23. Eieren valgte variant A (lys og luftig) av tre skisser og ville at det gamle oppsettet skulle tas vare på. Løst med et lyst lag over det gamle og en bryter nederst på siden (punkt 69).
+23. Eieren valgte variant A (lys og luftig) av tre skisser og ville at det gamle oppsettet skulle tas vare på. Løst med et lyst lag over det gamle og en bryter nederst på siden (punkt 69). Eieren fant grønn tekst på grønt vanskelig å lese på Filmkveld; rettet i punkt 70 og bekreftet live.
 
 ## Bestemt for neste økt, i rekkefølge
 
