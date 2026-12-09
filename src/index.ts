@@ -230,7 +230,7 @@ app.post('/api/admin/logout', (c) => {
 
 /* ---------- TMDB ---------- */
 
-async function tmdb(c: Ctx, path: string, params: Record<string, string> = {}) {
+async function tmdb(c: Ctx, path: string, params: Record<string, string> = {}, ttl = 3600) {
 	const url = new URL('https://api.themoviedb.org/3' + path)
 	for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v)
 	const headers: Record<string, string> = { accept: 'application/json' }
@@ -239,7 +239,7 @@ async function tmdb(c: Ctx, path: string, params: Record<string, string> = {}) {
 	if (key.length > 40) headers.authorization = `Bearer ${key}`
 	else url.searchParams.set('api_key', key)
 
-	const res = await fetch(url.toString(), { headers, cf: { cacheTtl: 3600, cacheEverything: true } })
+	const res = await fetch(url.toString(), { headers, cf: { cacheTtl: ttl, cacheEverything: true } })
 	if (!res.ok) throw new Error(`TMDB ${res.status}`)
 	return res.json<any>()
 }
@@ -257,6 +257,87 @@ const hitFrom = (r: any, type: 'movie' | 'tv'): Hit => ({
 })
 
 const IMDB_RE = /tt\d{6,10}/i
+
+// ---------- Engelske titler ----------
+// TMDB gir originaltittelen (f.eks. kinesiske tegn) når en film mangler tittel på språket man spør på.
+// `englishTitle` finner en engelsk tittel: først en-US, så oversettelser, så alternative titler.
+const NON_LATIN = /[^\u0000-\u024F\u2000-\u206F]/
+const titleCache = new Map<string, string>() // `${kind}:${id}` -> engelsk tittel (lever så lenge Worker-instansen)
+
+async function englishTitle(c: Ctx, kind: 'movie' | 'tv', id: number): Promise<string | null> {
+	const key = `${kind}:${id}`
+	const hit = titleCache.get(key)
+	if (hit) return hit
+	const DAY = 86400
+	let title: string | null = null
+	try {
+		const d = await tmdb(c, `/${kind}/${id}`, { language: 'en-US' }, DAY)
+		title = String((kind === 'tv' ? d.name : d.title) ?? '').trim() || null
+		if (title && NON_LATIN.test(title)) {
+			let better: string | null = null
+			try {
+				const tr = await tmdb(c, `/${kind}/${id}/translations`, {}, DAY)
+				const list: any[] = tr.translations ?? []
+				const en = list.find((t) => t.iso_639_1 === 'en' && t.iso_3166_1 === 'US') ?? list.find((t) => t.iso_639_1 === 'en')
+				const cand = String((kind === 'tv' ? en?.data?.name : en?.data?.title) ?? '').trim()
+				if (cand && !NON_LATIN.test(cand)) better = cand
+			} catch {}
+			if (!better) {
+				try {
+					const alt = await tmdb(c, `/${kind}/${id}/alternative_titles`, {}, DAY)
+					const list: any[] = (kind === 'tv' ? alt.results : alt.titles) ?? []
+					const latin = list.filter((t) => t.title && !NON_LATIN.test(t.title))
+					better = (latin.find((t) => t.iso_3166_1 === 'US') ?? latin.find((t) => t.iso_3166_1 === 'GB') ?? latin[0])?.title ?? null
+				} catch {}
+			}
+			if (better) title = better
+		}
+	} catch {
+		return null
+	}
+	if (title) titleCache.set(key, title)
+	return title
+}
+
+// Gå gjennom et JSON-svar og finn filmer med `tmdb_id` + `title` (og nattens `winner_tmdb_id` + `winner_title`)
+type TitleSlot = { obj: any; field: string; kind: 'movie' | 'tv'; id: number }
+function collectTitleSlots(node: any, out: TitleSlot[]) {
+	if (Array.isArray(node)) return node.forEach((n) => collectTitleSlots(n, out))
+	if (!node || typeof node !== 'object') return
+	// Biblioteksrader har egen `tmdb_title` og beholder CLZ-tittelen i `title`
+	if (typeof node.tmdb_id === 'number' && typeof node.title === 'string' && !('tmdb_title' in node))
+		out.push({ obj: node, field: 'title', kind: node.media_type === 'tv' ? 'tv' : 'movie', id: node.tmdb_id })
+	if (typeof node.winner_tmdb_id === 'number' && typeof node.winner_title === 'string')
+		out.push({ obj: node, field: 'winner_title', kind: 'movie', id: node.winner_tmdb_id })
+	for (const v of Object.values(node)) if (v && typeof v === 'object') collectTitleSlots(v, out)
+}
+
+// Alle lagrede filmtitler vises automatisk med engelsk tittel, uansett hva som ble lagret da filmen ble lagt til
+app.use('/api/*', async (c, next) => {
+	await next()
+	const path = c.req.path
+	if (c.req.method !== 'GET' || c.res.status !== 200 || path.startsWith('/api/search') || path.startsWith('/api/admin')) return
+	if (!(c.res.headers.get('content-type') ?? '').includes('application/json')) return
+	try {
+		const data = await c.res.clone().json()
+		const slots: TitleSlot[] = []
+		collectTitleSlots(data, slots)
+		if (!slots.length) return
+		const missing = new Map<string, TitleSlot>()
+		for (const sl of slots) if (!titleCache.has(`${sl.kind}:${sl.id}`)) missing.set(`${sl.kind}:${sl.id}`, sl)
+		// Maks 20 nye oppslag per forespørsel (Free plan: 50 subrequests). Resten tas ved neste innlasting.
+		await Promise.all([...missing.values()].slice(0, 20).map((sl) => englishTitle(c, sl.kind, sl.id)))
+		let changed = false
+		for (const sl of slots) {
+			const t = titleCache.get(`${sl.kind}:${sl.id}`)
+			if (t && t !== sl.obj[sl.field]) (sl.obj[sl.field] = t, (changed = true))
+		}
+		if (!changed) return
+		const headers = new Headers(c.res.headers)
+		headers.delete('content-length')
+		c.res = new Response(JSON.stringify(data), { status: c.res.status, headers })
+	} catch {}
+})
 
 // Søk i TMDB. En IMDb-kode (tt1234567) eller IMDb-lenke slås opp direkte. mode 'multi' tar med TV-serier.
 // Treffene vises med engelsk tittel (en-US). Søket kjøres også mot norske titler (nb-NO), slik at man
@@ -294,7 +375,18 @@ async function searchTmdb(c: Ctx, q: string, mode: 'movie' | 'multi', page = '1'
 			}
 		}),
 	)
-	return [...merged, ...fixed].slice(0, 20)
+	const all = [...merged, ...fixed].slice(0, 20)
+	// Titler som fortsatt er originaltittel med f.eks. kinesiske tegn: finn engelsk tittel (maks 5 oppslag)
+	await Promise.all(
+		all
+			.filter((h) => NON_LATIN.test(h.title))
+			.slice(0, 5)
+			.map(async (h) => {
+				const t = await englishTitle(c, h.media_type, h.id)
+				if (t) h.title = t
+			}),
+	)
+	return all
 }
 
 // Legger `library_formats` på treff som finnes i biblioteket (samme TMDB-id og type), slik at klienten kan merke dem
@@ -846,6 +938,7 @@ app.get('/api/nights', async (c) => {
 	const { results } = await c.env.DB.prepare(
 		`SELECT n.*, (SELECT COUNT(*) FROM wishes w WHERE w.night_id = n.id) AS wish_count,
 		        (SELECT w.title FROM wishes w WHERE w.id = n.winner_wish_id) AS winner_title,
+		        (SELECT w.tmdb_id FROM wishes w WHERE w.id = n.winner_wish_id) AS winner_tmdb_id,
 		        (SELECT w.poster_path FROM wishes w WHERE w.id = n.winner_wish_id) AS winner_poster,
 		        (SELECT COUNT(*) FROM night_rsvps r WHERE r.night_id = n.id AND r.status = 'yes') AS yes_count,
 		        (SELECT group_concat(r.username || ':' || r.status, '|') FROM night_rsvps r WHERE r.night_id = n.id) AS rsvps,
@@ -1399,51 +1492,6 @@ async function wikidataMatch(c: Ctx, title: string, year: number): Promise<Match
 type RematchRow = { id: number; title: string; year: number; director: string | null; tmdb_id: number | null; match: string }
 
 // Admin: kryssjekk titler uten treff og usikre treff (3 om gangen pga. grensen på 50 oppslag). Klienten sender last_id videre til alle er gått gjennom.
-// Setter engelsk tittel (TMDB en-US) på filmer som allerede er lagret med norsk eller utenlandsk tittel.
-// Går gjennom alle unike filmer i anbefalinger, karakterer, «sett», lister og ønsker, 20 om gangen (offset).
-app.post('/api/admin/titles/refresh', async (c) => {
-	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
-	const body = await c.req.json<{ offset?: number }>().catch(() => ({} as { offset?: number }))
-	const offset = Math.max(Math.trunc(Number(body.offset)) || 0, 0)
-	const { results: keys } = await c.env.DB.prepare(
-		`SELECT tmdb_id, media_type FROM (
-		   SELECT tmdb_id, 'movie' AS media_type FROM recommendations
-		   UNION SELECT tmdb_id, 'movie' FROM wishes
-		   UNION SELECT tmdb_id, media_type FROM ratings
-		   UNION SELECT tmdb_id, media_type FROM seen_films
-		   UNION SELECT tmdb_id, media_type FROM film_list_items
-		 ) ORDER BY media_type, tmdb_id LIMIT 20 OFFSET ?`,
-	)
-		.bind(offset)
-		.all<{ tmdb_id: number; media_type: string }>()
-	const found = await Promise.all(
-		keys.map(async (k) => {
-			try {
-				const d = await tmdb(c, `/${k.media_type === 'tv' ? 'tv' : 'movie'}/${k.tmdb_id}`, { language: 'en-US' })
-				const title = String((k.media_type === 'tv' ? d.name : d.title) ?? '').trim().slice(0, 200)
-				return title ? { ...k, title } : null
-			} catch {
-				return null
-			}
-		}),
-	)
-	const stmts: D1PreparedStatement[] = []
-	for (const f of found) {
-		if (!f) continue
-		const mt = f.media_type === 'tv' ? 'tv' : 'movie'
-		const one = (sql: string, ...args: (string | number)[]) => stmts.push(c.env.DB.prepare(sql).bind(f.title, ...args))
-		if (mt === 'movie') {
-			one(`UPDATE recommendations SET title = ? WHERE tmdb_id = ? AND title <> ?`, f.tmdb_id, f.title)
-			one(`UPDATE wishes SET title = ? WHERE tmdb_id = ? AND title <> ?`, f.tmdb_id, f.title)
-		}
-		for (const t of ['ratings', 'seen_films', 'film_list_items'])
-			one(`UPDATE ${t} SET title = ? WHERE tmdb_id = ? AND media_type = ? AND title <> ?`, f.tmdb_id, mt, f.title)
-	}
-	let changed = 0
-	if (stmts.length) for (const r of await c.env.DB.batch(stmts)) changed += r.meta?.changes ?? 0
-	return c.json({ processed: keys.length, changed, failed: found.filter((f) => !f).length, next: offset + keys.length, more: keys.length === 20 })
-})
-
 app.post('/api/admin/library/rematch', async (c) => {
 	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
 	const body = await c.req.json<{ after_id?: number }>().catch(() => ({} as { after_id?: number }))
