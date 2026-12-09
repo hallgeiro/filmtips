@@ -798,6 +798,17 @@ $('#fix-use-id').addEventListener('click', () => {
 $('#fix-clear').addEventListener('click', () => {
 	if (confirm('Fjerne TMDB-matchen for denne filmen? Den vises da uten plakat.')) applyFix(null);
 });
+$('#fix-delete').addEventListener('click', async () => {
+	if (!fixTarget || !confirm(`Slette «${fixTarget.title}» fra biblioteket? Det kan ikke angres (du kan legge den til igjen).`)) return;
+	try {
+		await api('/api/admin/library/remove', { method: 'POST', body: JSON.stringify({ id: fixTarget.id }) });
+		closeFix();
+		loadLibrary(true);
+	} catch (err) {
+		$('#fix-error').textContent = err.message;
+		$('#fix-error').classList.remove('hidden');
+	}
+});
 $('#fix-cancel').addEventListener('click', closeFix);
 $('#fix-modal').addEventListener('click', (e) => e.target.id === 'fix-modal' && closeFix());
 
@@ -2006,6 +2017,60 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 
 // Admin: legg filmen eller serien i biblioteket direkte fra filmvinduet (samme rute som «Legg til film»).
 // Er den allerede i biblioteket, legges formatet til. Søketreffet og bibliotekslista oppdateres etterpå.
+// Admin: fjern filmen (eller ett format) fra biblioteket, fra filmvinduet
+function initLibRemove(movie, mt, rows) {
+	const box = $('#lib-remove-box');
+	if (!box || !isAdmin) return;
+	let formats = [...new Set(rows.flatMap((r) => String(r.formats ?? '').split('|')).filter(Boolean))];
+	let open = false;
+	const draw = (message = '') => {
+		if (!formats.length) {
+			box.innerHTML = message;
+			return;
+		}
+		box.innerHTML = open
+			? `<div class="mt-2 space-y-2 rounded-xl bg-slate-900 p-3">
+				<div class="text-sm font-semibold">Fjern fra biblioteket</div>
+				<div class="flex flex-wrap gap-2">
+					${formats.map((f) => `<button type="button" data-lib-rm="${esc(f)}" class="min-h-[40px] rounded-full border border-red-400/50 bg-slate-800 px-3 text-sm text-red-300">Fjern ${esc(fmtLabel(f))}</button>`).join('')}
+					${formats.length > 1 ? '<button type="button" data-lib-rm="" class="min-h-[40px] rounded-full bg-red-600 px-3 text-sm font-semibold text-white">Fjern hele filmen</button>' : ''}
+				</div>
+				<button type="button" data-lib-rm-cancel class="min-h-[40px] text-sm text-slate-400 underline">Avbryt</button>
+			</div>`
+			: `<button type="button" data-lib-rm-open class="mt-1 min-h-[40px] text-sm text-red-300 underline">🗑 Fjern fra biblioteket</button>${message}`;
+	};
+	box.onclick = async (e) => {
+		if (e.target.closest('[data-lib-rm-open]')) open = true;
+		else if (e.target.closest('[data-lib-rm-cancel]')) open = false;
+		else {
+			const b = e.target.closest('[data-lib-rm]');
+			if (!b) return;
+			const fmt = b.dataset.libRm;
+			const what = fmt ? `${fmtLabel(fmt)} av «${movie.title}»` : `«${movie.title}»`;
+			if (!confirm(`Fjerne ${what} fra biblioteket?`)) return;
+			try {
+				const r = await api('/api/admin/library/remove', { method: 'POST', body: JSON.stringify({ tmdb_id: movie.id, media_type: mt, format: fmt || undefined }) });
+				formats = r.formats ? r.formats.split('|') : [];
+				open = false;
+				$('#lib-badge').innerHTML = libBadge(r.formats);
+				const dirFilm = dirState.data?.films.find((f) => f.id === movie.id);
+				if (dirFilm && mt === 'movie') dirFilm.library_formats = r.formats || null;
+				const hit = lastSearchResults.find((m) => m.id === movie.id && m.media_type === mt);
+				if (hit) {
+					hit.library_formats = r.formats || null;
+					renderSearchResults();
+				}
+				if (!$('#tab-library').classList.contains('hidden')) loadLibrary(true);
+				return draw(`<p class="mt-2 text-sm text-emerald-300">✓ ${r.removed ? (formats.length ? 'Format fjernet' : 'Fjernet fra biblioteket') : 'Fantes ikke i biblioteket'}</p>`);
+			} catch (err) {
+				return alert(err.message);
+			}
+		}
+		draw();
+	};
+	draw();
+}
+
 function initLibAdd(movie, mt) {
 	const box = $('#lib-add-box');
 	if (!box || !isAdmin) return;
@@ -2038,6 +2103,7 @@ function initLibAdd(movie, mt) {
 				open = false;
 				valgt.clear();
 				$('#lib-badge').innerHTML = libBadge(r.formats);
+				initLibRemove(movie, mt, [{ formats: r.formats }]); // vis «Fjern fra biblioteket» med en gang
 				const dirFilm = dirState.data?.films.find((f) => f.id === movie.id);
 				if (dirFilm && mt === 'movie') dirFilm.library_formats = r.formats;
 				const hit = lastSearchResults.find((m) => m.id === movie.id && m.media_type === mt);
@@ -2075,6 +2141,7 @@ async function openMovie(movie) {
 				<div class="text-slate-400 text-sm">${esc(movie.year ?? '')}</div>
 				<div id="lib-badge"></div>
 				<div id="lib-add-box"></div>
+				<div id="lib-remove-box"></div>
 				${movie.overview ? `<p class="text-sm text-slate-300 mt-2 line-clamp-6">${esc(movie.overview)}</p>` : ''}
 			</div>
 		</div>
@@ -2152,6 +2219,7 @@ async function openMovie(movie) {
 		.then(({ results }) => {
 			const el = $('#lib-badge');
 			if (el) el.innerHTML = libBadge(results.map((r) => r.formats).join('|'));
+			initLibRemove(movie, mt, results);
 		})
 		.catch(() => {});
 	const [prov, recs] = await Promise.allSettled([
