@@ -4,6 +4,12 @@ Ikke-kommersiell filmanbefalingsapp for familie og venner. Hono på Cloudflare W
 
 > Dette prosjektet er helt separat fra andre prosjekter (f.eks. Karmøy-fiskeapp). Egen Worker (`filmtips`), egen D1-database (`filmtips`), egne hemmeligheter og eget repo/mappe. Ikke gjenbruk `database_id` eller secrets fra andre prosjekter.
 
+## Dokumentasjon
+
+- [docs/sesjonsnotat.md](docs/sesjonsnotat.md): hva prosjektet er, arbeidsregler, status, lærdom og oppstartsprompt. **Les først.**
+- [ARBEIDSLOGG.md](ARBEIDSLOGG.md): struktur, funksjoner, API-ruter og kronologi.
+- [CLAUDE.md](CLAUDE.md): arbeidsmåte og publisering.
+
 ## Oppsett
 
 ```bash

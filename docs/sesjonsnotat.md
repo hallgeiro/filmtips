@@ -1,0 +1,91 @@
+# Sesjonsnotat
+
+Skrevet 2026-12-09, sist oppdatert samme dag ved slutten av økta (engelske titler, automatiske titler, samarbeid om lister og felles lister). Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
+
+## Hva prosjektet er
+
+«Filmtips» er en ikke-kommersiell filmapp for familie og venner: anbefalinger med karakter 1–10, bibliotek (CLZ-import, fysisk og filsamling), filmlister (også delte), «sett» med visninger, kommentarer og filmkveld med ønsker, avstemning og påmelding. Cloudflare Worker (Hono, TypeScript) + D1 + vanlig JS i `public/` med Tailwind via CDN. Live: <https://filmtips.hallgeirolsen.com>. Språk i appen, kommentarer og dokumentasjon: norsk bokmål. Oppsett: [../README.md](../README.md).
+
+## Om brukeren og arbeidsmåten
+
+Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
+
+- Skriver norsk (Europe/Oslo). Svar på norsk, kort og konkret, uten å gjenta hele historikken. Brukerens gjøremål punktvis.
+- **Har ikke terminal på jobb-PC-en.** Alt brukeren skal gjøre må kunne gjøres i nettleseren, i GitHub eller i Cloudflare-dashbordet. Publisering skjer bare via pull request som brukeren selv slår sammen (se [../CLAUDE.md](../CLAUDE.md)).
+- **Alt arbeid dokumenteres underveis i `.md`-filer i repoet. Oppdater dokumentasjonen i samme commit som endringen:** nytt punkt i kronologien i `ARBEIDSLOGG.md`, `schema.sql` ved databaseendring, og dette sesjonsnotatet ved slutten av en økt eller etter en større endring. Skriv aldri at noe er dokumentert eller gjort uten at det faktisk er gjort. Skriv «virker live» først når brukeren har bekreftet det.
+- Foretrekker å velge mellom alternativer (spørsmål med valg) fremfor åpne spørsmål. Vis en plan før endringer i mange filer.
+- Test selv før push, og si ærlig hva som ikke er testet. Spør bare når noe ikke kan angres eller er uklart.
+
+## Regler som gjelder hele tiden
+
+- Arbeid på en gren, aldri rett på `main`. Pull request mot `main`, brukeren trykker «Merge pull request». Claude slår ikke sammen selv. Sjekk `gh api repos/hallgeiro/filmtips/pulls/<n> --jq .merged` før hver ny push.
+- Databaseendringer (D1) kjøres i remote-databasen *før* koden slås sammen, og `schema.sql` oppdateres i samme pull request.
+- Hemmeligheter settes bare i Cloudflare (Runtime), aldri i koden. Repoet er offentlig.
+- Titler vises på engelsk automatisk (se «Status nå»). Lagre ikke egne titlerettelser i tabellene; vis-laget tar seg av det.
+- Ikke rør andre prosjekter på Cloudflare-kontoen (`cd-samling`, `vindusrekka`, `om-sorg`, `karmoy-fiskeapp`).
+
+## Status nå (slutten av økta 2026-12-09)
+
+| Område | Hva | Status |
+|---|---|---|
+| Engelske titler | Søk spør TMDB på `en-US` og `nb-NO`, viser engelsk tittel med originaltittel under (ARBEIDSLOGG 45). Lagrede titler byttes til engelsk ved visning av en middleware på `GET /api/*` (46) | I `main`. **Virker live**: «Hard Boiled» og en spansk tittel bekreftet av brukeren 2026-12-09 |
+| Samarbeid om lister | Eieren legger til medlemmer direkte; medlemmer kan legge til, fjerne og flytte filmer (47) | PR #9, **ikke slått sammen og ikke prøvd i nettleser** |
+| Felles «Best 2026» | Lister med samme navn slås sammen til en levende rangert visning (plassering + 0,25 per liste) (47) | PR #9, **ikke slått sammen og ikke prøvd i nettleser** |
+| Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
+
+- **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
+- **Drift:** Cloudflare Workers Builds deployer fra `main`. Grenbyggene feiler alltid; bare bygget for `main` teller.
+
+## Hva som ikke er testet mot virkeligheten
+
+- Samarbeid og felleslister (PR #9): koden er syntakssjekket (`node --experimental-strip-types --check`) og SQL er prøvd mot SQLite, men ikke kjørt i appen. Poengberegningen i `GET /api/lists/combined` er ikke kjørt mot ekte data.
+- Automatiske titler: maks 20 nye TMDB-oppslag per forespørsel, så store lister kan trenge flere innlastinger. Mellomlagringen ligger i minnet og i Cloudflares hurtigbuffer, ikke i databasen, så kalde Worker-instanser slår opp på nytt.
+- `tsc` lar seg ikke kjøre i skyøkta (mangler `node_modules` og `@cloudflare/workers-types`).
+
+## Økta 2026-12-09
+
+1. Søk og visning på engelsk tittel, søk på norsk og originaltittel (PR #7, punkt 45). Et admin-verktøy for å rette lagrede titler ble laget (punkt 46 i første versjon), men brukeren ville ha det automatisk.
+2. Titler automatisk på engelsk, admin-knappen fjernet, fallback til oversettelser og alternative titler når TMDB gir kinesiske tegn (PR #8, punkt 46). Ingen databaseendring.
+3. Samarbeid om lister og levende felleslister (PR #9, punkt 47). Valgt av brukeren: legg til direkte (ingen invitasjon), levende visning, og plassering viktigst men antall lister teller.
+4. Dokumentasjonsreglene fra om-sorg innført: dette sesjonsnotatet, regler i `CLAUDE.md` og oppstartsprompt nederst.
+
+## Bestemt for neste økt, i rekkefølge
+
+1. Sjekk om PR #9 er slått sammen og om brukeren har prøvd samarbeid og felleslister. Rett det de finner. Skriv «virker live» i dokumentasjonen først når de har bekreftet.
+2. Forslag (spør brukeren hva som er viktigst): justere vekten på stemmebonusen (`COMBINED_VOTE_BONUS`) etter bruk; la en delt liste telle som flere stemmer; knapp for å lagre en fellesliste som vanlig liste; varsel i appen når man blir lagt til i en liste.
+3. Fra «Kjente begrensninger» i ARBEIDSLOGG: de ca. 30 titlene som må rettes med «Rett match».
+4. Arbeidsflyt som virket: plan først ved større endringer, gren, test, pull request, brukeren slår sammen, sjekk live med `?sjekk=<tall>`.
+
+## Lærdom fra økta
+
+- Verktøyet som kjører SQL mot D1 (Cloudflare-connector) ble avvist for `CREATE TABLE` da jeg ba om det på egen hånd, men fungerte etter at brukeren eksplisitt ba om at SQL-en skulle kjøres. Les kan gjøres fritt; skriving krever tydelig bestilling fra brukeren.
+- `gh pr create` virker ikke; bruk `gh api repos/hallgeiro/filmtips/pulls -f …`.
+- Hono: en middleware gjelder bare ruter som er registrert *etter* den. Titlene-middlewaren ligger før alle film-rutene.
+- TMDB gir originaltittelen (f.eks. kinesisk) når `nb-NO`/`en-US` mangler tittel. Løsning: `/translations`, så `/alternative_titles`.
+- Når en Python-heredoc skriver filer: `'\\n'` blir en bokstavelig `\n` i filen. Sjekk filen etterpå.
+- Brukeren oppdager ting ved å bruke siden. Be om hvor feilen vises (eller skjermbilde) før du gjetter.
+- Nettverk i skyøkta er begrenset til en tillatelsesliste (npm, GitHub osv.). TMDB nås ikke fra skallet, så TMDB-oppslag kan ikke prøves lokalt.
+
+## Oppstartsprompt til neste økt
+
+```
+Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtips.hallgeirolsen.com.
+
+START
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md. Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+2. Sjekk om åpne pull requests er slått sammen (gh api repos/hallgeiro/filmtips/pulls …).
+3. Lag en oppgaveliste og spør meg hva som er viktigst (forslag står i «Bestemt for neste økt»). Spør bare når noe ikke kan angres, er uklart eller gjelder utseende.
+
+SLIK ER DET SATT OPP
+- Kode: src/index.ts (hele backend), public/app.js, public/index.html, schema.sql. Språk i appen og dokumentasjon: norsk bokmål.
+- Publisering: alltid gren + pull request mot main; jeg trykker «Merge pull request». Du slår ikke sammen og pusher ikke til main. gh pr create virker ikke; bruk gh api. Cloudflare Workers Builds deployer main automatisk. Grenbyggene feiler alltid.
+- Databaseendringer: kjør SQL mot remote D1 «filmtips» før koden slås sammen (bare når jeg ber om det), og oppdater schema.sql i samme PR. Jeg har ikke terminal.
+- Titler vises på engelsk automatisk via en middleware på GET /api/* (se ARBEIDSLOGG 45–46).
+- Secrets settes i Cloudflare (Runtime), aldri i koden. Ikke rør andre Workers på kontoen.
+
+VIKTIG
+- Jeg har ikke terminal på jobb-PC-en. Alt jeg skal gjøre må være klikk i nettleser eller GitHub.
+- Dokumenter underveis: nytt punkt i ARBEIDSLOGG.md, schema.sql ved databaseendring, og docs/sesjonsnotat.md ved slutten av en økt. «Virker live» skrives først når jeg har bekreftet.
+- Vis meg en plan før endringer i mange filer. Gi meg valg når noe er uklart.
+- Korte, konkrete svar med mine gjøremål punktvis.
+```

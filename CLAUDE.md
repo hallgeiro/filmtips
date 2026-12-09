@@ -4,8 +4,22 @@
 lister, «sett», filmkveld). Cloudflare Worker (Hono, TypeScript) + D1 + vanlig JS i `public/`.
 Struktur, API-ruter, valg og historikk: [ARBEIDSLOGG.md](ARBEIDSLOGG.md). Les den før større
 endringer, og legg nye punkter i kronologien når noe endres. Oppsett: [README.md](README.md).
+Status, arbeidsregler, lærdom og oppstartsprompt: [docs/sesjonsnotat.md](docs/sesjonsnotat.md). **Les først.**
 
 Live: <https://filmtips.hallgeirolsen.com>. Språk i appen, kommentarer og dokumentasjon: norsk bokmål.
+
+## Dokumentasjon (gjelder alltid i dette repoet)
+
+Samme regler som i `hallgeiro/om-sorg`. Eieren ønsker dette hver gang:
+
+- **Dokumenter underveis, i samme commit som endringen:** nytt punkt i kronologien i
+  `ARBEIDSLOGG.md`, `schema.sql` ved databaseendring, og `docs/sesjonsnotat.md` etter en større
+  endring og alltid ved slutten av en økt («Status nå», «Hva som ikke er testet», «Bestemt for
+  neste økt», «Lærdom»).
+- **Hold oppstartsprompten nederst i `docs/sesjonsnotat.md` oppdatert**, slik at neste økt kan
+  fortsette uten å spørre om det samme igjen.
+- Skriv aldri at noe er dokumentert eller gjort uten at det er det. Skriv «virker live» først
+  når eieren har bekreftet det. Si ærlig hva som ikke er testet.
 
 ## Arbeidsmåte
 
