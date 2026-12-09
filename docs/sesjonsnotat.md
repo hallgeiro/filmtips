@@ -56,6 +56,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Hel beskrivelse | Filmvinduet viser hele beskrivelsen, ikke kuttet etter 300 tegn (78), med ti linjer og «Mer ▾» (79) | Slått sammen (PR #46 og #47), **ikke bekreftet av eieren** |
 | Filmkveld: dato og sletting | Synlig datofelt; den som oppretter en kveld kan slette den, med varsel (80). Ny kolonne `movie_nights.created_by` (kjørt i D1 2026-12-09) | Slått sammen (PR #48). Sletting **virker live** (bekreftet av eieren 2026-12-09); datofeltet på mobil ikke eksplisitt bekreftet |
 | Fyll inn manglende | «Rett match» fyller inn år/regissør/spilletid, og ny admin-knapp «Fyll inn manglende» for de 58 som mangler (81) | Slått sammen (PR #50), **ikke kjørt ennå** |
+| Rutenett: tid og karakter | Spilletid og karaktermerke på kortene i Bibliotek og Søk (82) | PR åpnet, **ikke slått sammen** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
