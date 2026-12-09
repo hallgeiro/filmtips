@@ -29,21 +29,21 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Område | Hva | Status |
 |---|---|---|
 | Engelske titler | Søk spør TMDB på `en-US` og `nb-NO`, viser engelsk tittel med originaltittel under (ARBEIDSLOGG 45). Lagrede titler byttes til engelsk ved visning av en middleware på `GET /api/*` (46) | I `main`. **Virker live**: «Hard Boiled» og en spansk tittel bekreftet av brukeren 2026-12-09 |
-| Samarbeid om lister | Eieren legger til medlemmer direkte; medlemmer kan legge til, fjerne og flytte filmer (47) | PR #9, **ikke slått sammen og ikke prøvd i nettleser** |
-| Felles «Best 2026» | Lister med samme navn slås sammen til en levende rangert visning (plassering + 0,25 per liste) (47) | PR #9, **ikke slått sammen og ikke prøvd i nettleser** |
+| Samarbeid om lister | Eieren legger til medlemmer direkte; medlemmer kan legge til, fjerne og flytte filmer (47) | Slått sammen (PR #9). Samarbeid **ikke bekreftet** av eieren |
+| Felles «Best 2026» | Lister med samme navn slås sammen til en levende rangert visning (plassering + 0,25 per liste) (47) | Slått sammen (PR #9), **i bruk** (eieren lagret en fellesliste 2026-12-09) |
 | Knapperad i listevisning | Rediger, Samarbeid og Slett liste i fanestil (49, PR #10) | I `main`. **Virker live**, bekreftet av brukeren 2026-12-09 |
-| Listevisning i CLZ-stil | `filmRow()` i Bibliotek, Søk, lister, Sett og fellesliste (52) | PR åpnet, **ikke slått sammen og ikke prøvd i nettleser** |
-| Regissør i listevisninger | Under tittelen i Bibliotek, Søk, lister, Sett og fellesliste (53) | PR åpnet, **ikke slått sammen og ikke prøvd i nettleser** |
-| Anbefalinger i ny stil | Feed med `filmRow()`, regissør og engelsk tittel (54) | PR åpnet, **ikke slått sammen og ikke prøvd i nettleser** |
-| Medvirkende i filmvinduet | Regi, foto, manus og skuespillere (55). Slått sammen (PR #15), trangt på mobil ifølge brukeren, rettet i 56: etikett over navn, 5 skuespillere + «Mer» | 56 er PR åpnet, **ikke slått sammen og ikke prøvd på mobil**. 55 er live |
-| Tøm-knapp i søkefelt | ✕ i alle søkefelt (57). Slått sammen (PR #17), men ✕ lå langt unna feltet på nett; rettet i 58 | 58: PR åpnet, **ikke slått sammen og ikke sett** |
-| Regissør: søk og regissørside | Regissørtreff i Søk, klikkbare regissørnavn overalt, regissørside med filmene etter år (59) | PR åpnet, **ikke slått sammen og ikke sett i nettleser** |
+| Listevisning i CLZ-stil | `filmRow()` i Bibliotek, Søk, lister, Sett og fellesliste (52) | Slått sammen (PR #12), **virker live** (sett i eierens skjermbilder 2026-12-09) |
+| Regissør i listevisninger | Under tittelen i Bibliotek, Søk, lister, Sett og fellesliste (53) | Slått sammen (PR #13), **virker live** (sett i eierens skjermbilder 2026-12-09) |
+| Anbefalinger i ny stil | Feed med `filmRow()`, regissør og engelsk tittel (54) | Slått sammen (PR #14), **virker live** (sett i eierens skjermbilder 2026-12-09) |
+| Medvirkende i filmvinduet | Regi, foto, manus og skuespillere (55). Slått sammen (PR #15), trangt på mobil ifølge brukeren, rettet i 56: etikett over navn, 5 skuespillere + «Mer» | Slått sammen (PR #15 og #16), **i bruk**; den kompakte mobilvisningen er ikke eksplisitt bekreftet |
+| Tøm-knapp i søkefelt | ✕ i alle søkefelt (57). Slått sammen (PR #17), men ✕ lå langt unna feltet på nett; rettet i 58 | Slått sammen (PR #17 og #18), **ikke bekreftet** av eieren |
+| Regissør: søk og regissørside | Regissørtreff i Søk, klikkbare regissørnavn overalt, regissørside med filmene etter år (59) | Slått sammen (PR #19), **virker live** (brukt av eieren, rettet i 71) |
 | Dobbel bibliotekliste | «Vis i biblioteket» ga hver film to ganger (60) | Slått sammen (PR #20), **ikke bekreftet av eieren** |
 | Tilbake til regissørlisten | Film åpnet fra regissørsiden: × og «←» går tilbake til listen (61) | Slått sammen (PR #21), **ikke bekreftet av eieren** |
 | Fjern film fra biblioteket (admin) | «🗑 Fjern fra biblioteket» i filmvinduet og «🗑 Slett film» i Rett match (62) | Slått sammen (PR #22), **ikke bekreftet av eieren** |
 | Regissør med mange filmer | Miike ga feilmelding; id-ene deles i bolker (63) | Slått sammen (PR #23), **virker live** (bekreftet av eieren 2026-12-09) |
 | Filmkveld: steg og stemmesortering | Stegvisning (Svar → Foreslå → Stem → Vinner) og ønsker sortert etter stemmer med «Leder: …» (64) | Slått sammen (PR #25), **virker live** (bekreftet av eieren 2026-12-09) |
-| Filmkveld: C–F | Alle kan foreslå kveld, «Etter kvelden» (sett, karakter, ta med ønsker), presist varsel, kopier oppsummering (65) | PR åpnet, **ikke slått sammen og ikke sett av eieren** |
+| Filmkveld: C–F | Alle kan foreslå kveld, «Etter kvelden» (sett, karakter, ta med ønsker), presist varsel, kopier oppsummering (65) | Slått sammen (PR #26), **i bruk**; hele flyten er ikke testet (se «Bestemt for neste økt») |
 | Spilletid overalt | Spilletid fra TMDB på filmer som ikke er i biblioteket, i alle listevisninger, også Søk, fellesliste og regissørside (66) | Slått sammen (PR #29), **virker live** (bekreftet av eieren 2026-12-09) |
 | Lagre fellesliste | «💾 Lagre som min liste» i fellesliste-visningen (67) | Slått sammen (PR #31), **virker live** (bekreftet av eieren 2026-12-09) |
 | Varsel om ny liste | Banner og prikk når noen har lagt deg til i en liste (68) | Slått sammen (PR #31), **ikke sett av eieren** |
@@ -59,8 +59,8 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Rutenett: tid og karakter | Spilletid og karaktermerke på kortene i Bibliotek og Søk (82) | Slått sammen (PR #51), **virker live** (sett i eierens skjermbilde 2026-12-09, f.eks. «128 min · Fil») |
 | Eget cover | Admin laster opp cover i «Rett match»; lagres i ny tabell `covers` (83). Tabellen ble opprettet i D1 2026-12-09 før sammenslåing | Slått sammen (PR #52), **virker live** (bekreftet av eieren 2026-12-09, f.eks. «Lovers Rock») |
 | Rett tittel/år/regissør | Felt i «Rett match» for å rette tittel, år og regissør for hånd (84) | Slått sammen (PR #54), **virker live** (bekreftet av eieren 2026-12-09, Small Axe-titlene rettet) |
-| Sikkerhet: PIN-lås | Samtidige PIN-forsøk kan ikke lenger omgå låsen; README oppdatert (86) | PR åpnet, **ikke slått sammen** |
-| Personsider | Søk og sider for skuespillere, foto og manus, som for regissører (87), og «Vis i biblioteket» for alle roller (88) | 87 slått sammen (PR #58), **ikke bekreftet av eieren**; 88 PR åpnet |
+| Sikkerhet: PIN-lås | Samtidige PIN-forsøk kan ikke lenger omgå låsen; README oppdatert (86) | Slått sammen (PR #57), live; eieren har ikke meldt om problemer med innlogging |
+| Personsider | Søk og sider for skuespillere, foto og manus, som for regissører (87), og «Vis i biblioteket» for alle roller (88) | Slått sammen (PR #58 og #59). 88 **virker live** (eieren fant Christian Bales filmer via «Vis i biblioteket»); 87 er i bruk |
 | Bibliotekstruktur | Uten UNIQUE(title, year), med `source_title`/`manual`, og `library_people` for søk på skuespillere (89). SQL kjørt i D1 2026-12-09 (6 667 rader, alle like etter kopiering; 3 merket manual) | Slått sammen (PR #60). «Hent medvirkende» **ikke kjørt ennå** |
 | Sikkerhetskopi | «⬇ Sikkerhetskopi» (lokal fil) og nattlig kopi til R2 `filmtips-backup`, 30 beholdes (90) | Slått sammen (PR #61). Nedlasting **virker live** (eieren 2026-12-09); nattlig kopi ikke sjekket ennå |
 | Gjenoppretting | «↺ Gjenopprett…» under Admin, med ny kopi i R2 først og bekreftelse med GJENOPPRETT (91) | Slått sammen (PR #62), **ikke prøvd mot ekte data** |
@@ -70,7 +70,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
 - **Drift:** Cloudflare Workers Builds deployer fra `main`. Grenbyggene feiler alltid; bare bygget for `main` teller.
 
-## Plex-idé fra eieren (2026-12-09, hel beskrivelse, ikke prøvd)
+## Plex-idé fra eieren (2026-12-09; importen er laget og kjørt, se ARBEIDSLOGG 72–73 og 85. «Tilgjengelig på Plex»-merke og -lenke er ikke laget)
 
 Eieren limte inn denne beskrivelsen og vil at den følger med til neste økt. Teksten står her slik han ga den (uten å være verifisert av Claude); kommentarer fra Claude står under.
 
@@ -118,7 +118,7 @@ Nøkkelen (`X-Plex-Token`) er et passord: aldri i chatten eller i repoet. Filen 
 - Listevisning i CLZ-stil (punkt 52): `filmRow()` er bare kjørt i Node mot en stubb, ikke sett i nettleser. Plakathøyde (min. 7,5 rem), tekstbryting på smal skjerm og rader uten plakat er ikke kontrollert visuelt.
 - Filmkveld C–F (punkt 65): prøvd i Chromium på 390 px med falsk API (skjema for vanlig bruker, etter-kvelden-boksen, kopiert tekst, `seen`- og `carry`-kall, presist banner), men aldri mot ekte data. Rutene `POST /api/nights` og `POST /api/nights/:id/carry` er bare syntakssjekket og SQL-semantikken (`id IS NOT ?`) prøvd i SQLite, ikke kjørt i Workers/D1. «Kopier» bruker utklippstavlen; på telefon uten HTTPS-tillatelse brukes en reserve (`execCommand`), ikke prøvd der.
 - Filmkveld steg og sortering (punkt 64): prøvd i Chromium på 390 px med falsk API (steg, «Leder: Beta (3 stemmer)», sortering, ingen JS-feil), men ikke mot ekte data og ikke sett av eieren. Visningen etter at vinner er valgt er ikke prøvd; da skjules stegene hvis kvelden er avsluttet uten vinner.
-- Fjerning fra biblioteket (punkt 62): ikke prøvd i appen. Slettingen kan ikke angres (filmen kan legges til igjen).
+- Fjerning fra biblioteket (punkt 62): ikke bekreftet av eieren. Slettingen kan ikke angres (filmen kan legges til igjen).
 - Tilbake til regissørlisten (punkt 61): ikke sett i nettleser. Telefonens egen tilbake-knapp styres ikke av dette (appen bruker ikke nettleserhistorikk for vinduer).
 - Dobbel liste (punkt 60): rettelsen er ikke sett i nettleser.
 - Regissør (punkt 59): regissørsiden ble brukt av brukeren (Tavernier) og viste filmene riktig i biblioteket, bortsett fra dobbeltvisningen. Resten er ikke bekreftet. ikke sett i nettleser, og TMDB-oppslagene er ikke prøvd mot ekte data. Uten person-id søkes det på navn, så to regissører med samme navn kan forveksles (id brukes bare fra regissørtreff i Søk). Regissørsiden viser bare filmer, ikke TV. Filmer uten utgivelsesår havner nederst under «Uten år».

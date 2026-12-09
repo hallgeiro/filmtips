@@ -197,8 +197,8 @@ Sammendrag av oppsett, arkitektur og utviklingsarbeid. Filmtips er en ikke-komme
 ## Kjente begrensninger og mulige neste steg
 
 - **Senere:** TV-visning for Google TV (stor tekst, piltaster). Eieren ønsker det, men ikke nå; se `docs/sesjonsnotat.md`.
-- **Neste økt:** test filmkveld-flyten med ekte data (sjekkliste i `docs/sesjonsnotat.md` under «Bestemt for neste økt»). Eieren har bedt om dette.
-- **Neste økt:** importer filmsamlingen fra Plex (XML med TMDB-id-er) til biblioteket som filsamling; planen står i `docs/sesjonsnotat.md`.
+- **Neste økt:** test «Hent medvirkende» og sjekk nattlige sikkerhetskopier, deretter filmkveld-flyten med ekte data (se «Bestemt for neste økt» i `docs/sesjonsnotat.md`).
+- Plex-importen er gjort (punkt 72–73, 85). Mulig oppfølging: merke «Tilgjengelig på Plex» med lenke (krever Plex-id, dvs. ny import og databaseendring).
 - Plex-filmer som Plex ikke har kjent igjen, har filnavnet som tittel og år 0, og blir derfor ikke funnet blant eksisterende filmer. Ved ny Plex-import kan slike gi dobbeltrader; sjekk med `SELECT tmdb_id, COUNT(*) FROM library WHERE tmdb_id IS NOT NULL GROUP BY tmdb_id, media_type HAVING COUNT(*) > 1`.
 - Rundt 30 titler må rettes manuelt med «Rett match» (IMDb-kode eller TMDB-lenke). Det koster ingen OMDb-oppslag.
 - Letterboxd og IMDb har ikke åpent API og brukes ikke direkte. OMDb og Wikidata dekker mye av det samme.
