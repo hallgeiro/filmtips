@@ -2430,6 +2430,39 @@ function rsvpHtml(rsvps, users) {
 		</div>`;
 }
 
+// Stegvisning øverst på kvelden: svar → foreslå → stem → vinner. Markerer hvor du er nå.
+function nightStepsHtml(open, winner, rsvps, wishes, maxWishes) {
+	if (!open && !winner) return ''
+	const mineRsvp = rsvps.some((r) => r.username === me)
+	const mineCount = wishes.filter((w) => w.username === me).length
+	const andres = wishes.filter((w) => w.username !== me)
+	const stemte = andres.some((w) => w.voters.includes(me))
+	const steg = [
+		['Svar', mineRsvp, 'Svar om du kommer.'],
+		['Foreslå', mineCount > 0, `Foreslå en film (opptil ${maxWishes}).`],
+		['Stem', stemte, andres.length ? 'Gi 👍 til filmer du vil se.' : 'Venter på at andre foreslår film.'],
+		['Vinner', !!winner, 'Admin velger vinner når avstemningen er ferdig.'],
+	]
+	const na = me ? steg.findIndex((x) => !x[1]) : -1
+	const chips = steg
+		.map(([navn, ferdig], i) => {
+			const stil = ferdig ? 'bg-emerald-500/20 text-emerald-300' : i === na ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-800 text-slate-400'
+			return `<div class="flex-1 rounded-lg px-1 py-1.5 text-center text-xs ${stil}">${ferdig ? '✓' : i + 1} ${navn}</div>`
+		})
+		.join('')
+	const hint = !me ? 'Velg navnet ditt øverst for å være med.' : na >= 0 ? `Neste: ${steg[na][2]}` : ''
+	return `<div class="mt-3"><div class="flex gap-1">${chips}</div>${hint ? `<p class="text-sm text-amber-300 mt-1.5">${hint}</p>` : ''}</div>`
+}
+
+// «Leder: …» over ønskelisten, eller uavgjort
+function nightLeadHtml(wishes) {
+	const topp = Math.max(0, ...wishes.map((w) => w.voters.length))
+	if (!topp) return ''
+	const ledere = wishes.filter((w) => w.voters.length === topp)
+	const stemmer = `${topp} stemme${topp === 1 ? '' : 'r'}`
+	return `<p class="text-sm text-amber-300 mb-2">${ledere.length === 1 ? `Leder: <b>${esc(ledere[0].title)}</b> (${stemmer})` : `Likt mellom ${ledere.map((w) => `<b>${esc(w.title)}</b>`).join(' og ')} (${stemmer} hver)`}</p>`
+}
+
 async function loadNights() {
 	$('#night-form').classList.toggle('hidden', !isAdmin);
 	if (nightId) return openNight(nightId);
@@ -2505,14 +2538,18 @@ async function openNight(id) {
 			</div>`
 					: ''
 			}
+			${nightStepsHtml(open, winner, rsvps, wishes, max_wishes)}
 			${rsvpHtml(rsvps, users)}
 			${!open && !winner ? '<div class="mt-3 text-sm text-slate-400">Kvelden er avsluttet.</div>' : ''}
 			${isAdmin ? `<div class="mt-2 flex gap-3 text-xs">${!open ? '<button data-night-reopen class="underline text-slate-300">Åpne igjen</button>' : ''}<button data-night-del class="underline text-red-400">Slett kveld</button></div>` : ''}`;
 		$('#night-add').classList.toggle('hidden', !open);
 		const mineCount = wishes.filter((w) => w.username === me).length;
 		$('#night-q').placeholder = me ? `Søk etter film… (${mineCount}/${max_wishes} ønsker)` : 'Velg navnet ditt øverst for å legge inn ønsker';
+		// Flest stemmer øverst; like mange stemmer beholder rekkefølgen de ble foreslått i
+		const sortert = [...wishes].sort((x, y) => y.voters.length - x.voters.length)
 		$('#night-wishes').innerHTML = wishes.length
-			? wishes
+			? (open ? nightLeadHtml(wishes) : '') +
+				sortert
 					.map((w) => {
 						const voted = w.voters.includes(me);
 						const isWinner = w.id === night.winner_wish_id;

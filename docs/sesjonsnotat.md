@@ -38,10 +38,11 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Medvirkende i filmvinduet | Regi, foto, manus og skuespillere (55). Slått sammen (PR #15), trangt på mobil ifølge brukeren, rettet i 56: etikett over navn, 5 skuespillere + «Mer» | 56 er PR åpnet, **ikke slått sammen og ikke prøvd på mobil**. 55 er live |
 | Tøm-knapp i søkefelt | ✕ i alle søkefelt (57). Slått sammen (PR #17), men ✕ lå langt unna feltet på nett; rettet i 58 | 58: PR åpnet, **ikke slått sammen og ikke sett** |
 | Regissør: søk og regissørside | Regissørtreff i Søk, klikkbare regissørnavn overalt, regissørside med filmene etter år (59) | PR åpnet, **ikke slått sammen og ikke sett i nettleser** |
-| Dobbel bibliotekliste | «Vis i biblioteket» ga hver film to ganger (60) | Slått sammen (PR #23), **virker live** (bekreftet av eieren 2026-12-09) |
-| Tilbake til regissørlisten | Film åpnet fra regissørsiden: × og «←» går tilbake til listen (61) | PR åpnet, **ikke slått sammen og ikke sett** |
-| Fjern film fra biblioteket (admin) | «🗑 Fjern fra biblioteket» i filmvinduet og «🗑 Slett film» i Rett match (62) | PR åpnet, **ikke slått sammen og ikke sett** |
-| Regissør med mange filmer | Miike ga feilmelding; id-ene deles i bolker (63) | PR åpnet, **ikke slått sammen og ikke sett** |
+| Dobbel bibliotekliste | «Vis i biblioteket» ga hver film to ganger (60) | Slått sammen (PR #20), **ikke bekreftet av eieren** |
+| Tilbake til regissørlisten | Film åpnet fra regissørsiden: × og «←» går tilbake til listen (61) | Slått sammen (PR #21), **ikke bekreftet av eieren** |
+| Fjern film fra biblioteket (admin) | «🗑 Fjern fra biblioteket» i filmvinduet og «🗑 Slett film» i Rett match (62) | Slått sammen (PR #22), **ikke bekreftet av eieren** |
+| Regissør med mange filmer | Miike ga feilmelding; id-ene deles i bolker (63) | Slått sammen (PR #23), **virker live** (bekreftet av eieren 2026-12-09) |
+| Filmkveld: steg og stemmesortering | Stegvisning (Svar → Foreslå → Stem → Vinner) og ønsker sortert etter stemmer med «Leder: …» (64) | PR åpnet, **ikke slått sammen og ikke sett av eieren** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -50,6 +51,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 ## Hva som ikke er testet mot virkeligheten
 
 - Listevisning i CLZ-stil (punkt 52): `filmRow()` er bare kjørt i Node mot en stubb, ikke sett i nettleser. Plakathøyde (min. 7,5 rem), tekstbryting på smal skjerm og rader uten plakat er ikke kontrollert visuelt.
+- Filmkveld steg og sortering (punkt 64): prøvd i Chromium på 390 px med falsk API (steg, «Leder: Beta (3 stemmer)», sortering, ingen JS-feil), men ikke mot ekte data og ikke sett av eieren. Visningen etter at vinner er valgt er ikke prøvd; da skjules stegene hvis kvelden er avsluttet uten vinner.
 - Fjerning fra biblioteket (punkt 62): ikke prøvd i appen. Slettingen kan ikke angres (filmen kan legges til igjen).
 - Tilbake til regissørlisten (punkt 61): ikke sett i nettleser. Telefonens egen tilbake-knapp styres ikke av dette (appen bruker ikke nettleserhistorikk for vinduer).
 - Dobbel liste (punkt 60): rettelsen er ikke sett i nettleser.
@@ -82,13 +84,15 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 16. Tilbake til regissørlisten slått sammen (PR #21, punkt 61). Brukeren la til «The French Minister» som test i biblioteket og fant ingen måte å ta den bort på; admin-fjerning lagt til (punkt 62).
 17. Fjerning fra biblioteket slått sammen (PR #22, punkt 62). Brukeren fikk «regissør kan ikke hentes» for Takashi Miike (13 Assassins); sannsynlig årsak var D1s grense på 100 parametere, rettet i punkt 63.
 18. Dokumentasjonsreglene fra om-sorg innført: dette sesjonsnotatet, regler i `CLAUDE.md` og oppstartsprompt nederst.
+19. Miike-feilen rettet (PR #23, punkt 63), **bekreftet live** av eieren. Eieren fant filmkveld uklar; Claude foreslo seks forbedringer (A–F) og eieren ba om «det du foreslår». Tolket som Claudes anbefaling: A (stegvisning) og B (sortering etter stemmer) i punkt 64. C–F står i «Bestemt for neste økt».
 
 ## Bestemt for neste økt, i rekkefølge
 
 1. Sjekk om PR #9 er slått sammen og om brukeren har prøvd samarbeid og felleslister. Rett det de finner. Skriv «virker live» i dokumentasjonen først når de har bekreftet.
-2. Forslag (spør brukeren hva som er viktigst): justere vekten på stemmebonusen (`COMBINED_VOTE_BONUS`) etter bruk; la en delt liste telle som flere stemmer; knapp for å lagre en fellesliste som vanlig liste; varsel i appen når man blir lagt til i en liste.
-3. Fra «Kjente begrensninger» i ARBEIDSLOGG: de ca. 30 titlene som må rettes med «Rett match».
-4. Arbeidsflyt som virket: plan først ved større endringer, gren, test, pull request, brukeren slår sammen, sjekk live med `?sjekk=<tall>`.
+2. Filmkveld, resten av forslagene: C alle kan foreslå en kveld (evt. automatisk avslutning på dato med flest stemmer), D etter kvelden: «Merk som sett», karakter og flytt uvalgte ønsker til neste kveld (trenger trolig databaseendring), E mer presist varsel («Du har ikke stemt på …»), F kopier kveldens oppsummering til gruppechat. Spør brukeren hva som er viktigst.
+3. Forslag (spør brukeren hva som er viktigst): justere vekten på stemmebonusen (`COMBINED_VOTE_BONUS`) etter bruk; la en delt liste telle som flere stemmer; knapp for å lagre en fellesliste som vanlig liste; varsel i appen når man blir lagt til i en liste.
+4. Fra «Kjente begrensninger» i ARBEIDSLOGG: de ca. 30 titlene som må rettes med «Rett match».
+5. Arbeidsflyt som virket: plan først ved større endringer, gren, test, pull request, brukeren slår sammen, sjekk live med `?sjekk=<tall>`.
 
 ## Lærdom fra økta
 
