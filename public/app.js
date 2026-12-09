@@ -1657,7 +1657,13 @@ $('#feed').addEventListener('click', async (e) => {
 });
 
 /* ---------- Detaljark ---------- */
-function closeModal() {
+// Filmvinduet åpnet fra en regissørside: × (og Esc/bakgrunn) går tilbake til regissørlisten i stedet for å lukke alt.
+// Kall closeModal(true) når vinduet skal lukkes uansett (f.eks. når man går til en annen fane).
+let filmFromDirector = false;
+let dirScroll = 0;
+function closeModal(force = false) {
+	if (force !== true && filmFromDirector && currentModalMovie && dirState.data) return returnToDirector();
+	filmFromDirector = false;
 	$('#modal').classList.add('hidden');
 	document.body.classList.remove('overflow-hidden');
 }
@@ -1764,7 +1770,7 @@ async function initModalLists(movie, mt, message = '', keepOpen = false) {
 		if (!open) return;
 		listId = Number(open.dataset.mlOpen);
 		listsSub = 'lists';
-		closeModal();
+		closeModal(true);
 		setTab('lists');
 	};
 
@@ -2032,6 +2038,8 @@ function initLibAdd(movie, mt) {
 				open = false;
 				valgt.clear();
 				$('#lib-badge').innerHTML = libBadge(r.formats);
+				const dirFilm = dirState.data?.films.find((f) => f.id === movie.id);
+				if (dirFilm && mt === 'movie') dirFilm.library_formats = r.formats;
 				const hit = lastSearchResults.find((m) => m.id === movie.id && m.media_type === mt);
 				if (hit) {
 					hit.library_formats = r.formats;
@@ -2059,6 +2067,7 @@ async function openMovie(movie) {
 	document.body.classList.add('overflow-hidden');
 	$('#modal-body').parentElement.scrollTop = 0; // alltid start øverst, ikke der forrige film ble scrollet til
 	$('#modal-body').innerHTML = `
+		${filmFromDirector && dirState.data ? `<button data-film-back class="mb-3 text-sm text-slate-400 hover:text-white">← ${esc(dirState.data.person.name)}</button>` : ''}
 		<div class="flex gap-4 pr-6">
 			<div class="w-28 shrink-0 aspect-[2/3] bg-slate-700 rounded-lg overflow-hidden">${posterTag(movie.poster_path, movie.title, 'w342')}</div>
 			<div class="min-w-0">
@@ -2220,7 +2229,7 @@ async function openMovie(movie) {
 					comment: $('#comment').value,
 				}),
 			});
-			closeModal();
+			closeModal(true);
 			setTab('feed');
 		} catch (ex) {
 			showErr(ex.message);
@@ -2633,7 +2642,15 @@ function renderDirector() {
 		</div>`;
 }
 
+function returnToDirector() {
+	filmFromDirector = false;
+	currentModalMovie = null;
+	renderDirector();
+	$('#modal-body').parentElement.scrollTop = dirScroll;
+}
+
 async function openDirector(name, personId, back) {
+	filmFromDirector = false;
 	currentModalMovie = null;
 	$('#modal').classList.remove('hidden');
 	document.body.classList.add('overflow-hidden');
@@ -2679,10 +2696,15 @@ $('#modal-body').addEventListener('click', (e) => {
 		lib.director = dirState.data.person.name;
 		lib.kind = '';
 		lib.format = '';
-		closeModal();
+		closeModal(true);
 		setTab('library'); // laster biblioteket selv (loadLibrary(true)) med filteret over
 		return;
 	}
+	if (e.target.closest('[data-film-back]')) return returnToDirector();
 	const film = e.target.closest('.dir-film');
-	if (film) openMovie(JSON.parse(film.dataset.movie));
+	if (film) {
+		dirScroll = $('#modal-body').parentElement.scrollTop;
+		filmFromDirector = true;
+		openMovie(JSON.parse(film.dataset.movie));
+	}
 });
