@@ -9,6 +9,7 @@ type Bindings = {
 	TMDB_API_KEY: string
 	OMDB_API_KEY?: string
 	USERS: string
+	BACKUP?: R2Bucket // R2-bøtta filmtips-backup: nattlige sikkerhetskopier
 }
 type Ctx = Context<{ Bindings: Bindings }>
 
@@ -260,6 +261,8 @@ const hitFrom = (r: any, type: 'movie' | 'tv'): Hit => ({
 })
 
 const IMDB_RE = /tt\d{6,10}/i
+// Gyldig plakatsti: fra TMDB («/abc.jpg») eller eget cover («/api/cover/12?v=1700000000000»)
+const POSTER_RE = /^(?:\/[\w.-]+|\/api\/cover\/\d+\?v=\d+)$/
 
 // ---------- Regissør og spilletid ----------
 // Regissør(er) og spilletid til listevisninger: fra biblioteket når filmen finnes der, ellers fra TMDB i ett oppslag
@@ -661,7 +664,7 @@ app.post('/api/recommendations', async (c) => {
 	const username = String(b.username ?? '').trim()
 	const rating = Number(b.rating)
 	const comment = String(b.comment ?? '').trim()
-	const poster_path = typeof b.poster_path === 'string' && /^\/[\w.-]+$/.test(b.poster_path) ? b.poster_path : null
+	const poster_path = typeof b.poster_path === 'string' && POSTER_RE.test(b.poster_path) ? b.poster_path : null
 
 	if (!Number.isInteger(tmdb_id) || tmdb_id <= 0) return c.json({ error: 'Ugyldig film' }, 400)
 	if (!title || title.length > 200) return c.json({ error: 'Ugyldig tittel' }, 400)
@@ -770,7 +773,7 @@ app.post('/api/ratings', async (c) => {
 
 	const rating = Number(b.rating)
 	const title = String(b.title ?? '').trim()
-	const poster_path = typeof b.poster_path === 'string' && /^\/[\w.-]+$/.test(b.poster_path) ? b.poster_path : null
+	const poster_path = typeof b.poster_path === 'string' && POSTER_RE.test(b.poster_path) ? b.poster_path : null
 	if (!Number.isInteger(rating) || rating < 1 || rating > 10) return c.json({ error: 'Karakter må være 1–10' }, 400)
 	if (!title || title.length > 200) return c.json({ error: 'Ugyldig tittel' }, 400)
 	await c.env.DB.prepare(
@@ -807,7 +810,7 @@ app.post('/api/seen', async (c) => {
 	}
 
 	const title = String(b.title ?? '').trim()
-	const poster_path = typeof b.poster_path === 'string' && /^\/[\w.-]+$/.test(b.poster_path) ? b.poster_path : null
+	const poster_path = typeof b.poster_path === 'string' && POSTER_RE.test(b.poster_path) ? b.poster_path : null
 	if (!title || title.length > 200) return c.json({ error: 'Ugyldig tittel' }, 400)
 	await markSeen(c, { tmdb_id, media_type, title, year: yearOf(b.year), poster_path, username: who.user })
 	return c.json({ ok: true })
@@ -831,7 +834,7 @@ app.post('/api/viewings', async (c) => {
 	const tmdb_id = Number(b.tmdb_id)
 	const media_type = b.media_type === 'tv' ? 'tv' : 'movie'
 	const title = String(b.title ?? '').trim()
-	const poster_path = typeof b.poster_path === 'string' && /^\/[\w.-]+$/.test(b.poster_path) ? b.poster_path : null
+	const poster_path = typeof b.poster_path === 'string' && POSTER_RE.test(b.poster_path) ? b.poster_path : null
 	if (!Number.isInteger(tmdb_id) || tmdb_id <= 0) return c.json({ error: 'Ugyldig film' }, 400)
 	if (!title || title.length > 200) return c.json({ error: 'Ugyldig tittel' }, 400)
 	const f = viewingFields(b)
@@ -1183,7 +1186,7 @@ app.post('/api/lists/:id/items', async (c) => {
 	const title = String(b.title ?? '').trim()
 	const media_type = b.media_type === 'tv' ? 'tv' : 'movie'
 	const year = String(b.year ?? '').trim().slice(0, 4) || null
-	const poster_path = typeof b.poster_path === 'string' && /^\/[\w.-]+$/.test(b.poster_path) ? b.poster_path : null
+	const poster_path = typeof b.poster_path === 'string' && POSTER_RE.test(b.poster_path) ? b.poster_path : null
 	if (!Number.isInteger(tmdb_id) || tmdb_id <= 0) return c.json({ error: 'Ugyldig film' }, 400)
 	if (!title || title.length > 200) return c.json({ error: 'Ugyldig tittel' }, 400)
 	const count = await c.env.DB.prepare(`SELECT COUNT(*) AS n, COALESCE(MAX(position), 0) AS maxpos FROM film_list_items WHERE list_id = ?`)
@@ -1452,7 +1455,7 @@ app.post('/api/nights/:id/wishes', async (c) => {
 	const title = String(b.title ?? '').trim()
 	const year = Number(b.year) || null
 	const comment = String(b.comment ?? '').trim()
-	const poster = typeof b.poster_path === 'string' && /^\/[\w.-]+$/.test(b.poster_path) ? b.poster_path : null
+	const poster = typeof b.poster_path === 'string' && POSTER_RE.test(b.poster_path) ? b.poster_path : null
 	if (!Number.isInteger(tmdbId) || tmdbId <= 0 || !title || title.length > 200) return c.json({ error: 'Ugyldig film' }, 400)
 	if (comment.length > 300) return c.json({ error: 'Kommentaren er for lang (maks 300 tegn)' }, 400)
 	const who = await actAs(c, b.username)
@@ -2414,4 +2417,65 @@ app.post('/api/admin/library/plex', async (c) => {
 
 app.notFound((c) => (c.req.path.startsWith('/api/') ? c.json({ error: 'Ikke funnet' }, 404) : c.env.ASSETS.fetch(c.req.raw)))
 
-export default app
+// ---------- Sikkerhetskopi ----------
+// Alle tabeller med appens data som én JSON-fil. `user_pins` er bevisst utelatt: en 6-sifret PIN kan gjettes ut fra
+// hashen hvis filen kommer på avveie. Etter en gjenoppretting lager hver bruker PIN på nytt. `library_people` er også
+// utelatt (stor, og kan hentes på nytt fra TMDB med «Hent medvirkende»).
+const BACKUP_TABLES = [
+	'library', 'covers', 'recommendations', 'rec_comments', 'ratings', 'seen_films', 'viewings',
+	'film_lists', 'film_list_items', 'film_list_members', 'movie_nights', 'wishes', 'wish_votes', 'night_rsvps',
+]
+const BACKUP_KEEP = 30 // antall nattlige kopier som beholdes i R2
+
+async function makeBackup(env: Bindings): Promise<string> {
+	const tables: Record<string, unknown[]> = {}
+	for (const t of BACKUP_TABLES) {
+		try {
+			tables[t] = (await env.DB.prepare(`SELECT * FROM ${t}`).all()).results
+		} catch {
+			tables[t] = [] // tabellen finnes ikke (ennå)
+		}
+	}
+	return JSON.stringify({ app: 'filmtips', format: 1, created: new Date().toISOString(), note: 'user_pins er ikke med', tables })
+}
+
+// Lokal kopi: admin laster ned filen (knappen «Last ned sikkerhetskopi»)
+app.get('/api/admin/backup', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const day = new Date().toISOString().slice(0, 10)
+	return new Response(await makeBackup(c.env), {
+		headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="filmtips-sikkerhetskopi-${day}.json"` },
+	})
+})
+
+// Kopiene i skyen (R2): liste og nedlasting av én
+app.get('/api/admin/backups', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	if (!c.env.BACKUP) return c.json({ results: [], error: 'R2 er ikke koblet til' })
+	const list = await c.env.BACKUP.list({ prefix: 'natt/' })
+	const results = list.objects.map((o) => ({ key: o.key, size: o.size, uploaded: o.uploaded.toISOString() })).sort((a, b) => b.key.localeCompare(a.key))
+	return c.json({ results })
+})
+app.get('/api/admin/backups/:name', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const name = c.req.param('name')
+	if (!c.env.BACKUP || !/^[\w.-]+\.json$/.test(name)) return c.json({ error: 'Ikke funnet' }, 404)
+	const obj = await c.env.BACKUP.get(`natt/${name}`)
+	if (!obj) return c.json({ error: 'Ikke funnet' }, 404)
+	return new Response(obj.body, { headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="filmtips-${name}"` } })
+})
+
+// Nattlig kopi til R2 (Cron Trigger i wrangler.jsonc). Beholder de siste BACKUP_KEEP.
+async function nightlyBackup(env: Bindings) {
+	if (!env.BACKUP) return
+	const key = `natt/${new Date().toISOString().slice(0, 10)}.json`
+	await env.BACKUP.put(key, await makeBackup(env), { httpMetadata: { contentType: 'application/json' } })
+	const list = await env.BACKUP.list({ prefix: 'natt/' })
+	const old = list.objects.map((o) => o.key).sort().slice(0, -BACKUP_KEEP)
+	if (old.length) await env.BACKUP.delete(old)
+}
+
+export default {
+	fetch: app.fetch,
+	scheduled: (_event: ScheduledEvent, env: Bindings, ctx: ExecutionContext) => ctx.waitUntil(nightlyBackup(env)),
+}

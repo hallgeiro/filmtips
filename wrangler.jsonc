@@ -26,6 +26,19 @@
 		}
 	],
 
+	// R2-bøtta for nattlige sikkerhetskopier (opprettet 2026-12-09). Se «Sikkerhetskopi» i src/index.ts.
+	"r2_buckets": [
+		{
+			"binding": "BACKUP",
+			"bucket_name": "filmtips-backup"
+		}
+	],
+
+	// Sikkerhetskopi hver natt kl. 03:17 norsk vintertid (02:17 UTC)
+	"triggers": {
+		"crons": ["17 2 * * *"]
+	},
+
 	// Navnene i nedtrekkslisten (kommaseparert). Endre til familie og venner.
 	"vars": {
 		"USERS": "Hallgeir,Eirik,Daniel"
