@@ -38,6 +38,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Medvirkende i filmvinduet | Regi, foto, manus og skuespillere (55). Slått sammen (PR #15), trangt på mobil ifølge brukeren, rettet i 56: etikett over navn, 5 skuespillere + «Mer» | 56 er PR åpnet, **ikke slått sammen og ikke prøvd på mobil**. 55 er live |
 | Tøm-knapp i søkefelt | ✕ i alle søkefelt (57). Slått sammen (PR #17), men ✕ lå langt unna feltet på nett; rettet i 58 | 58: PR åpnet, **ikke slått sammen og ikke sett** |
 | Regissør: søk og regissørside | Regissørtreff i Søk, klikkbare regissørnavn overalt, regissørside med filmene etter år (59) | PR åpnet, **ikke slått sammen og ikke sett i nettleser** |
+| Dobbel bibliotekliste | «Vis i biblioteket» ga hver film to ganger (60) | PR åpnet, **ikke slått sammen og ikke sett** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -46,7 +47,8 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 ## Hva som ikke er testet mot virkeligheten
 
 - Listevisning i CLZ-stil (punkt 52): `filmRow()` er bare kjørt i Node mot en stubb, ikke sett i nettleser. Plakathøyde (min. 7,5 rem), tekstbryting på smal skjerm og rader uten plakat er ikke kontrollert visuelt.
-- Regissør (punkt 59): ikke sett i nettleser, og TMDB-oppslagene er ikke prøvd mot ekte data. Uten person-id søkes det på navn, så to regissører med samme navn kan forveksles (id brukes bare fra regissørtreff i Søk). Regissørsiden viser bare filmer, ikke TV. Filmer uten utgivelsesår havner nederst under «Uten år».
+- Dobbel liste (punkt 60): rettelsen er ikke sett i nettleser.
+- Regissør (punkt 59): regissørsiden ble brukt av brukeren (Tavernier) og viste filmene riktig i biblioteket, bortsett fra dobbeltvisningen. Resten er ikke bekreftet. ikke sett i nettleser, og TMDB-oppslagene er ikke prøvd mot ekte data. Uten person-id søkes det på navn, så to regissører med samme navn kan forveksles (id brukes bare fra regissørtreff i Søk). Regissørsiden viser bare filmer, ikke TV. Filmer uten utgivelsesår havner nederst under «Uten år».
 - Tøm-knapp (punkt 57): ikke prøvd på mobil. Feltene pakkes inn i en boks ved oppstart; hvis et søkefelt ser forskjøvet ut (bredde, avstand over), er det her feilen ligger. Kode som setter verdien i feltet direkte, oppdaterer ikke knappen før feltet får fokus.
 - Medvirkende i filmvinduet (punkt 55–56): oppslaget virker i praksis (brukeren så «The Dark Knight» på mobil 2026-12-09 med regi, foto, manus og ti skuespillere). Den kompakte mobilvisningen og «Mer»-knappen er ikke sett ennå. Jobbtitlene (`Director of Photography`, `Screenplay`, `Writer`, `Story`, `Novel`) er TMDBs; filmer som bruker andre titler, kan mangle foto eller manus. Oversikten viser ikke bilder av skuespillerne.
 - Anbefalinger i ny stil (punkt 54): ikke sett i nettleser. Feeden viser ikke år (tabellen `recommendations` har ingen årskolonne). Kommentartråden under hver rad er flyttet inn i samme blokk og ikke testet.
@@ -70,7 +72,8 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 11. Medvirkende kompakt på mobil er slått sammen (PR #16, punkt 56). Brukeren fikk ikke tømt søkefeltet på mobil; egen ✕-knapp lagt til (punkt 57).
 12. Tøm-knapp (PR #17, punkt 57) slått sammen. Brukeren så at ✕ lå for langt fra feltet på nett (feltet beholdt `flex-1` i boksen); rettet i punkt 58.
 13. Tøm-knappen rettet og slått sammen (PR #18, punkt 58). Brukeren ba om regissør som kan søkes på og trykkes, med filmene hans/hennes etter år (punkt 59).
-14. Dokumentasjonsreglene fra om-sorg innført: dette sesjonsnotatet, regler i `CLAUDE.md` og oppstartsprompt nederst.
+14. Regissørsøk og regissørside slått sammen (PR #19, punkt 59). Brukeren fant at «Vis i biblioteket» ga dobbel liste (Bertrand Tavernier, 3 filmer vist 6 ganger); rettet i punkt 60. Brukerens «Ja» etter PR #19 var uklart og er ikke tolket som bekreftelse.
+15. Dokumentasjonsreglene fra om-sorg innført: dette sesjonsnotatet, regler i `CLAUDE.md` og oppstartsprompt nederst.
 
 ## Bestemt for neste økt, i rekkefølge
 
@@ -87,6 +90,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 - Hono: en middleware gjelder bare ruter som er registrert *etter* den. Titlene-middlewaren ligger før alle film-rutene.
 - TMDB gir originaltittelen (f.eks. kinesisk) når `nb-NO`/`en-US` mangler tittel. Løsning: `/translations`, så `/alternative_titles`.
 - Når en Python-heredoc skriver filer: `'\\n'` blir en bokstavelig `\n` i filen. Sjekk filen etterpå.
+- `setTab('library')` laster biblioteket selv. Kall aldri `loadLibrary(true)` rett etter, ellers får man dobbel liste. `loadLibrary` har nå en vakt mot samtidige kall.
 - Brukeren oppdager ting ved å bruke siden. Be om hvor feilen vises (eller skjermbilde) før du gjetter.
 - Nettverk i skyøkta er begrenset til en tillatelsesliste (npm, GitHub osv.). TMDB nås ikke fra skallet, så TMDB-oppslag kan ikke prøves lokalt.
 
