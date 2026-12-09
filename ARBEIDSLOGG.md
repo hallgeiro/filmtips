@@ -57,6 +57,8 @@ Sammendrag av oppsett, arkitektur og utviklingsarbeid. Filmtips er en ikke-komme
 ## Viktige API-ruter
 
 - `GET /api/search?q=&type=multi` – TMDB-søk, støtter IMDb-kode. Hvert treff har `library_formats` (f.eks. `Blu-ray|Digital`, ellers `null`) når filmen finnes i biblioteket (samme TMDB-id og type)
+- `GET /api/search/people?q=` – regissører som matcher navnet (TMDB, maks 3, med kjente filmer)
+- `GET /api/director?id=&name=` – én regissør og filmene hans/hennes (TMDB `movie_credits`, jobb «Director»), nyeste først, med `library_formats` og `avg_rating`. Uten `id` søkes det på navn (helst yrke «Directing», eksakt navn)
 - `GET /api/movie/:id/credits`, `GET /api/tv/:id/credits` – regissør, foto (Director of Photography), manus (Screenplay/Writer/Story/Novel; for TV også Creator) og de ti første skuespillerne med rolle (TMDB, hurtigbufret 24 t)
 - `GET /api/movie/:id/providers`, `GET /api/tv/:id/providers`
 - `GET/POST/DELETE /api/recommendations`, `/api/lists` (+ `/api/lists/:id/items`)
@@ -154,6 +156,7 @@ Sammendrag av oppsett, arkitektur og utviklingsarbeid. Filmtips er en ikke-komme
 56. Medvirkende i filmvinduet gjort mer kompakt etter test på mobil (punkt 55): etiketten (Regi, Foto, Manus, Skuespillere) står over navnene på smal skjerm og ved siden av fra `sm` (640 px) og opp, og bare de fem første skuespillerne vises, med «Mer ▾» / «Færre ▴» for de neste fem. Ruten gir fortsatt ti. Ingen backend- eller databaseendring.
 57. Søkefeltene har en egen tøm-knapp (✕) som vises når feltet har tekst. Mobilnettlesere viser ikke den innebygde tøm-knappen i Tailwind-stilte `type="search"`-felt, så man ble stående og slette tegn for tegn. Koden ligger nederst i `app.js` og pakker alle `input[type=search]` inn i en `relative`-boks med en knapp som tømmer feltet, sender `input`-hendelsen (så søkeresultatene tømmes) og setter fokus. Nettleserens egen knapp skjules med CSS i `index.html`. Ingen backend- eller databaseendring.
 58. Rettet punkt 57: ✕ i søkefeltet lå langt unna feltet på bredere skjerm (sett på nett av brukeren), fordi feltet beholdt `flex-1` inne i boksen og ble smalt mens boksen fylte raden. Feltet får nå `w-full` og mister `flex-1`. Bare frontend.
+59. Regissør kan søkes på og trykkes. (a) Søk-fanen viser regissørtreff («🎬 Navn · regissør · Vis filmer →») over filmtreffene (`GET /api/search/people`, fra 3 tegn). Bibliotek-søket treffer regissør som før. (b) Alle regissørnavn (under tittelen i Bibliotek, Søk, lister, Sett, fellesliste og Anbefalinger, og «Regi» i filmvinduet) er klikkbare og åpner en regissørside i filmvinduet (`openDirector`): bilde, fødselsdata, «Nyeste først / Eldste først», årstall som overskrifter, filmene som rader (grønn/format der de finnes i biblioteket, snittkarakter), «📀 Vis i biblioteket» (setter regissørfilteret i Bibliotek) og «← Tilbake» til filmen man kom fra. Klikk fanges i capture-fasen på `document`, så raden under ikke åpner filmen. Regissørfilteret i biblioteket styres nå fra regissørsiden i stedet for direkte fra navnet. Bare filmer (ikke TV). Ingen databaseendring.
 
 ## Kjente begrensninger og mulige neste steg
 
