@@ -1185,7 +1185,7 @@ $('#results').addEventListener('click', (e) => {
 // extra: valgfri knapp til høyre på samme linje (f.eks. «Slett» i Anbefalinger)
 function commentStrip(r, extra = '') {
 	const n = Number(r.comment_count) || 0;
-	return `<div class="mt-1 px-1">
+	return `<div data-thread-wrap class="mt-1 px-1">
 		<div class="flex items-center justify-between gap-3"><button data-thread-toggle="${r.id}" class="text-xs text-slate-400 hover:text-amber-300">${commentLabel(n)}</button>${extra}</div>
 		<div data-thread="${r.id}" class="hidden mt-2 space-y-2"></div>
 	</div>`;
@@ -1221,7 +1221,8 @@ async function loadThread(recId, box) {
 async function threadClick(e) {
 	const tog = e.target.closest('[data-thread-toggle]');
 	if (tog) {
-		const box = tog.parentElement.querySelector('[data-thread]');
+		// Kommentarfeltet ligger i samme `data-thread-wrap` som knappen (knappen står i en egen linje sammen med «Slett»)
+		const box = (tog.closest('[data-thread-wrap]') ?? tog.parentElement).querySelector('[data-thread]');
 		const hiddenNow = box.classList.toggle('hidden');
 		if (!hiddenNow) await loadThread(tog.dataset.threadToggle, box);
 		return true;
