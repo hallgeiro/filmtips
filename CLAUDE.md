@@ -5,6 +5,7 @@ lister, «sett», filmkveld). Cloudflare Worker (Hono, TypeScript) + D1 + vanlig
 Struktur, API-ruter, valg og historikk: [ARBEIDSLOGG.md](ARBEIDSLOGG.md). Les den før større
 endringer, og legg nye punkter i kronologien når noe endres. Oppsett: [README.md](README.md).
 Status, arbeidsregler, lærdom og oppstartsprompt: [docs/sesjonsnotat.md](docs/sesjonsnotat.md). **Les først.**
+Plan for eventuell flytting til egen server: [docs/flytting.md](docs/flytting.md).
 
 Live: <https://filmtips.hallgeirolsen.com>. Språk i appen, kommentarer og dokumentasjon: norsk bokmål.
 
