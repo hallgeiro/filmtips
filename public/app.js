@@ -247,6 +247,44 @@ function libBadge(formats) {
 	return `<div class="mt-2 flex flex-wrap gap-1">${physical.length ? pill(`📀 I biblioteket: ${physical.map(esc).join(' · ')}`) : ''}${files ? pill('💾 I filsamlingen') : ''}</div>`;
 }
 
+/* ---------- Filmrad i listevisning (som CLZ Movies) ---------- */
+// Plakaten over hele radhøyden, stor tittel, år og snittkarakter øverst til høyre,
+// format og spilletid nederst til venstre, dato nederst til høyre.
+const FMT_SHORT = { 'Blu-ray': 'Blu-ray', '4K UHD': '4K', DVD: 'DVD', Digital: 'Fil' };
+const fmtChips = (formats) =>
+	[...new Set(String(formats ?? '').split('|').map((f) => f.trim()).filter(Boolean))]
+		.map((f) => `<span class="rounded bg-slate-600 px-1.5 py-0.5 text-[11px] font-bold leading-none text-slate-100">${esc(FMT_SHORT[f] ?? f)}</span>`)
+		.join('<span class="text-slate-500">/</span>');
+const ratingBadge = (v, title = 'Snittkarakter fra oss') => (v ? `<span title="${title}" class="rounded bg-amber-400 px-1.5 py-0.5 text-sm font-bold leading-none text-slate-900">${esc(v)}</span>` : '');
+const fmtAddedDate = (v) => {
+	const d = new Date(v);
+	return Number.isNaN(d.getTime()) ? String(v ?? '') : d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' });
+};
+const ROW_CLS = 'relative flex items-stretch bg-slate-800 border-b border-slate-700 last:border-b-0';
+
+// o: { attr, cls, poster, title, year, tv, rating, ratingTitle, formats, runtime, right, lead, trail, notes, dim }
+function filmRow(o) {
+	const left = [fmtChips(o.formats), o.runtime ? `<span>${esc(o.runtime)} min</span>` : ''].filter(Boolean).join('');
+	return `<div class="${ROW_CLS}${o.dim ? ' opacity-70' : ''}">
+		${o.lead ?? ''}
+		<button ${o.attr} class="${o.cls ?? ''} flex min-w-0 flex-1 items-stretch text-left hover:bg-slate-700/60">
+			<div class="relative min-h-[7.5rem] w-20 shrink-0 overflow-hidden bg-slate-700"><div class="absolute inset-0">${posterTag(o.poster, o.title, 'w154')}</div></div>
+			<div class="flex min-w-0 flex-1 flex-col justify-between gap-1 px-3 py-2">
+				<div class="flex items-start justify-between gap-2">
+					<div class="min-w-0 break-words text-base font-bold leading-tight">${esc(o.title)}</div>
+					<div class="flex shrink-0 items-center gap-1.5 text-sm text-slate-300">${esc(o.year ?? '')}${o.tv ? ' · TV' : ''} ${ratingBadge(o.rating, o.ratingTitle)}</div>
+				</div>
+				${o.notes ?? ''}
+				<div class="flex items-end justify-between gap-2 text-xs text-slate-400">
+					<div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">${left}</div>
+					<div class="shrink-0 text-right">${o.right ?? ''}</div>
+				</div>
+			</div>
+		</button>
+		${o.trail ?? ''}
+	</div>`;
+}
+
 function renderKinds() {
 	const kinds = [['physical', '📀 Fysisk bibliotek'], ['files', '💾 Filsamling'], ['', 'Alle']];
 	$('#lib-kinds').innerHTML = kinds
@@ -271,7 +309,7 @@ function loadLibView() {
 
 function applyLibView() {
 	const list = lib.view === 'list';
-	const cls = list ? 'flex flex-col gap-2 mt-3' : 'grid grid-cols-2 sm:grid-cols-3 gap-3 mt-3';
+	const cls = list ? 'flex flex-col mt-3 rounded-xl overflow-hidden border border-slate-700' : 'grid grid-cols-2 sm:grid-cols-3 gap-3 mt-3';
 	$('#lib-list').className = cls;
 	$('#results').className = cls;
 	for (const id of ['#lib-view', '#search-view']) {
@@ -310,7 +348,9 @@ function groupHeading(m) {
 	else if (lib.sort === 'director') key = firstDirector(m.director) || 'Ukjent regissør';
 	if (key === null || key === lib.lastKey) return '';
 	lib.lastKey = key;
-	return `<h3 class="col-span-full text-sm font-semibold text-amber-300 mt-3 first:mt-0">${esc(key)}</h3>`;
+	return lib.view === 'list'
+		? `<h3 class="bg-slate-900 px-3 py-1 text-sm font-semibold text-amber-300">${esc(key)}</h3>`
+		: `<h3 class="col-span-full text-sm font-semibold text-amber-300 mt-3 first:mt-0">${esc(key)}</h3>`;
 }
 
 function libItemHtml(m) {
@@ -329,18 +369,21 @@ function libItemHtml(m) {
 		? `<button data-fix='${esc(JSON.stringify({ id: m.id, title: m.title, year: m.year }))}' class="fix-btn absolute ${list ? 'top-1/2 -translate-y-1/2 right-2' : 'top-2 right-2'} rounded bg-slate-900/90 text-xs px-2 py-1 hover:bg-amber-400 hover:text-slate-900">Rett</button>`
 		: '';
 	if (list) {
-		return `
-			<div class="relative">
-			<button ${movieAttr} class="lib-item w-full text-left bg-slate-800 rounded-xl overflow-hidden flex items-center gap-3 p-2 ${isAdmin ? 'pr-16' : ''} ${hover}">
-				<div class="w-10 shrink-0 aspect-[2/3] bg-slate-700 rounded overflow-hidden">${posterTag(m.poster_path, '', 'w92')}</div>
-				<div class="min-w-0 flex-1">
-					<div class="text-sm font-medium leading-tight">${esc(shown)}</div>
-					<div class="text-xs text-slate-400">${meta}</div>
-					${dirTag}${notes}
-				</div>
-			</button>
-			${fix}
-			</div>`;
+		return filmRow({
+			attr: movieAttr,
+			cls: 'lib-item',
+			poster: m.poster_path,
+			title: shown,
+			year: m.year,
+			tv: m.media_type === 'tv',
+			rating: m.avg_rating,
+			formats: m.formats,
+			runtime: m.runtime,
+			right: m.added_date ? `Lagt til: ${esc(fmtAddedDate(m.added_date))}` : '',
+			notes: `${dirTag}${notes}`,
+			trail: isAdmin ? `<div class="flex items-center pr-2">${fix.replace('absolute top-1/2 -translate-y-1/2 right-2', 'relative')}</div>` : '',
+			dim: !m.tmdb_id,
+		});
 	}
 	return `
 			<div class="relative">
@@ -899,15 +942,17 @@ function searchItemHtml(m) {
 	const data = esc(JSON.stringify({ id: m.id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path, overview: m.overview }));
 	const meta = `${esc(m.year ?? '')}${m.media_type === 'tv' ? ' · TV' : ''}`;
 	if (lib.view === 'list') {
-		return `
-			<button data-movie='${data}' class="movie w-full text-left bg-slate-800 rounded-xl overflow-hidden flex items-center gap-3 p-2 hover:ring-2 hover:ring-amber-400">
-				<div class="w-10 shrink-0 aspect-[2/3] bg-slate-700 rounded overflow-hidden">${posterTag(m.poster_path, '', 'w92')}</div>
-				<div class="min-w-0 flex-1">
-					<div class="text-sm font-medium leading-tight">${esc(m.title)}</div>
-					<div class="text-xs text-slate-400">${meta}</div>
-					${libBadge(m.library_formats)}
-				</div>
-			</button>`;
+		return filmRow({
+			attr: `data-movie='${data}'`,
+			cls: 'movie',
+			poster: m.poster_path,
+			title: m.title,
+			year: m.year,
+			tv: m.media_type === 'tv',
+			rating: m.avg_rating,
+			formats: m.library_formats,
+			notes: m.original_title && m.original_title !== m.title ? `<div class="text-xs text-slate-500">${esc(m.original_title)}</div>` : '',
+		});
 	}
 	return `
 			<button data-movie='${data}'
@@ -1172,26 +1217,29 @@ async function openList(id) {
 		$('#list-add').classList.toggle('hidden', !can_edit);
 		$('#list-items').innerHTML = items.length
 			? items
-					.map(
-						(m, i) => `
-			<div class="flex items-center gap-2 bg-slate-800 rounded-xl p-2">
-				${list.ranked ? `<div class="w-7 shrink-0 text-center text-amber-300 font-semibold">${i + 1}</div>` : ''}
-				<button data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}' class="list-movie flex items-center gap-3 flex-1 min-w-0 text-left">
-					<div class="w-10 shrink-0 aspect-[2/3] bg-slate-700 rounded overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>
-					<div class="min-w-0">
-						<div class="text-sm font-medium leading-tight">${esc(m.title)}</div>
-						<div class="text-xs text-slate-400">${esc(m.year ?? '')}${m.media_type === 'tv' ? ' · TV' : ''}</div>
-						${libBadge(m.library_formats)}
-					</div>
-				</button>
-				${can_edit ? `<div class="flex shrink-0 items-center gap-1">
+					.map((m, i) =>
+						filmRow({
+							attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'`,
+							cls: 'list-movie',
+							poster: m.poster_path,
+							title: m.title,
+							year: m.year,
+							tv: m.media_type === 'tv',
+							rating: m.avg_rating,
+							formats: m.library_formats,
+							runtime: m.runtime,
+							right: m.added_day ? `Lagt til: ${esc(fmtDay(m.added_day))}` : '',
+							lead: list.ranked ? `<div class="flex w-9 shrink-0 items-center justify-center text-lg font-bold text-amber-300">${i + 1}</div>` : '',
+							trail: can_edit
+								? `<div class="flex shrink-0 flex-col items-center justify-center gap-0.5 pr-1">
 					${list.ranked ? `<button data-item-move="${m.id}" data-dir="up" ${i === 0 ? 'disabled' : ''} class="px-2 py-1 text-slate-300 disabled:opacity-25" aria-label="Flytt opp">▲</button><button data-item-move="${m.id}" data-dir="down" ${i === items.length - 1 ? 'disabled' : ''} class="px-2 py-1 text-slate-300 disabled:opacity-25" aria-label="Flytt ned">▼</button>` : ''}
 					<button data-item-del="${m.id}" class="px-2 py-1 text-red-400" aria-label="Fjern fra listen">✕</button>
-				</div>` : ''}
-			</div>`,
+				</div>`
+								: '',
+						}),
 					)
 					.join('')
-			: `<p class="text-sm text-slate-400">${can_edit ? 'Ingen filmer ennå. Søk over for å legge til.' : 'Ingen filmer i listen ennå.'}</p>`;
+			: `<p class="p-3 text-sm text-slate-400">${can_edit ? 'Ingen filmer ennå. Søk over for å legge til.' : 'Ingen filmer i listen ennå.'}</p>`;
 	} catch (err) {
 		listId = null;
 		alert(err.message);
@@ -1233,20 +1281,18 @@ async function openCombined(key) {
 			<div class="text-sm text-slate-400">${g.list_count} lister fra ${esc(g.contributors.join(', '))} · ${g.film_count} filmer</div>
 			<p class="text-sm text-slate-300 mt-1">Slått sammen automatisk og oppdateres når listene endres. Plassering teller mest, men filmer som er med på flere lister får bonus.</p>`;
 		$('#list-items').innerHTML = g.films
-			.map(
-				(m, i) => `
-			<div class="flex items-center gap-2 bg-slate-800 rounded-xl p-2">
-				<div class="w-7 shrink-0 text-center text-amber-300 font-semibold">${i + 1}</div>
-				<button data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}' class="list-movie flex items-center gap-3 flex-1 min-w-0 text-left">
-					<div class="w-10 shrink-0 aspect-[2/3] bg-slate-700 rounded overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>
-					<div class="min-w-0">
-						<div class="text-sm font-medium leading-tight">${esc(m.title)}</div>
-						<div class="text-xs text-slate-400">${esc(m.year ?? '')}${m.media_type === 'tv' ? ' · TV' : ''} · på ${m.lists} av ${g.list_count} lister</div>
-						<div class="text-xs text-slate-500">${m.places.map((p) => `${esc(p.user)}${p.place ? ` #${p.place}` : ''}`).join(' · ')}</div>
-					</div>
-				</button>
-				<div class="shrink-0 text-xs text-slate-400 px-1">${m.score} p</div>
-			</div>`,
+			.map((m, i) =>
+				filmRow({
+					attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'`,
+					cls: 'list-movie',
+					poster: m.poster_path,
+					title: m.title,
+					year: m.year,
+					tv: m.media_type === 'tv',
+					lead: `<div class="flex w-9 shrink-0 items-center justify-center text-lg font-bold text-amber-300">${i + 1}</div>`,
+					notes: `<div class="text-xs text-slate-500">${m.places.map((p) => `${esc(p.user)}${p.place ? ` #${p.place}` : ''}`).join(' · ')}</div>`,
+					right: `på ${m.lists} av ${g.list_count} lister · <b class="text-slate-200">${m.score} p</b>`,
+				}),
 			)
 			.join('');
 	} catch (err) {
@@ -1470,17 +1516,23 @@ function renderSeen() {
 		? `${seenState.user}: ${all.length} sette · ${rated.length} med karakter${avg ? ` · snitt ${avg}/10` : ''}`
 		: `${seenState.user} har ikke sett eller gitt karakter på noen filmer ennå.`;
 	$('#seen-list').innerHTML = rows
-		.map(
-			(m) => `
-		<button data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}' class="seen-movie flex w-full items-center gap-3 rounded-xl bg-slate-800 p-2 text-left hover:ring-2 hover:ring-amber-400">
-			<div class="w-10 shrink-0 aspect-[2/3] overflow-hidden rounded bg-slate-700">${posterTag(m.poster_path, m.title, 'w92')}</div>
-			<div class="min-w-0 flex-1">
-				<div class="text-sm font-medium leading-tight">${esc(m.title)}</div>
-				<div class="text-xs text-slate-400">${[esc(m.year ?? ''), m.media_type === 'tv' ? 'TV' : '', esc(howLabel(m.viewings[0]?.how)), m.viewings[0]?.seen_on ? fmtDay(m.viewings[0].seen_on) : '', m.viewings.length > 1 ? `${m.viewings.length} visninger` : ''].filter(Boolean).join(' · ')}</div>
-			</div>
-			<div class="shrink-0 text-sm ${m.rating ? 'font-semibold text-amber-300' : 'text-slate-400'}">${m.rating ? `⭐ ${m.rating}/10` : `${EYE} Sett`}</div>
-		</button>`,
-		)
+		.map((m) => {
+			const v0 = m.viewings[0];
+			return filmRow({
+				attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'`,
+				cls: 'seen-movie',
+				poster: m.poster_path,
+				title: m.title,
+				year: m.year,
+				tv: m.media_type === 'tv',
+				rating: m.rating,
+				ratingTitle: `Karakter fra ${esc(seenState.user)}`,
+				formats: m.library_formats,
+				runtime: m.runtime,
+				notes: m.rating ? '' : `<div class="text-xs text-slate-400">${EYE} Sett, uten karakter</div>`,
+				right: [esc(howLabel(v0?.how)), v0?.seen_on ? esc(fmtDay(v0.seen_on)) : '', m.viewings.length > 1 ? `${m.viewings.length} visninger` : ''].filter(Boolean).join(' · '),
+			});
+		})
 		.join('');
 }
 

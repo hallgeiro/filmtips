@@ -390,7 +390,7 @@ async function searchTmdb(c: Ctx, q: string, mode: 'movie' | 'multi', page = '1'
 }
 
 // Legger `library_formats` på treff som finnes i biblioteket (samme TMDB-id og type), slik at klienten kan merke dem
-async function withLibrary(c: Ctx, hits: Hit[]): Promise<(Hit & { library_formats: string | null })[]> {
+async function withLibrary(c: Ctx, hits: Hit[]): Promise<(Hit & { library_formats: string | null; avg_rating: number | null })[]> {
 	const ids = [...new Set(hits.map((h) => h.id))]
 	if (!ids.length) return []
 	const { results } = await c.env.DB.prepare(
@@ -399,7 +399,14 @@ async function withLibrary(c: Ctx, hits: Hit[]): Promise<(Hit & { library_format
 		.bind(...ids)
 		.all<{ tmdb_id: number; media_type: string; formats: string }>()
 	const byKey = new Map(results.map((r) => [`${r.media_type}:${r.tmdb_id}`, r.formats]))
-	return hits.map((h) => ({ ...h, library_formats: byKey.get(`${h.media_type}:${h.id}`) ?? null }))
+	// Snittkarakter fra brukerne i appen (1–10), for filmer noen har gitt karakter
+	const { results: avgs } = await c.env.DB.prepare(
+		`SELECT tmdb_id, media_type, ROUND(AVG(rating), 1) AS avg FROM ratings WHERE tmdb_id IN (${ids.map(() => '?').join(',')}) GROUP BY tmdb_id, media_type`,
+	)
+		.bind(...ids)
+		.all<{ tmdb_id: number; media_type: string; avg: number }>()
+	const avgByKey = new Map(avgs.map((r) => [`${r.media_type}:${r.tmdb_id}`, r.avg]))
+	return hits.map((h) => ({ ...h, library_formats: byKey.get(`${h.media_type}:${h.id}`) ?? null, avg_rating: avgByKey.get(`${h.media_type}:${h.id}`) ?? null }))
 }
 
 app.get('/api/search', async (c) => {
@@ -681,7 +688,9 @@ app.get('/api/films/:username', async (c) => {
 	if (!getUsers(c.env).includes(name)) return c.json({ error: 'Ukjent navn' }, 400)
 	const [films, views] = await Promise.all([
 		c.env.DB.prepare(
-			`SELECT s.id, s.tmdb_id, s.media_type, s.title, s.year, s.poster_path, substr(s.seen_at, 1, 10) AS seen_day, r.rating
+			`SELECT s.id, s.tmdb_id, s.media_type, s.title, s.year, s.poster_path, substr(s.seen_at, 1, 10) AS seen_day, r.rating,
+			        (SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type) AS runtime,
+			        (SELECT group_concat(l.formats, '|') FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type) AS library_formats
 			 FROM seen_films s
 			 LEFT JOIN ratings r ON r.tmdb_id = s.tmdb_id AND r.media_type = s.media_type AND r.username = s.username
 			 WHERE s.username = ? LIMIT 2000`,
@@ -881,7 +890,9 @@ app.get('/api/lists/:id', async (c) => {
 	const list = await getList(c, id)
 	if (!list) return c.json({ error: 'Listen finnes ikke' }, 404)
 	const { results } = await c.env.DB.prepare(
-		`SELECT i.id, i.tmdb_id, i.media_type, i.title, i.year, i.poster_path, i.position,
+		`SELECT i.id, i.tmdb_id, i.media_type, i.title, i.year, i.poster_path, i.position, substr(i.added_at, 1, 10) AS added_day,
+		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = i.tmdb_id AND r.media_type = i.media_type) AS avg_rating,
+		        (SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = i.tmdb_id AND l.media_type = i.media_type) AS runtime,
 		        (SELECT group_concat(l.formats, '|') FROM library l WHERE l.tmdb_id = i.tmdb_id AND l.media_type = i.media_type) AS library_formats
 		 FROM film_list_items i WHERE i.list_id = ? ORDER BY i.position, i.id`,
 	)
@@ -1384,7 +1395,9 @@ app.get('/api/library', async (c) => {
 
 	const [rows, count] = await Promise.all([
 		c.env.DB.prepare(
-			`SELECT id, title, year, director, formats, tmdb_id, tmdb_title, poster_path, media_type, collection, match FROM library ${w} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
+			`SELECT id, title, year, director, formats, runtime, added_date, tmdb_id, tmdb_title, poster_path, media_type, collection, match,
+		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = library.tmdb_id AND r.media_type = library.media_type) AS avg_rating
+		 FROM library ${w} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
 		)
 			.bind(...args, limit, offset)
 			.all(),
