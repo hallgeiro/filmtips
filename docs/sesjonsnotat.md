@@ -31,6 +31,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Engelske titler | Søk spør TMDB på `en-US` og `nb-NO`, viser engelsk tittel med originaltittel under (ARBEIDSLOGG 45). Lagrede titler byttes til engelsk ved visning av en middleware på `GET /api/*` (46) | I `main`. **Virker live**: «Hard Boiled» og en spansk tittel bekreftet av brukeren 2026-12-09 |
 | Samarbeid om lister | Eieren legger til medlemmer direkte; medlemmer kan legge til, fjerne og flytte filmer (47) | PR #9, **ikke slått sammen og ikke prøvd i nettleser** |
 | Felles «Best 2026» | Lister med samme navn slås sammen til en levende rangert visning (plassering + 0,25 per liste) (47) | PR #9, **ikke slått sammen og ikke prøvd i nettleser** |
+| Knapperad i listevisning | Rediger, Samarbeid og Slett liste i fanestil (49, PR #10) | I `main`. **Virker live**, bekreftet av brukeren 2026-12-09 |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -38,7 +39,6 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 
 ## Hva som ikke er testet mot virkeligheten
 
-- Sammenslåing via `gh api -X PUT …/merge` er ikke prøvd ennå (første gang er PR #10). Grenen `main` er ikke beskyttet, og kontoen har admin-rettigheter på repoet.
 - Samarbeid og felleslister (PR #9): koden er syntakssjekket (`node --experimental-strip-types --check`) og SQL er prøvd mot SQLite, men ikke kjørt i appen. Poengberegningen i `GET /api/lists/combined` er ikke kjørt mot ekte data.
 - Automatiske titler: maks 20 nye TMDB-oppslag per forespørsel, så store lister kan trenge flere innlastinger. Mellomlagringen ligger i minnet og i Cloudflares hurtigbuffer, ikke i databasen, så kalde Worker-instanser slår opp på nytt.
 - `tsc` lar seg ikke kjøre i skyøkta (mangler `node_modules` og `@cloudflare/workers-types`).
@@ -48,7 +48,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 1. Søk og visning på engelsk tittel, søk på norsk og originaltittel (PR #7, punkt 45). Et admin-verktøy for å rette lagrede titler ble laget (punkt 46 i første versjon), men brukeren ville ha det automatisk.
 2. Titler automatisk på engelsk, admin-knappen fjernet, fallback til oversettelser og alternative titler når TMDB gir kinesiske tegn (PR #8, punkt 46). Ingen databaseendring.
 3. Samarbeid om lister og levende felleslister (PR #9, punkt 47). Valgt av brukeren: legg til direkte (ingen invitasjon), levende visning, og plassering viktigst men antall lister teller.
-4. Listevisningen: Rediger, Samarbeid og Slett liste som knapperad i fanestil (punkt 49, ny PR, ikke prøvd i nettleser). PR #9 er slått sammen; brukeren har sett «Samarbeid»-knappen i appen, men ikke bekreftet at samarbeidet virker.
+4. Listevisningen: Rediger, Samarbeid og Slett liste som knapperad i fanestil (punkt 49, PR #10, **virker live**, bekreftet 2026-12-09). PR #9 er slått sammen; brukeren har sett «Samarbeid»-knappen i appen, men ikke bekreftet at samarbeidet virker.
 5. Sammenslåing: brukeren valgte at Claude slår sammen pull requests, men bare etter ja i chatten (punkt 50). Regelen står i `CLAUDE.md`.
 6. Dokumentasjonsreglene fra om-sorg innført: dette sesjonsnotatet, regler i `CLAUDE.md` og oppstartsprompt nederst.
 
@@ -61,6 +61,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 
 ## Lærdom fra økta
 
+- Sammenslåing via `gh api -X PUT repos/hallgeiro/filmtips/pulls/<n>/merge -f merge_method=merge` virker (prøvd med PR #10, 2026-12-09; `main` er ikke beskyttet). Bygget for `main` ble grønt etter ca. 90 sekunder, og live-filen kan sjekkes med WebFetch på `app.js?sjekk=<tall>`.
 - Verktøyet som kjører SQL mot D1 (Cloudflare-connector) ble avvist for `CREATE TABLE` da jeg ba om det på egen hånd, men fungerte etter at brukeren eksplisitt ba om at SQL-en skulle kjøres. Les kan gjøres fritt; skriving krever tydelig bestilling fra brukeren.
 - `gh pr create` virker ikke; bruk `gh api repos/hallgeiro/filmtips/pulls -f …`.
 - Hono: en middleware gjelder bare ruter som er registrert *etter* den. Titlene-middlewaren ligger før alle film-rutene.
