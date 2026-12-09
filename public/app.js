@@ -260,9 +260,16 @@ const fmtAddedDate = (v) => {
 	const d = new Date(v);
 	return Number.isNaN(d.getTime()) ? String(v ?? '') : d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' });
 };
+// Regissør(er) rett under tittelen. Med `links` kan navnet trykkes for å filtrere biblioteket.
+const dirNames = (d, links = false) => {
+	const names = String(d ?? '').split('|').map((n) => n.trim()).filter(Boolean);
+	if (!names.length) return '';
+	const one = (n) => (links ? `<span data-dir="${esc(n)}" class="hover:text-amber-300 hover:underline">${esc(n)}</span>` : esc(n));
+	return `<div class="mt-0.5 text-sm leading-tight text-slate-400">${names.map(one).join(', ')}</div>`;
+};
 const ROW_CLS = 'relative flex items-stretch bg-slate-800 border-b border-slate-700 last:border-b-0';
 
-// o: { attr, cls, poster, title, year, tv, rating, ratingTitle, formats, runtime, right, lead, trail, notes, dim }
+// o: { attr, cls, poster, title, directors («A|B»), dirLinks, year, tv, rating, ratingTitle, formats, runtime, right, lead, trail, notes, dim }
 function filmRow(o) {
 	const left = [fmtChips(o.formats), o.runtime ? `<span>${esc(o.runtime)} min</span>` : ''].filter(Boolean).join('');
 	return `<div class="${ROW_CLS}${o.dim ? ' opacity-70' : ''}">
@@ -271,7 +278,10 @@ function filmRow(o) {
 			<div class="relative min-h-[7.5rem] w-20 shrink-0 overflow-hidden bg-slate-700"><div class="absolute inset-0">${posterTag(o.poster, o.title, 'w154')}</div></div>
 			<div class="flex min-w-0 flex-1 flex-col justify-between gap-1 px-3 py-2">
 				<div class="flex items-start justify-between gap-2">
-					<div class="min-w-0 break-words text-base font-bold leading-tight">${esc(o.title)}</div>
+					<div class="min-w-0">
+						<div class="break-words text-base font-bold leading-tight">${esc(o.title)}</div>
+						${dirNames(o.directors, o.dirLinks)}
+					</div>
 					<div class="flex shrink-0 items-center gap-1.5 text-sm text-slate-300">${esc(o.year ?? '')}${o.tv ? ' · TV' : ''} ${ratingBadge(o.rating, o.ratingTitle)}</div>
 				</div>
 				${o.notes ?? ''}
@@ -380,7 +390,9 @@ function libItemHtml(m) {
 			formats: m.formats,
 			runtime: m.runtime,
 			right: m.added_date ? `Lagt til: ${esc(fmtAddedDate(m.added_date))}` : '',
-			notes: `${dirTag}${notes}`,
+			directors: m.director,
+			dirLinks: true,
+			notes,
 			trail: isAdmin ? `<div class="flex items-center pr-2">${fix.replace('absolute top-1/2 -translate-y-1/2 right-2', 'relative')}</div>` : '',
 			dim: !m.tmdb_id,
 		});
@@ -947,6 +959,7 @@ function searchItemHtml(m) {
 			cls: 'movie',
 			poster: m.poster_path,
 			title: m.title,
+			directors: m.director,
 			year: m.year,
 			tv: m.media_type === 'tv',
 			rating: m.avg_rating,
@@ -1223,6 +1236,7 @@ async function openList(id) {
 							cls: 'list-movie',
 							poster: m.poster_path,
 							title: m.title,
+							directors: m.director,
 							year: m.year,
 							tv: m.media_type === 'tv',
 							rating: m.avg_rating,
@@ -1287,6 +1301,7 @@ async function openCombined(key) {
 					cls: 'list-movie',
 					poster: m.poster_path,
 					title: m.title,
+					directors: m.director,
 					year: m.year,
 					tv: m.media_type === 'tv',
 					lead: `<div class="flex w-9 shrink-0 items-center justify-center text-lg font-bold text-amber-300">${i + 1}</div>`,
@@ -1523,6 +1538,7 @@ function renderSeen() {
 				cls: 'seen-movie',
 				poster: m.poster_path,
 				title: m.title,
+				directors: m.director,
 				year: m.year,
 				tv: m.media_type === 'tv',
 				rating: m.rating,
