@@ -167,6 +167,7 @@ Sammendrag av oppsett, arkitektur og utviklingsarbeid. Filmtips er en ikke-komme
 
 ## Kjente begrensninger og mulige neste steg
 
+- **Neste økt:** test filmkveld-flyten med ekte data (sjekkliste i `docs/sesjonsnotat.md` under «Bestemt for neste økt»). Eieren har bedt om dette.
 - Rundt 30 titler må rettes manuelt med «Rett match» (IMDb-kode eller TMDB-lenke). Det koster ingen OMDb-oppslag.
 - Letterboxd og IMDb har ikke åpent API og brukes ikke direkte. OMDb og Wikidata dekker mye av det samme.
 - Free plan tillater maks 50 oppslag per request, så kryssjekken tar bare 3 titler om gangen og kan bruke noen minutter. Siden må stå åpen mens den kjører.
