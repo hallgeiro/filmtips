@@ -49,7 +49,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Varsel om ny liste | Banner og prikk når noen har lagt deg til i en liste (68) | Slått sammen (PR #31), **ikke sett av eieren** |
 | Lyst utseende (A) | Lyst som standard, det gamle mørke kan velges nederst på siden; alt lyst i `public/lys.css` (69). Grønt gjort lysere og lettere å lese (70) | Slått sammen (PR #32 og #33). **Virker live** (bekreftet av eieren 2026-12-09: lyst utseende i bruk, grønt lett å lese). Ikke alle skjermbilder er sett enkeltvis |
 | Regissørside via filmen | Regissøren finnes i filmens medvirkende i stedet for navnesøk (71), rettet etter tom regissørside for «Tigers Are Not Afraid» og «The Visitor» | Slått sammen (PR #35), **virker live** (bekreftet av eieren 2026-12-09) |
-| Plex-import | «Importer Plex-XML…» under Admin: oversikt først, så Fil på eksisterende og nye filmer fra TMDB (72) | Slått sammen (PR #37), **ikke prøvd med ekte Plex-fil** |
+| Plex-import | «Importer Plex-XML…» under Admin: oversikt først, så Fil på eksisterende og nye filmer fra TMDB (72). Kjørt av eieren 2026-12-09 og dobbeltrader ryddet (73) | Slått sammen (PR #37), **virker live** (importen kjørt med ekte Plex-fil, 6 668 titler etter rydding) |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
