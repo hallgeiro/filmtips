@@ -2090,13 +2090,22 @@ async function openMovie(movie) {
 		.then((cr) => {
 			const el = $('#credits');
 			if (!el || el.dataset.for !== `${mt}:${movie.id}`) return;
-			const row = (label, names) => (names.length ? `<div class="flex gap-3"><div class="w-20 shrink-0 text-xs uppercase tracking-wide text-slate-500 pt-0.5">${label}</div><div class="min-w-0 text-slate-200">${names.map(esc).join(', ')}</div></div>` : '');
+			// På mobil står etiketten over navnene (smal skjerm), fra sm og oppover ved siden av
+			const LBL = 'text-[11px] uppercase tracking-wide text-slate-500 sm:w-24 sm:shrink-0 sm:pt-0.5';
+			const row = (label, names) => (names.length ? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">${label}</div><div class="min-w-0 text-slate-200">${names.map(esc).join(', ')}</div></div>` : '');
+			const actor = (p, hidden) => `<div${hidden ? ' data-more-cast class="hidden"' : ''}>${esc(p.name)}${p.character ? ` <span class="text-slate-500">som ${esc(p.character)}</span>` : ''}</div>`;
 			const cast = cr.cast.length
-				? `<div class="flex gap-3"><div class="w-20 shrink-0 text-xs uppercase tracking-wide text-slate-500 pt-0.5">Skuespillere</div><div class="min-w-0 text-slate-200">${cr.cast.map((p) => `<div>${esc(p.name)}${p.character ? ` <span class="text-slate-500">som ${esc(p.character)}</span>` : ''}</div>`).join('')}</div></div>`
+				? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">Skuespillere</div><div class="min-w-0 text-slate-200">${cr.cast.map((p, i) => actor(p, i >= 5)).join('')}${cr.cast.length > 5 ? '<button type="button" data-cast-more class="mt-1 text-sm text-amber-300 hover:underline">Mer ▾</button>' : ''}</div></div>`
 				: '';
 			const html = [row('Regi', cr.directors), row('Foto', cr.photo), row('Manus', cr.writers), cast].filter(Boolean).join('');
 			el.className = 'mt-4 space-y-2 text-sm';
 			el.innerHTML = html || '';
+			el.querySelector('[data-cast-more]')?.addEventListener('click', (e) => {
+				const open = e.currentTarget.dataset.open !== '1';
+				el.querySelectorAll('[data-more-cast]').forEach((n) => n.classList.toggle('hidden', !open));
+				e.currentTarget.dataset.open = open ? '1' : '0';
+				e.currentTarget.textContent = open ? 'Færre ▴' : 'Mer ▾';
+			});
 		})
 		.catch(() => {
 			const el = $('#credits');
