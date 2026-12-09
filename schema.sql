@@ -89,6 +89,13 @@ CREATE TABLE IF NOT EXISTS film_list_items (
   added_at   TEXT    NOT NULL DEFAULT (datetime('now')),
   UNIQUE (list_id, tmdb_id, media_type)
 );
+-- Samarbeid om lister: medlemmer kan legge til, fjerne og flytte filmer (eieren styrer medlemmene)
+CREATE TABLE IF NOT EXISTS film_list_members (
+  list_id    INTEGER NOT NULL,                         -- film_lists.id
+  username   TEXT    NOT NULL,
+  added_at   TEXT    NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (list_id, username)
+);
 CREATE INDEX IF NOT EXISTS idx_film_lists_user ON film_lists (username);
 CREATE INDEX IF NOT EXISTS idx_film_list_items_list ON film_list_items (list_id, position);
 

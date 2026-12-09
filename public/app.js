@@ -1037,6 +1037,8 @@ $('#seen-back').addEventListener('click', () => {
 	applyListsSub();
 });
 let currentList = null;
+let combinedKey = null; // åpen «felles liste» (levende visning av lister med samme navn)
+let combinedCache = [];
 let listKeys = new Set(); // "media_type:tmdb_id" for filmer som allerede er i åpen liste
 let listTimer;
 const INPUT_CLS = 'w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-amber-400';
@@ -1056,16 +1058,34 @@ function listFormHtml(v = {}) {
 
 async function loadLists() {
 	if (listId) return openList(listId);
+	if (combinedKey) return openCombined(combinedKey);
 	$('#lists-view').classList.remove('hidden');
 	$('#list-detail').classList.add('hidden');
 	$('#lists-status').textContent = 'Henter…';
 	try {
 		const seenUsers = [...(users.includes(me) ? [me] : []), ...users.filter((u) => u !== me)]
-		const [{ results }, ...seenAll] = await Promise.all([
+		const [{ results }, combined, ...seenAll] = await Promise.all([
 			api('/api/lists'),
+			api('/api/lists/combined').then((r) => r.results).catch(() => []),
 			...seenUsers.map((u) => api(`/api/films/${encodeURIComponent(u)}`).then((r) => r.results).catch(() => [])),
 		])
+		combinedCache = combined;
 		$('#lists-status').textContent = results.length ? '' : 'Ingen lister ennå. Lag den første!'
+		const combinedCards = combined
+			.map(
+				(g) => `
+			<button data-combined="${esc(g.key)}" class="w-full text-left bg-slate-800 rounded-xl p-3 hover:ring-2 hover:ring-amber-400 flex gap-3 ring-1 ring-amber-400/40">
+				<div class="flex -space-x-3 shrink-0 items-center w-24">
+					${g.films.filter((f) => f.poster_path).slice(0, 3).map((f) => `<img src="${IMG}w92${esc(f.poster_path)}" alt="" loading="lazy" class="w-10 aspect-[2/3] object-cover rounded border border-slate-800" />`).join('')}
+				</div>
+				<div class="min-w-0">
+					<div class="font-semibold">🤝 ${esc(g.title)} – felles</div>
+					<div class="text-sm text-slate-400">${g.list_count} lister fra ${esc(g.contributors.join(', '))} · ${g.film_count} filmer</div>
+					<div class="text-xs text-amber-300 mt-1">Slått sammen automatisk, flest og høyest plassering øverst</div>
+				</div>
+			</button>`,
+			)
+			.join('')
 		const seenCard = seenUsers
 			.map((u, i) => {
 				const mineSeen = seenAll[i]
@@ -1093,12 +1113,12 @@ async function loadLists() {
 				</div>
 				<div class="min-w-0">
 					<div class="font-semibold">${esc(l.title)}</div>
-					<div class="text-sm text-slate-400">av ${esc(l.username)} · ${l.item_count} ${l.item_count === 1 ? 'film' : 'filmer'}${l.ranked ? ' · rangert' : ''}</div>
+					<div class="text-sm text-slate-400">av ${esc([l.username, ...(l.members ?? [])].join(' + '))} · ${l.item_count} ${l.item_count === 1 ? 'film' : 'filmer'}${l.ranked ? ' · rangert' : ''}</div>
 					${l.description ? `<p class="text-sm text-slate-300 mt-1 break-words">${esc(l.description)}</p>` : ''}
 				</div>
 			</button>`,
 			)
-			.join('') + seenCard;
+			.join('') + combinedCards + seenCard;
 	} catch (err) {
 		$('#lists-status').textContent = err.message;
 	}
@@ -1120,12 +1140,15 @@ $('#lists-list').addEventListener('click', (e) => {
 		applyListsSub();
 		return;
 	}
+	const cb = e.target.closest('[data-combined]');
+	if (cb) return openCombined(cb.dataset.combined);
 	const b = e.target.closest('[data-list]');
 	if (b) openList(Number(b.dataset.list));
 });
 
 $('#list-back').addEventListener('click', () => {
 	listId = null;
+	combinedKey = null;
 	$('#list-results').innerHTML = '';
 	$('#list-q').value = '';
 	loadLists();
@@ -1133,17 +1156,19 @@ $('#list-back').addEventListener('click', () => {
 
 async function openList(id) {
 	listId = id;
+	combinedKey = null;
 	$('#lists-view').classList.add('hidden');
 	$('#list-detail').classList.remove('hidden');
 	try {
-		const { list, items, can_edit } = await api(`/api/lists/${id}`);
-		currentList = list;
+		const { list, items, can_edit, is_owner, members } = await api(`/api/lists/${id}`);
+		currentList = { ...list, members };
 		listKeys = new Set(items.map((i) => `${i.media_type}:${i.tmdb_id}`));
 		$('#list-head').innerHTML = `
 			<h2 class="text-xl font-bold break-words">${esc(list.title)}</h2>
-			<div class="text-sm text-slate-400">av ${esc(list.username)} · ${items.length} ${items.length === 1 ? 'film' : 'filmer'}${list.ranked ? ' · rangert' : ''}</div>
+			<div class="text-sm text-slate-400">av ${esc(list.username)}${members.length ? ` · delt med ${esc(members.join(', '))}` : ''} · ${items.length} ${items.length === 1 ? 'film' : 'filmer'}${list.ranked ? ' · rangert' : ''}</div>
 			${list.description ? `<p class="text-sm text-slate-300 mt-1 break-words">${esc(list.description)}</p>` : ''}
-			${can_edit ? `<div class="mt-2 flex gap-4 text-sm"><button data-list-edit class="underline text-slate-300 hover:text-white">Rediger</button><button data-list-delete class="underline text-red-400">Slett liste</button></div>` : ''}`;
+			${is_owner ? `<div class="mt-2 flex flex-wrap gap-4 text-sm"><button data-list-edit class="underline text-slate-300 hover:text-white">Rediger</button><button data-list-share class="underline text-slate-300 hover:text-white">Samarbeid</button><button data-list-delete class="underline text-red-400">Slett liste</button></div>` : members.includes(me) ? `<div class="mt-2 text-sm"><button data-list-leave class="underline text-red-400">Forlat listen</button></div>` : ''}
+			<div id="list-share" class="hidden mt-3"></div>`;
 		$('#list-add').classList.toggle('hidden', !can_edit);
 		$('#list-items').innerHTML = items.length
 			? items
@@ -1169,6 +1194,63 @@ async function openList(id) {
 			: `<p class="text-sm text-slate-400">${can_edit ? 'Ingen filmer ennå. Søk over for å legge til.' : 'Ingen filmer i listen ennå.'}</p>`;
 	} catch (err) {
 		listId = null;
+		alert(err.message);
+		loadLists();
+	}
+}
+
+// Samarbeid: eieren legger til og fjerner medlemmer direkte
+function renderShare() {
+	const others = users.filter((u) => u !== currentList.username);
+	const members = currentList.members ?? [];
+	$('#list-share').innerHTML = `<div class="bg-slate-800 rounded-xl p-3">
+		<div class="text-sm text-slate-300 mb-2">Alle som er med kan legge til, fjerne og flytte filmer. Bare du kan endre navn, slette listen og styre hvem som er med.</div>
+		<div class="flex flex-wrap gap-2">${others
+			.map((u) => (members.includes(u)
+				? `<button data-member-remove="${esc(u)}" class="rounded-full bg-amber-400 text-slate-900 text-sm px-3 py-1">${esc(u)} ✓ Fjern</button>`
+				: `<button data-member-add="${esc(u)}" class="rounded-full bg-slate-900 border border-slate-700 text-sm px-3 py-1 hover:border-amber-400">＋ ${esc(u)}</button>`))
+			.join('')}</div>
+		<button data-list-share-close class="mt-2 text-sm text-slate-400 underline">Lukk</button>
+	</div>`;
+}
+
+// Felles liste: lister med samme navn slått sammen, rangert etter plassering og antall lister
+async function openCombined(key) {
+	combinedKey = key;
+	listId = null;
+	$('#lists-view').classList.add('hidden');
+	$('#list-detail').classList.remove('hidden');
+	$('#list-add').classList.add('hidden');
+	$('#list-edit').classList.add('hidden');
+	try {
+		const g = (await api('/api/lists/combined')).results.find((x) => x.key === key);
+		if (!g) {
+			combinedKey = null;
+			return loadLists();
+		}
+		$('#list-head').innerHTML = `
+			<h2 class="text-xl font-bold break-words">🤝 ${esc(g.title)} – felles</h2>
+			<div class="text-sm text-slate-400">${g.list_count} lister fra ${esc(g.contributors.join(', '))} · ${g.film_count} filmer</div>
+			<p class="text-sm text-slate-300 mt-1">Slått sammen automatisk og oppdateres når listene endres. Plassering teller mest, men filmer som er med på flere lister får bonus.</p>`;
+		$('#list-items').innerHTML = g.films
+			.map(
+				(m, i) => `
+			<div class="flex items-center gap-2 bg-slate-800 rounded-xl p-2">
+				<div class="w-7 shrink-0 text-center text-amber-300 font-semibold">${i + 1}</div>
+				<button data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}' class="list-movie flex items-center gap-3 flex-1 min-w-0 text-left">
+					<div class="w-10 shrink-0 aspect-[2/3] bg-slate-700 rounded overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>
+					<div class="min-w-0">
+						<div class="text-sm font-medium leading-tight">${esc(m.title)}</div>
+						<div class="text-xs text-slate-400">${esc(m.year ?? '')}${m.media_type === 'tv' ? ' · TV' : ''} · på ${m.lists} av ${g.list_count} lister</div>
+						<div class="text-xs text-slate-500">${m.places.map((p) => `${esc(p.user)}${p.place ? ` #${p.place}` : ''}`).join(' · ')}</div>
+					</div>
+				</button>
+				<div class="shrink-0 text-xs text-slate-400 px-1">${m.score} p</div>
+			</div>`,
+			)
+			.join('');
+	} catch (err) {
+		combinedKey = null;
 		alert(err.message);
 		loadLists();
 	}
@@ -1208,6 +1290,39 @@ $('#tab-lists').addEventListener('click', async (e) => {
 	if (e.target.closest('[data-list-edit]')) {
 		$('#list-edit').innerHTML = listFormHtml(currentList);
 		$('#list-edit').classList.remove('hidden');
+		return;
+	}
+	if (e.target.closest('[data-list-share]')) {
+		renderShare();
+		$('#list-share').classList.toggle('hidden');
+		return;
+	}
+	if (e.target.closest('[data-list-share-close]')) return $('#list-share').classList.add('hidden');
+	const madd = e.target.closest('[data-member-add]');
+	const mrem = e.target.closest('[data-member-remove]');
+	if (madd || mrem) {
+		try {
+			const r = madd
+				? await api(`/api/lists/${listId}/members`, { method: 'POST', body: JSON.stringify({ username: madd.dataset.memberAdd }) })
+				: await api(`/api/lists/${listId}/members/${encodeURIComponent(mrem.dataset.memberRemove)}`, { method: 'DELETE' });
+			currentList.members = r.members;
+			await openList(listId);
+			renderShare();
+			$('#list-share').classList.remove('hidden');
+		} catch (err) {
+			alert(err.message);
+		}
+		return;
+	}
+	if (e.target.closest('[data-list-leave]')) {
+		if (!confirm(`Forlate listen «${currentList.title}»? Filmene blir værende i listen.`)) return;
+		try {
+			await api(`/api/lists/${listId}/members/${encodeURIComponent(me)}`, { method: 'DELETE' });
+			listId = null;
+			loadLists();
+		} catch (err) {
+			alert(err.message);
+		}
 		return;
 	}
 	if (e.target.closest('[data-list-delete]')) {
@@ -1481,12 +1596,12 @@ async function initModalLists(movie, mt, message = '', keepOpen = false) {
 	try {
 		const { results } = await api(`/api/lists?tmdb_id=${movie.id}&media_type=${mt}`);
 		allLists = results;
-		mine = results.filter((l) => l.username === me);
+		mine = results.filter((l) => l.username === me || (l.members ?? []).includes(me));
 	} catch (err) {
 		box.textContent = err.message;
 		return;
 	}
-	const others = allLists.filter((l) => l.username !== me && l.has_item);
+	const others = allLists.filter((l) => l.username !== me && !(l.members ?? []).includes(me) && l.has_item);
 	const picked = mine.filter((l) => l.has_item);
 	const summary = mine.length ? (picked.length ? picked.map((l) => esc(l.title)).join(', ') : 'Ingen valgt') : 'Du har ingen lister ennå';
 	box.innerHTML = `
