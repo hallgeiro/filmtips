@@ -32,6 +32,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Samarbeid om lister | Eieren legger til medlemmer direkte; medlemmer kan legge til, fjerne og flytte filmer (47) | PR #9, **ikke slått sammen og ikke prøvd i nettleser** |
 | Felles «Best 2026» | Lister med samme navn slås sammen til en levende rangert visning (plassering + 0,25 per liste) (47) | PR #9, **ikke slått sammen og ikke prøvd i nettleser** |
 | Knapperad i listevisning | Rediger, Samarbeid og Slett liste i fanestil (49, PR #10) | I `main`. **Virker live**, bekreftet av brukeren 2026-12-09 |
+| Listevisning i CLZ-stil | `filmRow()` i Bibliotek, Søk, lister, Sett og fellesliste (52) | PR åpnet, **ikke slått sammen og ikke prøvd i nettleser** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -39,6 +40,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 
 ## Hva som ikke er testet mot virkeligheten
 
+- Listevisning i CLZ-stil (punkt 52): `filmRow()` er bare kjørt i Node mot en stubb, ikke sett i nettleser. Plakathøyde (min. 7,5 rem), tekstbryting på smal skjerm og rader uten plakat er ikke kontrollert visuelt.
 - Samarbeid og felleslister (PR #9): koden er syntakssjekket (`node --experimental-strip-types --check`) og SQL er prøvd mot SQLite, men ikke kjørt i appen. Poengberegningen i `GET /api/lists/combined` er ikke kjørt mot ekte data.
 - Automatiske titler: maks 20 nye TMDB-oppslag per forespørsel, så store lister kan trenge flere innlastinger. Mellomlagringen ligger i minnet og i Cloudflares hurtigbuffer, ikke i databasen, så kalde Worker-instanser slår opp på nytt.
 - `tsc` lar seg ikke kjøre i skyøkta (mangler `node_modules` og `@cloudflare/workers-types`).
@@ -50,7 +52,8 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 3. Samarbeid om lister og levende felleslister (PR #9, punkt 47). Valgt av brukeren: legg til direkte (ingen invitasjon), levende visning, og plassering viktigst men antall lister teller.
 4. Listevisningen: Rediger, Samarbeid og Slett liste som knapperad i fanestil (punkt 49, PR #10, **virker live**, bekreftet 2026-12-09). PR #9 er slått sammen; brukeren har sett «Samarbeid»-knappen i appen, men ikke bekreftet at samarbeidet virker.
 5. Sammenslåing: brukeren valgte at Claude slår sammen pull requests, men bare etter ja i chatten (punkt 50). Regelen står i `CLAUDE.md`.
-6. Dokumentasjonsreglene fra om-sorg innført: dette sesjonsnotatet, regler i `CLAUDE.md` og oppstartsprompt nederst.
+6. Listevisning i CLZ-stil etter skjermbilde fra brukeren (punkt 52). Valgt av brukeren: alle fire visninger, og snittkarakter fra appen i det gule merket.
+7. Dokumentasjonsreglene fra om-sorg innført: dette sesjonsnotatet, regler i `CLAUDE.md` og oppstartsprompt nederst.
 
 ## Bestemt for neste økt, i rekkefølge
 
