@@ -479,11 +479,18 @@ async function loadLibrary(reset) {
 	}
 }
 
+let libPeopleSeq = 0;
 $('#lib-q').addEventListener('input', (e) => {
 	clearTimeout(lib.timer);
 	lib.timer = setTimeout(() => {
 		lib.q = e.target.value.trim();
 		loadLibrary(true);
+		// Personer med navnet (regissør, skuespiller, foto, manus) øverst, som i Søk
+		const seq = ++libPeopleSeq;
+		if (lib.q.length < 3) return renderSearchPeople([], '#lib-people');
+		api('/api/search/people?q=' + encodeURIComponent(lib.q))
+			.then(({ results }) => seq === libPeopleSeq && renderSearchPeople(results, '#lib-people'))
+			.catch(() => {});
 	}, 300);
 });
 $('#lib-kinds').addEventListener('click', (e) => {
@@ -1408,8 +1415,9 @@ function renderSearchResults() {
 }
 
 let searchPeopleSeq = 0;
-function renderSearchPeople(people) {
-	$('#search-people').innerHTML = people
+// Personkort (bilde, navn, rolle, «Vis filmer →») i Søk og Bibliotek. Trykk åpner personsiden.
+function renderSearchPeople(people, target = '#search-people') {
+	$(target).innerHTML = people
 		.map(
 			(p) => `<button data-director="${esc(p.name)}" data-person-id="${p.id}" data-role="${esc(p.role || 'director')}" class="flex w-full items-center gap-3 rounded-xl bg-slate-800 p-2 text-left ring-1 ring-amber-400/40 hover:ring-2 hover:ring-amber-400">
 				<div class="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-slate-700">${p.profile_path ? `<img src="${IMG}w185${esc(p.profile_path)}" alt="" loading="lazy" class="h-full w-full object-cover" />` : ''}</div>
