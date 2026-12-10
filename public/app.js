@@ -354,7 +354,8 @@ function applyLibView() {
 	const cls = list ? 'flex flex-col mt-3 rounded-xl overflow-hidden border border-slate-700' : 'grid grid-cols-2 sm:grid-cols-3 gap-3 mt-3';
 	$('#lib-list').className = cls;
 	$('#results').className = cls;
-	for (const id of ['#lib-view', '#search-view']) {
+	$('#list-items').className = list ? 'mt-2 rounded-xl overflow-hidden border border-slate-700' : 'mt-2 grid grid-cols-2 sm:grid-cols-3 gap-3';
+	for (const id of ['#lib-view', '#search-view', '#list-view']) {
 		$(id).textContent = list ? '▦' : '☰';
 		$(id).title = list ? 'Vis som bildegalleri' : 'Vis som liste';
 	}
@@ -366,7 +367,13 @@ function toggleView() {
 		localStorage.setItem('filmtips_lib_view', lib.view);
 	} catch {}
 	applyLibView();
+	// En åpen liste tegnes på nytt i valgt visning
+	if (!$('#list-detail').classList.contains('hidden')) {
+		if (combinedKey) openCombined(combinedKey);
+		else if (listId) openList(listId);
+	}
 }
+$('#list-view').addEventListener('click', toggleView);
 
 function renderDecades() {
 	const sel = $('#lib-decades');
@@ -1917,6 +1924,22 @@ $('#list-back').addEventListener('click', () => {
 	loadLists();
 });
 
+// Plakatvisning i lister (samme valg som Søk og Bibliotek): nummer i hjørnet, ◀ ▶ ✕ under kortet for dem som kan endre
+function listGridCard({ attr, poster, title, year, tv, rating, formats, runtime, rank, controls = '', extra = '' }) {
+	const meta = `${esc(year ?? '')}${tv ? ' · TV' : ''}`;
+	return `<div>
+		<button ${attr} class="list-movie w-full text-left bg-slate-800 rounded-xl overflow-hidden hover:ring-2 hover:ring-amber-400">
+			<div class="relative aspect-[2/3] bg-slate-700">${posterTag(poster, title)}${rank ? `<span class="absolute left-1 top-1 rounded-full bg-slate-900/85 px-2 py-0.5 text-sm font-bold text-amber-300">${rank}</span>` : ''}</div>
+			<div class="p-2">
+				${gridTitle(title, rating)}
+				<div class="text-xs text-slate-400">${withRuntime(meta, runtime)}</div>
+				${libBadge(formats)}${extra}
+			</div>
+		</button>
+		${controls ? `<div class="mt-1 flex justify-center gap-1">${controls}</div>` : ''}
+	</div>`;
+}
+
 async function openList(id) {
 	if (newListInvites.some((l) => l.id === id)) markListKnown([id]);
 	listId = id;
@@ -1934,10 +1957,26 @@ async function openList(id) {
 			${is_owner ? `<div class="mt-3 flex gap-2 overflow-x-auto"><button data-list-edit class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap">✏️ Rediger</button><button data-list-share class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap">🤝 Samarbeid</button><button data-list-delete class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap text-red-400">🗑 Slett liste</button></div>` : members.includes(me) ? `<div class="mt-3 flex gap-2"><button data-list-leave class="flex-1 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap text-red-400">Forlat listen</button></div>` : ''}
 			<div id="list-share" class="hidden mt-3"></div>`;
 		$('#list-add').classList.toggle('hidden', !can_edit);
+		const grid = lib.view !== 'list';
 		$('#list-items').innerHTML = items.length
 			? items
 					.map((m, i) =>
-						filmRow({
+						grid
+							? listGridCard({
+									attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'`,
+									poster: m.poster_path,
+									title: m.title,
+									year: m.year,
+									tv: m.media_type === 'tv',
+									rating: m.avg_rating,
+									formats: m.library_formats,
+									runtime: m.runtime,
+									rank: list.ranked ? i + 1 : 0,
+									controls: can_edit
+										? `${list.ranked ? `<button data-item-move="${m.id}" data-dir="up" ${i === 0 ? 'disabled' : ''} class="px-2 py-0.5 text-slate-300 disabled:opacity-25" aria-label="Flytt opp">◀</button><button data-item-move="${m.id}" data-dir="down" ${i === items.length - 1 ? 'disabled' : ''} class="px-2 py-0.5 text-slate-300 disabled:opacity-25" aria-label="Flytt ned">▶</button>` : ''}<button data-item-del="${m.id}" class="px-2 py-0.5 text-red-400" aria-label="Fjern fra listen">✕</button>`
+										: '',
+								})
+							: filmRow({
 							attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'`,
 							cls: 'list-movie',
 							poster: m.poster_path,
@@ -2001,9 +2040,21 @@ async function openCombined(key) {
 			<div class="text-sm text-slate-400">${g.list_count} lister fra ${esc(g.contributors.join(', '))} · ${g.film_count} filmer</div>
 			<p class="text-sm text-slate-300 mt-1">Slått sammen automatisk og oppdateres når listene endres. Plassering teller mest, men filmer som er med på flere lister får bonus.</p>
 			${me ? `<div class="mt-3 flex gap-2"><button data-combined-save class="flex-1 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap">💾 Lagre som min liste</button></div>` : ''}`;
+		const grid = lib.view !== 'list';
 		$('#list-items').innerHTML = g.films
 			.map((m, i) =>
-				filmRow({
+				grid
+					? listGridCard({
+							attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'`,
+							poster: m.poster_path,
+							title: m.title,
+							year: m.year,
+							tv: m.media_type === 'tv',
+							runtime: m.runtime,
+							rank: i + 1,
+							extra: `<div class="mt-1 text-xs text-slate-500">${m.score} p · på ${m.lists} av ${g.list_count}</div>`,
+						})
+					: filmRow({
 					attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'`,
 					cls: 'list-movie',
 					poster: m.poster_path,
