@@ -1390,6 +1390,7 @@ async function lbSearch(row) {
 	}
 }
 $('#import-letterboxd').addEventListener('click', () => $('#lb-file').click());
+$('#list-import-lb').addEventListener('click', () => $('#lb-file').click()); // i Lister-fanen, for alle
 $('#modal-body').addEventListener('keydown', (e) => {
 	if (e.key === 'Enter' && e.target.matches('[data-lb-q]')) lbSearch(e.target.closest('[data-lb-row]'));
 });
