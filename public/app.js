@@ -355,7 +355,8 @@ function applyLibView() {
 	$('#lib-list').className = cls;
 	$('#results').className = cls;
 	$('#list-items').className = list ? 'mt-2 rounded-xl overflow-hidden border border-slate-700' : 'mt-2 grid grid-cols-2 sm:grid-cols-3 gap-3';
-	for (const id of ['#lib-view', '#search-view', '#list-view']) {
+	for (const id of ['#seen-list', '#want-list']) $(id).className = list ? 'mt-3 empty:hidden rounded-xl overflow-hidden border border-slate-700' : 'mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3';
+	for (const id of ['#lib-view', '#search-view', '#list-view', '#seen-view', '#want-view']) {
 		$(id).textContent = list ? '▦' : '☰';
 		$(id).title = list ? 'Vis som bildegalleri' : 'Vis som liste';
 	}
@@ -372,8 +373,10 @@ function toggleView() {
 		if (combinedKey) openCombined(combinedKey);
 		else if (listId) openList(listId);
 	}
+	if (!$('#tab-seen').classList.contains('hidden')) renderSeen();
+	if (!$('#tab-want').classList.contains('hidden')) renderWant();
 }
-$('#list-view').addEventListener('click', toggleView);
+for (const id of ['#list-view', '#seen-view', '#want-view']) $(id).addEventListener('click', toggleView);
 
 function renderDecades() {
 	const sel = $('#lib-decades');
@@ -1323,6 +1326,15 @@ function parseLetterboxd(text, fileName) {
 	return { title: title.slice(0, 100), description: description.slice(0, 500), films };
 }
 const lb = { data: null, found: null };
+// Filmer som ikke ble funnet, legges i «Å rette» (200 per kall). Gir antallet som ble lagt til.
+async function saveLbUnmatched(kind, items, extra = {}) {
+	let added = 0;
+	for (let i = 0; i < items.length; i += 200) {
+		const r = await api('/api/import/fix', { method: 'POST', body: JSON.stringify({ username: me, kind, items: items.slice(i, i + 200), ...extra }) });
+		added += r.added || 0;
+	}
+	return added;
+}
 function openLbModal(html, title = 'Letterboxd-liste') {
 	filmFromDirector = false;
 	currentModalMovie = null;
@@ -1362,7 +1374,7 @@ function renderLbResult() {
 	};
 	$('#lb-result').innerHTML = `
 		<p class="text-sm font-semibold">${ok.length} av ${found.length} funnet</p>
-		${missing.length ? `<p class="mt-3 text-sm text-slate-300">Ikke funnet (${missing.length}). Søk og velg riktig film, så får den sin plass i listen. De som står igjen, hoppes over.</p>${missing.map(fixRow).join('')}` : ''}
+		${missing.length ? `<p class="mt-3 text-sm text-slate-300">Ikke funnet (${missing.length}). Søk og velg riktig film nå, eller la den stå: de som står igjen, legges i «🛠 Å rette» i Lister, så du kan rette dem senere.</p>${missing.map(fixRow).join('')}` : ''}
 		${fuzzy.length ? `<details class="mt-3 text-sm"${missing.length ? '' : ' open'}><summary class="cursor-pointer text-slate-300">Usikre treff (${fuzzy.length}) – tas med, kan endres</summary>${fuzzy.map(fixRow).join('')}</details>` : ''}
 		${ok.length ? `<button id="lb-save" class="mt-4 rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900">${lb.mode === 'seen' ? `Lagre som sett (${ok.length} filmer)` : lb.mode === 'want' ? `Lagre på «Vil se» (${ok.length} filmer)` : `Lagre liste (${ok.length} filmer)`}</button>` : ''}`;
 }
@@ -1454,9 +1466,11 @@ async function saveLbSeen(btn) {
 			const r = await api('/api/import/letterboxd/seen', { method: 'POST', body: JSON.stringify({ username: me, items: items.slice(i, i + 25) }) });
 			for (const k in sum) sum[k] += r[k] || 0;
 		}
+		const missing = lb.found.filter((f) => !f.hit).map((f) => ({ name: f.name, year: f.year, rating: f.rating, dates: f.dates, seen_at: f.seen_at }));
+		const fixed = missing.length ? await saveLbUnmatched('seen', missing, { source: 'Letterboxd' }).catch(() => 0) : 0;
 		status.textContent = '';
 		closeModal(true);
-		alert(`Ferdig.\n${sum.new_seen} filmer nye som sett, ${sum.new_ratings} nye karakterer og ${sum.new_viewings} nye visninger.\n(Det som fantes fra før, er ikke endret.)`);
+		alert(`Ferdig.\n${sum.new_seen} filmer nye som sett, ${sum.new_ratings} nye karakterer og ${sum.new_viewings} nye visninger.\n(Det som fantes fra før, er ikke endret.)${fixed ? `\n${fixed} som ikke ble funnet, er lagt i «🛠 Å rette».` : ''}`);
 		setTab('lists');
 		seenState.user = me;
 		listsSub = 'seen';
@@ -1504,9 +1518,11 @@ async function saveLbWant(btn) {
 			const r = await api('/api/import/letterboxd/watchlist', { method: 'POST', body: JSON.stringify({ username: me, items: items.slice(i, i + 50) }) });
 			added += r.added || 0;
 		}
+		const missing = lb.found.filter((f) => !f.hit).map((f) => ({ name: f.name, year: f.year, added: f.added }));
+		const fixed = missing.length ? await saveLbUnmatched('want', missing, { source: 'Letterboxd' }).catch(() => 0) : 0;
 		status.textContent = '';
 		closeModal(true);
-		alert(`Ferdig. ${added} filmer lagt på «Vil se».${items.length - added ? `\n${items.length - added} var alt sett eller sto der fra før.` : ''}`);
+		alert(`Ferdig. ${added} filmer lagt på «Vil se».${items.length - added ? `\n${items.length - added} var alt sett eller sto der fra før.` : ''}${fixed ? `\n${fixed} som ikke ble funnet, er lagt i «🛠 Å rette».` : ''}`);
 		setTab('lists');
 		wantState.user = me;
 		listsSub = 'want';
@@ -1604,7 +1620,16 @@ $('#modal-body').addEventListener('click', async (e) => {
 				method: 'POST',
 				body: JSON.stringify({ username: me, title: $('#lb-title').value, description: $('#lb-desc').value, ranked: $('#lb-ranked').checked, items }),
 			});
+			// Ikke funnet: plassen de skal inn på = antall funne filmer foran + 1
+			let before = 0;
+			const missing = [];
+			for (const f of lb.found) {
+				if (f.hit) before++;
+				else missing.push({ name: f.name, year: f.year, position: before + 1 });
+			}
+			const fixed = missing.length ? await saveLbUnmatched('list', missing, { list_id: r.id, source: $('#lb-title').value }).catch(() => 0) : 0;
 			closeModal(true);
+			if (fixed) alert(`${fixed} ${fixed === 1 ? 'film' : 'filmer'} som ikke ble funnet, er lagt i «🛠 Å rette» i Lister.`);
 			setTab('lists');
 			openList(r.id);
 		} catch (err) {
@@ -1943,11 +1968,14 @@ const seenVisible = () => !$('#tab-lists').classList.contains('hidden') && !$('#
 function applyListsSub() {
 	const seen = listsSub === 'seen';
 	const want = listsSub === 'want';
-	$('#lists-main').classList.toggle('hidden', seen || want);
+	const fix = listsSub === 'fix';
+	$('#lists-main').classList.toggle('hidden', seen || want || fix);
 	$('#tab-seen').classList.toggle('hidden', !seen);
 	$('#tab-want').classList.toggle('hidden', !want);
+	$('#tab-fix').classList.toggle('hidden', !fix);
 	if (seen) loadSeen();
 	else if (want) loadWant();
+	else if (fix) loadFix();
 	else loadLists();
 }
 $('#want-back').addEventListener('click', () => {
@@ -2041,7 +2069,9 @@ async function loadLists() {
 			api('/api/lists/combined').then((r) => r.results).catch(() => []),
 			...seenUsers.map((u) => api(`/api/films/${encodeURIComponent(u)}?summary=1`).catch(() => ({ count: 0, rated: 0, avg: null, posters: [] }))),
 			...seenUsers.map((u) => api(`/api/watchlist/${encodeURIComponent(u)}?summary=1`).catch(() => ({ count: 0, posters: [] }))),
+			me ? api(`/api/import/fix?summary=1&username=${encodeURIComponent(me)}`).catch(() => ({ count: 0 })) : Promise.resolve({ count: 0 }),
 		]);
+		const fixSum = rest.pop();
 		const seenAll = rest.slice(0, seenUsers.length);
 		const wantAll = rest.slice(seenUsers.length);
 		combinedCache = combined;
@@ -2108,6 +2138,20 @@ async function loadLists() {
 					search: `vil se watchlist ${u}`.toLowerCase(),
 				})),
 		);
+		if (fixSum.count)
+			listsUi.items.push({
+				attr: 'data-list-fix="1"',
+				groups: ['mine'],
+				icon: '🛠',
+				title: 'Å rette',
+				sub: `${fixSum.count} ${fixSum.count === 1 ? 'film' : 'filmer'} ble ikke funnet ved import`,
+				posters: [],
+				empty: '🛠',
+				ring: 'ring-1 ring-rose-400/50',
+				count: fixSum.count,
+				updated: '9999', // øverst ved «Sist endret»
+				search: 'å rette import ikke funnet',
+			});
 		if (!me && listsUi.filter !== 'all' && listsUi.filter !== 'combined') listsUi.filter = 'all';
 		renderLists();
 	} catch (err) {
@@ -2145,6 +2189,11 @@ $('#list-new').addEventListener('click', () => {
 });
 
 $('#lists-list').addEventListener('click', (e) => {
+	if (e.target.closest('[data-list-fix]')) {
+		listsSub = 'fix';
+		applyListsSub();
+		return;
+	}
 	const wb = e.target.closest('[data-list-want]');
 	if (wb) {
 		wantState.user = wb.dataset.listWant;
@@ -2174,10 +2223,10 @@ $('#list-back').addEventListener('click', () => {
 });
 
 // Plakatvisning i lister (samme valg som Søk og Bibliotek): nummer i hjørnet, ◀ ▶ ✕ under kortet for dem som kan endre
-function listGridCard({ attr, poster, title, year, tv, rating, formats, runtime, rank, controls = '', extra = '' }) {
+function listGridCard({ attr, cls = 'list-movie', poster, title, year, tv, rating, formats, runtime, rank, controls = '', extra = '' }) {
 	const meta = `${esc(year ?? '')}${tv ? ' · TV' : ''}`;
 	return `<div>
-		<button ${attr} class="list-movie w-full text-left bg-slate-800 rounded-xl overflow-hidden hover:ring-2 hover:ring-amber-400">
+		<button ${attr} class="${cls} w-full text-left bg-slate-800 rounded-xl overflow-hidden hover:ring-2 hover:ring-amber-400">
 			<div class="relative aspect-[2/3] bg-slate-700">${posterTag(poster, title)}${rank ? `<span class="absolute left-1 top-1 rounded-full bg-slate-900/85 px-2 py-0.5 text-sm font-bold text-amber-300">${rank}</span>` : ''}</div>
 			<div class="p-2">
 				${gridTitle(title, rating)}
@@ -2565,10 +2614,24 @@ function renderSeen() {
 		? `${seenState.user}: ${all.length} sette · ${rated.length} med karakter${avg ? ` · snitt ${avg}/10` : ''}`
 		: `${seenState.user} har ikke sett eller gitt karakter på noen filmer ennå.`;
 	const more = rows.length - seenState.limit;
+	const grid = lib.view !== 'list';
 	$('#seen-list').innerHTML = rows
 		.slice(0, seenState.limit)
 		.map((m) => {
 			const v0 = m.viewings[0];
+			if (grid)
+				return listGridCard({
+					attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'`,
+					cls: 'seen-movie',
+					poster: m.poster_path,
+					title: m.title,
+					year: m.year,
+					tv: m.media_type === 'tv',
+					rating: m.rating,
+					formats: m.library_formats,
+					runtime: m.runtime,
+					extra: `<div class="mt-1 text-xs text-slate-500">${[v0?.seen_on ? esc(fmtDay(v0.seen_on)) : '', m.viewings.length > 1 ? `${m.viewings.length} visninger` : '', m.rating ? '' : 'uten karakter'].filter(Boolean).join(' · ')}</div>`,
+				});
 			return filmRow({
 				attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'`,
 				cls: 'seen-movie',
@@ -2586,10 +2649,111 @@ function renderSeen() {
 			});
 		})
 		.join('') +
-		(more > 0 ? `<button id="seen-more" class="w-full py-3 text-sm text-amber-300 hover:text-amber-200">Vis flere (${more} til)</button>` : '');
+		(more > 0 ? `<button id="seen-more" class="col-span-full w-full py-3 text-sm text-amber-300 hover:text-amber-200">Vis flere (${more} til)</button>` : '');
 }
 // Nytt filter, søk, sortering eller person: start på de 200 første igjen
 const renderSeenFromTop = () => ((seenState.limit = 200), renderSeen());
+
+/* ---------- «Å rette»: filmer som ikke ble funnet ved import ---------- */
+const fixState = { rows: [], hits: {} };
+$('#fix-back').addEventListener('click', () => {
+	listsSub = 'lists';
+	applyListsSub();
+});
+async function loadFix() {
+	$('#fix-status').textContent = 'Henter…';
+	$('#fix-list').innerHTML = '';
+	if (!me) return ($('#fix-status').textContent = 'Velg navnet ditt øverst først.');
+	try {
+		const { results } = await api(`/api/import/fix?username=${encodeURIComponent(me)}`);
+		fixState.rows = results;
+		fixState.hits = {};
+		renderFix();
+	} catch (err) {
+		$('#fix-status').textContent = err.message;
+	}
+}
+function fixGroup(r) {
+	return r.kind === 'list' ? `📋 Liste: ${r.list_title || r.source || 'slettet liste'}` : r.kind === 'seen' ? '👁 Sett og karakterer' : '🎯 Vil se';
+}
+function renderFix() {
+	const rows = fixState.rows;
+	$('#fix-status').textContent = rows.length ? `${rows.length} ${rows.length === 1 ? 'film' : 'filmer'} å rette.` : 'Ingenting å rette. 👍';
+	let last = null;
+	$('#fix-list').innerHTML = rows
+		.map((r) => {
+			const g = fixGroup(r);
+			const head = g !== last ? `<h3 class="pt-3 text-sm font-semibold text-amber-300">${esc(g)}</h3>` : '';
+			last = g;
+			const dates = r.dates ? JSON.parse(r.dates) : [];
+			const detail = [
+				r.kind === 'list' && r.position ? `plass ${r.position}` : '',
+				r.rating ? `⭐ ${r.rating}` : '',
+				dates.length ? `${dates.length} ${dates.length === 1 ? 'visning' : 'visninger'}` : '',
+				r.added ? `lagt til ${esc(fmtDay(r.added))}` : '',
+			]
+				.filter(Boolean)
+				.join(' · ');
+			return `${head}<div class="rounded-lg border border-slate-700 p-2" data-fix-row="${r.id}">
+				<div class="flex items-start justify-between gap-2">
+					<div class="text-sm">${esc(r.name)}${r.year ? ` <span class="text-slate-400">(${r.year})</span>` : ''}${detail ? `<div class="text-xs text-slate-400">${detail}</div>` : ''}</div>
+					<button data-fix-del class="px-2 py-1 text-red-400" aria-label="Fjern fra «Å rette»">✕</button>
+				</div>
+				<div class="mt-1 flex gap-2"><input data-fix-q value="${esc(r.name)}" class="min-w-0 flex-1 rounded-lg bg-slate-800 border border-slate-700 px-2 py-1 text-sm" /><button data-fix-search class="rounded-full border border-slate-700 px-3 py-1 text-sm text-slate-300">Søk</button></div>
+				<div data-fix-hits class="mt-1 space-y-1"></div>
+			</div>`;
+		})
+		.join('');
+}
+async function fixSearch(row) {
+	const box = row.querySelector('[data-fix-hits]');
+	const q = row.querySelector('[data-fix-q]').value.trim();
+	if (q.length < 2) return;
+	box.innerHTML = '<p class="text-xs text-slate-400">Søker…</p>';
+	try {
+		const { results } = await api('/api/search?q=' + encodeURIComponent(q));
+		fixState.hits[row.dataset.fixRow] = results.slice(0, 6);
+		box.innerHTML = results.length
+			? results
+					.slice(0, 6)
+					.map(
+						(h, j) => `<button data-fix-pick="${j}" class="flex w-full items-center gap-2 rounded-lg p-1 text-left text-sm hover:bg-slate-700">
+					<div class="h-12 w-8 shrink-0 overflow-hidden rounded bg-slate-700">${h.poster_path ? `<img src="${posterSrc(h.poster_path, 'w92')}" alt="" class="h-full w-full object-cover" />` : ''}</div>
+					<span>${esc(h.title)}${h.year ? ` <span class="text-slate-400">(${esc(h.year)})</span>` : ''}${h.director ? `<br><span class="text-xs text-slate-400">${esc(h.director.split('|')[0])}</span>` : ''}</span></button>`,
+					)
+					.join('')
+			: '<p class="text-xs text-slate-400">Ingen treff. Prøv en annen tittel (f.eks. originaltittelen).</p>';
+	} catch (err) {
+		box.innerHTML = `<p class="text-xs text-rose-400">${esc(err.message)}</p>`;
+	}
+}
+$('#fix-list').addEventListener('keydown', (e) => {
+	if (e.key === 'Enter' && e.target.matches('[data-fix-q]')) fixSearch(e.target.closest('[data-fix-row]'));
+});
+$('#fix-list').addEventListener('click', async (e) => {
+	const row = e.target.closest('[data-fix-row]');
+	if (!row) return;
+	const id = Number(row.dataset.fixRow);
+	if (e.target.closest('[data-fix-search]')) return fixSearch(row);
+	try {
+		if (e.target.closest('[data-fix-del]')) {
+			await api(`/api/import/fix/${id}?username=${encodeURIComponent(me)}`, { method: 'DELETE' });
+		} else {
+			const pick = e.target.closest('[data-fix-pick]');
+			if (!pick) return;
+			const h = fixState.hits[id][Number(pick.dataset.fixPick)];
+			const r = await api(`/api/import/fix/${id}/resolve`, {
+				method: 'POST',
+				body: JSON.stringify({ username: me, tmdb_id: h.id, media_type: h.media_type || 'movie', title: h.title, year: h.year || null, poster_path: h.poster_path || null }),
+			});
+			if (r.note) alert(r.note);
+		}
+		// Plassene i samme liste kan ha flyttet seg; hent på nytt
+		await loadFix();
+	} catch (err) {
+		alert(err.message);
+	}
+});
 
 /* ---------- «Vil se» (watchlist) ---------- */
 const wantState = { user: '', sort: 'recent', q: '', rows: [], limit: 200 };
@@ -2623,11 +2787,26 @@ function renderWant() {
 			? 'Ingen filmer på «Vil se» ennå. Trykk «🎯 Vil se» i et filmvindu, eller importer watchlist fra Letterboxd.'
 			: `${wantState.user} har ingen filmer på «Vil se».`;
 	const more = rows.length - wantState.limit;
+	const grid = lib.view !== 'list';
+	const delBtn = (m) => `<button data-want-del='${esc(JSON.stringify({ tmdb_id: m.tmdb_id, media_type: m.media_type }))}' class="px-2 py-1 text-red-400" aria-label="Fjern fra Vil se">✕</button>`;
 	$('#want-list').innerHTML =
 		rows
 			.slice(0, wantState.limit)
 			.map((m) =>
-				filmRow({
+				grid
+					? listGridCard({
+							attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'`,
+							cls: 'want-movie',
+							poster: m.poster_path,
+							title: m.title,
+							year: m.year,
+							tv: m.media_type === 'tv',
+							rating: m.avg_rating,
+							formats: m.library_formats,
+							runtime: m.runtime,
+							controls: own ? delBtn(m) : '',
+						})
+					: filmRow({
 					attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'`,
 					cls: 'want-movie',
 					poster: m.poster_path,
@@ -2644,7 +2823,7 @@ function renderWant() {
 						: '',
 				}),
 			)
-			.join('') + (more > 0 ? `<button id="want-more" class="w-full py-3 text-sm text-amber-300 hover:text-amber-200">Vis flere (${more} til)</button>` : '');
+			.join('') + (more > 0 ? `<button id="want-more" class="col-span-full w-full py-3 text-sm text-amber-300 hover:text-amber-200">Vis flere (${more} til)</button>` : '');
 }
 $('#want-user').addEventListener('change', (e) => {
 	wantState.user = e.target.value;
@@ -2938,7 +3117,7 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 			<input id="seen-cb" type="checkbox" ${iSeen ? 'checked' : ''} ${mine ? 'disabled' : ''} class="h-5 w-5 shrink-0 accent-amber-400" />
 			<span>${EYE} Jeg har sett denne${mine ? ' <span class="text-xs text-slate-500">(har karakter, regnes som sett)</span>' : ''}</span>
 		</label>
-		${iSeen ? '' : `<button id="want-btn" type="button" class="mb-3 rounded-full px-3 py-1.5 text-sm ${iWant ? 'bg-amber-400 text-slate-900 font-semibold' : 'border border-slate-700 text-slate-300 hover:text-white'}">${iWant ? '🎯 På «Vil se» ✓' : '🎯 Vil se'}</button>`}`
+		${iSeen ? '' : `<button id="want-btn" type="button" aria-pressed="${iWant}" title="${iWant ? 'Står på «Vil se». Trykk for å fjerne.' : 'Legg på «Vil se»'}" class="mb-3 rounded-full px-3 py-1.5 text-sm ${iWant ? 'bg-amber-400 text-slate-900 font-semibold' : 'border border-slate-700 text-slate-300 hover:text-white'}">🎯 Vil se</button>`}`
 				: ''
 		}
 		${
