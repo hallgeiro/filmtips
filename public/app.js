@@ -1267,6 +1267,150 @@ function plexPreview(items, lib) {
 	return p;
 }
 
+/* ---------- Letterboxd-import av én liste ---------- */
+// Letterboxd → Settings → Data → Export gir en ZIP; hver liste ligger som lists/<navn>.csv:
+//   Letterboxd list export v7 / Date,Name,Tags,URL,Description / <listen> / (tom linje) / Position,Name,Year,URL,Description / <filmene>
+// watchlist.csv og watched.csv (Date,Name,Year,Letterboxd URI) godtas også; da brukes filnavnet som navn.
+function parseCsv(text) {
+	const rows = [];
+	let row = [], cell = '', q = false;
+	for (let i = 0; i < text.length; i++) {
+		const ch = text[i];
+		if (q) {
+			if (ch === '"' && text[i + 1] === '"') (cell += '"'), i++;
+			else if (ch === '"') q = false;
+			else cell += ch;
+		} else if (ch === '"') q = true;
+		else if (ch === ',') row.push(cell), (cell = '');
+		else if (ch === '\n' || ch === '\r') {
+			if (ch === '\r' && text[i + 1] === '\n') i++;
+			row.push(cell), rows.push(row), (row = []), (cell = '');
+		} else cell += ch;
+	}
+	if (cell || row.length) row.push(cell), rows.push(row);
+	return rows;
+}
+function parseLetterboxd(text, fileName) {
+	const rows = parseCsv(text.replace(/^﻿/, ''));
+	let title = String(fileName || 'Letterboxd').replace(/\.csv$/i, '').replace(/[-_]+/g, ' ').trim();
+	let description = '';
+	const meta = rows.findIndex((r) => r[0] === 'Date' && r.includes('Name') && r.includes('URL') && !r.includes('Year'));
+	if (meta >= 0 && rows[meta + 1]) {
+		const h = rows[meta];
+		title = rows[meta + 1][h.indexOf('Name')]?.trim() || title;
+		if (h.includes('Description')) description = rows[meta + 1][h.indexOf('Description')]?.trim() || '';
+	}
+	const head = rows.findIndex((r) => r.includes('Name') && r.includes('Year'));
+	if (head < 0) return null;
+	const h = rows[head];
+	const iName = h.indexOf('Name'), iYear = h.indexOf('Year'), iPos = h.indexOf('Position');
+	const films = rows
+		.slice(head + 1)
+		.filter((r) => r[iName]?.trim())
+		.map((r, i) => ({ name: r[iName].trim(), year: Number(r[iYear]) || 0, pos: Number(r[iPos]) || i + 1 }))
+		.sort((a, b) => a.pos - b.pos);
+	return { title: title.slice(0, 100), description: description.slice(0, 500), films };
+}
+const lb = { data: null, found: null };
+function openLbModal(html) {
+	filmFromDirector = false;
+	currentModalMovie = null;
+	$('#modal').classList.remove('hidden');
+	document.body.classList.add('overflow-hidden');
+	$('#modal-body').innerHTML = `<div class="pr-10"><h2 class="text-xl font-bold">Letterboxd-liste</h2>${html}</div>`;
+}
+function renderLbStart() {
+	const d = lb.data;
+	const over = d.films.length > 200;
+	openLbModal(`
+		<p class="mt-1 text-sm text-slate-400">${d.films.length} ${d.films.length === 1 ? 'film' : 'filmer'} i filen${over ? ' · bare de 200 første tas med (største liste i appen)' : ''}. Listen blir din (${esc(me)}).</p>
+		<label class="mt-4 block text-sm text-slate-300">Navn<input id="lb-title" maxlength="100" value="${esc(d.title)}" class="mt-1 w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2" /></label>
+		<label class="mt-3 block text-sm text-slate-300">Beskrivelse<textarea id="lb-desc" maxlength="500" rows="3" class="mt-1 w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2">${esc(d.description)}</textarea></label>
+		<label class="mt-3 flex items-center gap-2 text-sm text-slate-300"><input id="lb-ranked" type="checkbox" checked /> Nummerert liste (1, 2, 3 … i Letterboxd-rekkefølgen)</label>
+		<div class="mt-3 max-h-40 overflow-auto rounded-lg border border-slate-700 p-2 text-xs text-slate-400">${d.films
+			.slice(0, 200)
+			.map((f, i) => `${i + 1}. ${esc(f.name)}${f.year ? ` (${f.year})` : ''}`)
+			.join('<br>')}</div>
+		<p id="lb-msg" class="mt-3 text-sm text-amber-300"></p>
+		<button id="lb-find" class="mt-3 rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900">Finn filmene</button>`);
+}
+function renderLbResult() {
+	const { films, found } = lb;
+	const ok = found.filter((f) => f.hit);
+	const missing = found.filter((f) => !f.hit);
+	const fuzzy = ok.filter((f) => f.hit.match === 'fuzzy');
+	const line = (f) => `${esc(f.name)}${f.year ? ` (${f.year})` : ''}`;
+	$('#lb-result').innerHTML = `
+		<p class="text-sm font-semibold">${ok.length} av ${found.length} funnet</p>
+		${missing.length ? `<details class="mt-2 text-sm"><summary class="cursor-pointer text-slate-300">Ikke funnet (${missing.length}) – hoppes over, kan legges til for hånd etterpå</summary><div class="mt-1 text-xs text-slate-400">${missing.map(line).join('<br>')}</div></details>` : ''}
+		${fuzzy.length ? `<details class="mt-2 text-sm"><summary class="cursor-pointer text-slate-300">Usikre treff (${fuzzy.length}) – tas med, sjekk gjerne</summary><div class="mt-1 text-xs text-slate-400">${fuzzy.map((f) => `${line(f)} → ${esc(f.hit.title)}`).join('<br>')}</div></details>` : ''}
+		${ok.length ? `<button id="lb-save" class="mt-4 rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900">Lagre liste (${ok.length} filmer)</button>` : ''}`;
+}
+$('#import-letterboxd').addEventListener('click', () => $('#lb-file').click());
+$('#lb-file').addEventListener('change', async (e) => {
+	const file = e.target.files[0];
+	e.target.value = '';
+	if (!file) return;
+	if (!me) return alert('Velg navnet ditt øverst først; listen blir din.');
+	const d = parseLetterboxd(await file.text(), file.name);
+	if (!d || !d.films.length) return alert('Fant ingen filmer i filen. Velg en liste fra mappen «lists» i Letterboxd-eksporten (f.eks. lists/min-liste.csv).');
+	lb.data = d;
+	lb.found = null;
+	renderLbStart();
+});
+$('#modal-body').addEventListener('click', async (e) => {
+	if (e.target.closest('#lb-find')) {
+		const btn = e.target.closest('#lb-find');
+		btn.disabled = true;
+		btn.classList.add('hidden');
+		const films = lb.data.films.slice(0, 200);
+		const found = [];
+		const status = $('#import-status');
+		try {
+			for (let i = 0; i < films.length; i += 8) {
+				const part = films.slice(i, i + 8);
+				const msg = `Finner filmene hos TMDB… ${i} av ${films.length}`;
+				status.textContent = msg;
+				$('#lb-msg').textContent = msg;
+				let r;
+				try {
+					r = await api('/api/import/letterboxd/match', { method: 'POST', body: JSON.stringify({ items: part }) });
+				} catch {
+					r = await api('/api/import/letterboxd/match', { method: 'POST', body: JSON.stringify({ items: part }) }); // ett nytt forsøk
+				}
+				part.forEach((f, j) => found.push({ ...f, hit: r.results[j]?.tmdb_id ? r.results[j] : null }));
+			}
+			lb.found = found;
+			$('#lb-msg').outerHTML = '<div id="lb-result" class="mt-4"></div>';
+			renderLbResult();
+		} catch (err) {
+			$('#lb-msg').textContent = 'Stoppet: ' + err.message;
+			btn.disabled = false;
+			btn.classList.remove('hidden');
+		} finally {
+			status.textContent = '';
+		}
+		return;
+	}
+	const save = e.target.closest('#lb-save');
+	if (save) {
+		save.disabled = true;
+		try {
+			const items = lb.found.filter((f) => f.hit).map((f) => f.hit);
+			const r = await api('/api/lists/import', {
+				method: 'POST',
+				body: JSON.stringify({ username: me, title: $('#lb-title').value, description: $('#lb-desc').value, ranked: $('#lb-ranked').checked, items }),
+			});
+			closeModal(true);
+			setTab('lists');
+			openList(r.id);
+		} catch (err) {
+			save.disabled = false;
+			alert(err.message);
+		}
+	}
+});
+
 $('#import-plex').addEventListener('click', () => $('#plex-file').click());
 $('#plex-file').addEventListener('change', async (e) => {
 	const file = e.target.files[0];
