@@ -72,6 +72,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Bidrag i raden | «Vis bidrag ▾» inne i raden «alle bidrag» (99), og «roller» heter «bidrag» i alle synlige tekster (100) | Slått sammen (PR #74), **virker live** (eieren 2026-12-10) |
 | Navn åpner alle bidrag | Trykk på et navn i filmvinduet eller i lister åpner personsiden med alle bidrag (102) | Slått sammen (PR #76), **virker live** (eieren 2026-12-10: Dirty Harry → Clint Eastwood, og en ren skuespiller som før) |
 | Menyer nederst | «💾 Sikkerhetskopi ▾» og «⬆ Importer ▾» ved siden av lyst/mørkt-knappen, statuslinjen flytende nederst (104) | Slått sammen (PR #78), **virker live** (eieren 2026-12-10: menyene og valgene vises; ingen import eller gjenoppretting kjørt fra dem ennå) |
+| Admin-knapper øverst | Samme stil som knappene nederst, med ikoner (106) | Pull request, **ikke bekreftet** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -227,7 +228,7 @@ Skrevet ved slutten av tredje økt 2026-12-09, oppdatert i fjerde økt 2026-12-1
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtips.hallgeirolsen.com.
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–105). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–106). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
 2. Sjekk at ingen pull requests står åpne (gh api repos/hallgeiro/filmtips/pulls).
 3. Start med punkt 0c (Letterboxd) i «Bestemt for neste økt» hvis jeg har bestemt meg. Deretter: lag en oppgaveliste fra «Bestemt for neste økt» og spør meg hva som er viktigst (bl.a. test av filmkveld, enkel bruksanvisning til appen og TV-visning for Google TV).
 
