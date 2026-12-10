@@ -1433,7 +1433,10 @@ $('#modal-body').addEventListener('click', async (e) => {
 	if (pick) {
 		const row = pick.closest('[data-lb-row]');
 		const h = lb.hits[row.dataset.lbRow][Number(pick.dataset.lbPick)];
-		lb.found[Number(row.dataset.lbRow)].hit = { tmdb_id: h.id, media_type: h.media_type || 'movie', title: h.title, year: h.year || null, poster_path: h.poster_path || null, match: 'manual' };
+		const f = lb.found[Number(row.dataset.lbRow)];
+		// Letterboxd-året beholdes når TMDB har et litt annet år (f.eks. senere premiere registrert som hovedår)
+		const year = f.year && h.year && Math.abs(Number(h.year) - f.year) <= 3 ? String(f.year) : h.year || null;
+		f.hit = { tmdb_id: h.id, media_type: h.media_type || 'movie', title: h.title, year, poster_path: h.poster_path || null, match: 'manual' };
 		return renderLbResult();
 	}
 	const save = e.target.closest('#lb-save');
