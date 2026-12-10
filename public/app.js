@@ -1429,10 +1429,8 @@ function renderSearchResults() {
 
 let searchPeopleSeq = 0;
 // Personkort (bilde, navn, rolle, «Vis filmer →») i Søk og Bibliotek. Trykk åpner personsiden.
-function renderSearchPeople(people, target = '#search-people') {
-	$(target).innerHTML = people
-		.map(
-			(p) => `<button data-director="${esc(p.name)}" data-person-id="${p.id}" data-role="${esc(p.role || 'director')}" class="flex w-full items-center gap-3 rounded-xl bg-slate-800 p-2 text-left ring-1 ring-amber-400/40 hover:ring-2 hover:ring-amber-400">
+function personCard(p) {
+	return `<button data-director="${esc(p.name)}" data-person-id="${p.id}" data-role="${esc(p.role || 'director')}" class="flex w-full items-center gap-3 rounded-xl bg-slate-800 p-2 text-left ring-1 ring-amber-400/40 hover:ring-2 hover:ring-amber-400">
 				<div class="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-slate-700">${p.profile_path ? `<img src="${IMG}w185${esc(p.profile_path)}" alt="" loading="lazy" class="h-full w-full object-cover" />` : ''}</div>
 				<div class="min-w-0 flex-1">
 					<div class="text-sm font-semibold">${ROLE_ICON[p.role] || '🎬'} ${esc(p.name)} <span class="font-normal text-slate-400">· ${ROLE_LABEL[p.role] || 'regissør'}</span></div>
@@ -1440,10 +1438,38 @@ function renderSearchPeople(people, target = '#search-people') {
 					<div class="truncate text-xs text-slate-400">${esc(p.known_for.join(', '))}</div>
 				</div>
 				<div class="shrink-0 text-sm text-amber-300">Vis filmer →</div>
-			</button>`,
+			</button>`;
+}
+
+// Personer med flere roller vises som én rad («alle roller»); rollene hver for seg foldes ut med «Vis rollene ▾»
+function renderSearchPeople(people, target = '#search-people') {
+	const groups = [];
+	for (const p of people) {
+		const g = groups.at(-1);
+		if (g && g.all && g.all.id === p.id && p.role !== 'all') g.roles.push(p);
+		else groups.push(p.role === 'all' ? { all: p, roles: [] } : { single: p });
+	}
+	$(target).innerHTML = groups
+		.map((g) =>
+			g.single
+				? personCard(g.single)
+				: `<div>
+				${personCard(g.all)}
+				<button data-roles-toggle class="mt-1 ml-2 text-xs text-slate-400 hover:text-amber-300">Vis rollene ▾ <span class="text-slate-500">${g.roles.map((r) => `${ROLE_ICON[r.role]} ${ROLE_LABEL[r.role]}`).join(' · ')}</span></button>
+				<div data-roles class="mt-2 ml-6 hidden space-y-2">${g.roles.map(personCard).join('')}</div>
+			</div>`,
 		)
 		.join('');
 }
+// «Vis rollene ▾» / «Skjul rollene ▴» i Søk og Bibliotek
+for (const sel of ['#search-people', '#lib-people'])
+	$(sel).addEventListener('click', (e) => {
+		const t = e.target.closest('[data-roles-toggle]');
+		if (!t) return;
+		const box = t.nextElementSibling;
+		const open = box.classList.toggle('hidden') === false;
+		t.firstChild.textContent = open ? 'Skjul rollene ▴ ' : 'Vis rollene ▾ ';
+	});
 
 async function search(q) {
 	$('#search-status').textContent = 'Søker…';
