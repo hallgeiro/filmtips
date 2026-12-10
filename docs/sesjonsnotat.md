@@ -76,7 +76,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Letterboxd-import | Én liste om gangen fra Letterboxd-eksporten, via «⬆ Importer ▾» → «Letterboxd-liste…» (108) | Slått sammen (PR #82), **virker live** (eieren 2026-12-10: 103 av 104 funnet). Retting av filmer som ikke ble funnet (109, PR #83) **virker live** (eieren 2026-12-10: listen importert på nytt, nr. 5 på riktig plass) |
 | Letterboxd: bare filmer | Importen søker ikke etter TV-serier (111). Samme tittel med annet år hos TMDB tas med som usikkert treff, og Letterboxd-året beholdes (112) | Slått sammen (PR #85 og #86). «Force of Evil» funnet for hånd og riktig i listen; bibliotekraden rettet med Rett match (113). 112 virker live: ved ny import valgte eieren TMDB-treffet med 1950, og listen viser 1948. «Force of Evil» ble ikke funnet automatisk (det usikre treffet slo ikke inn) og måtte søkes opp |
 | TV-knapp i Bibliotek | «📺 TV» blant formatknappene viser bare TV-titler (114) | Slått sammen (PR #88), **virker live** (eieren 2026-12-10: 99 TV-titler i Fysisk bibliotek, 2 til i Filsamling = 101) |
-| Lister i plakatvisning | ▦/☰ over filmene i en liste, samme valg som Søk og Bibliotek; nummer i hjørnet og ◀ ▶ ✕ under kortet (116) | Pull request, **ikke bekreftet** |
+| Lister i plakatvisning | ▦/☰ over filmene i en liste, samme valg som Søk og Bibliotek; nummer i hjørnet og ◀ ▶ ✕ under kortet (116) | Slått sammen (PR #90), **virker live** (eieren 2026-12-10, Scorsese-listen) |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -248,7 +248,7 @@ Skrevet ved slutten av tredje økt 2026-12-09, oppdatert i fjerde økt 2026-12-1
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtips.hallgeirolsen.com.
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–116). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–117). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
 2. Sjekk at ingen pull requests står åpne (gh api repos/hallgeiro/filmtips/pulls).
 3. Fjerde økts endringer (95–109) er bekreftet live. Start med: lag en oppgaveliste fra «Bestemt for neste økt» og spør meg hva som er viktigst (bl.a. test av filmkveld, enkel bruksanvisning til appen og TV-visning for Google TV).
 
