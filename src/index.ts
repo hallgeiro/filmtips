@@ -945,6 +945,21 @@ app.delete('/api/viewings/:id', async (c) => {
 app.get('/api/films/:username', async (c) => {
 	const name = c.req.param('username')
 	if (!getUsers(c.env).includes(name)) return c.json({ error: 'Ukjent navn' }, 400)
+	// ?summary=1: bare tall og fire plakater (til «Sett»-kortet i Lister), uten å hente alle filmene
+	if (c.req.query('summary') === '1') {
+		const [sum, posters] = await Promise.all([
+			c.env.DB.prepare(
+				`SELECT COUNT(*) AS n, COUNT(r.rating) AS rated, ROUND(AVG(r.rating), 1) AS avg FROM seen_films s
+				 LEFT JOIN ratings r ON r.tmdb_id = s.tmdb_id AND r.media_type = s.media_type AND r.username = s.username WHERE s.username = ?`,
+			)
+				.bind(name)
+				.first<{ n: number; rated: number; avg: number | null }>(),
+			c.env.DB.prepare(`SELECT poster_path FROM seen_films WHERE username = ? AND poster_path IS NOT NULL ORDER BY seen_at DESC, id DESC LIMIT 4`)
+				.bind(name)
+				.all<{ poster_path: string }>(),
+		])
+		return c.json({ count: sum?.n ?? 0, rated: sum?.rated ?? 0, avg: sum?.avg ?? null, posters: posters.results.map((p) => p.poster_path) })
+	}
 	const [films, views] = await Promise.all([
 		c.env.DB.prepare(
 			`SELECT s.id, s.tmdb_id, s.media_type, s.title, s.year, s.poster_path, substr(s.seen_at, 1, 10) AS seen_day, r.rating,
@@ -953,7 +968,7 @@ app.get('/api/films/:username', async (c) => {
 			        (SELECT group_concat(l.formats, '|') FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type) AS library_formats
 			 FROM seen_films s
 			 LEFT JOIN ratings r ON r.tmdb_id = s.tmdb_id AND r.media_type = s.media_type AND r.username = s.username
-			 WHERE s.username = ? LIMIT 2000`,
+			 WHERE s.username = ? ORDER BY s.seen_at DESC, s.id DESC LIMIT 20000`,
 		)
 			.bind(name)
 			.all<any>(),
