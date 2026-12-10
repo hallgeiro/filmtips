@@ -1101,7 +1101,7 @@ app.post('/api/import/letterboxd/match', async (c) => {
 			const name = String(it?.name ?? '').trim().slice(0, 200)
 			const year = Math.trunc(Number(it?.year)) || 0
 			if (!name) return { match: 'none' }
-			const m = await matchTitle(c, name, year)
+			const m = await matchTitle(c, name, year, false, true)
 			return m.tmdb_id ? { tmdb_id: m.tmdb_id, media_type: m.media_type, title: m.tmdb_title || name, year: year ? String(year) : null, poster_path: m.poster_path, match: m.match } : { match: 'none' }
 		}),
 	)
@@ -1722,7 +1722,8 @@ async function omdbMatch(c: Ctx, variants: string[], year: number): Promise<Matc
 	return null
 }
 
-async function matchTitle(c: Ctx, rawTitle: string, year: number, useOmdb = false): Promise<Match> {
+// moviesOnly: bare filmer (Letterboxd har ikke TV-serier); da tas også beste film fra samme år (±1) som usikkert treff
+async function matchTitle(c: Ctx, rawTitle: string, year: number, useOmdb = false, moviesOnly = false): Promise<Match> {
 	const none: Match = { tmdb_id: null, tmdb_title: null, poster_path: null, media_type: 'movie', match: 'none' }
 	try {
 		const { variants, series } = titleVariants(rawTitle)
@@ -1745,12 +1746,13 @@ async function matchTitle(c: Ctx, rawTitle: string, year: number, useOmdb = fals
 			return hit ? mk(hit, 'tv', 'exact') : null
 		}
 
-		if (series) {
+		if (series && !moviesOnly) {
 			const m = await tvExact()
 			if (m) return m
 		}
 
 		let first: any[] = []
+		let anyFirst: any[] = []
 		for (let i = 0; i < variants.length; i++) {
 			const v = variants[i]
 			if (!year && i > 0) break
@@ -1760,12 +1762,13 @@ async function matchTitle(c: Ctx, rawTitle: string, year: number, useOmdb = fals
 			if (hit) return mk(hit, 'movie', 'exact')
 			if (i === 0) {
 				const any = await get('/search/movie', { ...base, query: v })
+				anyFirst = any
 				const near = any.find((r) => eq(r, 'movie', norm(v)) && (!year || Math.abs(ry(r) - year) <= 1))
 				if (near) return mk(near, 'movie', 'exact')
 			}
 		}
 
-		if (!series) {
+		if (!series && !moviesOnly) {
 			const m = await tvExact()
 			if (m) return m
 		}
@@ -1777,6 +1780,10 @@ async function matchTitle(c: Ctx, rawTitle: string, year: number, useOmdb = fals
 			return eq(r, 'movie', bn) || (bn.length >= 4 && (t.includes(bn) || bn.includes(t)))
 		})
 		if (fuzzy) return mk(fuzzy, 'movie', 'fuzzy')
+		if (moviesOnly) {
+			const best = first[0] ?? anyFirst.find((r) => !year || Math.abs(ry(r) - year) <= 1)
+			if (best) return mk(best, 'movie', 'fuzzy')
+		}
 		if (useOmdb) return (await omdbMatch(c, variants, year)) ?? none
 		return none
 	} catch {
