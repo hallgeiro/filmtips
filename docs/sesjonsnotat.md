@@ -80,7 +80,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Letterboxd for alle | «⬆ Importer liste fra Letterboxd» i Lister-fanen, for alle innloggede (118) | Slått sammen (PR #92), **virker live** (eieren 2026-12-10, testet uten admin: listen lagret som hans) |
 | Lister som plakatvegg | Kort med plakatrute, filterknapper (Mine, Delt med meg, Andres, Felles, Sett, Alle), søk og sortering (120) | Slått sammen (PR #94), **virker live** (eieren 2026-12-10) |
 | Letterboxd: sett, karakterer, dagbok | «⬆ Fra Letterboxd ▾» → «Sett, karakterer og dagbok…» (watched/ratings/diary.csv), og veiledning for å hente filene (122) | Slått sammen (PR #96), **virker live** (eieren 2026-12-10: 8 367 sett, 8 355 karakterer, 2 100 visninger i D1) |
-| «Sett» med mange filmer | Ingen grense på 2 000, 200 rader om gangen med «Vis flere», lett oppsummering til kortet i Lister (123) | Pull request, **ikke bekreftet** |
+| «Sett» med mange filmer | Ingen grense på 2 000, 200 rader om gangen med «Vis flere», lett oppsummering til kortet i Lister (123) | Slått sammen (PR #97), **virker live** (eieren 2026-12-10: «Alle (8367)», «Vis flere» virker) |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -255,7 +255,7 @@ Skrevet ved slutten av tredje økt 2026-12-09, oppdatert i fjerde økt 2026-12-1
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtips.hallgeirolsen.com.
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–123). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–124). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
 2. Sjekk at ingen pull requests står åpne (gh api repos/hallgeiro/filmtips/pulls).
 3. Fjerde økts endringer (95–109) er bekreftet live. Start med: lag en oppgaveliste fra «Bestemt for neste økt» og spør meg hva som er viktigst (bl.a. test av filmkveld, enkel bruksanvisning til appen og TV-visning for Google TV).
 
