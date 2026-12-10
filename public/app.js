@@ -1323,12 +1323,12 @@ function parseLetterboxd(text, fileName) {
 	return { title: title.slice(0, 100), description: description.slice(0, 500), films };
 }
 const lb = { data: null, found: null };
-function openLbModal(html) {
+function openLbModal(html, title = 'Letterboxd-liste') {
 	filmFromDirector = false;
 	currentModalMovie = null;
 	$('#modal').classList.remove('hidden');
 	document.body.classList.add('overflow-hidden');
-	$('#modal-body').innerHTML = `<div class="pr-10"><h2 class="text-xl font-bold">Letterboxd-liste</h2>${html}</div>`;
+	$('#modal-body').innerHTML = `<div class="pr-10"><h2 class="text-xl font-bold">${title}</h2>${html}</div>`;
 }
 function renderLbStart() {
 	const d = lb.data;
@@ -1351,7 +1351,7 @@ function renderLbResult() {
 	const ok = found.filter((f) => f.hit);
 	const missing = found.filter((f) => !f.hit);
 	const fuzzy = ok.filter((f) => f.hit.match === 'fuzzy');
-	const line = (f) => `${f.pos}. ${esc(f.name)}${f.year ? ` (${f.year})` : ''}`;
+	const line = (f) => `${f.pos ? `${f.pos}. ` : ''}${esc(f.name)}${f.year ? ` (${f.year})` : ''}`;
 	const fixRow = (f) => {
 		const i = found.indexOf(f);
 		return `<div class="mt-2 rounded-lg border border-slate-700 p-2" data-lb-row="${i}">
@@ -1364,7 +1364,7 @@ function renderLbResult() {
 		<p class="text-sm font-semibold">${ok.length} av ${found.length} funnet</p>
 		${missing.length ? `<p class="mt-3 text-sm text-slate-300">Ikke funnet (${missing.length}). Søk og velg riktig film, så får den sin plass i listen. De som står igjen, hoppes over.</p>${missing.map(fixRow).join('')}` : ''}
 		${fuzzy.length ? `<details class="mt-3 text-sm"${missing.length ? '' : ' open'}><summary class="cursor-pointer text-slate-300">Usikre treff (${fuzzy.length}) – tas med, kan endres</summary>${fuzzy.map(fixRow).join('')}</details>` : ''}
-		${ok.length ? `<button id="lb-save" class="mt-4 rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900">Lagre liste (${ok.length} filmer)</button>` : ''}`;
+		${ok.length ? `<button id="lb-save" class="mt-4 rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900">${lb.mode === 'seen' ? `Lagre som sett (${ok.length} filmer)` : `Lagre liste (${ok.length} filmer)`}</button>` : ''}`;
 }
 async function lbSearch(row) {
 	const box = row.querySelector('[data-lb-hits]');
@@ -1389,6 +1389,98 @@ async function lbSearch(row) {
 		box.innerHTML = `<p class="text-xs text-rose-400">${esc(err.message)}</p>`;
 	}
 }
+/* ---------- Letterboxd: sett, karakterer og dagbok ---------- */
+// watched.csv (Date, Name, Year, Letterboxd URI), ratings.csv (… Rating 0,5–5) og diary.csv (… Rating, Rewatch, Tags, Watched Date).
+// Filmene slås sammen på tittel + år. Stjerner × 2 = karakter 1–10. Hver dagbokdato blir en visning.
+async function parseLbSeenFiles(files) {
+	const films = new Map();
+	const kinds = [];
+	for (const file of files) {
+		const rows = parseCsv((await file.text()).replace(/^﻿/, ''));
+		const head = rows.findIndex((r) => r.includes('Name') && r.includes('Year'));
+		if (head < 0) continue;
+		const h = rows[head];
+		const col = (r, n) => (h.indexOf(n) >= 0 ? (r[h.indexOf(n)] ?? '').trim() : '');
+		const isDiary = h.includes('Watched Date');
+		const isRatings = !isDiary && h.includes('Rating');
+		if (/watchlist/i.test(file.name) || (!isDiary && !isRatings && !/watched/i.test(file.name))) continue; // watchlist og lister hører til listeimporten
+		kinds.push(isDiary ? 'dagbok' : isRatings ? 'karakterer' : 'sett');
+		for (const r of rows.slice(head + 1)) {
+			const name = col(r, 'Name');
+			if (!name) continue;
+			const year = Number(col(r, 'Year')) || 0;
+			const key = `${name.toLowerCase()}|${year}`;
+			const f = films.get(key) || { name, year, rating: null, diaryRating: null, dates: [], seen_at: null };
+			const stars = Number(col(r, 'Rating'));
+			if (isRatings && stars) f.rating = Math.max(1, Math.min(10, Math.round(stars * 2)));
+			if (isDiary) {
+				const d = col(r, 'Watched Date') || col(r, 'Date');
+				if (/^\d{4}-\d{2}-\d{2}$/.test(d)) f.dates.push(d);
+				if (stars) f.diaryRating = Math.max(1, Math.min(10, Math.round(stars * 2)));
+			}
+			if (!isDiary && !isRatings && /^\d{4}-\d{2}-\d{2}$/.test(col(r, 'Date'))) f.seen_at = col(r, 'Date');
+			films.set(key, f);
+		}
+	}
+	const list = [...films.values()].map((f) => ({ ...f, rating: f.rating ?? f.diaryRating }));
+	return { films: list, kinds: [...new Set(kinds)] };
+}
+function renderLbSeenStart() {
+	const d = lb.data;
+	const rated = d.films.filter((f) => f.rating).length;
+	const views = d.films.reduce((a, f) => a + f.dates.length, 0);
+	const mins = Math.max(1, Math.round(d.films.length / 250));
+	openLbModal(`
+		<p class="mt-1 text-sm text-slate-400">Fra ${esc(d.kinds.join(', '))}. Lagres for ${esc(me)}.</p>
+		<ul class="mt-3 space-y-1 text-sm text-slate-300">
+			<li>👁 ${d.films.length} filmer blir merket som sett</li>
+			<li>⭐ ${rated} med karakter (stjerner × 2 = 1–10)</li>
+			<li>📅 ${views} visninger med dato fra dagboken</li>
+		</ul>
+		<p class="mt-3 text-xs text-slate-400">Karakterer du alt har gitt i Filmtips, endres ikke. Filmer du alt har merket som sett, får bare nye visninger, og samme dato legges ikke inn to ganger. Å finne filmene tar omtrent ${mins} min; la siden stå åpen.</p>
+		<p id="lb-msg" class="mt-3 text-sm text-amber-300"></p>
+		<button id="lb-find" class="mt-3 rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900">Finn filmene</button>`, 'Letterboxd: sett, karakterer og dagbok');
+}
+async function saveLbSeen(btn) {
+	btn.disabled = true;
+	const items = lb.found
+		.filter((f) => f.hit)
+		.map((f) => ({ ...f.hit, rating: f.rating, dates: f.dates, seen_at: f.seen_at }));
+	const status = $('#import-status');
+	const sum = { new_seen: 0, new_ratings: 0, new_viewings: 0 };
+	try {
+		for (let i = 0; i < items.length; i += 25) {
+			status.textContent = `Lagrer… ${i} av ${items.length}`;
+			const r = await api('/api/import/letterboxd/seen', { method: 'POST', body: JSON.stringify({ username: me, items: items.slice(i, i + 25) }) });
+			for (const k in sum) sum[k] += r[k] || 0;
+		}
+		status.textContent = '';
+		closeModal(true);
+		alert(`Ferdig.\n${sum.new_seen} filmer nye som sett, ${sum.new_ratings} nye karakterer og ${sum.new_viewings} nye visninger.\n(Det som fantes fra før, er ikke endret.)`);
+		setTab('lists');
+		seenState.user = me;
+		listsSub = 'seen';
+		applyListsSub();
+	} catch (err) {
+		status.textContent = '';
+		btn.disabled = false;
+		alert('Stoppet: ' + err.message + '\nTrykk «Lagre som sett» igjen; det som alt er lagret, legges ikke inn på nytt.');
+	}
+}
+$('#seen-import-lb').addEventListener('click', () => $('#lbs-file').click());
+$('#lbs-file').addEventListener('change', async (e) => {
+	const files = [...e.target.files];
+	e.target.value = '';
+	if (!files.length) return;
+	if (!me) return alert('Velg navnet ditt øverst først.');
+	const d = await parseLbSeenFiles(files);
+	if (!d.films.length) return alert('Fant ingen filmer. Velg watched.csv, ratings.csv og/eller diary.csv fra Letterboxd-eksporten (hold Ctrl/Cmd for å velge flere).');
+	lb.mode = 'seen';
+	lb.data = d;
+	lb.found = null;
+	renderLbSeenStart();
+});
+
 $('#import-letterboxd').addEventListener('click', () => $('#lb-file').click());
 $('#list-import-lb').addEventListener('click', () => $('#lb-file').click()); // i Lister-fanen, for alle
 $('#modal-body').addEventListener('keydown', (e) => {
@@ -1401,6 +1493,7 @@ $('#lb-file').addEventListener('change', async (e) => {
 	if (!me) return alert('Velg navnet ditt øverst først; listen blir din.');
 	const d = parseLetterboxd(await file.text(), file.name);
 	if (!d || !d.films.length) return alert('Fant ingen filmer i filen. Velg en liste fra mappen «lists» i Letterboxd-eksporten (f.eks. lists/min-liste.csv).');
+	lb.mode = 'list';
 	lb.data = d;
 	lb.found = null;
 	renderLbStart();
@@ -1410,7 +1503,7 @@ $('#modal-body').addEventListener('click', async (e) => {
 		const btn = e.target.closest('#lb-find');
 		btn.disabled = true;
 		btn.classList.add('hidden');
-		const films = lb.data.films.slice(0, 200);
+		const films = lb.mode === 'seen' ? lb.data.films : lb.data.films.slice(0, 200);
 		const found = [];
 		const status = $('#import-status');
 		try {
@@ -1452,6 +1545,7 @@ $('#modal-body').addEventListener('click', async (e) => {
 		return renderLbResult();
 	}
 	const save = e.target.closest('#lb-save');
+	if (save && lb.mode === 'seen') return saveLbSeen(save);
 	if (save) {
 		save.disabled = true;
 		try {
