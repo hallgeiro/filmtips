@@ -1108,6 +1108,63 @@ app.post('/api/import/letterboxd/match', async (c) => {
 	return c.json({ results })
 })
 
+// Letterboxd: sett, karakterer og dagbok (watched.csv, ratings.csv, diary.csv), opptil 25 filmer per kall.
+// Filmen merkes som sett (dato fra Letterboxd), karakter (1–10) legges inn bare hvis personen ikke har gitt karakter fra før,
+// og hver dagbokdato blir en visning, men ikke hvis samme dato finnes fra før. Alt i én batch.
+app.post('/api/import/letterboxd/seen', async (c) => {
+	const b = await c.req.json<any>().catch(() => null)
+	if (!b) return c.json({ error: 'Ugyldig JSON' }, 400)
+	const who = await actAs(c, b.username)
+	if ('error' in who) return c.json({ error: who.error }, who.status)
+	const DAY = /^\d{4}-\d{2}-\d{2}$/
+	const okDay = (d: unknown) => typeof d === 'string' && DAY.test(d) && !Number.isNaN(Date.parse(d)) && Number(d.slice(0, 4)) >= 1900
+	const stmts: D1PreparedStatement[] = []
+	const kinds: ('seen' | 'rating' | 'viewing')[] = []
+	for (const it of (Array.isArray(b.items) ? (b.items as any[]) : []).slice(0, 25)) {
+		const tmdb_id = Number(it?.tmdb_id)
+		const media_type = it?.media_type === 'tv' ? 'tv' : 'movie'
+		const title = String(it?.title ?? '').trim().slice(0, 200)
+		if (!Number.isInteger(tmdb_id) || tmdb_id <= 0 || !title) continue
+		const poster_path = typeof it?.poster_path === 'string' && POSTER_RE.test(it.poster_path) ? it.poster_path : null
+		const dates = [...new Set((Array.isArray(it?.dates) ? (it.dates as unknown[]) : []).filter(okDay) as string[])].slice(0, 50)
+		const first = okDay(it?.seen_at) ? (it.seen_at as string) : dates.slice().sort()[0]
+		stmts.push(
+			c.env.DB.prepare(
+				`INSERT OR IGNORE INTO seen_films (tmdb_id, media_type, title, year, poster_path, username, seen_at) VALUES (?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now')))`,
+			).bind(tmdb_id, media_type, title, yearOf(it?.year), poster_path, who.user, first ? `${first} 12:00:00` : null),
+		)
+		kinds.push('seen')
+		const rating = Math.trunc(Number(it?.rating))
+		if (rating >= 1 && rating <= 10) {
+			stmts.push(
+				c.env.DB.prepare(`INSERT OR IGNORE INTO ratings (tmdb_id, media_type, title, poster_path, username, rating) VALUES (?, ?, ?, ?, ?, ?)`).bind(
+					tmdb_id,
+					media_type,
+					title,
+					poster_path,
+					who.user,
+					rating,
+				),
+			)
+			kinds.push('rating')
+		}
+		for (const d of dates) {
+			stmts.push(
+				c.env.DB.prepare(
+					`INSERT INTO viewings (tmdb_id, media_type, username, how, seen_on) SELECT ?, ?, ?, NULL, ?
+					 WHERE NOT EXISTS (SELECT 1 FROM viewings WHERE tmdb_id = ? AND media_type = ? AND username = ? AND seen_on = ?)`,
+				).bind(tmdb_id, media_type, who.user, d, tmdb_id, media_type, who.user, d),
+			)
+			kinds.push('viewing')
+		}
+	}
+	if (!stmts.length) return c.json({ error: 'Ingen filmer å lagre' }, 400)
+	const out = await c.env.DB.batch(stmts)
+	const n = { seen: 0, rating: 0, viewing: 0 }
+	out.forEach((r, i) => (n[kinds[i]] += r.meta.changes ?? 0))
+	return c.json({ ok: true, new_seen: n.seen, new_ratings: n.rating, new_viewings: n.viewing })
+})
+
 app.post('/api/lists/import', async (c) => {
 	const b = await c.req.json<any>().catch(() => null)
 	if (!b) return c.json({ error: 'Ugyldig JSON' }, 400)

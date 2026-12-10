@@ -131,9 +131,24 @@
 						<div class="flex gap-2">
 							<button id="list-new" class="flex-1 rounded-lg bg-emerald-600 py-3 text-sm font-semibold hover:bg-emerald-500">➕ Ny liste</button>
 							<!-- Letterboxd-import for alle: velg én liste-fil fra Letterboxd-eksporten (se «Letterboxd-liste» i app.js) -->
-							<button id="list-import-lb" class="flex-1 rounded-lg border border-slate-700 py-3 text-sm text-slate-300 hover:text-white" title="Letterboxd → Settings → Data → Export your data. Åpne ZIP-filen og velg én liste i mappen «lists».">⬆ Fra Letterboxd</button>
+							<details id="lb-menu" class="foot-menu relative flex-1">
+								<summary class="cursor-pointer list-none rounded-lg border border-slate-700 py-3 text-center text-sm text-slate-300 hover:text-white">⬆ Fra Letterboxd ▾</summary>
+								<div class="absolute right-0 top-full z-20 mt-1 flex min-w-full flex-col whitespace-nowrap rounded-xl bg-slate-800 p-1 text-sm shadow-lg ring-1 ring-slate-700">
+									<button id="list-import-lb" class="rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-slate-700">📋 Én liste… <span class="text-xs text-slate-400">(lists/…csv)</span></button>
+									<button id="seen-import-lb" class="rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-slate-700">👁 Sett, karakterer og dagbok… <span class="text-xs text-slate-400">(watched, ratings, diary)</span></button>
+								</div>
+							</details>
 						</div>
-						<p class="mt-1 text-xs text-slate-500">Letterboxd: Settings → Data → Export your data. Åpne ZIP-filen og velg én liste i mappen «lists».</p>
+						<details class="mt-1 text-xs text-slate-400">
+							<summary class="cursor-pointer">Slik henter du filene fra Letterboxd</summary>
+							<ol class="mt-1 list-decimal space-y-1 pl-5">
+								<li>Gå til letterboxd.com i nettleseren (på PC eller Mac er enklest) og logg inn.</li>
+								<li>Trykk på profilbildet → <b>Settings</b> → fanen <b>Data</b> → <b>Export your data</b>. Du får en ZIP-fil (lastes ned, eller kommer på e-post).</li>
+								<li>Åpne ZIP-filen (dobbeltklikk). På Windows: høyreklikk → «Pakk ut alle», så filene kan velges.</li>
+								<li><b>Én liste:</b> «⬆ Fra Letterboxd ▾» → «Én liste…» → velg en fil i mappen <b>lists</b>. Watchlist og likte filmer (likes/films.csv) kan også importeres slik.</li>
+								<li><b>Sett, karakterer og dagbok:</b> «⬆ Fra Letterboxd ▾» → «Sett, karakterer og dagbok…» → velg <b>watched.csv</b>, <b>ratings.csv</b> og <b>diary.csv</b> samtidig (hold Ctrl, eller Cmd på Mac, og klikk på alle tre).</li>
+							</ol>
+						</details>
 					</div>
 					<div id="list-create" class="hidden mb-3"></div>
 					<!-- Søk, sortering og filter for listeoversikten (plakatvegg) -->
@@ -212,6 +227,7 @@
 				<input id="clz-file" type="file" accept=".csv,text/csv" class="hidden" />
 				<input id="plex-file" type="file" accept=".xml,text/xml,application/xml" class="hidden" />
 				<input id="lb-file" type="file" accept=".csv,text/csv" class="hidden" />
+				<input id="lbs-file" type="file" accept=".csv,text/csv" multiple class="hidden" />
 			</div>
 			<p>Filmdata fra <a class="underline" href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>.
 				Strømmedata fra <a class="underline" href="https://www.justwatch.com" target="_blank" rel="noopener">JustWatch</a>.
