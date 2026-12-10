@@ -46,18 +46,12 @@
 		<div id="admin-bar" class="hidden mb-3 text-sm text-slate-400 flex items-center gap-3">
 		<span>Admin:</span>
 		<button id="reset-pin" class="underline hover:text-slate-200">Nullstill PIN for valgt navn</button>
-		<button id="import-clz" class="underline hover:text-slate-200">Importer CLZ-CSV…</button>
 		<button id="rematch" class="underline hover:text-slate-200">Kryssjekk treff</button>
 		<button id="fill-missing" class="underline hover:text-slate-200">Fyll inn manglende</button>
 		<button id="fill-people" class="underline hover:text-slate-200">Hent medvirkende</button>
-		<button id="backup" class="underline hover:text-slate-200">⬇ Sikkerhetskopi</button>
-		<button id="restore" class="underline hover:text-slate-200">↺ Gjenopprett…</button>
-		<input id="restore-file" type="file" accept=".json,application/json" class="hidden" />
-		<input id="clz-file" type="file" accept=".csv,text/csv" class="hidden" />
-		<button id="import-plex" class="underline hover:text-slate-200">Importer Plex-XML…</button>
-		<input id="plex-file" type="file" accept=".xml,text/xml,application/xml" class="hidden" />
-		<span id="import-status" class="text-amber-300"></span>
 	</div>
+
+	<div id="import-status" role="status" class="fixed bottom-4 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-full bg-slate-800 px-4 py-2 text-sm text-amber-300 shadow-lg ring-1 ring-slate-700 empty:hidden"></div>
 
 	<div id="night-banner" class="hidden mb-4 space-y-2" role="status"></div>
 	<div id="list-banner" class="hidden mb-4 space-y-2" role="status"></div>
@@ -176,7 +170,27 @@
 		</section>
 
 		<footer class="mt-10 text-xs text-slate-500 space-y-1">
-			<p class="mb-2"><button id="theme" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300" title="Bytt utseende"></button></p>
+			<div class="mb-2 flex flex-wrap items-center gap-2">
+				<button id="theme" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300" title="Bytt utseende"></button>
+				<!-- Admin: sikkerhetskopi og import som menyer her nede, i stedet for i admin-raden øverst -->
+				<details id="backup-menu" class="foot-menu admin-only hidden relative">
+					<summary class="cursor-pointer list-none rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300">💾 Sikkerhetskopi ▾</summary>
+					<div class="absolute bottom-full left-0 z-20 mb-1 flex min-w-full flex-col whitespace-nowrap rounded-xl bg-slate-800 p-1 text-sm shadow-lg ring-1 ring-slate-700">
+						<button id="backup" class="rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-slate-700">⬇ Last ned</button>
+						<button id="restore" class="rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-slate-700">↺ Gjenopprett…</button>
+					</div>
+				</details>
+				<details id="import-menu" class="foot-menu admin-only hidden relative">
+					<summary class="cursor-pointer list-none rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300">⬆ Importer ▾</summary>
+					<div class="absolute bottom-full left-0 z-20 mb-1 flex min-w-full flex-col whitespace-nowrap rounded-xl bg-slate-800 p-1 text-sm shadow-lg ring-1 ring-slate-700">
+						<button id="import-clz" class="rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-slate-700">CLZ-CSV…</button>
+						<button id="import-plex" class="rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-slate-700">Plex-XML…</button>
+					</div>
+				</details>
+				<input id="restore-file" type="file" accept=".json,application/json" class="hidden" />
+				<input id="clz-file" type="file" accept=".csv,text/csv" class="hidden" />
+				<input id="plex-file" type="file" accept=".xml,text/xml,application/xml" class="hidden" />
+			</div>
 			<p>Filmdata fra <a class="underline" href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>.
 				Strømmedata fra <a class="underline" href="https://www.justwatch.com" target="_blank" rel="noopener">JustWatch</a>.
 				Dette produktet bruker TMDB API, men er ikke godkjent eller sertifisert av TMDB.</p>
