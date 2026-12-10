@@ -1781,7 +1781,10 @@ async function matchTitle(c: Ctx, rawTitle: string, year: number, useOmdb = fals
 		})
 		if (fuzzy) return mk(fuzzy, 'movie', 'fuzzy')
 		if (moviesOnly) {
-			const best = first[0] ?? anyFirst.find((r) => !year || Math.abs(ry(r) - year) <= 1)
+			// Samme tittel, men annet år hos TMDB (f.eks. «Force of Evil»: 1948 på Letterboxd/IMDb, 1950 hos TMDB): nærmeste år
+			const same = anyFirst.filter((r) => eq(r, 'movie', norm(v0)))
+			if (year) same.sort((a, b) => Math.abs(ry(a) - year) - Math.abs(ry(b) - year))
+			const best = first[0] ?? same[0] ?? anyFirst.find((r) => !year || Math.abs(ry(r) - year) <= 1)
 			if (best) return mk(best, 'movie', 'fuzzy')
 		}
 		if (useOmdb) return (await omdbMatch(c, variants, year)) ?? none
