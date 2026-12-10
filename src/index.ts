@@ -782,10 +782,19 @@ app.delete('/api/recommendations/:id', async (c) => {
 /* ---------- Karakterer (1–10, alle brukere, film og TV) ---------- */
 
 // Å gi karakter regnes alltid som å ha sett filmen
+// Merker som sett, og fjerner filmen fra personens «Vil se» (som Letterboxd)
 const markSeen = (c: Ctx, f: { tmdb_id: number; media_type: string; title: string; year: string | null; poster_path: string | null; username: string }) =>
-	c.env.DB.prepare(`INSERT OR IGNORE INTO seen_films (tmdb_id, media_type, title, year, poster_path, username) VALUES (?, ?, ?, ?, ?, ?)`)
-		.bind(f.tmdb_id, f.media_type, f.title, f.year, f.poster_path, f.username)
-		.run()
+	c.env.DB.batch([
+		c.env.DB.prepare(`INSERT OR IGNORE INTO seen_films (tmdb_id, media_type, title, year, poster_path, username) VALUES (?, ?, ?, ?, ?, ?)`).bind(
+			f.tmdb_id,
+			f.media_type,
+			f.title,
+			f.year,
+			f.poster_path,
+			f.username,
+		),
+		c.env.DB.prepare(`DELETE FROM watchlist WHERE tmdb_id = ? AND media_type = ? AND username = ?`).bind(f.tmdb_id, f.media_type, f.username),
+	])
 const yearOf = (v: unknown) => String(v ?? '').trim().slice(0, 4) || null
 // Hvordan filmen ble sett (valgfritt)
 const SEEN_HOW = ['kino', 'streaming', 'bluray', '4k', 'dvd', 'fil', 'tv', 'annet']
@@ -809,7 +818,10 @@ app.get('/api/ratings', async (c) => {
 		.bind(tmdbId, mediaType)
 		.all<{ id: number; username: string; how: string | null; seen_on: string | null }>()
 	const seen = [...new Set([...seenRows.map((r) => r.username), ...results.map((r) => r.username)])]
-	return c.json({ results, count, avg, seen, viewings })
+	const { results: wantRows } = await c.env.DB.prepare(`SELECT username FROM watchlist WHERE tmdb_id = ? AND media_type = ?`)
+		.bind(tmdbId, mediaType)
+		.all<{ username: string }>()
+	return c.json({ results, count, avg, seen, viewings, want: wantRows.map((r) => r.username) })
 })
 
 // Gi (eller fjern, med rating: null) din karakter på en film eller serie
@@ -1134,7 +1146,7 @@ app.post('/api/import/letterboxd/seen', async (c) => {
 	const DAY = /^\d{4}-\d{2}-\d{2}$/
 	const okDay = (d: unknown) => typeof d === 'string' && DAY.test(d) && !Number.isNaN(Date.parse(d)) && Number(d.slice(0, 4)) >= 1900
 	const stmts: D1PreparedStatement[] = []
-	const kinds: ('seen' | 'rating' | 'viewing')[] = []
+	const kinds: ('seen' | 'unwant' | 'rating' | 'viewing')[] = []
 	for (const it of (Array.isArray(b.items) ? (b.items as any[]) : []).slice(0, 25)) {
 		const tmdb_id = Number(it?.tmdb_id)
 		const media_type = it?.media_type === 'tv' ? 'tv' : 'movie'
@@ -1149,6 +1161,8 @@ app.post('/api/import/letterboxd/seen', async (c) => {
 			).bind(tmdb_id, media_type, title, yearOf(it?.year), poster_path, who.user, first ? `${first} 12:00:00` : null),
 		)
 		kinds.push('seen')
+		stmts.push(c.env.DB.prepare(`DELETE FROM watchlist WHERE tmdb_id = ? AND media_type = ? AND username = ?`).bind(tmdb_id, media_type, who.user))
+		kinds.push('unwant')
 		const rating = Math.trunc(Number(it?.rating))
 		if (rating >= 1 && rating <= 10) {
 			stmts.push(
@@ -1175,9 +1189,86 @@ app.post('/api/import/letterboxd/seen', async (c) => {
 	}
 	if (!stmts.length) return c.json({ error: 'Ingen filmer å lagre' }, 400)
 	const out = await c.env.DB.batch(stmts)
-	const n = { seen: 0, rating: 0, viewing: 0 }
+	const n = { seen: 0, unwant: 0, rating: 0, viewing: 0 }
 	out.forEach((r, i) => (n[kinds[i]] += r.meta.changes ?? 0))
 	return c.json({ ok: true, new_seen: n.seen, new_ratings: n.rating, new_viewings: n.viewing })
+})
+
+// ---------- «Vil se» (watchlist) ----------
+// Én rad per person og film (tabell `watchlist`). Synlig for alle. Filmer fjernes av seg selv når de merkes som sett (markSeen).
+app.get('/api/watchlist/:username', async (c) => {
+	const name = c.req.param('username')
+	if (!getUsers(c.env).includes(name)) return c.json({ error: 'Ukjent navn' }, 400)
+	if (c.req.query('summary') === '1') {
+		const [sum, posters] = await Promise.all([
+			c.env.DB.prepare(`SELECT COUNT(*) AS n FROM watchlist WHERE username = ?`).bind(name).first<{ n: number }>(),
+			c.env.DB.prepare(`SELECT poster_path FROM watchlist WHERE username = ? AND poster_path IS NOT NULL ORDER BY added_at DESC, id DESC LIMIT 4`)
+				.bind(name)
+				.all<{ poster_path: string }>(),
+		])
+		return c.json({ count: sum?.n ?? 0, posters: posters.results.map((p) => p.poster_path) })
+	}
+	const { results } = await c.env.DB.prepare(
+		`SELECT w.id, w.tmdb_id, w.media_type, w.title, w.year, w.poster_path, substr(w.added_at, 1, 10) AS added_day,
+		        (SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = w.tmdb_id AND l.media_type = w.media_type) AS runtime,
+		        (SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = w.tmdb_id AND l.media_type = w.media_type AND l.director <> '') AS director,
+		        (SELECT group_concat(l.formats, '|') FROM library l WHERE l.tmdb_id = w.tmdb_id AND l.media_type = w.media_type) AS library_formats,
+		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = w.tmdb_id AND r.media_type = w.media_type) AS avg_rating
+		 FROM watchlist w WHERE w.username = ? ORDER BY w.added_at DESC, w.id DESC LIMIT 20000`,
+	)
+		.bind(name)
+		.all<any>()
+	await fillDirectors(c, results)
+	return c.json({ results })
+})
+
+// Legg til (want: true) eller fjern (want: false) en film på «Vil se». Filmer man har sett, legges ikke til.
+app.post('/api/watchlist', async (c) => {
+	const b = await c.req.json<any>().catch(() => null)
+	if (!b) return c.json({ error: 'Ugyldig JSON' }, 400)
+	const who = await actAs(c, b.username)
+	if ('error' in who) return c.json({ error: who.error }, who.status)
+	const tmdb_id = Number(b.tmdb_id)
+	const media_type = b.media_type === 'tv' ? 'tv' : 'movie'
+	if (!Number.isInteger(tmdb_id) || tmdb_id <= 0) return c.json({ error: 'Ugyldig film' }, 400)
+	if (b.want === false) {
+		await c.env.DB.prepare(`DELETE FROM watchlist WHERE tmdb_id = ? AND media_type = ? AND username = ?`).bind(tmdb_id, media_type, who.user).run()
+		return c.json({ ok: true })
+	}
+	const title = String(b.title ?? '').trim()
+	if (!title || title.length > 200) return c.json({ error: 'Ugyldig tittel' }, 400)
+	const poster_path = typeof b.poster_path === 'string' && POSTER_RE.test(b.poster_path) ? b.poster_path : null
+	await c.env.DB.prepare(`INSERT OR IGNORE INTO watchlist (tmdb_id, media_type, title, year, poster_path, username) VALUES (?, ?, ?, ?, ?, ?)`)
+		.bind(tmdb_id, media_type, title, yearOf(b.year), poster_path, who.user)
+		.run()
+	return c.json({ ok: true })
+})
+
+// Letterboxd watchlist.csv → «Vil se», opptil 50 filmer per kall. Filmer som alt er sett eller står på listen, hoppes over.
+app.post('/api/import/letterboxd/watchlist', async (c) => {
+	const b = await c.req.json<any>().catch(() => null)
+	if (!b) return c.json({ error: 'Ugyldig JSON' }, 400)
+	const who = await actAs(c, b.username)
+	if ('error' in who) return c.json({ error: who.error }, who.status)
+	const stmts: D1PreparedStatement[] = []
+	for (const it of (Array.isArray(b.items) ? (b.items as any[]) : []).slice(0, 50)) {
+		const tmdb_id = Number(it?.tmdb_id)
+		const media_type = it?.media_type === 'tv' ? 'tv' : 'movie'
+		const title = String(it?.title ?? '').trim().slice(0, 200)
+		if (!Number.isInteger(tmdb_id) || tmdb_id <= 0 || !title) continue
+		const poster_path = typeof it?.poster_path === 'string' && POSTER_RE.test(it.poster_path) ? it.poster_path : null
+		const added = typeof it?.added === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(it.added) ? `${it.added} 12:00:00` : null
+		stmts.push(
+			c.env.DB.prepare(
+				`INSERT OR IGNORE INTO watchlist (tmdb_id, media_type, title, year, poster_path, username, added_at)
+				 SELECT ?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now'))
+				 WHERE NOT EXISTS (SELECT 1 FROM seen_films s WHERE s.tmdb_id = ? AND s.media_type = ? AND s.username = ?)`,
+			).bind(tmdb_id, media_type, title, yearOf(it?.year), poster_path, who.user, added, tmdb_id, media_type, who.user),
+		)
+	}
+	if (!stmts.length) return c.json({ error: 'Ingen filmer å lagre' }, 400)
+	const out = await c.env.DB.batch(stmts)
+	return c.json({ ok: true, added: out.reduce((a, r) => a + (r.meta.changes ?? 0), 0), sent: stmts.length })
 })
 
 app.post('/api/lists/import', async (c) => {
@@ -2629,7 +2720,7 @@ app.notFound((c) => (c.req.path.startsWith('/api/') ? c.json({ error: 'Ikke funn
 // utelatt (stor, og kan hentes på nytt fra TMDB med «Hent medvirkende»).
 const BACKUP_TABLES = [
 	'library', 'covers', 'recommendations', 'rec_comments', 'ratings', 'seen_films', 'viewings',
-	'film_lists', 'film_list_items', 'film_list_members', 'movie_nights', 'wishes', 'wish_votes', 'night_rsvps',
+	'film_lists', 'film_list_items', 'film_list_members', 'movie_nights', 'wishes', 'wish_votes', 'night_rsvps', 'watchlist',
 ]
 const BACKUP_KEEP = 30 // antall nattlige kopier som beholdes i R2
 

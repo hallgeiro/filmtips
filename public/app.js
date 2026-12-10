@@ -984,7 +984,7 @@ $('#backup').addEventListener('click', async () => {
 const RESTORE_LABEL = {
 	library: 'Bibliotek', covers: 'Egne cover', recommendations: 'Anbefalinger', rec_comments: 'Kommentarer', ratings: 'Karakterer',
 	seen_films: 'Sett', viewings: 'Visninger', film_lists: 'Lister', film_list_items: 'Filmer i lister', film_list_members: 'Samarbeid om lister',
-	movie_nights: 'Filmkvelder', wishes: 'Ønsker (filmkveld)', wish_votes: 'Stemmer (filmkveld)', night_rsvps: 'Påmeldinger (filmkveld)',
+	movie_nights: 'Filmkvelder', wishes: 'Ønsker (filmkveld)', wish_votes: 'Stemmer (filmkveld)', night_rsvps: 'Påmeldinger (filmkveld)', watchlist: 'Vil se',
 };
 let restoreData = null;
 let restoreBusy = false;
@@ -1364,7 +1364,7 @@ function renderLbResult() {
 		<p class="text-sm font-semibold">${ok.length} av ${found.length} funnet</p>
 		${missing.length ? `<p class="mt-3 text-sm text-slate-300">Ikke funnet (${missing.length}). Søk og velg riktig film, så får den sin plass i listen. De som står igjen, hoppes over.</p>${missing.map(fixRow).join('')}` : ''}
 		${fuzzy.length ? `<details class="mt-3 text-sm"${missing.length ? '' : ' open'}><summary class="cursor-pointer text-slate-300">Usikre treff (${fuzzy.length}) – tas med, kan endres</summary>${fuzzy.map(fixRow).join('')}</details>` : ''}
-		${ok.length ? `<button id="lb-save" class="mt-4 rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900">${lb.mode === 'seen' ? `Lagre som sett (${ok.length} filmer)` : `Lagre liste (${ok.length} filmer)`}</button>` : ''}`;
+		${ok.length ? `<button id="lb-save" class="mt-4 rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900">${lb.mode === 'seen' ? `Lagre som sett (${ok.length} filmer)` : lb.mode === 'want' ? `Lagre på «Vil se» (${ok.length} filmer)` : `Lagre liste (${ok.length} filmer)`}</button>` : ''}`;
 }
 async function lbSearch(row) {
 	const box = row.querySelector('[data-lb-hits]');
@@ -1468,6 +1468,55 @@ async function saveLbSeen(btn) {
 	}
 }
 $('#seen-import-lb').addEventListener('click', () => $('#lbs-file').click());
+// Letterboxd watchlist.csv → «Vil se». Samme søk og retting som listeimporten; ingen 200-grense.
+$('#want-import-lb').addEventListener('click', () => $('#lbw-file').click());
+$('#lbw-file').addEventListener('change', async (e) => {
+	const file = e.target.files[0];
+	e.target.value = '';
+	if (!file) return;
+	if (!me) return alert('Velg navnet ditt øverst først.');
+	const d = parseLetterboxd(await file.text(), file.name);
+	if (!d || !d.films.length) return alert('Fant ingen filmer. Velg watchlist.csv fra Letterboxd-eksporten.');
+	// Datoen i watchlist.csv (kolonnen Date) er når filmen ble lagt til
+	const rows = parseCsv((await file.text()).replace(/^﻿/, ''));
+	const h = rows.find((r) => r.includes('Name') && r.includes('Year')) || [];
+	const iD = h.indexOf('Date'), iN = h.indexOf('Name'), iY = h.indexOf('Year');
+	const added = new Map(rows.filter((r) => r !== h && r[iN]).map((r) => [`${r[iN].trim().toLowerCase()}|${Number(r[iY]) || 0}`, r[iD]]));
+	d.films.forEach((f) => (f.added = added.get(`${f.name.toLowerCase()}|${f.year}`) || null));
+	lb.mode = 'want';
+	lb.data = d;
+	lb.found = null;
+	openLbModal(
+		`<p class="mt-1 text-sm text-slate-400">${d.films.length} filmer i filen. Legges på «Vil se» for ${esc(me)}. Filmer du alt har sett, eller som står der fra før, hoppes over.</p>
+		<p id="lb-msg" class="mt-3 text-sm text-amber-300"></p>
+		<button id="lb-find" class="mt-3 rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900">Finn filmene</button>`,
+		'Letterboxd: Vil se (watchlist)',
+	);
+});
+async function saveLbWant(btn) {
+	btn.disabled = true;
+	const items = lb.found.filter((f) => f.hit).map((f) => ({ ...f.hit, added: f.added }));
+	const status = $('#import-status');
+	let added = 0;
+	try {
+		for (let i = 0; i < items.length; i += 50) {
+			status.textContent = `Lagrer… ${i} av ${items.length}`;
+			const r = await api('/api/import/letterboxd/watchlist', { method: 'POST', body: JSON.stringify({ username: me, items: items.slice(i, i + 50) }) });
+			added += r.added || 0;
+		}
+		status.textContent = '';
+		closeModal(true);
+		alert(`Ferdig. ${added} filmer lagt på «Vil se».${items.length - added ? `\n${items.length - added} var alt sett eller sto der fra før.` : ''}`);
+		setTab('lists');
+		wantState.user = me;
+		listsSub = 'want';
+		applyListsSub();
+	} catch (err) {
+		status.textContent = '';
+		btn.disabled = false;
+		alert('Stoppet: ' + err.message + '\nTrykk «Lagre» igjen; det som alt er lagret, legges ikke inn på nytt.');
+	}
+}
 $('#lbs-file').addEventListener('change', async (e) => {
 	const files = [...e.target.files];
 	e.target.value = '';
@@ -1503,7 +1552,7 @@ $('#modal-body').addEventListener('click', async (e) => {
 		const btn = e.target.closest('#lb-find');
 		btn.disabled = true;
 		btn.classList.add('hidden');
-		const films = lb.mode === 'seen' ? lb.data.films : lb.data.films.slice(0, 200);
+		const films = lb.mode === 'seen' || lb.mode === 'want' ? lb.data.films : lb.data.films.slice(0, 200);
 		const found = [];
 		const status = $('#import-status');
 		try {
@@ -1546,6 +1595,7 @@ $('#modal-body').addEventListener('click', async (e) => {
 	}
 	const save = e.target.closest('#lb-save');
 	if (save && lb.mode === 'seen') return saveLbSeen(save);
+	if (save && lb.mode === 'want') return saveLbWant(save);
 	if (save) {
 		save.disabled = true;
 		try {
@@ -1892,11 +1942,19 @@ const seenVisible = () => !$('#tab-lists').classList.contains('hidden') && !$('#
 
 function applyListsSub() {
 	const seen = listsSub === 'seen';
-	$('#lists-main').classList.toggle('hidden', seen);
+	const want = listsSub === 'want';
+	$('#lists-main').classList.toggle('hidden', seen || want);
 	$('#tab-seen').classList.toggle('hidden', !seen);
+	$('#tab-want').classList.toggle('hidden', !want);
 	if (seen) loadSeen();
+	else if (want) loadWant();
 	else loadLists();
 }
+$('#want-back').addEventListener('click', () => {
+	listsSub = 'lists';
+	applyListsSub();
+});
+const wantVisible = () => !$('#tab-lists').classList.contains('hidden') && !$('#tab-want').classList.contains('hidden');
 $('#seen-back').addEventListener('click', () => {
 	listsSub = 'lists';
 	applyListsSub();
@@ -1923,7 +1981,7 @@ function listFormHtml(v = {}) {
 
 // Listeoversikten som plakatvegg: hver liste er et kort med fire plakater i rute.
 // Filter (Mine, Delt med meg, Andres, Felles, Sett, Alle), søk i navn/beskrivelse/eier og sortering. Filter og sortering huskes i nettleseren.
-const LIST_FILTERS = [['mine', 'Mine'], ['shared', 'Delt med meg'], ['others', 'Andres'], ['combined', 'Felles'], ['seen', 'Sett'], ['all', 'Alle']];
+const LIST_FILTERS = [['mine', 'Mine'], ['shared', 'Delt med meg'], ['others', 'Andres'], ['combined', 'Felles'], ['seen', 'Sett'], ['want', 'Vil se'], ['all', 'Alle']];
 const listsUi = { items: [], filter: 'mine', sort: 'updated', q: '' };
 try {
 	listsUi.filter = localStorage.getItem('filmtips_lists_filter') || 'mine';
@@ -1978,11 +2036,14 @@ async function loadLists() {
 	$('#lists-status').textContent = 'Henter…';
 	try {
 		const seenUsers = [...(users.includes(me) ? [me] : []), ...users.filter((u) => u !== me)];
-		const [{ results }, combined, ...seenAll] = await Promise.all([
+		const [{ results }, combined, ...rest] = await Promise.all([
 			api('/api/lists'),
 			api('/api/lists/combined').then((r) => r.results).catch(() => []),
 			...seenUsers.map((u) => api(`/api/films/${encodeURIComponent(u)}?summary=1`).catch(() => ({ count: 0, rated: 0, avg: null, posters: [] }))),
+			...seenUsers.map((u) => api(`/api/watchlist/${encodeURIComponent(u)}?summary=1`).catch(() => ({ count: 0, posters: [] }))),
 		]);
+		const seenAll = rest.slice(0, seenUsers.length);
+		const wantAll = rest.slice(seenUsers.length);
 		combinedCache = combined;
 		const filmer = (n) => `${n} ${n === 1 ? 'film' : 'filmer'}`;
 		listsUi.items = [
@@ -2030,6 +2091,23 @@ async function loadLists() {
 				};
 			}),
 		];
+		listsUi.items.push(
+			...seenUsers
+				.map((u, i) => ({ u, sum: wantAll[i] }))
+				.filter(({ u, sum }) => sum.count || u === me) // tomme «Vil se» vises bare for deg selv
+				.map(({ u, sum }) => ({
+					attr: `data-list-want="${esc(u)}"`,
+					groups: u === me ? ['mine', 'want'] : ['others', 'want'],
+					icon: '🎯',
+					title: `Vil se – ${u}`,
+					sub: filmer(sum.count),
+					posters: sum.posters,
+					empty: '🎯',
+					count: sum.count,
+					updated: '',
+					search: `vil se watchlist ${u}`.toLowerCase(),
+				})),
+		);
 		if (!me && listsUi.filter !== 'all' && listsUi.filter !== 'combined') listsUi.filter = 'all';
 		renderLists();
 	} catch (err) {
@@ -2067,6 +2145,13 @@ $('#list-new').addEventListener('click', () => {
 });
 
 $('#lists-list').addEventListener('click', (e) => {
+	const wb = e.target.closest('[data-list-want]');
+	if (wb) {
+		wantState.user = wb.dataset.listWant;
+		listsSub = 'want';
+		applyListsSub();
+		return;
+	}
 	const sb = e.target.closest('[data-list-seen]');
 	if (sb) {
 		seenState.user = sb.dataset.listSeen;
@@ -2506,6 +2591,91 @@ function renderSeen() {
 // Nytt filter, søk, sortering eller person: start på de 200 første igjen
 const renderSeenFromTop = () => ((seenState.limit = 200), renderSeen());
 
+/* ---------- «Vil se» (watchlist) ---------- */
+const wantState = { user: '', sort: 'recent', q: '', rows: [], limit: 200 };
+async function loadWant() {
+	$('#want-user').innerHTML = users.map((u) => `<option>${esc(u)}</option>`).join('');
+	if (!users.includes(wantState.user)) wantState.user = users.includes(me) ? me : users[0] || '';
+	$('#want-user').value = wantState.user;
+	$('#want-sort').value = wantState.sort;
+	if (!wantState.user) return;
+	$('#want-status').textContent = 'Henter…';
+	try {
+		const { results } = await api(`/api/watchlist/${encodeURIComponent(wantState.user)}`);
+		wantState.rows = results;
+		wantState.limit = 200;
+		renderWant();
+	} catch (err) {
+		$('#want-status').textContent = err.message;
+	}
+}
+function renderWant() {
+	const all = wantState.rows;
+	const q = wantState.q.toLowerCase();
+	let rows = q ? all.filter((r) => r.title.toLowerCase().includes(q) || String(r.director ?? '').toLowerCase().includes(q)) : all;
+	if (wantState.sort === 'title') rows = [...rows].sort((a, b) => a.title.localeCompare(b.title, 'nb'));
+	else if (wantState.sort === 'year') rows = [...rows].sort((a, b) => String(b.year ?? '').localeCompare(String(a.year ?? '')));
+	else if (wantState.sort === 'rating') rows = [...rows].sort((a, b) => (b.avg_rating || 0) - (a.avg_rating || 0));
+	const own = wantState.user === me;
+	$('#want-status').textContent = all.length
+		? `${wantState.user} vil se ${all.length} ${all.length === 1 ? 'film' : 'filmer'}${q ? ` · ${rows.length} treff` : ''}`
+		: own
+			? 'Ingen filmer på «Vil se» ennå. Trykk «🎯 Vil se» i et filmvindu, eller importer watchlist fra Letterboxd.'
+			: `${wantState.user} har ingen filmer på «Vil se».`;
+	const more = rows.length - wantState.limit;
+	$('#want-list').innerHTML =
+		rows
+			.slice(0, wantState.limit)
+			.map((m) =>
+				filmRow({
+					attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'`,
+					cls: 'want-movie',
+					poster: m.poster_path,
+					title: m.title,
+					directors: m.director,
+					year: m.year,
+					tv: m.media_type === 'tv',
+					rating: m.avg_rating,
+					formats: m.library_formats,
+					runtime: m.runtime,
+					right: m.added_day ? `Lagt til: ${esc(fmtDay(m.added_day))}` : '',
+					trail: own
+						? `<div class="flex shrink-0 items-center pr-1"><button data-want-del='${esc(JSON.stringify({ tmdb_id: m.tmdb_id, media_type: m.media_type }))}' class="px-2 py-1 text-red-400" aria-label="Fjern fra Vil se">✕</button></div>`
+						: '',
+				}),
+			)
+			.join('') + (more > 0 ? `<button id="want-more" class="w-full py-3 text-sm text-amber-300 hover:text-amber-200">Vis flere (${more} til)</button>` : '');
+}
+$('#want-user').addEventListener('change', (e) => {
+	wantState.user = e.target.value;
+	loadWant();
+});
+$('#want-sort').addEventListener('change', (e) => {
+	wantState.sort = e.target.value;
+	wantState.limit = 200;
+	renderWant();
+});
+$('#want-q').addEventListener('input', (e) => {
+	wantState.q = e.target.value.trim();
+	wantState.limit = 200;
+	renderWant();
+});
+$('#want-list').addEventListener('click', async (e) => {
+	if (e.target.closest('#want-more')) return ((wantState.limit += 200), renderWant());
+	const del = e.target.closest('[data-want-del]');
+	if (del) {
+		try {
+			await api('/api/watchlist', { method: 'POST', body: JSON.stringify({ ...JSON.parse(del.dataset.wantDel), username: me, want: false }) });
+			loadWant();
+		} catch (err) {
+			alert(err.message);
+		}
+		return;
+	}
+	const b = e.target.closest('.want-movie');
+	if (b) openMovie(JSON.parse(b.dataset.movie));
+});
+
 $('#seen-user').addEventListener('change', (e) => {
 	seenState.user = e.target.value;
 	loadSeen();
@@ -2758,6 +2928,7 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 	}
 	const mine = data.results.find((r) => r.username === me)?.rating ?? 0;
 	const iSeen = !!mine || data.seen.includes(me);
+	const iWant = (data.want || []).includes(me);
 	const myViews = data.viewings.filter((v) => v.username === me);
 	if (onMine) onMine(mine);
 	box.innerHTML = `
@@ -2766,7 +2937,8 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 				? `<label class="mb-3 flex items-center gap-3 text-sm text-slate-200 ${mine ? '' : 'cursor-pointer'}">
 			<input id="seen-cb" type="checkbox" ${iSeen ? 'checked' : ''} ${mine ? 'disabled' : ''} class="h-5 w-5 shrink-0 accent-amber-400" />
 			<span>${EYE} Jeg har sett denne${mine ? ' <span class="text-xs text-slate-500">(har karakter, regnes som sett)</span>' : ''}</span>
-		</label>`
+		</label>
+		${iSeen ? '' : `<button id="want-btn" type="button" class="mb-3 rounded-full px-3 py-1.5 text-sm ${iWant ? 'bg-amber-400 text-slate-900 font-semibold' : 'border border-slate-700 text-slate-300 hover:text-white'}">${iWant ? '🎯 På «Vil se» ✓' : '🎯 Vil se'}</button>`}`
 				: ''
 		}
 		${
@@ -2808,6 +2980,7 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 				return esc(n) + (hs.length ? ` (${hs.map(esc).join(', ')})` : '');
 			})
 			.join(', ')}</div>` : ''}
+		${(data.want || []).length ? `<div class="mt-1 text-xs text-slate-400">🎯 Vil se: ${data.want.map(esc).join(', ')}</div>` : ''}
 		${data.count ? `<div class="flex flex-wrap gap-2 mt-2">${data.results.map((r) => `<span class="rounded-full bg-slate-900 px-2 py-1 text-xs text-slate-300">${esc(r.username)} <b class="text-amber-300">${r.rating}</b></span>`).join('')}</div>` : ''}
 		${
 			me
@@ -2830,6 +3003,23 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 			});
 			initRatings(movie, mt, onMine, n !== mine); // etter ny karakter: spør (valgfritt) om hvordan du så den
 			if (seenVisible()) loadSeen();
+		} catch (err) {
+			const m = $('#rate-msg');
+			m.textContent = err.message;
+			m.classList.remove('hidden');
+		}
+	});
+
+	// «🎯 Vil se»: legg til eller fjern (filmen fjernes av seg selv når den merkes som sett)
+	$('#want-btn')?.addEventListener('click', async (e) => {
+		e.currentTarget.disabled = true;
+		try {
+			await api('/api/watchlist', {
+				method: 'POST',
+				body: JSON.stringify({ tmdb_id: movie.id, media_type: mt, title: movie.title, year: movie.year || null, poster_path: movie.poster_path || null, username: me, want: !iWant }),
+			});
+			initRatings(movie, mt, onMine);
+			if (wantVisible()) loadWant();
 		} catch (err) {
 			const m = $('#rate-msg');
 			m.textContent = err.message;
