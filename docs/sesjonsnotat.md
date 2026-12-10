@@ -79,7 +79,8 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Lister i plakatvisning | ▦/☰ over filmene i en liste, samme valg som Søk og Bibliotek; nummer i hjørnet og ◀ ▶ ✕ under kortet (116) | Slått sammen (PR #90), **virker live** (eieren 2026-12-10, Scorsese-listen) |
 | Letterboxd for alle | «⬆ Importer liste fra Letterboxd» i Lister-fanen, for alle innloggede (118) | Slått sammen (PR #92), **virker live** (eieren 2026-12-10, testet uten admin: listen lagret som hans) |
 | Lister som plakatvegg | Kort med plakatrute, filterknapper (Mine, Delt med meg, Andres, Felles, Sett, Alle), søk og sortering (120) | Slått sammen (PR #94), **virker live** (eieren 2026-12-10) |
-| Letterboxd: sett, karakterer, dagbok | «⬆ Fra Letterboxd ▾» → «Sett, karakterer og dagbok…» (watched/ratings/diary.csv), og veiledning for å hente filene (122) | Pull request, **ikke bekreftet** |
+| Letterboxd: sett, karakterer, dagbok | «⬆ Fra Letterboxd ▾» → «Sett, karakterer og dagbok…» (watched/ratings/diary.csv), og veiledning for å hente filene (122) | Slått sammen (PR #96), **virker live** (eieren 2026-12-10: 8 367 sett, 8 355 karakterer, 2 100 visninger i D1) |
+| «Sett» med mange filmer | Ingen grense på 2 000, 200 rader om gangen med «Vis flere», lett oppsummering til kortet i Lister (123) | Pull request, **ikke bekreftet** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -195,7 +196,7 @@ Regissørside via filmen (71), hel beskrivelse med «Mer» (78–79), filmkveld:
 ## Bestemt for neste økt, i rekkefølge
 
 0. (Gjort 2026-12-10) Punkt 95–102 og «Deakins» virker live, bekreftet av eieren.
-0c. **Letterboxd-import av egne lister** virker live (108–109), også retting av filmer som ikke ble funnet. Sett/karakterer/dagbok (122) er laget; få eieren til å prøve med ekte filer. Anmeldelser (reviews.csv) som anbefalinger er foreslått, ikke laget.
+0c. **Letterboxd-import av egne lister** virker live (108–109), også retting av filmer som ikke ble funnet. Sett/karakterer/dagbok (122) virker live (eieren importerte over 8 000 filmer). Anmeldelser (reviews.csv) som anbefalinger er foreslått, ikke laget.
 0d. **TV-titler i biblioteket (eieren tar det senere).** Seks titler står som TV, men kan være filmer (eller laget for TV). Eieren ser over dem selv med «📺 TV» og «Rett match» (velg film hvis TMDB har den som film, ellers la stå). Kjør «👥 Hent medvirkende» etter retting. Bibliotek-id i parentes:
     - The Hidden Room (1949, 424)
     - Ten Dark Women (1961, 76)
@@ -220,6 +221,7 @@ Regissørside via filmen (71), hel beskrivelse med «Mer» (78–79), filmkveld:
 
 - (Fjerde økt) Eieren vil ikke ha «rolle» om regi/skuespill/manus/foto (betyr skuespillerrolle på norsk); bruk «bidrag» i synlige tekster, også «Vis bidrag» (ikke «bidragene»).
 - (Fjerde økt) `matchTitle` kan velge en TV-tittel når filmen ikke gir et sikkert treff (f.eks. «Force of Evil» 1948 → tv 43448). Sjekk `media_type` i D1 når en film vises som «TV» uten plakat.
+- (Fjerde økt) Eieren har over 8 000 sette filmer etter Letterboxd-importen. Ruter og visninger som henter «alt» for en person, må tåle det (ingen skjulte `LIMIT`, tegn i porsjoner).
 - (Fjerde økt) Sjekk alltid i D1 når eieren melder at en jobb er ferdig: første «0 igjen» var en gammel melding, og `MAX(people_at)` viste at ingenting var skrevet i dag. D1 godtar nummererte parametere (`?1` brukt to ganger med én verdi).
 - (Fjerde økt) Repoet ble lagt til i en om-sorg-økt med `add_repo`; da ligger det i `/home/user/filmtips`. Skisser tas med hele `public/` servert via Playwright-ruter, falskt API og Tailwind bygget i skrapemappen.
 
@@ -253,7 +255,7 @@ Skrevet ved slutten av tredje økt 2026-12-09, oppdatert i fjerde økt 2026-12-1
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtips.hallgeirolsen.com.
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–122). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–123). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
 2. Sjekk at ingen pull requests står åpne (gh api repos/hallgeiro/filmtips/pulls).
 3. Fjerde økts endringer (95–109) er bekreftet live. Start med: lag en oppgaveliste fra «Bestemt for neste økt» og spør meg hva som er viktigst (bl.a. test av filmkveld, enkel bruksanvisning til appen og TV-visning for Google TV).
 

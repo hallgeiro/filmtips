@@ -1981,7 +1981,7 @@ async function loadLists() {
 		const [{ results }, combined, ...seenAll] = await Promise.all([
 			api('/api/lists'),
 			api('/api/lists/combined').then((r) => r.results).catch(() => []),
-			...seenUsers.map((u) => api(`/api/films/${encodeURIComponent(u)}`).then((r) => r.results).catch(() => [])),
+			...seenUsers.map((u) => api(`/api/films/${encodeURIComponent(u)}?summary=1`).catch(() => ({ count: 0, rated: 0, avg: null, posters: [] }))),
 		]);
 		combinedCache = combined;
 		const filmer = (n) => `${n} ${n === 1 ? 'film' : 'filmer'}`;
@@ -2015,18 +2015,16 @@ async function loadLists() {
 				search: `${g.title} felles ${g.contributors.join(' ')}`.toLowerCase(),
 			})),
 			...seenUsers.map((u, i) => {
-				const mineSeen = seenAll[i];
-				const rated = mineSeen.filter((m) => m.rating);
-				const avg = rated.length ? Math.round((rated.reduce((a, m) => a + m.rating, 0) / rated.length) * 10) / 10 : null;
+				const sum = seenAll[i];
 				return {
 					attr: `data-list-seen="${esc(u)}"`,
 					groups: u === me ? ['mine', 'seen'] : ['others', 'seen'],
 					icon: EYE,
 					title: `Sett – ${u}`,
-					sub: `${filmer(mineSeen.length)}${avg ? ` · snitt ${avg}/10` : ''}`,
-					posters: mineSeen.filter((m) => m.poster_path).map((m) => m.poster_path),
+					sub: `${filmer(sum.count)}${sum.avg ? ` · snitt ${sum.avg}/10` : ''}`,
+					posters: sum.posters,
 					empty: EYE.replace('h-4 w-4', 'h-8 w-8'),
-					count: mineSeen.length,
+					count: sum.count,
 					updated: '',
 					search: `sett ${u}`.toLowerCase(),
 				};
@@ -2436,7 +2434,7 @@ const howLabel = (v) => SEEN_HOW.find(([k]) => k === v)?.[1] ?? '';
 const fmtDay = (d) => (d ? new Date(d + 'T12:00:00').toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
 /* ---------- Sett og karakterer per bruker ---------- */
-const seenState = { user: '', filter: 'all', how: '', sort: 'recent', q: '', rows: [] };
+const seenState = { user: '', filter: 'all', how: '', sort: 'recent', q: '', rows: [], limit: 200 }; // limit: antall rader som vises (200 om gangen)
 
 async function loadSeen() {
 	$('#seen-user').innerHTML = users.map((u) => `<option>${esc(u)}</option>`).join('');
@@ -2450,6 +2448,7 @@ async function loadSeen() {
 	try {
 		const { results } = await api(`/api/films/${encodeURIComponent(seenState.user)}`);
 		seenState.rows = results;
+		seenState.limit = 200;
 		renderSeen();
 	} catch (err) {
 		$('#seen-status').textContent = err.message;
@@ -2480,7 +2479,9 @@ function renderSeen() {
 	$('#seen-status').textContent = all.length
 		? `${seenState.user}: ${all.length} sette · ${rated.length} med karakter${avg ? ` · snitt ${avg}/10` : ''}`
 		: `${seenState.user} har ikke sett eller gitt karakter på noen filmer ennå.`;
+	const more = rows.length - seenState.limit;
 	$('#seen-list').innerHTML = rows
+		.slice(0, seenState.limit)
 		.map((m) => {
 			const v0 = m.viewings[0];
 			return filmRow({
@@ -2499,8 +2500,11 @@ function renderSeen() {
 				right: [esc(howLabel(v0?.how)), v0?.seen_on ? esc(fmtDay(v0.seen_on)) : '', m.viewings.length > 1 ? `${m.viewings.length} visninger` : ''].filter(Boolean).join(' · '),
 			});
 		})
-		.join('');
+		.join('') +
+		(more > 0 ? `<button id="seen-more" class="w-full py-3 text-sm text-amber-300 hover:text-amber-200">Vis flere (${more} til)</button>` : '');
 }
+// Nytt filter, søk, sortering eller person: start på de 200 første igjen
+const renderSeenFromTop = () => ((seenState.limit = 200), renderSeen());
 
 $('#seen-user').addEventListener('change', (e) => {
 	seenState.user = e.target.value;
@@ -2508,23 +2512,24 @@ $('#seen-user').addEventListener('change', (e) => {
 });
 $('#seen-sort').addEventListener('change', (e) => {
 	seenState.sort = e.target.value;
-	renderSeen();
+	renderSeenFromTop();
 });
 $('#seen-how-filter').addEventListener('change', (e) => {
 	seenState.how = e.target.value;
-	renderSeen();
+	renderSeenFromTop();
 });
 $('#seen-q').addEventListener('input', (e) => {
 	seenState.q = e.target.value.trim();
-	renderSeen();
+	renderSeenFromTop();
 });
 $('#seen-filters').addEventListener('click', (e) => {
 	const b = e.target.closest('[data-seen-filter]');
 	if (!b) return;
 	seenState.filter = b.dataset.seenFilter;
-	renderSeen();
+	renderSeenFromTop();
 });
 $('#seen-list').addEventListener('click', (e) => {
+	if (e.target.closest('#seen-more')) return ((seenState.limit += 200), renderSeen());
 	const b = e.target.closest('.seen-movie');
 	if (b) openMovie(JSON.parse(b.dataset.movie));
 });
