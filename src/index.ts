@@ -405,15 +405,25 @@ async function searchTmdb(c: Ctx, q: string, mode: 'movie' | 'multi', page = '1'
 		const data = await tmdb(c, `/find/${imdb[0].toLowerCase()}`, { external_source: 'imdb_id', language: 'en-US' })
 		return [...(data.movie_results ?? []).map((r: any) => hitFrom(r, 'movie')), ...(data.tv_results ?? []).map((r: any) => hitFrom(r, 'tv'))]
 	}
-	const path = mode === 'movie' ? '/search/movie' : '/search/multi'
-	const ask = (language: string) => tmdb(c, path, { query: q, language, include_adult: 'false', page })
-	const [en, nb] = await Promise.allSettled([ask('en-US'), ask('nb-NO')])
+	// Film + TV: egne søk mot /search/movie og /search/tv (mer pålitelig for TV-serier enn /search/multi, som blander inn
+	// personer og rangerer etter popularitet), slått sammen etter hvor godt tittelen passer og så popularitet.
+	const ask = (path: string, language: string) => tmdb(c, path, { query: q, language, include_adult: 'false', page })
+	const [en, nb, enTv] = await Promise.allSettled([
+		ask('/search/movie', 'en-US'),
+		ask('/search/movie', 'nb-NO'),
+		mode === 'multi' ? ask('/search/tv', 'en-US') : Promise.resolve({ results: [] }),
+	])
 	if (en.status === 'rejected' && nb.status === 'rejected') throw en.reason
-	const toHits = (d: any): Hit[] =>
-		((d?.results ?? []) as any[])
-			.filter((r) => (mode === 'movie' ? true : r.media_type === 'movie' || r.media_type === 'tv'))
-			.map((r) => hitFrom(r, mode === 'movie' ? 'movie' : r.media_type))
-	const enHits = en.status === 'fulfilled' ? toHits(en.value) : []
+	const toHits = (d: any, type: 'movie' | 'tv' = 'movie'): Hit[] => ((d?.results ?? []) as any[]).map((r) => ({ ...hitFrom(r, type), pop: Number(r.popularity) || 0 }))
+	const qn = norm(q)
+	const fit = (h: Hit) => {
+		const t = norm(h.title)
+		const o = norm(h.original_title ?? '')
+		return t === qn || o === qn ? 3 : t.startsWith(qn) || o.startsWith(qn) ? 2 : t.includes(qn) || o.includes(qn) ? 1 : 0
+	}
+	let enHits = en.status === 'fulfilled' ? toHits(en.value) : []
+	if (mode === 'multi' && enTv.status === 'fulfilled')
+		enHits = [...enHits, ...toHits(enTv.value, 'tv')].sort((a, b) => fit(b) - fit(a) || ((b as any).pop ?? 0) - ((a as any).pop ?? 0))
 	const nbHits = nb.status === 'fulfilled' ? toHits(nb.value) : []
 	const nbById = new Map(nbHits.map((h) => [`${h.media_type}:${h.id}`, h]))
 	// Engelsk tittel først, men behold norsk oversikt når den finnes
