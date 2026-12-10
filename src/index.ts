@@ -594,8 +594,9 @@ app.get('/api/director', async (c) => {
 	const name = (c.req.query('name') ?? '').trim()
 	const filmId = Math.trunc(Number(c.req.query('film'))) || 0
 	const all = c.req.query('role') === 'all' // alle roller, hver film merket med rollene
-	const role = asRole(c.req.query('role'))
-	const roles: Role[] = all ? ROLES : [role]
+	// hint: rollen navnet ble trykket fra (f.eks. skuespiller i filmvinduet); brukes til å finne riktig person når role=all
+	const role = asRole(all ? c.req.query('hint') : c.req.query('role'))
+	const roles: Role[] = all ? [role, ...ROLES.filter((r) => r !== role)] : [role]
 	if (!id && name.length < 2) return c.json({ error: 'Mangler navn' }, 400)
 	// Navn sammenlignes uten store/små bokstaver, aksenter og tegnsetting («Issa López» = «issa lopez»)
 	const norm = (n: unknown) => String(n ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
@@ -615,7 +616,7 @@ app.get('/api/director', async (c) => {
 			// Uten id: finn regissøren på navn (helst med regi som hovedyrke og eksakt navn)
 			const s = await tmdb(c, '/search/person', { query: name, language: 'en-US', include_adult: 'false' }, 86400)
 			const list = (s.results ?? []) as any[]
-			const dirs = all ? list : list.filter((p) => p.known_for_department === ROLE_DEPT[role])
+			const dirs = list.filter((p) => p.known_for_department === ROLE_DEPT[role])
 			const exact = (a: any[]) => a.find((p) => norm(p.name) === norm(name))
 			const person = exact(dirs) ?? dirs[0] ?? exact(list) ?? list[0]
 			if (!person) return c.json({ error: 'Fant ikke personen' }, 404)

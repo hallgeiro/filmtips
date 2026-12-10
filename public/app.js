@@ -3370,7 +3370,10 @@ const dirState = { data: null, sort: 'desc', back: null, role: 'director', only:
 
 function renderDirector() {
 	const { person, films } = dirState.data;
-	const isAll = dirState.role === 'all';
+	// Alle bidrag, men bare ett (f.eks. en ren skuespiller): vis som den rollen, uten knappene for bidrag
+	const present = ROLE_ORDER.filter((r) => films.some((f) => (f.roles || []).includes(r)));
+	const isAll = dirState.role === 'all' && present.length > 1;
+	const label = dirState.role === 'all' && present.length === 1 ? present[0] : dirState.role;
 	const shown = isAll && dirState.only ? films.filter((f) => (f.roles || []).includes(dirState.only)) : films;
 	const rows = dirState.sort === 'asc' ? [...shown].reverse() : shown;
 	const inLib = films.filter((f) => f.library_formats).length;
@@ -3390,7 +3393,7 @@ function renderDirector() {
 			<div class="h-20 w-20 shrink-0 overflow-hidden rounded-full bg-slate-700">${person.profile_path ? `<img src="${IMG}w185${esc(person.profile_path)}" alt="" class="h-full w-full object-cover" />` : ''}</div>
 			<div class="min-w-0">
 				<h2 class="text-xl font-bold leading-tight">${esc(person.name)}</h2>
-				<div class="text-sm text-slate-400">${(ROLE_LABEL[dirState.role] || 'regissør').replace(/^./, (ch) => ch.toUpperCase())} · ${films.length} ${films.length === 1 ? 'film' : 'filmer'}${inLib ? ` · ${inLib} i biblioteket` : ''}</div>
+				<div class="text-sm text-slate-400">${(ROLE_LABEL[label] || 'regissør').replace(/^./, (ch) => ch.toUpperCase())} · ${films.length} ${films.length === 1 ? 'film' : 'filmer'}${inLib ? ` · ${inLib} i biblioteket` : ''}</div>
 				${person.born ? `<div class="text-xs text-slate-500">Født ${esc(person.born)}${person.place ? `, ${esc(person.place)}` : ''}</div>` : ''}
 			</div>
 		</div>
@@ -3416,7 +3419,7 @@ function renderDirector() {
 							formats: f.library_formats,
 							runtime: f.runtime,
 							notes:
-								(isAll ? `<div>${roleBadges(f)}</div>` : '') +
+								(dirState.role === 'all' ? `<div>${roleBadges(f)}</div>` : '') +
 								(f.as ? `<div class="text-xs text-slate-400">${dirState.role === 'actor' ? 'som ' : ''}${esc(f.as)}</div>` : '') +
 								(f.original_title && f.original_title !== f.title ? `<div class="text-xs text-slate-500">${esc(f.original_title)}</div>` : ''),
 						})
@@ -3434,7 +3437,7 @@ function returnToDirector() {
 }
 
 // film: { id, media_type } for filmen navnet ble trykket fra; da finner serveren regissøren i filmens medvirkende
-async function openDirector(name, personId, back, film, role = 'director') {
+async function openDirector(name, personId, back, film, role = 'director', hint = '') {
 	filmFromDirector = false;
 	currentModalMovie = null;
 	$('#modal').classList.remove('hidden');
@@ -3443,7 +3446,7 @@ async function openDirector(name, personId, back, film, role = 'director') {
 	$('#modal-body').innerHTML = `<p class="text-sm text-slate-400">Henter filmene til ${esc(name)}…</p>`;
 	try {
 		const filmQ = !personId && film?.id ? `film=${encodeURIComponent(film.id)}&kind=${film.media_type === 'tv' ? 'tv' : 'movie'}&` : '';
-		const data = await api(`/api/director?role=${encodeURIComponent(role)}&${personId ? `id=${encodeURIComponent(personId)}&` : ''}${filmQ}name=${encodeURIComponent(name)}`);
+		const data = await api(`/api/director?role=${encodeURIComponent(role)}&${hint ? `hint=${encodeURIComponent(hint)}&` : ''}${personId ? `id=${encodeURIComponent(personId)}&` : ''}${filmQ}name=${encodeURIComponent(name)}`);
 		dirState.data = data;
 		dirState.role = data.role || role;
 		dirState.back = back || null;
@@ -3472,7 +3475,10 @@ document.addEventListener(
 				film = JSON.parse(host.dataset.movie);
 			} catch {}
 		} else if (inModal) film = currentModalMovie;
-		openDirector(el.dataset.director, el.dataset.personId || '', inModal ? currentModalMovie : null, film, el.dataset.role || 'director');
+		// Navn i filmvinduet og lister åpner alle bidrag; rollen navnet stod med, hjelper serveren å finne personen.
+		// Personkortene i søket har person-id og egen rolle (eller «alle bidrag»).
+		const role = el.dataset.personId ? el.dataset.role || 'director' : 'all';
+		openDirector(el.dataset.director, el.dataset.personId || '', inModal ? currentModalMovie : null, film, role, el.dataset.role || 'director');
 	},
 	true,
 );
@@ -3497,7 +3503,9 @@ $('#modal-body').addEventListener('click', (e) => {
 		// Regissør: filter på regissørfeltet i biblioteket. Skuespiller, foto og manus: filmene fra personsiden som finnes i biblioteket.
 		const { person } = dirState.data;
 		// Alle roller med én rolle valgt på siden: bare den rollen i biblioteket
-		const role = dirState.role === 'all' && dirState.only ? dirState.only : dirState.role;
+		// Alle bidrag: rollen som er valgt på siden, eller den ene rollen personen har
+		const present = ROLE_ORDER.filter((r) => dirState.data.films.some((f) => (f.roles || []).includes(r)));
+		const role = dirState.role !== 'all' ? dirState.role : dirState.only || (present.length === 1 ? present[0] : 'all');
 		const films = dirState.data.films.filter((f) => role === 'all' || !f.roles || f.roles.includes(role));
 		if (role === 'director') {
 			lib.director = person.name;
