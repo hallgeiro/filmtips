@@ -247,7 +247,7 @@ async function start() {
 
 /* ---------- Bibliotek (CLZ) ---------- */
 const FORMAT_FILTERS = ['4K UHD', 'Blu-ray', 'DVD', 'Digital'];
-const lib = { view: 'grid', kind: 'physical', q: '', format: '', review: false, sort: 'title', decade: 0, director: '', person: null, facets: null, lastKey: null, offset: 0, total: 0, timer: null };
+const lib = { view: 'grid', kind: 'physical', q: '', format: '', review: false, tv: false, sort: 'title', decade: 0, director: '', person: null, facets: null, lastKey: null, offset: 0, total: 0, timer: null };
 const firstDirector = (d) => String(d ?? '').split('|')[0].trim();
 
 const fmtLabel = (f) => (f === 'Digital' ? 'Fil' : f);
@@ -338,7 +338,8 @@ function renderFormatChips() {
 		`<button data-f="${esc(f)}" class="rounded-full px-3 py-1 text-xs ${on ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300'}">${label}</button>`;
 	const formats = lib.kind === 'files' ? [] : lib.kind === 'physical' ? FORMAT_FILTERS.filter((f) => f !== 'Digital') : FORMAT_FILTERS;
 	$('#lib-formats').innerHTML =
-		[...(formats.length ? [''] : []), ...formats].map((f) => chip(f, f ? fmtLabel(f) : 'Alle', !lib.review && lib.format === f)).join('') +
+		[...(formats.length ? [''] : []), ...formats].map((f) => chip(f, f ? fmtLabel(f) : 'Alle', !lib.review && !lib.tv && lib.format === f)).join('') +
+		chip('__tv', '📺 TV', lib.tv) + // TV-serier og titler som har fått TV-treff (media_type = 'tv')
 		(isAdmin ? chip('__review', '⚠ Å sjekke', lib.review) : '');
 }
 
@@ -476,6 +477,7 @@ async function loadLibrary(reset) {
 		if (lib.kind) params.set('kind', lib.kind);
 		if (lib.format) params.set('format', lib.format);
 		if (lib.review && isAdmin) params.set('review', '1');
+		if (lib.tv) params.set('media_type', 'tv');
 		if (lib.sort !== 'title') params.set('sort', lib.sort);
 		if (lib.decade) params.set('decade', String(lib.decade));
 		if (lib.director) params.set('director', lib.director);
@@ -521,6 +523,7 @@ $('#lib-kinds').addEventListener('click', (e) => {
 	lib.kind = b.dataset.k;
 	lib.format = '';
 	lib.review = false;
+	lib.tv = false;
 	lib.decade = 0;
 	lib.facets = null;
 	loadLibrary(true);
@@ -529,7 +532,8 @@ $('#lib-formats').addEventListener('click', (e) => {
 	const b = e.target.closest('button');
 	if (!b) return;
 	lib.review = b.dataset.f === '__review';
-	lib.format = lib.review ? '' : b.dataset.f;
+	lib.tv = b.dataset.f === '__tv';
+	lib.format = lib.review || lib.tv ? '' : b.dataset.f;
 	loadLibrary(true);
 });
 $('#lib-more').addEventListener('click', () => loadLibrary(false));
@@ -3716,6 +3720,7 @@ $('#modal-body').addEventListener('click', (e) => {
 		}
 		lib.kind = '';
 		lib.format = '';
+		lib.tv = false;
 		closeModal(true);
 		setTab('library'); // laster biblioteket selv (loadLibrary(true)) med filteret over
 		return;
