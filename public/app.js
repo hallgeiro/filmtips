@@ -1334,19 +1334,54 @@ function renderLbStart() {
 		<p id="lb-msg" class="mt-3 text-sm text-amber-300"></p>
 		<button id="lb-find" class="mt-3 rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900">Finn filmene</button>`);
 }
+// Filmer som ikke ble funnet, og usikre treff, kan rettes her før lagring, så de havner på sin plass i listen
 function renderLbResult() {
-	const { films, found } = lb;
+	const { found } = lb;
 	const ok = found.filter((f) => f.hit);
 	const missing = found.filter((f) => !f.hit);
 	const fuzzy = ok.filter((f) => f.hit.match === 'fuzzy');
-	const line = (f) => `${esc(f.name)}${f.year ? ` (${f.year})` : ''}`;
+	const line = (f) => `${f.pos}. ${esc(f.name)}${f.year ? ` (${f.year})` : ''}`;
+	const fixRow = (f) => {
+		const i = found.indexOf(f);
+		return `<div class="mt-2 rounded-lg border border-slate-700 p-2" data-lb-row="${i}">
+			<div class="text-sm">${line(f)}${f.hit ? ` <span class="text-slate-400">→ ${esc(f.hit.title)}${f.hit.year ? ` (${esc(f.hit.year)})` : ''}</span>` : ' <span class="text-rose-400">ikke funnet</span>'}</div>
+			<div class="mt-1 flex gap-2"><input data-lb-q value="${esc(f.name)}" class="min-w-0 flex-1 rounded-lg bg-slate-800 border border-slate-700 px-2 py-1 text-sm" /><button data-lb-search class="rounded-full border border-slate-700 px-3 py-1 text-sm text-slate-300">Søk</button></div>
+			<div data-lb-hits class="mt-1 space-y-1"></div>
+		</div>`;
+	};
 	$('#lb-result').innerHTML = `
 		<p class="text-sm font-semibold">${ok.length} av ${found.length} funnet</p>
-		${missing.length ? `<details class="mt-2 text-sm"><summary class="cursor-pointer text-slate-300">Ikke funnet (${missing.length}) – hoppes over, kan legges til for hånd etterpå</summary><div class="mt-1 text-xs text-slate-400">${missing.map(line).join('<br>')}</div></details>` : ''}
-		${fuzzy.length ? `<details class="mt-2 text-sm"><summary class="cursor-pointer text-slate-300">Usikre treff (${fuzzy.length}) – tas med, sjekk gjerne</summary><div class="mt-1 text-xs text-slate-400">${fuzzy.map((f) => `${line(f)} → ${esc(f.hit.title)}`).join('<br>')}</div></details>` : ''}
+		${missing.length ? `<p class="mt-3 text-sm text-slate-300">Ikke funnet (${missing.length}). Søk og velg riktig film, så får den sin plass i listen. De som står igjen, hoppes over.</p>${missing.map(fixRow).join('')}` : ''}
+		${fuzzy.length ? `<details class="mt-3 text-sm"${missing.length ? '' : ' open'}><summary class="cursor-pointer text-slate-300">Usikre treff (${fuzzy.length}) – tas med, kan endres</summary>${fuzzy.map(fixRow).join('')}</details>` : ''}
 		${ok.length ? `<button id="lb-save" class="mt-4 rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900">Lagre liste (${ok.length} filmer)</button>` : ''}`;
 }
+async function lbSearch(row) {
+	const box = row.querySelector('[data-lb-hits]');
+	const q = row.querySelector('[data-lb-q]').value.trim();
+	if (q.length < 2) return;
+	box.innerHTML = '<p class="text-xs text-slate-400">Søker…</p>';
+	try {
+		const { results } = await api('/api/search?q=' + encodeURIComponent(q));
+		lb.hits = lb.hits || {};
+		lb.hits[row.dataset.lbRow] = results.slice(0, 6);
+		box.innerHTML = results.length
+			? results
+					.slice(0, 6)
+					.map(
+						(h, j) => `<button data-lb-pick="${j}" class="flex w-full items-center gap-2 rounded-lg p-1 text-left text-sm hover:bg-slate-700">
+					<div class="h-12 w-8 shrink-0 overflow-hidden rounded bg-slate-700">${h.poster_path ? `<img src="${posterSrc(h.poster_path, 'w92')}" alt="" class="h-full w-full object-cover" />` : ''}</div>
+					<span>${esc(h.title)}${h.year ? ` <span class="text-slate-400">(${esc(h.year)})</span>` : ''}${h.director ? `<br><span class="text-xs text-slate-400">${esc(h.director.split('|')[0])}</span>` : ''}</span></button>`,
+					)
+					.join('')
+			: '<p class="text-xs text-slate-400">Ingen treff. Prøv en annen tittel (f.eks. originaltittelen).</p>';
+	} catch (err) {
+		box.innerHTML = `<p class="text-xs text-rose-400">${esc(err.message)}</p>`;
+	}
+}
 $('#import-letterboxd').addEventListener('click', () => $('#lb-file').click());
+$('#modal-body').addEventListener('keydown', (e) => {
+	if (e.key === 'Enter' && e.target.matches('[data-lb-q]')) lbSearch(e.target.closest('[data-lb-row]'));
+});
 $('#lb-file').addEventListener('change', async (e) => {
 	const file = e.target.files[0];
 	e.target.value = '';
@@ -1391,6 +1426,15 @@ $('#modal-body').addEventListener('click', async (e) => {
 			status.textContent = '';
 		}
 		return;
+	}
+	const search = e.target.closest('[data-lb-search]');
+	if (search) return lbSearch(search.closest('[data-lb-row]'));
+	const pick = e.target.closest('[data-lb-pick]');
+	if (pick) {
+		const row = pick.closest('[data-lb-row]');
+		const h = lb.hits[row.dataset.lbRow][Number(pick.dataset.lbPick)];
+		lb.found[Number(row.dataset.lbRow)].hit = { tmdb_id: h.id, media_type: h.media_type || 'movie', title: h.title, year: h.year || null, poster_path: h.poster_path || null, match: 'manual' };
+		return renderLbResult();
 	}
 	const save = e.target.closest('#lb-save');
 	if (save) {
