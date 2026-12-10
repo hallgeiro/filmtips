@@ -69,7 +69,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Skjul personkort ved filter | Personkortene i Bibliotek skjules mens et person-/regissørfilter er valgt (96) | Slått sammen (PR #70, med i #71), **virker live** (eieren 2026-12-10) |
 | Alle roller | Rad «🎞️ alle roller» i personsøket, personside med rollemerker og rollefilter, «Vis i biblioteket» for alle roller (97) | Slått sammen (PR #71), **virker live** (eieren 2026-12-10: rollemerker, rollefilter og «Vis i biblioteket») |
 | Fold ut roller | Personer med flere roller vises som én rad; «Vis rollene ▾» folder ut rollene (98) | Slått sammen (PR #72), **virker live** (eieren 2026-12-10). Knappen flyttes inn i raden i 99 |
-| Roller i raden | «Vis rollene ▾» inne i raden «alle roller» (99) | Pull request, **ikke bekreftet** |
+| Bidrag i raden | «Vis bidrag ▾» inne i raden «alle bidrag» (99), og «roller» heter «bidrag» i alle synlige tekster (100) | Pull request #74, **ikke bekreftet** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -175,7 +175,7 @@ Regissørside via filmen (71), hel beskrivelse med «Mer» (78–79), filmkveld:
 
 ## Bestemt for neste økt, i rekkefølge
 
-0. **Få bekreftet punkt 99** («Vis rollene ▾» inne i raden for Clint Eastwood; 96–98 virker live). Søk også «Deakins» (foto) i Bibliotek; ikke prøvd ennå.
+0. **Få bekreftet punkt 99–100** («Vis bidrag ▾» inne i raden «alle bidrag» for Clint Eastwood; 96–98 virker live). Søk også «Deakins» (foto) i Bibliotek; ikke prøvd ennå.
 
 1. **(Gjort 2026-12-10)** ~~Test «Hent medvirkende»~~. Søk på «Bale» og «Vis i biblioteket» virker live; «Deakins» ikke prøvd ennå. Opprinnelig tekst: Hentingen stod 2026-12-09 kl. 21:22 norsk tid med 86 458 medvirkende og **1 746 filmer igjen** (den stopper når siden lastes på nytt; trykk knappen igjen, den fortsetter). Be eieren kjøre den ferdig, sjekk i D1 at `SELECT COUNT(DISTINCT tmdb_id || ':' || media_type) FROM library WHERE tmdb_id IS NOT NULL AND people_at IS NULL` er 0 (TV-serier markeres uten medvirkende), og la eieren søke på f.eks. «Bale» og «Deakins» i Bibliotek-søkefeltet og bruke «Vis i biblioteket» fra en skuespillerside. Skriv «virker live» først når eieren har bekreftet.
 2. **(Gjort 2026-12-10, nattlig kopi kommer)** Sjekk sikkerhetskopiene: at nattlige kopier kommer i R2 (`filmtips-backup`, `natt/ÅÅÅÅ-MM-DD.json`; meldingen etter «⬇ Sikkerhetskopi» viser antall og siste dato). Den første skulle komme natt til 2026-12-10. Gjenoppretting (punkt 91) er ikke prøvd mot ekte data; ikke gjør det uten grunn.
@@ -190,6 +190,7 @@ Regissørside via filmen (71), hel beskrivelse med «Mer» (78–79), filmkveld:
 
 ## Lærdom fra økta
 
+- (Fjerde økt) Eieren vil ikke ha «rolle» om regi/skuespill/manus/foto (betyr skuespillerrolle på norsk); bruk «bidrag» i synlige tekster, også «Vis bidrag» (ikke «bidragene»).
 - (Fjerde økt) Sjekk alltid i D1 når eieren melder at en jobb er ferdig: første «0 igjen» var en gammel melding, og `MAX(people_at)` viste at ingenting var skrevet i dag. D1 godtar nummererte parametere (`?1` brukt to ganger med én verdi).
 - (Fjerde økt) Repoet ble lagt til i en om-sorg-økt med `add_repo`; da ligger det i `/home/user/filmtips`. Skisser tas med hele `public/` servert via Playwright-ruter, falskt API og Tailwind bygget i skrapemappen.
 
@@ -223,9 +224,9 @@ Skrevet ved slutten av tredje økt 2026-12-09, oppdatert i fjerde økt 2026-12-1
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtips.hallgeirolsen.com.
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–99). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–100). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
 2. Sjekk at ingen pull requests står åpne (gh api repos/hallgeiro/filmtips/pulls).
-3. Start med å få bekreftet punkt 0 i «Bestemt for neste økt» (ARBEIDSLOGG 99 og «Deakins»). Deretter: lag en oppgaveliste fra «Bestemt for neste økt» og spør meg hva som er viktigst (bl.a. test av filmkveld, enkel bruksanvisning til appen og TV-visning for Google TV).
+3. Start med å få bekreftet punkt 0 i «Bestemt for neste økt» (ARBEIDSLOGG 99–100 og «Deakins»). Deretter: lag en oppgaveliste fra «Bestemt for neste økt» og spør meg hva som er viktigst (bl.a. test av filmkveld, enkel bruksanvisning til appen og TV-visning for Google TV).
 
 SLIK ER DET SATT OPP
 - Kode: src/index.ts (hele backend), public/app.js, public/index.html, public/lys.css (lyst utseende, standard; det gamle mørke skal ikke endres), schema.sql, wrangler.jsonc (D1, R2-binding BACKUP, nattlig cron).

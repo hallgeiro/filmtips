@@ -267,7 +267,7 @@ const fmtAddedDate = (v) => {
 };
 // Regissør(er) rett under tittelen. Navnene kan trykkes og åpner regissørsiden (filmene hans/hennes etter år).
 // Personer kan trykkes og åpner personsiden (filmene etter år) for rollen: regi, skuespill, foto eller manus
-const ROLE_LABEL = { director: 'regissør', actor: 'skuespiller', photo: 'foto', writer: 'manus', all: 'alle roller' };
+const ROLE_LABEL = { director: 'regissør', actor: 'skuespiller', photo: 'foto', writer: 'manus', all: 'alle bidrag' };
 const ROLE_ICON = { director: '🎬', actor: '🎭', photo: '📷', writer: '✍️', all: '🎞️' };
 // Rollemerker på personsiden for «alle roller», i fast rekkefølge
 const ROLE_ORDER = ['director', 'actor', 'writer', 'photo'];
@@ -1429,7 +1429,7 @@ function renderSearchResults() {
 
 let searchPeopleSeq = 0;
 // Personkort (bilde, navn, rolle, «Vis filmer →») i Søk og Bibliotek. Trykk åpner personsiden.
-// roles: rollene til en person med flere roller; gir knappen «Vis rollene ▾» inne i raden.
+// roles: rollene til en person med flere roller; gir knappen «Vis bidrag ▾» inne i raden.
 // Raden er da en <div> (en knapp kan ikke ligge inne i en knapp); klikk fanges av [data-director]-lytteren lenger ned.
 function personCard(p, roles = null) {
 	const tag = roles ? 'div' : 'button';
@@ -1439,13 +1439,13 @@ function personCard(p, roles = null) {
 					<div class="text-sm font-semibold">${ROLE_ICON[p.role] || '🎬'} ${esc(p.name)} <span class="font-normal text-slate-400">· ${ROLE_LABEL[p.role] || 'regissør'}</span></div>
 					${p.count ? `<div class="text-xs text-slate-300">${p.count} ${p.count === 1 ? 'film' : 'filmer'}${p.in_library ? ` · ${p.in_library} i biblioteket` : ''}</div>` : ''}
 					<div class="truncate text-xs text-slate-400">${esc(p.known_for.join(', '))}</div>
-					${roles ? `<button data-roles-toggle class="mt-1 rounded-full bg-slate-700 px-2 py-0.5 text-xs text-slate-200 hover:text-amber-300"><span>Vis rollene ▾</span> ${roles.map((r) => ROLE_ICON[r.role]).join(' ')}</button>` : ''}
+					${roles ? `<button data-roles-toggle class="mt-1 rounded-full bg-slate-700 px-2 py-0.5 text-xs text-slate-200 hover:text-amber-300"><span>Vis bidrag ▾</span> ${roles.map((r) => ROLE_ICON[r.role]).join(' ')}</button>` : ''}
 				</div>
 				<div class="shrink-0 text-sm text-amber-300">Vis filmer →</div>
 			</${tag}>`;
 }
 
-// Personer med flere roller vises som én rad («alle roller»); rollene hver for seg foldes ut med «Vis rollene ▾» i raden
+// Personer med flere roller vises som én rad («alle bidrag»); rollene hver for seg foldes ut med «Vis bidrag ▾» i raden
 function renderSearchPeople(people, target = '#search-people') {
 	const groups = [];
 	for (const p of people) {
@@ -1464,14 +1464,14 @@ function renderSearchPeople(people, target = '#search-people') {
 		)
 		.join('');
 }
-// «Vis rollene ▾» / «Skjul rollene ▴» i Søk og Bibliotek
+// «Vis bidrag ▾» / «Skjul bidrag ▴» i Søk og Bibliotek
 for (const sel of ['#search-people', '#lib-people']) {
 	$(sel).addEventListener('click', (e) => {
 		const t = e.target.closest('[data-roles-toggle]');
 		if (!t) return;
 		const box = t.closest('[data-person-group]').querySelector('[data-roles]');
 		const open = box.classList.toggle('hidden') === false;
-		t.firstElementChild.textContent = open ? 'Skjul rollene ▴' : 'Vis rollene ▾';
+		t.firstElementChild.textContent = open ? 'Skjul bidrag ▴' : 'Vis bidrag ▾';
 	});
 	// Raden med «alle roller» er en <div>: Enter åpner personsiden som for de andre radene
 	$(sel).addEventListener('keydown', (e) => {
@@ -3459,7 +3459,7 @@ async function openDirector(name, personId, back, film, role = 'director') {
 document.addEventListener(
 	'click',
 	(e) => {
-		if (e.target.closest('[data-roles-toggle]')) return; // «Vis rollene ▾» inne i en personrad
+		if (e.target.closest('[data-roles-toggle]')) return; // «Vis bidrag ▾» inne i en personrad
 		const el = e.target.closest('[data-director]');
 		if (!el) return;
 		e.preventDefault();
