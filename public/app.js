@@ -360,6 +360,8 @@ function renderDecades() {
 function renderDirChip() {
 	const label = lib.person ? `${(ROLE_LABEL[lib.person.role] || '').replace(/^./, (ch) => ch.toUpperCase())}: ${lib.person.name}` : lib.director ? `Regissør: ${lib.director}` : '';
 	$('#lib-dir').innerHTML = label ? `<button id="lib-dir-clear" class="rounded-full bg-amber-400 text-slate-900 text-xs px-3 py-1">${esc(label)} ✕</button>` : '';
+	// Personkortene fra søket skjules mens en person er valgt, og kommer tilbake når filteret fjernes (✕)
+	$('#lib-people').classList.toggle('hidden', !!label);
 }
 
 function groupHeading(m) {
