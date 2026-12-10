@@ -138,7 +138,16 @@ function renderUser() {
 	$('#user').innerHTML =
 		`<option value="">Velg navn…</option>` + users.map((u) => `<option ${u === me ? 'selected' : ''}>${esc(u)}</option>`).join('');
 	$('#admin-bar').classList.toggle('hidden', !isAdmin);
+	document.querySelectorAll('.admin-only').forEach((el) => el.classList.toggle('hidden', !isAdmin));
 }
+
+// Menyene nederst (sikkerhetskopi, import): lukkes når et valg er gjort, når den andre åpnes, eller ved klikk utenfor
+document.addEventListener('click', (e) => {
+	const menu = e.target.closest('.foot-menu');
+	document.querySelectorAll('.foot-menu[open]').forEach((d) => {
+		if (d !== menu || e.target.closest('.foot-menu button')) d.open = false;
+	});
+});
 
 async function refreshConfig() {
 	({ users, admin: isAdmin, identity, hasPin } = await api('/api/config'));
