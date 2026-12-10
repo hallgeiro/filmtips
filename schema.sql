@@ -200,3 +200,17 @@ CREATE TABLE IF NOT EXISTS library_people (
 );
 CREATE INDEX IF NOT EXISTS idx_library_people_person ON library_people (person_id, role);
 CREATE INDEX IF NOT EXISTS idx_library_people_name ON library_people (name COLLATE NOCASE);
+
+-- «Vil se» (watchlist): filmer en person vil se. Fjernes når filmen merkes som sett. Opprettet i D1 2026-12-10.
+CREATE TABLE IF NOT EXISTS watchlist (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  tmdb_id     INTEGER NOT NULL,
+  media_type  TEXT    NOT NULL DEFAULT 'movie',
+  title       TEXT    NOT NULL,
+  year        TEXT,
+  poster_path TEXT,
+  username    TEXT    NOT NULL,
+  added_at    TEXT    NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (tmdb_id, media_type, username)
+);
+CREATE INDEX IF NOT EXISTS idx_watchlist_user ON watchlist (username, added_at DESC);
