@@ -190,7 +190,14 @@ Regissørside via filmen (71), hel beskrivelse med «Mer» (78–79), filmkveld:
 
 0. (Gjort 2026-12-10) Punkt 95–102 og «Deakins» virker live, bekreftet av eieren.
 0c. **Letterboxd-import av egne lister** virker live (108–109), også retting av filmer som ikke ble funnet.
-0d. (Gjort 2026-12-10) Eieren har gått gjennom TV-titlene med «📺 TV» og mener de ser riktige ut; de sju fra ARBEIDSLOGG 113 står fortsatt som TV. Eieren kan legge inn mer TV senere.
+0d. **TV-titler i biblioteket (eieren tar det senere).** Seks titler står som TV, men kan være filmer (eller laget for TV). Eieren ser over dem selv med «📺 TV» og «Rett match» (velg film hvis TMDB har den som film, ellers la stå). Kjør «👥 Hent medvirkende» etter retting. Bibliotek-id i parentes:
+    - The Hidden Room (1949, 424)
+    - Ten Dark Women (1961, 76)
+    - Head Over Heels (1979, 1909)
+    - The Assembly (2007, 2484)
+    - George Harrison: Living in the Material World (2011, 2770)
+    - Elvis Presley: The Searcher (2018, 1534)
+    Painted Skin (2155) er rettet til film av eieren 2026-12-10 (TMDB 17808). Det er mer å gjøre med TV-oppføringene generelt; eieren vil ta den jobben senere.
 
 1. **(Gjort 2026-12-10)** ~~Test «Hent medvirkende»~~. Søk på «Bale», «Deakins» og «Vis i biblioteket» virker live. Opprinnelig tekst: Hentingen stod 2026-12-09 kl. 21:22 norsk tid med 86 458 medvirkende og **1 746 filmer igjen** (den stopper når siden lastes på nytt; trykk knappen igjen, den fortsetter). Be eieren kjøre den ferdig, sjekk i D1 at `SELECT COUNT(DISTINCT tmdb_id || ':' || media_type) FROM library WHERE tmdb_id IS NOT NULL AND people_at IS NULL` er 0 (TV-serier markeres uten medvirkende), og la eieren søke på f.eks. «Bale» og «Deakins» i Bibliotek-søkefeltet og bruke «Vis i biblioteket» fra en skuespillerside. Skriv «virker live» først når eieren har bekreftet.
 2. **(Gjort 2026-12-10, nattlig kopi kommer)** Sjekk sikkerhetskopiene: at nattlige kopier kommer i R2 (`filmtips-backup`, `natt/ÅÅÅÅ-MM-DD.json`; meldingen etter «⬇ Sikkerhetskopi» viser antall og siste dato). Den første skulle komme natt til 2026-12-10. Gjenoppretting (punkt 91) er ikke prøvd mot ekte data; ikke gjør det uten grunn.
