@@ -1,6 +1,6 @@
 # Sesjonsnotat
 
-Skrevet 2026-12-09, sist oppdatert 2026-12-10 i fjerde økt («Hent medvirkende» ferdig, nattlig sikkerhetskopi bekreftet, personsøk med alle roller). Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
+Skrevet 2026-12-09, sist oppdatert 2026-12-10 ved slutten av fjerde økt (personsøk med bidrag, Letterboxd-import av lister, sett/karakterer/dagbok og Vil se, «Å rette», plakatvegg i Lister, TV-søk). Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
 
 ## Hva prosjektet er
 
@@ -159,6 +159,8 @@ Samme tekst står i appen under «Slik henter du filene fra Letterboxd» i Liste
 - Lagre fellesliste og varsel om ny liste (punkt 67–68): prøvd i Chromium (390 px) med falsk API (banner, prikk, «Åpne» fjerner varselet og overlever ny innlasting, lagring sender riktig navn/nøkkel/beskrivelse). Ruten `POST /api/lists/combined/save` er bare syntakssjekket, ikke kjørt mot D1. Varselet huskes per nettleser, så det kan komme igjen på en ny enhet.
 - Lyst utseende (punkt 69): sett i Chromium på 390 px (Anbefalinger, Lister, bunnteksten, begge utseender) med falsk API og Tailwind bygget lokalt. Filmvinduet, Bibliotek, Søk, Filmkveld, admin-vinduene og innloggingen er ikke kontrollert i lyst utseende; enkelte farger der kan se rare ut og rettes i `lys.css`.
 - Plex-import (punkt 72): lesing av XML, oversikt og bolkene er prøvd i Chromium med en liten falsk Plex-fil og falsk API; SQL-en er prøvd i SQLite. Ruten `POST /api/admin/library/plex` er ikke kjørt i Workers/D1, og ekte Plex-XML er ikke sett (feltnavnene er Plex sine vanlige). D1-grensen på spørringer per forespørsel er grunnen til bolker på 8; går det for sakte, kan det økes forsiktig.
+- Gjenoppretting (punkt 91) med de nye tabellene `watchlist` og `import_fix` er ikke prøvd.
+- Letterboxd-import av sett/karakterer/dagbok kjørt én gang med ekte data (over 8 000 filmer); ny kjøring skal ikke gi dubletter (prøvd i SQLite), men er ikke kjørt live.
 - `tsc` lar seg ikke kjøre i skyøkta (mangler `node_modules` og `@cloudflare/workers-types`).
 
 ## Økta 2026-12-09
@@ -193,31 +195,37 @@ Regissørside via filmen (71), hel beskrivelse med «Mer» (78–79), filmkveld:
 
 ## Fjerde økt 2026-12-10 (kort)
 
-«Hent medvirkende» kjørt ferdig (0 igjen, 118 460 medvirkende; eierens første «0 igjen» var en gammel melding, D1 viste 12 igjen til knappen ble trykket på nytt). Nattlig sikkerhetskopi bekreftet. Personsøk med én rad per rolle (95), personkort skjules ved filter (96), alle roller med rollemerker og rollefilter (97), roller foldet inn under «Vis rollene ▾» (98). Detaljer i ARBEIDSLOGG.
+Alt under er bekreftet live av eieren, med ARBEIDSLOGG-punkt i parentes.
+
+- **Medvirkende og sikkerhetskopi:** «Hent medvirkende» kjørt ferdig (118 460 medvirkende), nattlig sikkerhetskopi kommer (95).
+- **Personer:** personsøk med én rad per bidrag og antall i biblioteket (95), personkort skjules ved filter (96), «alle bidrag» med merker og filter på personsiden (97–100; ordet er «bidrag», ikke «rolle»), «Vis bidrag ▾» i raden (99), navn i filmvinduet åpner alle bidrag (102).
+- **Admin:** sikkerhetskopi og import som menyer nederst (104), admin-knapper i samme stil (106), «📺 TV»-knapp i Bibliotek (114).
+- **Letterboxd:** import av én liste om gangen, for alle brukere (108–112, 118), med søk og retting og bare filmer/ulikt årstall. Sett, karakterer og dagbok (122: eieren har 8 367 sett, 8 355 karakterer, 2 100 visninger). «Vil se» / watchlist (125–126: 372 på Vil se). «Å rette» for filmer som ikke ble funnet (127–130).
+- **Lister og visning:** plakatvisning i lister, Sett og Vil se (116, 127), Lister som plakatvegg med filter, søk og sortering (120), «Sett» tåler over 8 000 filmer (123), film+TV-søk med egne søk for film og TV (129).
+- **Database:** to nye tabeller opprettet i D1 av Claude etter ja: `watchlist` og `import_fix`.
+- **TV-titler:** Painted Skin rettet til film; seks andre TV-titler ser eieren over senere (0d under).
 
 ## Bestemt for neste økt, i rekkefølge
 
-0. (Gjort 2026-12-10) Punkt 95–102 og «Deakins» virker live, bekreftet av eieren.
-0c. **Letterboxd-import av egne lister** virker live (108–109), også retting av filmer som ikke ble funnet. Sett/karakterer/dagbok (122) virker live (eieren importerte over 8 000 filmer). Anmeldelser (reviews.csv) som anbefalinger er foreslått, ikke laget.
-0d. **TV-titler i biblioteket (eieren tar det senere).** Seks titler står som TV, men kan være filmer (eller laget for TV). Eieren ser over dem selv med «📺 TV» og «Rett match» (velg film hvis TMDB har den som film, ellers la stå). Kjør «👥 Hent medvirkende» etter retting. Bibliotek-id i parentes:
+Ingen pull requests står åpne ved slutten av fjerde økt. Alt fra fjerde økt er bekreftet live.
+
+1. **Anmeldelser fra Letterboxd** (reviews.csv) som anbefalinger: foreslått, ikke bestemt. Anbefalinger ser alle, så eieren bør krysse av for hvilke som tas med. Spør og vis plan først.
+2. **Test filmkveld** med ekte data (sjekkliste: vanlig bruker foreslår kveld; svar på «Kommer du?»; foreslå og stem, «Leder: …»; admin velger vinner og «Åpne igjen»; «Etter kvelden» med sett/karakter/«Ta med»; «Kopier oppsummering»; kveld i fortiden). Sletting av egen kveld virker live (punkt 80). Tips: «Vil se» kan kobles til filmkveld (ønsker) senere; spør først.
+3. **Enkel bruksanvisning til appen** (eieren ønsker dette). Kort, for familie og venner: logge inn med navn og PIN, søke og anbefale, karakter, «sett» og «🎯 Vil se», lister (plakatvegg, filter, samarbeid), Letterboxd-import (se «Slik importerer du fra Letterboxd» over), «🛠 Å rette», filmkveld, Bibliotek og personsider, lyst/mørkt utseende, og kort for admin. Spør hvor den skal ligge (egen side «Hjelp» i appen og/eller PDF/Google Docs) og vis et utkast først.
+4. **TV-visning for Google TV** (eieren ønsker det, «kan vente»): stor tekst og plakater, piltaster (fokusmarkering), f.eks. filmkveld på storskjerm. Spør hvilke visninger og vis skisse. Eierens TV: TCL 85" C735 (Google TV, AirPlay 2).
+5. **TV-titler i biblioteket (eieren tar det selv senere).** Seks titler står som TV, men kan være filmer eller laget for TV. Eieren ser over dem med «📺 TV» og «Rett match» (velg film hvis TMDB har den som film, ellers la stå), og kjører «👥 Hent medvirkende» etterpå. Bibliotek-id i parentes:
     - The Hidden Room (1949, 424)
     - Ten Dark Women (1961, 76)
     - Head Over Heels (1979, 1909)
     - The Assembly (2007, 2484)
     - George Harrison: Living in the Material World (2011, 2770)
     - Elvis Presley: The Searcher (2018, 1534)
-    Painted Skin (2155) er rettet til film av eieren 2026-12-10 (TMDB 17808). Det er mer å gjøre med TV-oppføringene generelt; eieren vil ta den jobben senere.
-
-1. **(Gjort 2026-12-10)** ~~Test «Hent medvirkende»~~. Søk på «Bale», «Deakins» og «Vis i biblioteket» virker live. Opprinnelig tekst: Hentingen stod 2026-12-09 kl. 21:22 norsk tid med 86 458 medvirkende og **1 746 filmer igjen** (den stopper når siden lastes på nytt; trykk knappen igjen, den fortsetter). Be eieren kjøre den ferdig, sjekk i D1 at `SELECT COUNT(DISTINCT tmdb_id || ':' || media_type) FROM library WHERE tmdb_id IS NOT NULL AND people_at IS NULL` er 0 (TV-serier markeres uten medvirkende), og la eieren søke på f.eks. «Bale» og «Deakins» i Bibliotek-søkefeltet og bruke «Vis i biblioteket» fra en skuespillerside. Skriv «virker live» først når eieren har bekreftet.
-2. **(Gjort 2026-12-10, nattlig kopi kommer)** Sjekk sikkerhetskopiene: at nattlige kopier kommer i R2 (`filmtips-backup`, `natt/ÅÅÅÅ-MM-DD.json`; meldingen etter «⬇ Sikkerhetskopi» viser antall og siste dato). Den første skulle komme natt til 2026-12-10. Gjenoppretting (punkt 91) er ikke prøvd mot ekte data; ikke gjør det uten grunn.
-3. **Test filmkveld** med ekte data (sjekkliste: vanlig bruker foreslår kveld; svar på «Kommer du?»; foreslå og stem, «Leder: …»; admin velger vinner og «Åpne igjen»; «Etter kvelden» med sett/karakter/«Ta med»; «Kopier oppsummering»; kveld i fortiden). Sletting av egen kveld virker live (punkt 80).
-4. **TV-visning for Google TV** (eieren ønsker det, «kan vente til en annen dag»): stor tekst og plakater, styring med piltastene (fokusmarkering), f.eks. filmkveld på storskjerm. Spør hvilke visninger som skal med og vis en skisse først. Eierens TV: TCL 85" C735 (Google TV, har AirPlay 2), så skjermspeiling fra iPhone virker allerede.
-4b. **Enkel bruksanvisning til appen (eieren ønsker dette, 2026-12-09).** Kort og enkel, for familie og venner: logge inn med navn og PIN, søke og anbefale, karakter og «sett», lister og samarbeid, filmkveld, Bibliotek og personsider, lyst/mørkt utseende, og kort for admin (import, Rett match, cover, sikkerhetskopi). Spør eieren hvor den skal ligge (f.eks. egen side «Hjelp» i appen og/eller PDF/Google Docs) og vis et utkast før det publiseres.
-5. Ikke bekreftet av eieren: varsel om ny liste (68), datofeltet i «Ny filmkveld» på mobil (80a), beskrivelsen med «Mer ▾» (79), personsider for skuespiller/foto/manus (87–88).
-6. Gjøremål for eieren står under «Gjøremål for eieren» (ADMIN_PASSWORD, grenbygg, automatisk sletting av grener, gamle grener, gamle PIN-er, sikkerhetskopi i Google Drive, og `DROP TABLE library_backup_20261209` når biblioteket ser riktig ut).
-7. Rett match: 12 Plex-filer uten treff (ARBEIDSLOGG 85) og de ca. 30 eldre. Automatisk avslutning av filmkveld (krever kolonne, spør først). Stemmebonus i felleslister etter bruk.
-8. Flytting til egen server er utredet i [flytting.md](flytting.md); ikke bestemt. Ta det bare opp hvis eieren spør.
-9. Arbeidsflyt som virket: plan først, gren, test (Chromium med falsk API og Tailwind bygget lokalt, SQL i SQLite), pull request, eieren svarer ja, Claude slår sammen og venter på grønt bygg.
+    Painted Skin (2155) er rettet til film. Det er mer å gjøre med TV-oppføringene generelt; eieren vil ta den jobben senere.
+6. Rett match: 12 Plex-filer uten treff (ARBEIDSLOGG 85) og de ca. 30 eldre. Automatisk avslutning av filmkveld (krever kolonne, spør først). Stemmebonus i felleslister etter bruk.
+7. Ikke bekreftet av eieren: varsel om ny liste (68), datofeltet i «Ny filmkveld» på mobil (80a), beskrivelsen med «Mer ▾» (79). «Å rette» er bare prøvd live for «Vil se»; retting til en liste (plass) og til «Sett» (karakter, datoer) er bare prøvd i SQLite/Chromium.
+8. Gjøremål for eieren står under «Gjøremål for eieren» (ADMIN_PASSWORD, grenbygg, automatisk sletting av grener, gamle grener, gamle PIN-er, sikkerhetskopi i Google Drive, og `DROP TABLE library_backup_20261209` når biblioteket ser riktig ut).
+9. Flytting til egen server er utredet i [flytting.md](flytting.md); ikke bestemt. Ta det bare opp hvis eieren spør.
+10. Arbeidsflyt som virket: plan først, gren, test (Chromium med falsk API og Tailwind bygget lokalt, SQL i SQLite), pull request, eieren svarer ja, Claude slår sammen og venter på grønt bygg, eieren bekrefter, dokumentasjon i egen liten PR.
 
 ## Lærdom fra økta
 
@@ -225,6 +233,10 @@ Regissørside via filmen (71), hel beskrivelse med «Mer» (78–79), filmkveld:
 - (Fjerde økt) Eieren vil ikke ha «rolle» om regi/skuespill/manus/foto (betyr skuespillerrolle på norsk); bruk «bidrag» i synlige tekster, også «Vis bidrag» (ikke «bidragene»).
 - (Fjerde økt) `matchTitle` kan velge en TV-tittel når filmen ikke gir et sikkert treff (f.eks. «Force of Evil» 1948 → tv 43448). Sjekk `media_type` i D1 når en film vises som «TV» uten plakat.
 - (Fjerde økt) Eieren har over 8 000 sette filmer etter Letterboxd-importen. Ruter og visninger som henter «alt» for en person, må tåle det (ingen skjulte `LIMIT`, tegn i porsjoner).
+- (Fjerde økt) Filmtips-repoet kan legges til i en annen økt (f.eks. om-sorg) med `add_repo`; da ligger det i `/home/user/filmtips`, og D1 nås med Cloudflare-verktøyet (database-id `4f6442be-788c-4b71-a21d-c2c4f2cf5b6c`).
+- (Fjerde økt) Et filter eller valg som huskes i nettleseren, kan skjule nye ting (kortet «Å rette» under filteret «Vil se»). Viktige meldinger skal vises uansett filter.
+- (Fjerde økt) TMDB `/search/multi` er upålitelig for mindre kjente TV-serier; søk film og TV hver for seg. Voksenmerkede titler finnes bare med IMDb-kode.
+- (Fjerde økt) D1 `batch()` med over 100 setninger virker (liste på 104 filmer, 25 filmer × flere setninger i sett-importen).
 - (Fjerde økt) Når en film ikke blir funnet i søket (f.eks. voksenmerket hos TMDB), virker IMDb-kode eller -lenke i søkefeltet (slås opp direkte med `/find`).
 - (Fjerde økt) Sjekk alltid i D1 når eieren melder at en jobb er ferdig: første «0 igjen» var en gammel melding, og `MAX(people_at)` viste at ingenting var skrevet i dag. D1 godtar nummererte parametere (`?1` brukt to ganger med én verdi).
 - (Fjerde økt) Repoet ble lagt til i en om-sorg-økt med `add_repo`; da ligger det i `/home/user/filmtips`. Skisser tas med hele `public/` servert via Playwright-ruter, falskt API og Tailwind bygget i skrapemappen.
@@ -253,15 +265,15 @@ Regissørside via filmen (71), hel beskrivelse med «Mer» (78–79), filmkveld:
 
 ## Oppstartsprompt til neste økt
 
-Skrevet ved slutten av tredje økt 2026-12-09, oppdatert i fjerde økt 2026-12-10. Kopier blokken under inn som første melding i en ny økt.
+Skrevet ved slutten av fjerde økt 2026-12-10. Kopier blokken under inn som første melding i en ny økt.
 
 ```
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtips.hallgeirolsen.com.
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–130). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–131). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
 2. Sjekk at ingen pull requests står åpne (gh api repos/hallgeiro/filmtips/pulls).
-3. Fjerde økts endringer (95–109) er bekreftet live. Start med: lag en oppgaveliste fra «Bestemt for neste økt» og spør meg hva som er viktigst (bl.a. test av filmkveld, enkel bruksanvisning til appen og TV-visning for Google TV).
+3. Fjerde økts endringer (95–130) er bekreftet live, og ingen pull requests sto åpne. Lag en oppgaveliste fra «Bestemt for neste økt» og spør meg hva som er viktigst (bl.a. anmeldelser fra Letterboxd, test av filmkveld, enkel bruksanvisning og TV-visning for Google TV).
 
 SLIK ER DET SATT OPP
 - Kode: src/index.ts (hele backend), public/app.js, public/index.html, public/lys.css (lyst utseende, standard; det gamle mørke skal ikke endres), schema.sql, wrangler.jsonc (D1, R2-binding BACKUP, nattlig cron).
@@ -270,6 +282,9 @@ SLIK ER DET SATT OPP
 - Biblioteket: `manual = 1` på rader jeg har rettet for hånd (tittel/år/regissør/match/cover). Import skal aldri overskrive tittel, år eller regissør på dem. `source_title` er importtittelen. Medvirkende ligger i library_people. Tittel + år er ikke unikt lenger.
 - Sikkerhetskopi: «💾 Sikkerhetskopi ▾» nederst på siden (admin) → «⬇ Last ned» (lokal fil), og nattlig kopi i R2 (30 beholdes). Gjenoppretting: samme meny → «↺ Gjenopprett…» (tar ny kopi først). Import (CLZ, Plex): «⬆ Importer ▾» nederst. user_pins er aldri med.
 - Titler vises på engelsk automatisk via en middleware på GET /api/* (ARBEIDSLOGG 45–46).
+- Letterboxd-import (alle brukere, Lister → «⬆ Fra Letterboxd ▾»): én liste, sett/karakterer/dagbok, og «Vil se» (watchlist). Filmer som ikke blir funnet, lagres i «🛠 Å rette» (tabell import_fix). «Vil se» ligger i tabellen watchlist og tømmes når en film merkes som sett. Jeg har over 8 000 sette filmer: ingen skjulte LIMIT, tegn i porsjoner.
+- Utseende: alle lister og listesider skal ha plakatvisning (▦/☰, delt valg lib.view). Om regi/skuespill/manus/foto sier vi «bidrag», ikke «rolle».
+- Søk film+TV (type=multi) søker film og TV hver for seg. Voksenmerkede titler finnes bare med IMDb-kode.
 - TMDB og live-siden nås ikke fra skyøkta. Test i Chromium med falsk API og Tailwind bygget lokalt, og SQL i SQLite. Si ærlig hva som ikke er prøvd.
 - Secrets settes i Cloudflare (Runtime), aldri i koden. Ikke rør andre Workers på kontoen. Repo-innstillinger kan ikke endres herfra.
 - Flytting til egen server er utredet i docs/flytting.md (ikke bestemt).
