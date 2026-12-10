@@ -1827,6 +1827,55 @@ function listFormHtml(v = {}) {
 	</form>`;
 }
 
+// Listeoversikten som plakatvegg: hver liste er et kort med fire plakater i rute.
+// Filter (Mine, Delt med meg, Andres, Felles, Sett, Alle), søk i navn/beskrivelse/eier og sortering. Filter og sortering huskes i nettleseren.
+const LIST_FILTERS = [['mine', 'Mine'], ['shared', 'Delt med meg'], ['others', 'Andres'], ['combined', 'Felles'], ['seen', 'Sett'], ['all', 'Alle']];
+const listsUi = { items: [], filter: 'mine', sort: 'updated', q: '' };
+try {
+	listsUi.filter = localStorage.getItem('filmtips_lists_filter') || 'mine';
+	listsUi.sort = localStorage.getItem('filmtips_lists_sort') || 'updated';
+} catch {}
+
+function listCollage(posters, empty) {
+	const pp = posters.slice(0, 4);
+	if (!pp.length) return `<div class="flex aspect-[2/3] items-center justify-center bg-slate-700 text-4xl text-slate-300">${empty}</div>`;
+	if (pp.length === 1) return `<div class="aspect-[2/3] bg-slate-700"><img src="${posterSrc(pp[0], 'w342')}" alt="" loading="lazy" class="h-full w-full object-cover" /></div>`;
+	return `<div class="grid aspect-[2/3] grid-cols-2 grid-rows-2 gap-px bg-slate-900">${[0, 1, 2, 3]
+		.map((i) => (pp[i] ? `<img src="${posterSrc(pp[i], 'w185')}" alt="" loading="lazy" class="h-full w-full object-cover" />` : '<div class="bg-slate-700"></div>'))
+		.join('')}</div>`;
+}
+
+function renderLists() {
+	$('#lists-filter').innerHTML = LIST_FILTERS.map(
+		([k, label]) => `<button data-lists-filter="${k}" class="rounded-full px-3 py-1 text-xs ${listsUi.filter === k ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300'}">${label}</button>`,
+	).join('');
+	$('#lists-sort').value = listsUi.sort;
+	const q = listsUi.q.toLowerCase();
+	let items = listsUi.items.filter((it) => (listsUi.filter === 'all' ? true : it.groups.includes(listsUi.filter)));
+	if (q) items = items.filter((it) => it.search.includes(q));
+	if (listsUi.sort === 'name') items = [...items].sort((a, b) => a.title.localeCompare(b.title, 'nb'));
+	else if (listsUi.sort === 'count') items = [...items].sort((a, b) => b.count - a.count);
+	else items = [...items].sort((a, b) => b.updated.localeCompare(a.updated));
+	$('#lists-status').textContent = items.length
+		? ''
+		: listsUi.items.length
+			? q
+				? 'Ingen lister passer søket.'
+				: 'Ingen lister her. Prøv «Alle».'
+			: 'Ingen lister ennå. Lag den første!';
+	$('#lists-list').innerHTML = items
+		.map(
+			(it) => `<button ${it.attr} class="flex flex-col justify-start text-left bg-slate-800 rounded-xl overflow-hidden hover:ring-2 hover:ring-amber-400 ${it.ring || ''}">
+				${listCollage(it.posters, it.empty)}
+				<div class="p-2">
+					<div class="text-sm font-semibold leading-tight break-words">${it.icon ? `${it.icon} ` : ''}${esc(it.title)}</div>
+					<div class="mt-0.5 text-xs text-slate-400">${it.sub}</div>
+				</div>
+			</button>`,
+		)
+		.join('');
+}
+
 async function loadLists() {
 	if (listId) return openList(listId);
 	if (combinedKey) return openCombined(combinedKey);
@@ -1834,66 +1883,88 @@ async function loadLists() {
 	$('#list-detail').classList.add('hidden');
 	$('#lists-status').textContent = 'Henter…';
 	try {
-		const seenUsers = [...(users.includes(me) ? [me] : []), ...users.filter((u) => u !== me)]
+		const seenUsers = [...(users.includes(me) ? [me] : []), ...users.filter((u) => u !== me)];
 		const [{ results }, combined, ...seenAll] = await Promise.all([
 			api('/api/lists'),
 			api('/api/lists/combined').then((r) => r.results).catch(() => []),
 			...seenUsers.map((u) => api(`/api/films/${encodeURIComponent(u)}`).then((r) => r.results).catch(() => [])),
-		])
+		]);
 		combinedCache = combined;
-		$('#lists-status').textContent = results.length ? '' : 'Ingen lister ennå. Lag den første!'
-		const combinedCards = combined
-			.map(
-				(g) => `
-			<button data-combined="${esc(g.key)}" class="w-full text-left bg-slate-800 rounded-xl p-3 hover:ring-2 hover:ring-amber-400 flex gap-3 ring-1 ring-amber-400/40">
-				<div class="flex -space-x-3 shrink-0 items-center w-24">
-					${g.films.filter((f) => f.poster_path).slice(0, 3).map((f) => `<img src="${posterSrc(f.poster_path, 'w92')}" alt="" loading="lazy" class="w-10 aspect-[2/3] object-cover rounded border border-slate-800" />`).join('')}
-				</div>
-				<div class="min-w-0">
-					<div class="font-semibold">🤝 ${esc(g.title)} – felles</div>
-					<div class="text-sm text-slate-400">${g.list_count} lister fra ${esc(g.contributors.join(', '))} · ${g.film_count} filmer</div>
-					<div class="text-xs text-amber-300 mt-1">Slått sammen automatisk, flest og høyest plassering øverst</div>
-				</div>
-			</button>`,
-			)
-			.join('')
-		const seenCard = seenUsers
-			.map((u, i) => {
-				const mineSeen = seenAll[i]
-				const ratedSeen = mineSeen.filter((m) => m.rating)
-				const avgSeen = ratedSeen.length ? Math.round((ratedSeen.reduce((a, m) => a + m.rating, 0) / ratedSeen.length) * 10) / 10 : null
-				const seenPosters = mineSeen.filter((m) => m.poster_path).slice(0, 3).map((m) => m.poster_path)
-				return `
-			<button data-list-seen="${esc(u)}" class="w-full text-left bg-slate-800 rounded-xl p-3 hover:ring-2 hover:ring-amber-400 flex gap-3 ring-1 ring-slate-700">
-				<div class="flex -space-x-3 shrink-0 items-center w-24 ${seenPosters.length ? '' : 'justify-center text-slate-300'}">
-					${seenPosters.length ? seenPosters.map((pp) => `<img src="${posterSrc(pp, 'w92')}" alt="" loading="lazy" class="w-10 aspect-[2/3] object-cover rounded border border-slate-800" />`).join('') : EYE.replace('h-4 w-4', 'h-8 w-8')}
-				</div>
-				<div class="min-w-0">
-					<div class="font-semibold">${EYE} Sett – ${esc(u)}</div>
-					<div class="text-sm text-slate-400">${mineSeen.length} ${mineSeen.length === 1 ? 'film' : 'filmer'}${ratedSeen.length ? ` · ${ratedSeen.length} med karakter` : ''}${avgSeen ? ` · snitt ${avgSeen}/10` : ''}</div>
-				</div>
-			</button>`
-			})
-			.join('')
-		$('#lists-list').innerHTML = results
-			.map(
-				(l) => `
-			<button data-list="${l.id}" class="w-full text-left bg-slate-800 rounded-xl p-3 hover:ring-2 hover:ring-amber-400 flex gap-3">
-				<div class="flex -space-x-3 shrink-0 items-center w-24 ${l.posters.length ? '' : 'justify-center text-3xl'}">
-					${l.posters.length ? l.posters.slice(0, 3).map((pp) => `<img src="${posterSrc(pp, 'w92')}" alt="" loading="lazy" class="w-10 aspect-[2/3] object-cover rounded border border-slate-800" />`).join('') : '📋'}
-				</div>
-				<div class="min-w-0">
-					<div class="font-semibold">${esc(l.title)}</div>
-					<div class="text-sm text-slate-400">av ${esc([l.username, ...(l.members ?? [])].join(' + '))} · ${l.item_count} ${l.item_count === 1 ? 'film' : 'filmer'}${l.ranked ? ' · rangert' : ''}</div>
-					${l.description ? `<p class="text-sm text-slate-300 mt-1 break-words">${esc(l.description)}</p>` : ''}
-				</div>
-			</button>`,
-			)
-			.join('') + combinedCards + seenCard;
+		const filmer = (n) => `${n} ${n === 1 ? 'film' : 'filmer'}`;
+		listsUi.items = [
+			...results.map((l) => {
+				const members = l.members ?? [];
+				const groups = l.username === me ? ['mine'] : members.includes(me) ? ['mine', 'shared'] : ['others'];
+				return {
+					attr: `data-list="${l.id}"`,
+					groups,
+					title: l.title,
+					sub: `av ${esc([l.username, ...members].join(' + '))} · ${filmer(l.item_count)}${l.ranked ? ' · rangert' : ''}`,
+					posters: l.posters,
+					empty: '📋',
+					count: l.item_count,
+					updated: l.updated_at || '',
+					search: `${l.title} ${l.description ?? ''} ${l.username} ${members.join(' ')}`.toLowerCase(),
+				};
+			}),
+			...combined.map((g) => ({
+				attr: `data-combined="${esc(g.key)}"`,
+				groups: ['combined'],
+				icon: '🤝',
+				title: `${g.title} – felles`,
+				sub: `${g.list_count} lister fra ${esc(g.contributors.join(', '))} · ${filmer(g.film_count)}`,
+				posters: g.films.filter((f) => f.poster_path).map((f) => f.poster_path),
+				empty: '🤝',
+				ring: 'ring-1 ring-amber-400/40',
+				count: g.film_count,
+				updated: '',
+				search: `${g.title} felles ${g.contributors.join(' ')}`.toLowerCase(),
+			})),
+			...seenUsers.map((u, i) => {
+				const mineSeen = seenAll[i];
+				const rated = mineSeen.filter((m) => m.rating);
+				const avg = rated.length ? Math.round((rated.reduce((a, m) => a + m.rating, 0) / rated.length) * 10) / 10 : null;
+				return {
+					attr: `data-list-seen="${esc(u)}"`,
+					groups: u === me ? ['mine', 'seen'] : ['others', 'seen'],
+					icon: EYE,
+					title: `Sett – ${u}`,
+					sub: `${filmer(mineSeen.length)}${avg ? ` · snitt ${avg}/10` : ''}`,
+					posters: mineSeen.filter((m) => m.poster_path).map((m) => m.poster_path),
+					empty: EYE.replace('h-4 w-4', 'h-8 w-8'),
+					count: mineSeen.length,
+					updated: '',
+					search: `sett ${u}`.toLowerCase(),
+				};
+			}),
+		];
+		if (!me && listsUi.filter !== 'all' && listsUi.filter !== 'combined') listsUi.filter = 'all';
+		renderLists();
 	} catch (err) {
 		$('#lists-status').textContent = err.message;
 	}
 }
+
+$('#lists-filter').addEventListener('click', (e) => {
+	const b = e.target.closest('[data-lists-filter]');
+	if (!b) return;
+	listsUi.filter = b.dataset.listsFilter;
+	try {
+		localStorage.setItem('filmtips_lists_filter', listsUi.filter);
+	} catch {}
+	renderLists();
+});
+$('#lists-sort').addEventListener('change', (e) => {
+	listsUi.sort = e.target.value;
+	try {
+		localStorage.setItem('filmtips_lists_sort', listsUi.sort);
+	} catch {}
+	renderLists();
+});
+$('#lists-q').addEventListener('input', (e) => {
+	listsUi.q = e.target.value.trim();
+	renderLists();
+});
 
 $('#list-new').addEventListener('click', () => {
 	if (!me) return alert('Velg navnet ditt først.');
