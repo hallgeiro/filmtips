@@ -506,9 +506,11 @@ async function providers(c: Ctx, kind: 'movie' | 'tv') {
 	}
 }
 // Regissører: søk på navn, og filmene til én regissør (TMDB), sortert etter år.
-type PersonHit = { id: number; name: string; role: Role; profile_path: string | null; known_for: string[]; count?: number; in_library?: number }
+type PersonHit = { id: number; name: string; role: Role | 'all'; profile_path: string | null; known_for: string[]; count?: number; in_library?: number }
 // Personsider: regi, skuespill, foto og manus. `role` styrer hvilke filmer som tas med fra personens filmografi.
+// «all» (alle roller) tas imot av /api/director og bibliotekfilteret, ved siden av de fire rollene.
 type Role = 'director' | 'actor' | 'photo' | 'writer'
+const ROLES: Role[] = ['director', 'actor', 'photo', 'writer']
 const ROLE_DEPT: Record<Role, string> = { director: 'Directing', actor: 'Acting', photo: 'Camera', writer: 'Writing' }
 const DEPT_ROLE: Record<string, Role> = { Directing: 'director', Acting: 'actor', Camera: 'photo', Writing: 'writer' }
 const WRITER_JOBS = ['Screenplay', 'Writer', 'Story', 'Novel', 'Author', 'Characters']
@@ -543,14 +545,22 @@ app.get('/api/search/people', async (c) => {
 				try {
 					const cr = await tmdb(c, `/person/${p.id}/movie_credits`, { language: 'en-US' }, 86400)
 					const rows: PersonHit[] = []
-					for (const role of ['director', 'actor', 'photo', 'writer'] as Role[]) {
+					const all = new Map<number, any>()
+					const knownFor = (films: Map<number, any>) =>
+						[...films.values()]
+							.sort((a, b) => (Number(b.vote_count) || 0) - (Number(a.vote_count) || 0))
+							.map((f) => f.title ?? f.original_title)
+							.filter(Boolean)
+							.slice(0, 3)
+					for (const role of ROLES) {
 						const films = new Map<number, any>()
-						for (const f of peopleInRole(cr, role)) if (f?.id && !films.has(f.id)) films.set(f.id, f)
+						for (const f of peopleInRole(cr, role)) if (f?.id && !films.has(f.id)) (films.set(f.id, f), all.set(f.id, f))
 						if (!films.size) continue
-						const best = [...films.values()].sort((a, b) => (Number(b.vote_count) || 0) - (Number(a.vote_count) || 0))
-						rows.push({ ...main, role, count: films.size, known_for: best.map((f) => f.title ?? f.original_title).filter(Boolean).slice(0, 3) })
+						rows.push({ ...main, role, count: films.size, known_for: knownFor(films) })
 					}
 					rows.sort((a, b) => (b.count ?? 0) - (a.count ?? 0))
+					// Flere roller: egen rad øverst med alle filmene personen har vært med på
+					if (rows.length > 1) rows.unshift({ ...main, role: 'all', count: all.size, known_for: knownFor(all) })
 					return rows.length ? rows : [main]
 				} catch {
 					return [main]
@@ -562,7 +572,10 @@ app.get('/api/search/people', async (c) => {
 		if (results.length) {
 			const { results: inLib } = await c.env.DB.prepare(
 				`SELECT person_id, role, COUNT(DISTINCT tmdb_id) AS n FROM library_people
-				  WHERE person_id IN (SELECT value FROM json_each(?)) GROUP BY person_id, role`,
+				  WHERE person_id IN (SELECT value FROM json_each(?1)) GROUP BY person_id, role
+				 UNION ALL
+				 SELECT person_id, 'all', COUNT(DISTINCT tmdb_id) FROM library_people
+				  WHERE person_id IN (SELECT value FROM json_each(?1)) GROUP BY person_id`,
 			)
 				.bind(JSON.stringify([...new Set(results.map((r) => r.id))]))
 				.all<{ person_id: number; role: string; n: number }>()
@@ -580,7 +593,9 @@ app.get('/api/director', async (c) => {
 	let id = Math.trunc(Number(c.req.query('id'))) || 0
 	const name = (c.req.query('name') ?? '').trim()
 	const filmId = Math.trunc(Number(c.req.query('film'))) || 0
+	const all = c.req.query('role') === 'all' // alle roller, hver film merket med rollene
 	const role = asRole(c.req.query('role'))
+	const roles: Role[] = all ? ROLES : [role]
 	if (!id && name.length < 2) return c.json({ error: 'Mangler navn' }, 400)
 	// Navn sammenlignes uten store/små bokstaver, aksenter og tegnsetting («Issa López» = «issa lopez»)
 	const norm = (n: unknown) => String(n ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
@@ -591,7 +606,7 @@ app.get('/api/director', async (c) => {
 			// biblioteket skrives annerledes enn hos TMDB (f.eks. «Thomas McCarthy» / «Tom McCarthy»).
 			try {
 				const cr = await tmdb(c, `/movie/${filmId}/credits`, {}, 86400)
-				const dirs = peopleInRole(cr, role)
+				const dirs = roles.flatMap((r) => peopleInRole(cr, r))
 				const person = dirs.find((p) => norm(p.name) === norm(name)) ?? dirs.find((p) => last(p.name) === last(name)) ?? (dirs.length === 1 ? dirs[0] : null)
 				if (person) id = person.id
 			} catch {}
@@ -600,7 +615,7 @@ app.get('/api/director', async (c) => {
 			// Uten id: finn regissøren på navn (helst med regi som hovedyrke og eksakt navn)
 			const s = await tmdb(c, '/search/person', { query: name, language: 'en-US', include_adult: 'false' }, 86400)
 			const list = (s.results ?? []) as any[]
-			const dirs = list.filter((p) => p.known_for_department === ROLE_DEPT[role])
+			const dirs = all ? list : list.filter((p) => p.known_for_department === ROLE_DEPT[role])
 			const exact = (a: any[]) => a.find((p) => norm(p.name) === norm(name))
 			const person = exact(dirs) ?? dirs[0] ?? exact(list) ?? list[0]
 			if (!person) return c.json({ error: 'Fant ikke personen' }, 404)
@@ -610,29 +625,41 @@ app.get('/api/director', async (c) => {
 			tmdb(c, `/person/${id}`, { language: 'en-US' }, 86400),
 			tmdb(c, `/person/${id}/movie_credits`, { language: 'en-US' }, 86400),
 		])
-		const seen = new Set<number>()
-		const hits: (Hit & { as?: string | null })[] = []
-		const credits = role === 'actor' ? ((cr.cast ?? []) as any[]) : peopleInRole(cr, role)
+		type PersonFilm = Hit & { as?: string | null; roles: Role[]; character?: string | null; jobs?: string | null }
+		const byId = new Map<number, PersonFilm>()
 		const jobs = new Map<number, string[]>() // manus: alle jobbene per film («Screenplay, Novel»)
-		for (const f of credits) if (role === 'writer') jobs.set(f.id, [...(jobs.get(f.id) ?? []), f.job])
-		for (const f of credits) {
-			if (seen.has(f.id)) continue
-			seen.add(f.id)
-			hits.push({
-				id: f.id,
-				media_type: 'movie',
-				title: f.title ?? f.original_title ?? '',
-				original_title: f.original_title ?? null,
-				year: String(f.release_date ?? '').slice(0, 4) || null,
-				poster_path: f.poster_path ?? null,
-				overview: '',
-				as: role === 'actor' ? f.character || null : role === 'writer' ? [...new Set(jobs.get(f.id))].join(', ') : null,
-			})
+		for (const r of roles) {
+			for (const f of peopleInRole(cr, r)) {
+				if (!f?.id) continue
+				let h = byId.get(f.id)
+				if (!h) {
+					h = {
+						id: f.id,
+						media_type: 'movie',
+						title: f.title ?? f.original_title ?? '',
+						original_title: f.original_title ?? null,
+						year: String(f.release_date ?? '').slice(0, 4) || null,
+						poster_path: f.poster_path ?? null,
+						overview: '',
+						roles: [],
+					}
+					byId.set(f.id, h)
+				}
+				if (!h.roles.includes(r)) h.roles.push(r)
+				if (r === 'actor' && !h.character) h.character = f.character || null
+				if (r === 'writer') jobs.set(f.id, [...(jobs.get(f.id) ?? []), f.job])
+			}
+		}
+		const hits = [...byId.values()]
+		for (const h of hits) {
+			if (jobs.has(h.id)) h.jobs = [...new Set(jobs.get(h.id))].join(', ')
+			// Én rolle: «som …» eller manusjobbene, som før
+			if (!all) h.as = role === 'actor' ? h.character ?? null : role === 'writer' ? h.jobs ?? null : null
 		}
 		// Nyeste først; filmer uten år til slutt
 		hits.sort((a, b) => (b.year ?? '').localeCompare(a.year ?? '') || a.title.localeCompare(b.title))
 		const films = await fillDirectors(c, await withLibrary(c, hits.slice(0, 200)), 'id')
-		return c.json({ role, person: { id, name: p.name, profile_path: p.profile_path ?? null, born: p.birthday ?? null, place: p.place_of_birth ?? null }, films })
+		return c.json({ role: all ? 'all' : role, person: { id, name: p.name, profile_path: p.profile_path ?? null, born: p.birthday ?? null, place: p.place_of_birth ?? null }, films })
 	} catch {
 		return c.json({ error: 'Kunne ikke hente personen' }, 502)
 	}
@@ -1739,7 +1766,7 @@ app.get('/api/library', async (c) => {
 	if (tmdbId) (where.push('tmdb_id = ?'), args.push(tmdbId))
 	// Personfilter fra personsiden: filmene med personen i rollen (library_people), og/eller TMDB-id-ene fra personsiden (ids)
 	const personId = Math.trunc(Number(c.req.query('person'))) || 0
-	const personRole = c.req.query('role') ? asRole(c.req.query('role')) : null
+	const personRole = c.req.query('role') && c.req.query('role') !== 'all' ? asRole(c.req.query('role')) : null
 	if (personId || c.req.query('ids') !== undefined) {
 		const parts: string[] = []
 		if (personId)

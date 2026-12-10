@@ -267,8 +267,19 @@ const fmtAddedDate = (v) => {
 };
 // Regissør(er) rett under tittelen. Navnene kan trykkes og åpner regissørsiden (filmene hans/hennes etter år).
 // Personer kan trykkes og åpner personsiden (filmene etter år) for rollen: regi, skuespill, foto eller manus
-const ROLE_LABEL = { director: 'regissør', actor: 'skuespiller', photo: 'foto', writer: 'manus' };
-const ROLE_ICON = { director: '🎬', actor: '🎭', photo: '📷', writer: '✍️' };
+const ROLE_LABEL = { director: 'regissør', actor: 'skuespiller', photo: 'foto', writer: 'manus', all: 'alle roller' };
+const ROLE_ICON = { director: '🎬', actor: '🎭', photo: '📷', writer: '✍️', all: '🎞️' };
+// Rollemerker på personsiden for «alle roller», i fast rekkefølge
+const ROLE_ORDER = ['director', 'actor', 'writer', 'photo'];
+const ROLE_SHORT = { director: 'Regi', actor: 'Skuespiller', writer: 'Manus', photo: 'Foto' };
+function roleBadges(f) {
+	return ROLE_ORDER.filter((r) => (f.roles || []).includes(r))
+		.map((r) => {
+			const text = r === 'actor' && f.character ? `som ${f.character}` : r === 'writer' && f.jobs ? `Manus (${f.jobs})` : ROLE_SHORT[r];
+			return `<span class="mr-1 mt-1 inline-block rounded-full bg-slate-700 px-2 py-0.5 text-xs text-slate-200">${ROLE_ICON[r]} ${esc(text)}</span>`;
+		})
+		.join('');
+}
 const personSpan = (n, role = 'director') =>
 	`<span data-director="${esc(n)}"${role !== 'director' ? ` data-role="${role}"` : ''} class="cursor-pointer hover:text-amber-300 hover:underline">${esc(n)}</span>`;
 const dirSpan = (n) => personSpan(n, 'director');
@@ -360,6 +371,8 @@ function renderDecades() {
 function renderDirChip() {
 	const label = lib.person ? `${(ROLE_LABEL[lib.person.role] || '').replace(/^./, (ch) => ch.toUpperCase())}: ${lib.person.name}` : lib.director ? `Regissør: ${lib.director}` : '';
 	$('#lib-dir').innerHTML = label ? `<button id="lib-dir-clear" class="rounded-full bg-amber-400 text-slate-900 text-xs px-3 py-1">${esc(label)} ✕</button>` : '';
+	// Personkortene fra søket skjules mens en person er valgt, og kommer tilbake når filteret fjernes (✕)
+	$('#lib-people').classList.toggle('hidden', !!label);
 }
 
 function groupHeading(m) {
@@ -3319,13 +3332,23 @@ document.querySelectorAll('input[type="search"]').forEach((input) => {
 });
 
 /* ---------- Regissørside: filmene til én regissør, etter år ---------- */
-const dirState = { data: null, sort: 'desc', back: null, role: 'director' };
+const dirState = { data: null, sort: 'desc', back: null, role: 'director', only: '' }; // only: én rolle valgt på siden for alle roller
 
 function renderDirector() {
 	const { person, films } = dirState.data;
-	const rows = dirState.sort === 'asc' ? [...films].reverse() : films;
+	const isAll = dirState.role === 'all';
+	const shown = isAll && dirState.only ? films.filter((f) => (f.roles || []).includes(dirState.only)) : films;
+	const rows = dirState.sort === 'asc' ? [...shown].reverse() : shown;
 	const inLib = films.filter((f) => f.library_formats).length;
 	const sortBtn = (k, label) => `<button data-dir-sort="${k}" class="rounded-full px-3 py-1 text-xs ${dirState.sort === k ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300'}">${label}</button>`;
+	// Alle roller: knapper for å vise bare én rolle, med antall filmer
+	const onlyBtn = (r, label, n) => `<button data-dir-only="${r}" class="rounded-full px-3 py-1 text-xs ${dirState.only === r ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300'}">${label} (${n})</button>`;
+	const roleChips = isAll
+		? `<div class="mt-3 flex flex-wrap gap-2">${onlyBtn('', 'Alle', films.length)}${ROLE_ORDER.map((r) => {
+				const n = films.filter((f) => (f.roles || []).includes(r)).length;
+				return n ? onlyBtn(r, `${ROLE_ICON[r]} ${ROLE_SHORT[r]}`, n) : '';
+			}).join('')}</div>`
+		: '';
 	let lastYear = null;
 	$('#modal-body').innerHTML = `
 		${dirState.back ? `<button data-dir-back class="mb-3 text-sm text-slate-400 hover:text-white">← ${esc(dirState.back.title)}</button>` : ''}
@@ -3337,6 +3360,7 @@ function renderDirector() {
 				${person.born ? `<div class="text-xs text-slate-500">Født ${esc(person.born)}${person.place ? `, ${esc(person.place)}` : ''}</div>` : ''}
 			</div>
 		</div>
+		${roleChips}
 		<div class="mt-4 flex flex-wrap items-center gap-2">
 			${sortBtn('desc', 'Nyeste først')}${sortBtn('asc', 'Eldste først')}
 			${dirState.role !== 'director' && !inLib ? '' : `<button data-dir-lib class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300 hover:text-white">📀 Vis i biblioteket</button>`}
@@ -3358,6 +3382,7 @@ function renderDirector() {
 							formats: f.library_formats,
 							runtime: f.runtime,
 							notes:
+								(isAll ? `<div>${roleBadges(f)}</div>` : '') +
 								(f.as ? `<div class="text-xs text-slate-400">${dirState.role === 'actor' ? 'som ' : ''}${esc(f.as)}</div>` : '') +
 								(f.original_title && f.original_title !== f.title ? `<div class="text-xs text-slate-500">${esc(f.original_title)}</div>` : ''),
 						})
@@ -3389,6 +3414,7 @@ async function openDirector(name, personId, back, film, role = 'director') {
 		dirState.role = data.role || role;
 		dirState.back = back || null;
 		dirState.sort = 'desc';
+		dirState.only = '';
 		renderDirector();
 	} catch (err) {
 		$('#modal-body').innerHTML = `<p class="pr-10 text-sm text-red-400">${esc(err.message)}</p>`;
@@ -3427,15 +3453,23 @@ $('#modal-body').addEventListener('click', (e) => {
 		dirState.sort = sort.dataset.dirSort;
 		return renderDirector();
 	}
+	const only = e.target.closest('[data-dir-only]');
+	if (only) {
+		dirState.only = only.dataset.dirOnly;
+		return renderDirector();
+	}
 	if (e.target.closest('[data-dir-lib]')) {
 		// Regissør: filter på regissørfeltet i biblioteket. Skuespiller, foto og manus: filmene fra personsiden som finnes i biblioteket.
-		const { person, films } = dirState.data;
-		if (dirState.role === 'director') {
+		const { person } = dirState.data;
+		// Alle roller med én rolle valgt på siden: bare den rollen i biblioteket
+		const role = dirState.role === 'all' && dirState.only ? dirState.only : dirState.role;
+		const films = dirState.data.films.filter((f) => role === 'all' || !f.roles || f.roles.includes(role));
+		if (role === 'director') {
 			lib.director = person.name;
 			lib.person = null;
 		} else {
 			lib.director = '';
-			lib.person = { id: person.id, name: person.name, role: dirState.role, ids: films.filter((f) => f.library_formats).map((f) => f.id) };
+			lib.person = { id: person.id, name: person.name, role, ids: films.filter((f) => f.library_formats).map((f) => f.id) };
 		}
 		lib.kind = '';
 		lib.format = '';
