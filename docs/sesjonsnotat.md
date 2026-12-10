@@ -1,6 +1,6 @@
 # Sesjonsnotat
 
-Skrevet 2026-12-09, sist oppdatert samme dag ved slutten av tredje økt (Plex-import, eget cover, personsider, ny bibliotekstruktur, sikkerhetskopi og gjenoppretting). Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
+Skrevet 2026-12-09, sist oppdatert 2026-12-10 i fjerde økt («Hent medvirkende» ferdig, nattlig sikkerhetskopi bekreftet, personsøk med alle roller). Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
 
 ## Hva prosjektet er
 
@@ -24,7 +24,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 - Titler vises på engelsk automatisk (se «Status nå»). Lagre ikke egne titlerettelser i tabellene; vis-laget tar seg av det.
 - Ikke rør andre prosjekter på Cloudflare-kontoen (`cd-samling`, `vindusrekka`, `om-sorg`, `karmoy-fiskeapp`).
 
-## Status nå (slutten av tredje økt 2026-12-09)
+## Status nå (fjerde økt 2026-12-10)
 
 | Område | Hva | Status |
 |---|---|---|
@@ -60,11 +60,15 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Eget cover | Admin laster opp cover i «Rett match»; lagres i ny tabell `covers` (83). Tabellen ble opprettet i D1 2026-12-09 før sammenslåing | Slått sammen (PR #52), **virker live** (bekreftet av eieren 2026-12-09, f.eks. «Lovers Rock») |
 | Rett tittel/år/regissør | Felt i «Rett match» for å rette tittel, år og regissør for hånd (84) | Slått sammen (PR #54), **virker live** (bekreftet av eieren 2026-12-09, Small Axe-titlene rettet) |
 | Sikkerhet: PIN-lås | Samtidige PIN-forsøk kan ikke lenger omgå låsen; README oppdatert (86) | Slått sammen (PR #57), live; eieren har ikke meldt om problemer med innlogging |
-| Personsider | Søk og sider for skuespillere, foto og manus, som for regissører (87), og «Vis i biblioteket» for alle roller (88) | Slått sammen (PR #58 og #59). 88 **virker live** (eieren fant Christian Bales filmer via «Vis i biblioteket»); 87 er i bruk |
-| Bibliotekstruktur | Uten UNIQUE(title, year), med `source_title`/`manual`, og `library_people` for søk på skuespillere (89). SQL kjørt i D1 2026-12-09 (6 667 rader, alle like etter kopiering; 3 merket manual) | Slått sammen (PR #60). «Hent medvirkende» **ikke kjørt ennå** |
-| Sikkerhetskopi | «⬇ Sikkerhetskopi» (lokal fil) og nattlig kopi til R2 `filmtips-backup`, 30 beholdes (90) | Slått sammen (PR #61). Nedlasting **virker live** (eieren 2026-12-09); nattlig kopi ikke sjekket ennå |
+| Personsider | Søk og sider for skuespillere, foto og manus, som for regissører (87), og «Vis i biblioteket» for alle roller (88) | Slått sammen (PR #58 og #59). 88 **virker live** (eieren fant Christian Bales filmer via «Vis i biblioteket»; 2026-12-10: 19 filmer, som i D1); 87 er i bruk |
+| Bibliotekstruktur | Uten UNIQUE(title, year), med `source_title`/`manual`, og `library_people` for søk på skuespillere (89). SQL kjørt i D1 2026-12-09 (6 667 rader, alle like etter kopiering; 3 merket manual) | Slått sammen (PR #60). «Hent medvirkende» **kjørt ferdig** 2026-12-10 (0 igjen i D1, 118 460 medvirkende) |
+| Sikkerhetskopi | «⬇ Sikkerhetskopi» (lokal fil) og nattlig kopi til R2 `filmtips-backup`, 30 beholdes (90) | Slått sammen (PR #61). Nedlasting og nattlig kopi **virker live** (eieren 2026-12-10: «Nattlige kopier i skyen: 1, siste 2026-12-10») |
 | Gjenoppretting | «↺ Gjenopprett…» under Admin, med ny kopi i R2 først og bekreftelse med GJENOPPRETT (91) | Slått sammen (PR #62), **ikke prøvd mot ekte data** |
 | Personkort i Bibliotek | Søk i Bibliotek viser personkort øverst, som i Søk (92) | Slått sammen (PR #63), **virker live** (bekreftet av eieren 2026-12-09) |
+| Personsøk per rolle | Én rad per rolle med «N filmer · M i biblioteket» (95) | Slått sammen (PR #69), **virker live** (eieren 2026-12-10: tre rader for Clint Eastwood) |
+| Skjul personkort ved filter | Personkortene i Bibliotek skjules mens et person-/regissørfilter er valgt (96) | Slått sammen (PR #70, med i #71), **ikke bekreftet** av eieren |
+| Alle roller | Rad «🎞️ alle roller» i personsøket, personside med rollemerker og rollefilter, «Vis i biblioteket» for alle roller (97) | Slått sammen (PR #71), **ikke bekreftet** av eieren |
+| Fold ut roller | Personer med flere roller vises som én rad; «Vis rollene ▾» folder ut rollene (98) | Slått sammen (PR #72), **ikke bekreftet** av eieren |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -164,10 +168,16 @@ Nøkkelen (`X-Plex-Token`) er et passord: aldri i chatten eller i repoet. Filen 
 
 Regissørside via filmen (71), hel beskrivelse med «Mer» (78–79), filmkveld: synlig dato og sletting for den som opprettet (80, kolonne `created_by`), fyll inn manglende (81), rutenett med tid og karakter (82), eget cover (83, tabell `covers`), rett tittel/år/regissør (84), Plex-import kjørt og ryddet (72–73, 85), sikkerhetsgjennomgang med PIN-lås og README (86, PR #6 lukket), personsøk og personsider for skuespiller/foto/manus (87–88, 92), ny bibliotekstruktur uten UNIQUE(title, year) med `source_title`, `manual` og `library_people` (89), sikkerhetskopi lokalt og i R2 (90), gjenoppretting (91), flytteplan (93). Detaljer i ARBEIDSLOGG.
 
+## Fjerde økt 2026-12-10 (kort)
+
+«Hent medvirkende» kjørt ferdig (0 igjen, 118 460 medvirkende; eierens første «0 igjen» var en gammel melding, D1 viste 12 igjen til knappen ble trykket på nytt). Nattlig sikkerhetskopi bekreftet. Personsøk med én rad per rolle (95), personkort skjules ved filter (96), alle roller med rollemerker og rollefilter (97), roller foldet inn under «Vis rollene ▾» (98). Detaljer i ARBEIDSLOGG.
+
 ## Bestemt for neste økt, i rekkefølge
 
-1. **Test «Hent medvirkende» (eieren ba om dette ved slutten av tredje økt).** Hentingen stod 2026-12-09 kl. 21:22 norsk tid med 86 458 medvirkende og **1 746 filmer igjen** (den stopper når siden lastes på nytt; trykk knappen igjen, den fortsetter). Be eieren kjøre den ferdig, sjekk i D1 at `SELECT COUNT(DISTINCT tmdb_id || ':' || media_type) FROM library WHERE tmdb_id IS NOT NULL AND people_at IS NULL` er 0 (TV-serier markeres uten medvirkende), og la eieren søke på f.eks. «Bale» og «Deakins» i Bibliotek-søkefeltet og bruke «Vis i biblioteket» fra en skuespillerside. Skriv «virker live» først når eieren har bekreftet.
-2. **Sjekk sikkerhetskopiene:** at nattlige kopier kommer i R2 (`filmtips-backup`, `natt/ÅÅÅÅ-MM-DD.json`; meldingen etter «⬇ Sikkerhetskopi» viser antall og siste dato). Den første skulle komme natt til 2026-12-10. Gjenoppretting (punkt 91) er ikke prøvd mot ekte data; ikke gjør det uten grunn.
+0. **Få bekreftet fjerde økts endringer (96–98):** søk «Clint Eastwood» → én rad «alle roller» med «Vis rollene ▾»; personsiden med rollemerker og knapper for én rolle; «Vis i biblioteket» gir «Alle roller: Clint Eastwood» og skjuler personkortene. Søk også «Deakins» (foto) i Bibliotek.
+
+1. **(Gjort 2026-12-10)** ~~Test «Hent medvirkende»~~. Søk på «Bale» og «Vis i biblioteket» virker live; «Deakins» ikke prøvd ennå. Opprinnelig tekst: Hentingen stod 2026-12-09 kl. 21:22 norsk tid med 86 458 medvirkende og **1 746 filmer igjen** (den stopper når siden lastes på nytt; trykk knappen igjen, den fortsetter). Be eieren kjøre den ferdig, sjekk i D1 at `SELECT COUNT(DISTINCT tmdb_id || ':' || media_type) FROM library WHERE tmdb_id IS NOT NULL AND people_at IS NULL` er 0 (TV-serier markeres uten medvirkende), og la eieren søke på f.eks. «Bale» og «Deakins» i Bibliotek-søkefeltet og bruke «Vis i biblioteket» fra en skuespillerside. Skriv «virker live» først når eieren har bekreftet.
+2. **(Gjort 2026-12-10, nattlig kopi kommer)** Sjekk sikkerhetskopiene: at nattlige kopier kommer i R2 (`filmtips-backup`, `natt/ÅÅÅÅ-MM-DD.json`; meldingen etter «⬇ Sikkerhetskopi» viser antall og siste dato). Den første skulle komme natt til 2026-12-10. Gjenoppretting (punkt 91) er ikke prøvd mot ekte data; ikke gjør det uten grunn.
 3. **Test filmkveld** med ekte data (sjekkliste: vanlig bruker foreslår kveld; svar på «Kommer du?»; foreslå og stem, «Leder: …»; admin velger vinner og «Åpne igjen»; «Etter kvelden» med sett/karakter/«Ta med»; «Kopier oppsummering»; kveld i fortiden). Sletting av egen kveld virker live (punkt 80).
 4. **TV-visning for Google TV** (eieren ønsker det, «kan vente til en annen dag»): stor tekst og plakater, styring med piltastene (fokusmarkering), f.eks. filmkveld på storskjerm. Spør hvilke visninger som skal med og vis en skisse først. Eierens TV: TCL 85" C735 (Google TV, har AirPlay 2), så skjermspeiling fra iPhone virker allerede.
 4b. **Enkel bruksanvisning til appen (eieren ønsker dette, 2026-12-09).** Kort og enkel, for familie og venner: logge inn med navn og PIN, søke og anbefale, karakter og «sett», lister og samarbeid, filmkveld, Bibliotek og personsider, lyst/mørkt utseende, og kort for admin (import, Rett match, cover, sikkerhetskopi). Spør eieren hvor den skal ligge (f.eks. egen side «Hjelp» i appen og/eller PDF/Google Docs) og vis et utkast før det publiseres.
@@ -178,6 +188,9 @@ Regissørside via filmen (71), hel beskrivelse med «Mer» (78–79), filmkveld:
 9. Arbeidsflyt som virket: plan først, gren, test (Chromium med falsk API og Tailwind bygget lokalt, SQL i SQLite), pull request, eieren svarer ja, Claude slår sammen og venter på grønt bygg.
 
 ## Lærdom fra økta
+
+- (Fjerde økt) Sjekk alltid i D1 når eieren melder at en jobb er ferdig: første «0 igjen» var en gammel melding, og `MAX(people_at)` viste at ingenting var skrevet i dag. D1 godtar nummererte parametere (`?1` brukt to ganger med én verdi).
+- (Fjerde økt) Repoet ble lagt til i en om-sorg-økt med `add_repo`; da ligger det i `/home/user/filmtips`. Skisser tas med hele `public/` servert via Playwright-ruter, falskt API og Tailwind bygget i skrapemappen.
 
 - (Tredje økt) Når flere PR-er endrer `ARBEIDSLOGG.md` og `docs/sesjonsnotat.md`, får den siste konflikt. Slå `origin/main` inn i grenen og løs konflikten (ta begge punktene), eller legg dokumentasjonsendringen i samme PR. Hent `main` med `git fetch --depth=30 origin main:refs/remotes/origin/main`.
 - (Tredje økt) D1: høyst 100 bundne verdier per spørring og et begrenset antall spørringer per forespørsel; jobb i bolker på 8 (TMDB) eller 200 rader. `json_each(?)` gir en hel id-liste som én verdi. Store endringer: kopier tabellen først (`CREATE TABLE … AS SELECT`), kontroller med en sammenligning, bytt så.
@@ -203,18 +216,15 @@ Regissørside via filmen (71), hel beskrivelse med «Mer» (78–79), filmkveld:
 
 ## Oppstartsprompt til neste økt
 
-Skrevet ved slutten av tredje økt 2026-12-09. Kopier blokken under inn som første melding i en ny økt.
+Skrevet ved slutten av tredje økt 2026-12-09, oppdatert i fjerde økt 2026-12-10. Kopier blokken under inn som første melding i en ny økt.
 
 ```
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtips.hallgeirolsen.com.
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–94). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–98). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
 2. Sjekk at ingen pull requests står åpne (gh api repos/hallgeiro/filmtips/pulls).
-3. Start med disse to, i rekkefølge:
-   a) «Hent medvirkende»: forrige økt stoppet med 1 746 filmer igjen. Sjekk tallet i D1, be meg kjøre knappen ferdig (Admin → «Hent medvirkende», siden må stå åpen), og la meg teste søk på «Bale» og «Deakins» i Bibliotek-søkefeltet og «Vis i biblioteket» fra en skuespillerside.
-   b) Sikkerhetskopi: sjekk at nattlige kopier kommer i R2-bøtta filmtips-backup (natt/ÅÅÅÅ-MM-DD.json).
-   Deretter: lag en oppgaveliste fra «Bestemt for neste økt» og spør meg hva som er viktigst (bl.a. test av filmkveld, enkel bruksanvisning til appen og TV-visning for Google TV).
+3. Start med å få bekreftet punkt 0 i «Bestemt for neste økt» (alle roller for Clint Eastwood, ARBEIDSLOGG 96–98). Deretter: lag en oppgaveliste fra «Bestemt for neste økt» og spør meg hva som er viktigst (bl.a. test av filmkveld, enkel bruksanvisning til appen og TV-visning for Google TV).
 
 SLIK ER DET SATT OPP
 - Kode: src/index.ts (hele backend), public/app.js, public/index.html, public/lys.css (lyst utseende, standard; det gamle mørke skal ikke endres), schema.sql, wrangler.jsonc (D1, R2-binding BACKUP, nattlig cron).
