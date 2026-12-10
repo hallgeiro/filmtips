@@ -191,6 +191,7 @@
 						<option value="rating_asc">Karakter (lavest)</option>
 						<option value="title">Tittel A–Å</option>
 					</select>
+					<button id="seen-view" type="button" class="rounded-lg bg-slate-800 border border-slate-700 px-3 text-lg" title="Bytt mellom bildegalleri og liste"></button>
 				</div>
 				<input id="seen-q" type="search" placeholder="Søk i listen…" autocomplete="off"
 					class="mt-2 w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
@@ -198,6 +199,14 @@
 				<div id="seen-filters" class="mt-2 flex flex-wrap gap-2"></div>
 				<p id="seen-status" class="mt-3 text-sm text-slate-400"></p>
 				<div id="seen-list" class="mt-3 empty:hidden rounded-xl overflow-hidden border border-slate-700"></div>
+			</div>
+			<!-- «Å rette»: filmer som ikke ble funnet ved import (bare egne) -->
+			<div id="tab-fix" class="hidden">
+				<button id="fix-back" class="mb-3 text-sm text-slate-400 hover:text-white">← Alle lister</button>
+				<h2 class="text-xl font-bold">🛠 Å rette</h2>
+				<p class="mt-1 text-sm text-slate-400">Filmer som ikke ble funnet da du importerte fra Letterboxd. Søk og velg riktig film, så legges den der den hører hjemme. ✕ fjerner den fra denne listen.</p>
+				<p id="fix-status" class="mt-3 text-sm text-slate-400"></p>
+				<div id="fix-list" class="mt-2 space-y-2"></div>
 			</div>
 			<!-- «Vil se» (watchlist) per person, som «Sett» -->
 			<div id="tab-want" class="hidden">
@@ -210,6 +219,7 @@
 						<option value="year">År (nyeste)</option>
 						<option value="rating">Snittkarakter</option>
 					</select>
+					<button id="want-view" type="button" class="rounded-lg bg-slate-800 border border-slate-700 px-3 text-lg" title="Bytt mellom bildegalleri og liste"></button>
 				</div>
 				<input id="want-q" type="search" placeholder="Søk i listen…" autocomplete="off"
 					class="mt-2 w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />

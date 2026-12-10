@@ -214,3 +214,22 @@ CREATE TABLE IF NOT EXISTS watchlist (
   UNIQUE (tmdb_id, media_type, username)
 );
 CREATE INDEX IF NOT EXISTS idx_watchlist_user ON watchlist (username, added_at DESC);
+
+-- «Å rette»: filmer som ikke ble funnet ved import (Letterboxd). kind: 'list' (list_id, position), 'seen' (rating, dates JSON, seen_at) eller 'want' (added).
+-- Slettes når personen velger riktig film eller fjerner raden. Opprettet i D1 2026-12-10.
+CREATE TABLE IF NOT EXISTS import_fix (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  username    TEXT    NOT NULL,
+  kind        TEXT    NOT NULL,
+  name        TEXT    NOT NULL,
+  year        INTEGER NOT NULL DEFAULT 0,
+  list_id     INTEGER NOT NULL DEFAULT 0,
+  position    INTEGER,
+  rating      INTEGER,
+  dates       TEXT,
+  seen_at     TEXT,
+  added       TEXT,
+  source      TEXT,
+  created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (username, kind, name, year, list_id)
+);

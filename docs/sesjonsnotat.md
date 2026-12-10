@@ -81,7 +81,8 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Lister som plakatvegg | Kort med plakatrute, filterknapper (Mine, Delt med meg, Andres, Felles, Sett, Alle), søk og sortering (120) | Slått sammen (PR #94), **virker live** (eieren 2026-12-10) |
 | Letterboxd: sett, karakterer, dagbok | «⬆ Fra Letterboxd ▾» → «Sett, karakterer og dagbok…» (watched/ratings/diary.csv), og veiledning for å hente filene (122) | Slått sammen (PR #96), **virker live** (eieren 2026-12-10: 8 367 sett, 8 355 karakterer, 2 100 visninger i D1) |
 | «Sett» med mange filmer | Ingen grense på 2 000, 200 rader om gangen med «Vis flere», lett oppsummering til kortet i Lister (123) | Slått sammen (PR #97), **virker live** (eieren 2026-12-10: «Alle (8367)», «Vis flere» virker) |
-| «Vil se» (watchlist) | Knapp i filmvinduet, kort og filter i Lister, egen side, import av watchlist.csv; fjernes når filmen er sett. Ny tabell `watchlist` (125) | Tabellen opprettet i D1 2026-12-10 (av Claude, etter ja). Koden: pull request, **ikke bekreftet** |
+| «Vil se» (watchlist) | Knapp i filmvinduet, kort og filter i Lister, egen side, import av watchlist.csv; fjernes når filmen er sett. Ny tabell `watchlist` (125) | Slått sammen (PR #99), **virker live** (eieren 2026-12-10: 367 filmer importert; knappen virker) |
+| «Å rette» | Filmer som ikke ble funnet ved import, lagres og kan rettes senere fra kortet «🛠 Å rette» i Lister; Sett og Vil se med plakatvisning; knappen heter bare «🎯 Vil se». Ny tabell `import_fix` (127) | Tabellen opprettet i D1 2026-12-10 (av Claude, etter ja). Koden: pull request, **ikke bekreftet** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -220,6 +221,7 @@ Regissørside via filmen (71), hel beskrivelse med «Mer» (78–79), filmkveld:
 
 ## Lærdom fra økta
 
+- (Fjerde økt) Eieren vil ha plakatvisning (▦/☰, delt valg via `lib.view`) på alle nye lister og listesider.
 - (Fjerde økt) Eieren vil ikke ha «rolle» om regi/skuespill/manus/foto (betyr skuespillerrolle på norsk); bruk «bidrag» i synlige tekster, også «Vis bidrag» (ikke «bidragene»).
 - (Fjerde økt) `matchTitle` kan velge en TV-tittel når filmen ikke gir et sikkert treff (f.eks. «Force of Evil» 1948 → tv 43448). Sjekk `media_type` i D1 når en film vises som «TV» uten plakat.
 - (Fjerde økt) Eieren har over 8 000 sette filmer etter Letterboxd-importen. Ruter og visninger som henter «alt» for en person, må tåle det (ingen skjulte `LIMIT`, tegn i porsjoner).
@@ -256,7 +258,7 @@ Skrevet ved slutten av tredje økt 2026-12-09, oppdatert i fjerde økt 2026-12-1
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtips.hallgeirolsen.com.
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–125). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–127). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
 2. Sjekk at ingen pull requests står åpne (gh api repos/hallgeiro/filmtips/pulls).
 3. Fjerde økts endringer (95–109) er bekreftet live. Start med: lag en oppgaveliste fra «Bestemt for neste økt» og spør meg hva som er viktigst (bl.a. test av filmkveld, enkel bruksanvisning til appen og TV-visning for Google TV).
 
