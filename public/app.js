@@ -1384,7 +1384,7 @@ async function lbSearch(row) {
 	if (q.length < 2) return;
 	box.innerHTML = '<p class="text-xs text-slate-400">Søker…</p>';
 	try {
-		const { results } = await api('/api/search?q=' + encodeURIComponent(q));
+		const { results } = await api('/api/search?type=multi&q=' + encodeURIComponent(q));
 		lb.hits = lb.hits || {};
 		lb.hits[row.dataset.lbRow] = results.slice(0, 6);
 		box.innerHTML = results.length
@@ -1393,7 +1393,7 @@ async function lbSearch(row) {
 					.map(
 						(h, j) => `<button data-lb-pick="${j}" class="flex w-full items-center gap-2 rounded-lg p-1 text-left text-sm hover:bg-slate-700">
 					<div class="h-12 w-8 shrink-0 overflow-hidden rounded bg-slate-700">${h.poster_path ? `<img src="${posterSrc(h.poster_path, 'w92')}" alt="" class="h-full w-full object-cover" />` : ''}</div>
-					<span>${esc(h.title)}${h.year ? ` <span class="text-slate-400">(${esc(h.year)})</span>` : ''}${h.director ? `<br><span class="text-xs text-slate-400">${esc(h.director.split('|')[0])}</span>` : ''}</span></button>`,
+					<span>${esc(h.title)}${h.year ? ` <span class="text-slate-400">(${esc(h.year)}${h.media_type === 'tv' ? ' · TV' : ''})</span>` : h.media_type === 'tv' ? ' <span class="text-slate-400">(TV)</span>' : ''}${h.director ? `<br><span class="text-xs text-slate-400">${esc(h.director.split('|')[0])}</span>` : ''}</span></button>`,
 					)
 					.join('')
 			: '<p class="text-xs text-slate-400">Ingen treff. Prøv en annen tittel (f.eks. originaltittelen).</p>';
@@ -2138,20 +2138,11 @@ async function loadLists() {
 					search: `vil se watchlist ${u}`.toLowerCase(),
 				})),
 		);
-		if (fixSum.count)
-			listsUi.items.push({
-				attr: 'data-list-fix="1"',
-				groups: ['mine'],
-				icon: '🛠',
-				title: 'Å rette',
-				sub: `${fixSum.count} ${fixSum.count === 1 ? 'film' : 'filmer'} ble ikke funnet ved import`,
-				posters: [],
-				empty: '🛠',
-				ring: 'ring-1 ring-rose-400/50',
-				count: fixSum.count,
-				updated: '9999', // øverst ved «Sist endret»
-				search: 'å rette import ikke funnet',
-			});
+		// «Å rette»: egen linje over plakatveggen, synlig uansett filter
+		$('#lists-fix').classList.toggle('hidden', !fixSum.count);
+		$('#lists-fix').innerHTML = fixSum.count
+			? `🛠 <b>${fixSum.count} ${fixSum.count === 1 ? 'film' : 'filmer'} å rette</b> <span class="text-slate-400">– ble ikke funnet ved import</span> <span class="float-right text-amber-300">→</span>`
+			: '';
 		if (!me && listsUi.filter !== 'all' && listsUi.filter !== 'combined') listsUi.filter = 'all';
 		renderLists();
 	} catch (err) {
@@ -2189,11 +2180,6 @@ $('#list-new').addEventListener('click', () => {
 });
 
 $('#lists-list').addEventListener('click', (e) => {
-	if (e.target.closest('[data-list-fix]')) {
-		listsSub = 'fix';
-		applyListsSub();
-		return;
-	}
 	const wb = e.target.closest('[data-list-want]');
 	if (wb) {
 		wantState.user = wb.dataset.listWant;
@@ -2656,6 +2642,10 @@ const renderSeenFromTop = () => ((seenState.limit = 200), renderSeen());
 
 /* ---------- «Å rette»: filmer som ikke ble funnet ved import ---------- */
 const fixState = { rows: [], hits: {} };
+$('#lists-fix').addEventListener('click', () => {
+	listsSub = 'fix';
+	applyListsSub();
+});
 $('#fix-back').addEventListener('click', () => {
 	listsSub = 'lists';
 	applyListsSub();
@@ -2711,7 +2701,7 @@ async function fixSearch(row) {
 	if (q.length < 2) return;
 	box.innerHTML = '<p class="text-xs text-slate-400">Søker…</p>';
 	try {
-		const { results } = await api('/api/search?q=' + encodeURIComponent(q));
+		const { results } = await api('/api/search?type=multi&q=' + encodeURIComponent(q));
 		fixState.hits[row.dataset.fixRow] = results.slice(0, 6);
 		box.innerHTML = results.length
 			? results
@@ -2719,7 +2709,7 @@ async function fixSearch(row) {
 					.map(
 						(h, j) => `<button data-fix-pick="${j}" class="flex w-full items-center gap-2 rounded-lg p-1 text-left text-sm hover:bg-slate-700">
 					<div class="h-12 w-8 shrink-0 overflow-hidden rounded bg-slate-700">${h.poster_path ? `<img src="${posterSrc(h.poster_path, 'w92')}" alt="" class="h-full w-full object-cover" />` : ''}</div>
-					<span>${esc(h.title)}${h.year ? ` <span class="text-slate-400">(${esc(h.year)})</span>` : ''}${h.director ? `<br><span class="text-xs text-slate-400">${esc(h.director.split('|')[0])}</span>` : ''}</span></button>`,
+					<span>${esc(h.title)}${h.year ? ` <span class="text-slate-400">(${esc(h.year)}${h.media_type === 'tv' ? ' · TV' : ''})</span>` : h.media_type === 'tv' ? ' <span class="text-slate-400">(TV)</span>' : ''}${h.director ? `<br><span class="text-xs text-slate-400">${esc(h.director.split('|')[0])}</span>` : ''}</span></button>`,
 					)
 					.join('')
 			: '<p class="text-xs text-slate-400">Ingen treff. Prøv en annen tittel (f.eks. originaltittelen).</p>';
