@@ -71,7 +71,8 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Fold ut roller | Personer med flere roller vises som én rad; «Vis rollene ▾» folder ut rollene (98) | Slått sammen (PR #72), **virker live** (eieren 2026-12-10). Knappen flyttes inn i raden i 99 |
 | Bidrag i raden | «Vis bidrag ▾» inne i raden «alle bidrag» (99), og «roller» heter «bidrag» i alle synlige tekster (100) | Slått sammen (PR #74), **virker live** (eieren 2026-12-10) |
 | Navn åpner alle bidrag | Trykk på et navn i filmvinduet eller i lister åpner personsiden med alle bidrag (102) | Slått sammen (PR #76), **virker live** (eieren 2026-12-10: Dirty Harry → Clint Eastwood, og en ren skuespiller som før) |
-| Menyer nederst | «💾 Sikkerhetskopi ▾» og «⬆ Importer ▾» ved siden av lyst/mørkt-knappen, statuslinjen flytende nederst (104) | Pull request, **ikke bekreftet** |
+| Menyer nederst | «💾 Sikkerhetskopi ▾» og «⬆ Importer ▾» ved siden av lyst/mørkt-knappen, statuslinjen flytende nederst (104) | Slått sammen (PR #78), **virker live** (eieren 2026-12-10: menyene og valgene vises; ingen import eller gjenoppretting kjørt fra dem ennå) |
+| Admin-knapper øverst | Samme stil som knappene nederst, med ikoner (106) | Pull request, **ikke bekreftet** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -178,7 +179,6 @@ Regissørside via filmen (71), hel beskrivelse med «Mer» (78–79), filmkveld:
 ## Bestemt for neste økt, i rekkefølge
 
 0. (Gjort 2026-12-10) Punkt 95–102 og «Deakins» virker live, bekreftet av eieren.
-0b. Få bekreftet punkt 104 (menyene nederst for sikkerhetskopi og import).
 0c. **Letterboxd-import** (eieren vurderer det, 2026-12-10; ikke bestemt): trolig egne lister først, som nytt valg i «⬆ Importer ▾». Letterboxd-eksporten er en ZIP (Settings → Data → Export) med `lists/*.csv` (tittel, år, Letterboxd-adresse, plassering). Filmene må finnes hos TMDB på tittel og år. Spør hva som skal med (lister, sett, karakterer, watchlist) og vis en plan først.
 
 1. **(Gjort 2026-12-10)** ~~Test «Hent medvirkende»~~. Søk på «Bale», «Deakins» og «Vis i biblioteket» virker live. Opprinnelig tekst: Hentingen stod 2026-12-09 kl. 21:22 norsk tid med 86 458 medvirkende og **1 746 filmer igjen** (den stopper når siden lastes på nytt; trykk knappen igjen, den fortsetter). Be eieren kjøre den ferdig, sjekk i D1 at `SELECT COUNT(DISTINCT tmdb_id || ':' || media_type) FROM library WHERE tmdb_id IS NOT NULL AND people_at IS NULL` er 0 (TV-serier markeres uten medvirkende), og la eieren søke på f.eks. «Bale» og «Deakins» i Bibliotek-søkefeltet og bruke «Vis i biblioteket» fra en skuespillerside. Skriv «virker live» først når eieren har bekreftet.
@@ -228,9 +228,9 @@ Skrevet ved slutten av tredje økt 2026-12-09, oppdatert i fjerde økt 2026-12-1
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtips.hallgeirolsen.com.
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–104). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–106). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
 2. Sjekk at ingen pull requests står åpne (gh api repos/hallgeiro/filmtips/pulls).
-3. Start med punkt 0b og 0c i «Bestemt for neste økt». Deretter: lag en oppgaveliste fra «Bestemt for neste økt» og spør meg hva som er viktigst (bl.a. test av filmkveld, enkel bruksanvisning til appen og TV-visning for Google TV).
+3. Start med punkt 0c (Letterboxd) i «Bestemt for neste økt» hvis jeg har bestemt meg. Deretter: lag en oppgaveliste fra «Bestemt for neste økt» og spør meg hva som er viktigst (bl.a. test av filmkveld, enkel bruksanvisning til appen og TV-visning for Google TV).
 
 SLIK ER DET SATT OPP
 - Kode: src/index.ts (hele backend), public/app.js, public/index.html, public/lys.css (lyst utseende, standard; det gamle mørke skal ikke endres), schema.sql, wrangler.jsonc (D1, R2-binding BACKUP, nattlig cron).
