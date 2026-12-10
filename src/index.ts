@@ -1090,6 +1090,69 @@ app.post('/api/lists', async (c) => {
 	return c.json({ ok: true, id: res.meta.last_row_id }, 201)
 })
 
+// Letterboxd-import av én liste (lists/<navn>.csv fra Letterboxd-eksporten). Appen leser CSV-filen i nettleseren,
+// finner filmene her i bolker på 8 (samme treff-logikk som CLZ-importen), og lagrer så hele listen med ett kall.
+app.post('/api/import/letterboxd/match', async (c) => {
+	const b = await c.req.json<any>().catch(() => null)
+	const items = Array.isArray(b?.items) ? (b.items as any[]).slice(0, 8) : null
+	if (!items) return c.json({ error: 'Ugyldig forespørsel' }, 400)
+	const results = await Promise.all(
+		items.map(async (it) => {
+			const name = String(it?.name ?? '').trim().slice(0, 200)
+			const year = Math.trunc(Number(it?.year)) || 0
+			if (!name) return { match: 'none' }
+			const m = await matchTitle(c, name, year)
+			return m.tmdb_id ? { tmdb_id: m.tmdb_id, media_type: m.media_type, title: m.tmdb_title || name, year: year ? String(year) : null, poster_path: m.poster_path, match: m.match } : { match: 'none' }
+		}),
+	)
+	return c.json({ results })
+})
+
+app.post('/api/lists/import', async (c) => {
+	const b = await c.req.json<any>().catch(() => null)
+	if (!b) return c.json({ error: 'Ugyldig JSON' }, 400)
+	const who = await actAs(c, b.username)
+	if ('error' in who) return c.json({ error: who.error }, who.status)
+	const f = listFields(b)
+	if (typeof f === 'string') return c.json({ error: f }, 400)
+	const seen = new Set<string>()
+	const items: { tmdb_id: number; media_type: 'movie' | 'tv'; title: string; year: string | null; poster_path: string | null }[] = []
+	for (const it of Array.isArray(b.items) ? (b.items as any[]) : []) {
+		const tmdb_id = Number(it?.tmdb_id)
+		const media_type = it?.media_type === 'tv' ? 'tv' : 'movie'
+		const title = String(it?.title ?? '').trim().slice(0, 200)
+		if (!Number.isInteger(tmdb_id) || tmdb_id <= 0 || !title || seen.has(`${media_type}:${tmdb_id}`)) continue
+		seen.add(`${media_type}:${tmdb_id}`)
+		items.push({
+			tmdb_id,
+			media_type,
+			title,
+			year: String(it?.year ?? '').trim().slice(0, 4) || null,
+			poster_path: typeof it?.poster_path === 'string' && POSTER_RE.test(it.poster_path) ? it.poster_path : null,
+		})
+		if (items.length >= MAX_LIST_ITEMS) break
+	}
+	if (!items.length) return c.json({ error: 'Ingen filmer å lagre' }, 400)
+	const res = await c.env.DB.prepare(`INSERT INTO film_lists (username, title, description, ranked) VALUES (?, ?, ?, ?)`)
+		.bind(who.user, f.title, f.description, f.ranked)
+		.run()
+	const listId = res.meta.last_row_id
+	await c.env.DB.batch(
+		items.map((m, i) =>
+			c.env.DB.prepare(`INSERT OR IGNORE INTO film_list_items (list_id, tmdb_id, media_type, title, year, poster_path, position) VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(
+				listId,
+				m.tmdb_id,
+				m.media_type,
+				m.title,
+				m.year,
+				m.poster_path,
+				i + 1,
+			),
+		),
+	)
+	return c.json({ ok: true, id: listId, count: items.length }, 201)
+})
+
 // Felles «Best 2026»: lister med samme navn fra flere lister slås sammen til en levende, rangert visning.
 // Poeng per liste: plass 1 = 1, synker jevnt til 1/N for siste plass (uordnet liste gir 0,5), pluss 0,25 per liste filmen er med på.
 // Plassering teller mest, men en film som er på flere lister vinner over en som bare er nr. 1 på én.
