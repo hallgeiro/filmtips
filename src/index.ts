@@ -506,7 +506,7 @@ async function providers(c: Ctx, kind: 'movie' | 'tv') {
 	}
 }
 // Regissører: søk på navn, og filmene til én regissør (TMDB), sortert etter år.
-type PersonHit = { id: number; name: string; role: Role; profile_path: string | null; known_for: string[] }
+type PersonHit = { id: number; name: string; role: Role; profile_path: string | null; known_for: string[]; count?: number; in_library?: number }
 // Personsider: regi, skuespill, foto og manus. `role` styrer hvilke filmer som tas med fra personens filmografi.
 type Role = 'director' | 'actor' | 'photo' | 'writer'
 const ROLE_DEPT: Record<Role, string> = { director: 'Directing', actor: 'Acting', photo: 'Camera', writer: 'Writing' }
@@ -527,16 +527,49 @@ app.get('/api/search/people', async (c) => {
 	if (q.length < 3 || IMDB_RE.test(q)) return c.json({ results: [] })
 	try {
 		const d = await tmdb(c, '/search/person', { query: q, language: 'en-US', include_adult: 'false' }, 3600)
-		const results: PersonHit[] = ((d.results ?? []) as any[])
-			.filter((p) => DEPT_ROLE[p.known_for_department])
-			.slice(0, 5)
-			.map((p) => ({
-				id: p.id,
-				name: p.name,
-				role: DEPT_ROLE[p.known_for_department],
-				profile_path: p.profile_path ?? null,
-				known_for: ((p.known_for ?? []) as any[]).map((k) => k.title ?? k.name).filter(Boolean).slice(0, 3),
-			}))
+		const people = ((d.results ?? []) as any[]).filter((p) => DEPT_ROLE[p.known_for_department]).slice(0, 5)
+		// Én rad per rolle personen har (f.eks. Clint Eastwood: skuespiller, regissør), flest filmer først.
+		// Filmografien slås opp for de tre første treffene; resten får bare hovedrollen sin.
+		const expanded = await Promise.all(
+			people.map(async (p, i): Promise<PersonHit[]> => {
+				const main: PersonHit = {
+					id: p.id,
+					name: p.name,
+					role: DEPT_ROLE[p.known_for_department],
+					profile_path: p.profile_path ?? null,
+					known_for: ((p.known_for ?? []) as any[]).map((k) => k.title ?? k.name).filter(Boolean).slice(0, 3),
+				}
+				if (i >= 3) return [main]
+				try {
+					const cr = await tmdb(c, `/person/${p.id}/movie_credits`, { language: 'en-US' }, 86400)
+					const rows: PersonHit[] = []
+					for (const role of ['director', 'actor', 'photo', 'writer'] as Role[]) {
+						const films = new Map<number, any>()
+						for (const f of peopleInRole(cr, role)) if (f?.id && !films.has(f.id)) films.set(f.id, f)
+						if (!films.size) continue
+						const best = [...films.values()].sort((a, b) => (Number(b.vote_count) || 0) - (Number(a.vote_count) || 0))
+						rows.push({ ...main, role, count: films.size, known_for: best.map((f) => f.title ?? f.original_title).filter(Boolean).slice(0, 3) })
+					}
+					rows.sort((a, b) => (b.count ?? 0) - (a.count ?? 0))
+					return rows.length ? rows : [main]
+				} catch {
+					return [main]
+				}
+			}),
+		)
+		const results = expanded.flat()
+		// Hvor mange av filmene som står i biblioteket, per person og rolle (fra «Hent medvirkende»)
+		if (results.length) {
+			const { results: inLib } = await c.env.DB.prepare(
+				`SELECT person_id, role, COUNT(DISTINCT tmdb_id) AS n FROM library_people
+				  WHERE person_id IN (SELECT value FROM json_each(?)) GROUP BY person_id, role`,
+			)
+				.bind(JSON.stringify([...new Set(results.map((r) => r.id))]))
+				.all<{ person_id: number; role: string; n: number }>()
+				.catch(() => ({ results: [] as { person_id: number; role: string; n: number }[] }))
+			const m = new Map(inLib.map((r) => [`${r.person_id}:${r.role}`, r.n]))
+			for (const r of results) r.in_library = m.get(`${r.id}:${r.role}`) ?? 0
+		}
 		return c.json({ results })
 	} catch {
 		return c.json({ results: [] })

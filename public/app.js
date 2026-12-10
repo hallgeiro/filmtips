@@ -1423,6 +1423,7 @@ function renderSearchPeople(people, target = '#search-people') {
 				<div class="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-slate-700">${p.profile_path ? `<img src="${IMG}w185${esc(p.profile_path)}" alt="" loading="lazy" class="h-full w-full object-cover" />` : ''}</div>
 				<div class="min-w-0 flex-1">
 					<div class="text-sm font-semibold">${ROLE_ICON[p.role] || '🎬'} ${esc(p.name)} <span class="font-normal text-slate-400">· ${ROLE_LABEL[p.role] || 'regissør'}</span></div>
+					${p.count ? `<div class="text-xs text-slate-300">${p.count} ${p.count === 1 ? 'film' : 'filmer'}${p.in_library ? ` · ${p.in_library} i biblioteket` : ''}</div>` : ''}
 					<div class="truncate text-xs text-slate-400">${esc(p.known_for.join(', '))}</div>
 				</div>
 				<div class="shrink-0 text-sm text-amber-300">Vis filmer →</div>
