@@ -75,7 +75,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Admin-knapper øverst | Samme stil som knappene nederst, med ikoner (106) | Slått sammen (PR #80), **virker live** (eieren 2026-12-10: «ser bra ut») |
 | Letterboxd-import | Én liste om gangen fra Letterboxd-eksporten, via «⬆ Importer ▾» → «Letterboxd-liste…» (108) | Slått sammen (PR #82), **virker live** (eieren 2026-12-10: 103 av 104 funnet). Retting av filmer som ikke ble funnet (109, PR #83) **virker live** (eieren 2026-12-10: listen importert på nytt, nr. 5 på riktig plass) |
 | Letterboxd: bare filmer | Importen søker ikke etter TV-serier (111). Samme tittel med annet år hos TMDB tas med som usikkert treff, og Letterboxd-året beholdes (112) | Slått sammen (PR #85 og #86). «Force of Evil» funnet for hånd og riktig i listen; bibliotekraden rettet med Rett match (113). 112 er ikke prøvd med ny import ennå |
-| TV-knapp i Bibliotek | «📺 TV» blant formatknappene viser bare TV-titler (114) | Pull request, **ikke bekreftet** |
+| TV-knapp i Bibliotek | «📺 TV» blant formatknappene viser bare TV-titler (114) | Slått sammen (PR #88), **virker live** (eieren 2026-12-10: 99 TV-titler i Fysisk bibliotek, 2 til i Filsamling = 101) |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -190,7 +190,14 @@ Regissørside via filmen (71), hel beskrivelse med «Mer» (78–79), filmkveld:
 
 0. (Gjort 2026-12-10) Punkt 95–102 og «Deakins» virker live, bekreftet av eieren.
 0c. **Letterboxd-import av egne lister** virker live (108–109), også retting av filmer som ikke ble funnet.
-0d. **Mulige filmer med TV-treff i biblioteket** (ARBEIDSLOGG 113): The Hidden Room, Ten Dark Women, Head Over Heels, Painted Skin, The Assembly, George Harrison: Living in the Material World, Elvis Presley: The Searcher. Kan være laget for TV: står de hos TMDB som film (sjanger «TV Movie»), rettes de med «Rett match»; finnes de bare som TV-serie/miniserie, er de riktige. Eieren sjekker (Bibliotek → «Alle» → «📺 TV» viser alle TV-titler, punkt 114). Kjør «Hent medvirkende» etterpå. Sett, karakterer og watchlist er ikke laget; spør om det trengs.
+0d. **TV-titler i biblioteket (eieren tar det senere).** Seks titler står som TV, men kan være filmer (eller laget for TV). Eieren ser over dem selv med «📺 TV» og «Rett match» (velg film hvis TMDB har den som film, ellers la stå). Kjør «👥 Hent medvirkende» etter retting. Bibliotek-id i parentes:
+    - The Hidden Room (1949, 424)
+    - Ten Dark Women (1961, 76)
+    - Head Over Heels (1979, 1909)
+    - The Assembly (2007, 2484)
+    - George Harrison: Living in the Material World (2011, 2770)
+    - Elvis Presley: The Searcher (2018, 1534)
+    Painted Skin (2155) er rettet til film av eieren 2026-12-10 (TMDB 17808). Det er mer å gjøre med TV-oppføringene generelt; eieren vil ta den jobben senere.
 
 1. **(Gjort 2026-12-10)** ~~Test «Hent medvirkende»~~. Søk på «Bale», «Deakins» og «Vis i biblioteket» virker live. Opprinnelig tekst: Hentingen stod 2026-12-09 kl. 21:22 norsk tid med 86 458 medvirkende og **1 746 filmer igjen** (den stopper når siden lastes på nytt; trykk knappen igjen, den fortsetter). Be eieren kjøre den ferdig, sjekk i D1 at `SELECT COUNT(DISTINCT tmdb_id || ':' || media_type) FROM library WHERE tmdb_id IS NOT NULL AND people_at IS NULL` er 0 (TV-serier markeres uten medvirkende), og la eieren søke på f.eks. «Bale» og «Deakins» i Bibliotek-søkefeltet og bruke «Vis i biblioteket» fra en skuespillerside. Skriv «virker live» først når eieren har bekreftet.
 2. **(Gjort 2026-12-10, nattlig kopi kommer)** Sjekk sikkerhetskopiene: at nattlige kopier kommer i R2 (`filmtips-backup`, `natt/ÅÅÅÅ-MM-DD.json`; meldingen etter «⬇ Sikkerhetskopi» viser antall og siste dato). Den første skulle komme natt til 2026-12-10. Gjenoppretting (punkt 91) er ikke prøvd mot ekte data; ikke gjør det uten grunn.
@@ -240,7 +247,7 @@ Skrevet ved slutten av tredje økt 2026-12-09, oppdatert i fjerde økt 2026-12-1
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtips.hallgeirolsen.com.
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–114). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–115). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
 2. Sjekk at ingen pull requests står åpne (gh api repos/hallgeiro/filmtips/pulls).
 3. Fjerde økts endringer (95–109) er bekreftet live. Start med: lag en oppgaveliste fra «Bestemt for neste økt» og spør meg hva som er viktigst (bl.a. test av filmkveld, enkel bruksanvisning til appen og TV-visning for Google TV).
 
