@@ -553,10 +553,10 @@ async function loadLibrary(reset) {
 		}
 		const { results, total } = await api('/api/library?' + params);
 		if (seq !== libLoadSeq) return; // et nyere kall har overtatt
-		lib.total = total;
+		if (total != null) lib.total = total; // serveren teller bare på første side
 		lib.offset += results.length;
-		$('#lib-status').textContent = total
-			? `${total} filmer`
+		$('#lib-status').textContent = lib.total
+			? `${lib.total} filmer`
 			: lib.q || lib.person || lib.director || lib.format || lib.decade || lib.review || lib.tv
 				? 'Ingen filmer passer søket og filtrene.'
 				: canEditLib()
@@ -568,7 +568,7 @@ async function loadLibrary(reset) {
 				.map((m) => groupHeading(m) + libItemHtml(m))
 				.join(''),
 		);
-		$('#lib-more').classList.toggle('hidden', lib.offset >= total);
+		$('#lib-more').classList.toggle('hidden', lib.offset >= lib.total);
 	} catch (err) {
 		if (seq === libLoadSeq) $('#lib-status').textContent = err.message;
 	}
@@ -1967,7 +1967,7 @@ async function search(q) {
 		.catch(() => {});
 	// Filmer i biblioteket som ikke finnes som film hos TMDB (f.eks. Small Axe-filmene), på tittel, regissør eller medvirkende
 	$('#search-lib').innerHTML = '';
-	api('/api/library?notmdb=1&limit=12&q=' + encodeURIComponent(q))
+	api('/api/library?notmdb=1&count=0&limit=12&q=' + encodeURIComponent(q))
 		.then(({ results }) => {
 			if (seq !== searchPeopleSeq || !results.length) return;
 			const wrap = lib.view === 'list' ? 'space-y-2' : 'grid grid-cols-2 sm:grid-cols-3 gap-3';
@@ -2648,7 +2648,7 @@ $('#list-q').addEventListener('input', (e) => {
 	listTimer = setTimeout(async () => {
 		$('#list-results').innerHTML = '<p class="text-sm text-slate-400">Søker…</p>';
 		const [lib, tmdb] = await Promise.allSettled([
-			api('/api/library?limit=8&q=' + encodeURIComponent(q)),
+			api('/api/library?limit=8&count=0&q=' + encodeURIComponent(q)),
 			api('/api/search?type=multi&q=' + encodeURIComponent(q)),
 		]);
 		const libRows = lib.status === 'fulfilled' ? lib.value.results.map((m) => ({ ...m, title: m.tmdb_title || m.title })) : [];
