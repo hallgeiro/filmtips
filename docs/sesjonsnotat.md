@@ -1,10 +1,10 @@
 # Sesjonsnotat
 
-Skrevet 2026-12-09, sist oppdatert 2026-12-10 ved slutten av fjerde økt (personsøk med bidrag, Letterboxd-import av lister, sett/karakterer/dagbok og Vil se, «Å rette», plakatvegg i Lister, TV-søk). Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
+Skrevet 2026-12-09, sist oppdatert 2026-12-11 ved slutten av femte økt (egne biblioteker, tryggere innlogging, tilbake-knapp og hjemskjerm, automatiske tester, Tailwind som fil, sikkerhetskopier, «Ny versjon», sikkerhetshoder, titler i D1, nordiske originaltitler, «til toppen», inviterte til filmkveld, nedlasting på iPhone). Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Femte økt», «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
 
 ## Hva prosjektet er
 
-«Filmtips» er en ikke-kommersiell filmapp for familie og venner: anbefalinger med karakter 1–10, bibliotek (CLZ-import, fysisk og filsamling), filmlister (også delte), «sett» med visninger, kommentarer og filmkveld med ønsker, avstemning og påmelding. Cloudflare Worker (Hono, TypeScript) + D1 + vanlig JS i `public/` med Tailwind via CDN. Live: <https://filmtips.hallgeirolsen.com>. Språk i appen, kommentarer og dokumentasjon: norsk bokmål. Oppsett: [../README.md](../README.md).
+«Filmtips» er en ikke-kommersiell filmapp for familie og venner: anbefalinger med karakter 1–10, bibliotek (CLZ-import, fysisk og filsamling), filmlister (også delte), «sett» med visninger, kommentarer og filmkveld med ønsker, avstemning og påmelding. Cloudflare Worker (Hono, TypeScript) + D1 + vanlig JS i `public/` med Tailwind som ferdig CSS-fil (`public/tailwind.css`). Live: <https://filmtips.hallgeirolsen.com>. Språk i appen, kommentarer og dokumentasjon: norsk bokmål. Oppsett: [../README.md](../README.md).
 
 ## Om brukeren og arbeidsmåten
 
@@ -24,7 +24,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 - Titler vises på engelsk automatisk (se «Status nå»). Lagre ikke egne titlerettelser i tabellene; vis-laget tar seg av det.
 - Ikke rør andre prosjekter på Cloudflare-kontoen (`cd-samling`, `vindusrekka`, `om-sorg`, `karmoy-fiskeapp`).
 
-## Status nå (fjerde økt 2026-12-10)
+## Status nå (femte økt 2026-12-11)
 
 | Område | Hva | Status |
 |---|---|---|
@@ -93,7 +93,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Karakter med stjerner | Ti stjerner med halve steg (1, 1,5 … 10) i filmvinduet, trykk eller dra; halve karakterer lagres som desimal uten D1-endring (138) | Slått sammen (PR #112) 2026-12-11, bygget grønt. **Virker live** (eieren 2026-12-11: «Stjerneskalaen virker fint») |
 | Nye brukere Roy og Odd Harald | Lagt til i `vars.USERS` i `wrangler.jsonc`; lager PIN selv første gang (144) | Pull request åpnet 2026-12-11. **Ikke bekreftet av eieren**; navnet med mellomrom er ikke prøvd i nettleser |
 | Egne biblioteker | Kolonnen `library.owner`; meny «📚 Mitt bibliotek / Hallgeirs bibliotek» i Bibliotek; valgt bibliotek styrer listen og 📀-merkene overalt; bare eieren endrer, admin kan rette alle; medvirkende deles (148) | SQL kjørt i D1 2026-12-11 etter eierens ja (6 671 rader → Hallgeir; kopien `library_backup_20261211` slettet etter 166). Slått sammen (PR #126) 2026-12-11, bygget grønt. Eieren har prøvd som Odd Harald (merket var uklart, rettet i 151) |
-| Initialer i 📀-merket | Merket viser alle bibliotekene med initialer (HO, ESO, DGK, RR, OHS i `vars.INITIALS`), eget bibliotek i aksentfarge; legg til/fjern i filmvinduet gjelder alltid eget (151) | Pull request åpen. **Ikke prøvd live** |
+| Initialer i 📀-merket | Merket viser alle bibliotekene med initialer (HO, ESO, DGK, RR, OHS i `vars.INITIALS`), eget bibliotek i aksentfarge; legg til/fjern i filmvinduet gjelder alltid eget (151) | Slått sammen (PR #128) 2026-12-11. **Ikke bekreftet live** |
 | Flere biblioteker: rettelser | Personkort og personside teller per eier («📀 RR 2 · HO 19») med «Vis i HO (19)» per bibliotek; Kryssjekk og Fyll inn i Bibliotek for hver eier; «⬇ Last ned mitt bibliotek» (CSV); advarsel per eier før Gjenopprett, som fortsatt bare er for admin (165) | Slått sammen (PR #139) 2026-12-11. **Ikke prøvd live** |
 | Tryggere innlogging (153) | Sperre per nett-adresse (5 feil) og samlet per navn (20 feil), låsetid som dobles per runde opptil 24 t, også for admin-passordet; 4–5-sifrede PIN-er godtas ikke; «Nullstill PIN» opphever sperren. Ny tabell `login_locks` | Tabellen `login_locks` laget i D1 2026-12-11 etter eierens ja, deretter slått sammen (PR #130). Prøvd lokalt i `wrangler dev`; **ikke bekreftet live** |
 | Tilbake-knapp og hjemskjerm (154) | Telefonens tilbake-knapp lukker det øverste vinduet i stedet for å forlate appen; manifest og ikon for «Legg til på startskjermen» | Slått sammen (PR #131) 2026-12-11 etter eierens ja. Prøvd i Chromium med mobilemulering, **ikke på ekte telefon** |
@@ -104,12 +104,13 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Tryggere sikkerhetskopier (159) | Medvirkende med i alle kopier; gjenoppretting prøves automatisk i testene; oppskrift i `docs/gjenoppretting.md` | Slått sammen (PR #136) 2026-12-11. Ikke prøvd mot ekte data; første nattlige kopi med medvirkende kommer natten etter |
 | Ny versjon-knapp (160) | Appen sier selv fra når en ny versjon er lagt ut («🔄 Ny versjon – trykk for å oppdatere»), via `/api/version` og `CF_VERSION_METADATA` | Slått sammen (PR #137) 2026-12-11; `/api/version` svarer live (sjekket). Knappen kan først sees ved neste utrulling |
 | Sikkerhetshoder (161) | CSP og andre sikkerhetshoder i `public/_headers` og for API-et; tema-skriptet flyttet til `public/tema.js` | Slått sammen (PR #138) 2026-12-11. Ingen CSP-brudd i Chromium; **strekkodeskanning ikke prøvd** |
-| Ny versjon-knapp (160) | Appen sier selv fra når en ny versjon er lagt ut («🔄 Ny versjon – trykk for å oppdatere»), via `/api/version` og `CF_VERSION_METADATA` | Pull request åpen. Virker først ved utrullingen etter denne |
 | Engelske titler i D1 (162) | Tabellen `title_en` husker engelske titler, så de ikke hentes fra TMDB i hver ny Worker-instans; høyst 40 nye per forespørsel | Tabellen `title_en` laget i D1 2026-12-11 etter eierens ja, deretter slått sammen (PR #140). Ikke bekreftet live |
 | Nordiske originaltitler (163) | Norske, svenske og danske filmer vises med originaltittel overalt (søk, personsider, lister, Bibliotek unntatt rader rettet for hånd) | Slått sammen (PR #141) 2026-12-11, `title_en` tømt i D1 etter eierens ja. Ikke bekreftet live |
 | «Til toppen»-knapp (164) | Rund ↑-knapp nederst til høyre i alle lange lister og vinduer, vises etter to skjermhøyder rulling | Slått sammen (PR #142) 2026-12-11, filene er ute på siden. Ikke bekreftet på iPhone |
 | Lasttest og rettelser (149) | Lasttest med k6 mot lokal kopi (rapport «Lasttest av Filmtips»): ingen feil opp til 200 brukere. Billigere søk i Bibliotek (ett `EXISTS`, telling bare på første side) og ingen 500-feil ved samtidige ønsker/stemmer på filmkveld | Slått sammen (PR #125) 2026-12-11, bygget grønt. **Ikke bekreftet i nettleser.** Kontoen står på **Workers Paid** og R2 Paid (skjermbilde fra eieren 2026-12-11), så D1-grensene på gratisplanen (5 mill. leste rader per døgn) gjelder ikke (150) |
 | Inviterte til filmkveld (167) | Den som oppretter en kveld krysser av hvem som inviteres; andre ser verken kvelden, varselet eller ønskene (sjekket på serveren). «Endre» i kvelden. Eldre kvelder er for alle. Ny tabell `night_invites` | Slått sammen (PR #145) 2026-12-11, bygget grønt. Tabellen `night_invites` laget i D1 2026-12-11 etter eierens ja. Admin ser alle kvelder. **Ikke bekreftet live** Prøvd med tester og i Chromium mot lokal D1, ikke live |
+| Nedlasting på iPhone (168) | «⬇ Last ned mitt bibliotek» og andre nedlastinger åpner delingsarket i hjemskjerm-appen (felles `saveFile()`), i stedet for en forhåndsvisning uten lukkeknapp | Slått sammen (PR #146) 2026-12-11. Prøvd i Chromium, **ikke på iPhone** |
+| «📀 HO 19» samlet (169) | Hardt mellomrom i bibliotekmerket på personsiden og personkort, så «HO» og «19» ikke deles over to linjer | Slått sammen (PR #148) 2026-12-11. **Ikke bekreftet på mobil** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -182,7 +183,8 @@ Samme tekst står i appen under «Slik henter du filene fra Letterboxd» i Liste
 - Anbefalinger i ny stil (punkt 54): ikke sett i nettleser. Feeden viser ikke år (tabellen `recommendations` har ingen årskolonne). Kommentartråden under hver rad er flyttet inn i samme blokk og ikke testet.
 - Regissør i listevisninger (punkt 53): TMDB-oppslag for regissør er ikke prøvd mot ekte data (TMDB nås ikke fra skyøkta). Antall oppslag per innlasting er begrenset til 15, så regissør kan mangle på noen filmer første gang en stor liste vises.
 - Samarbeid og felleslister (PR #9): koden er syntakssjekket (`node --experimental-strip-types --check`) og SQL er prøvd mot SQLite, men ikke kjørt i appen. Poengberegningen i `GET /api/lists/combined` er ikke kjørt mot ekte data.
-- Automatiske titler: maks 20 nye TMDB-oppslag per forespørsel, så store lister kan trenge flere innlastinger. Mellomlagringen ligger i minnet og i Cloudflares hurtigbuffer, ikke i databasen, så kalde Worker-instanser slår opp på nytt.
+- Automatiske titler: maks 40 nye TMDB-oppslag per forespørsel; titlene lagres i D1-tabellen `title_en` (punkt 162), som ble tømt 2026-12-11 da nordiske originaltitler kom (163). Store lister kan derfor vise blandede titler de første gangene de åpnes.
+- Femte økt (2026-12-11), prøvd i Chromium med iPhone-emulering og tester, men **ikke på ekte iPhone eller bekreftet live av eieren:** tilbake mellom faner (157), «til toppen» (164), inviterte til filmkveld (167), nedlasting på iPhone (168), «HO 19» (169). Strekkodeskanning med kamera etter sikkerhetshodene (161) er ikke prøvd; feiler den, mangler noe i `public/_headers`. Innloggingssperren (153) er bare prøvd lokalt.
 - Spilletid overalt (punkt 66): `fillDirectors` prøvd i Node med falsk TMDB (bibliotek beholdes, manglende spilletid og regissør fylles, TV bruker `episode_run_time`). Ikke kjørt mot ekte TMDB. Nyere TV-serier har ofte tom `episode_run_time` og får da ingen spilletid.
 - Lagre fellesliste og varsel om ny liste (punkt 67–68): prøvd i Chromium (390 px) med falsk API (banner, prikk, «Åpne» fjerner varselet og overlever ny innlasting, lagring sender riktig navn/nøkkel/beskrivelse). Ruten `POST /api/lists/combined/save` er bare syntakssjekket, ikke kjørt mot D1. Varselet huskes per nettleser, så det kan komme igjen på en ny enhet.
 - Lyst utseende (punkt 69): sett i Chromium på 390 px (Anbefalinger, Lister, bunnteksten, begge utseender) med falsk API og Tailwind bygget lokalt. Filmvinduet, Bibliotek, Søk, Filmkveld, admin-vinduene og innloggingen er ikke kontrollert i lyst utseende; enkelte farger der kan se rare ut og rettes i `lys.css`.
@@ -234,11 +236,22 @@ Alt under er bekreftet live av eieren, med ARBEIDSLOGG-punkt i parentes.
 - **Database:** to nye tabeller opprettet i D1 av Claude etter ja: `watchlist` og `import_fix`.
 - **TV-titler:** Painted Skin rettet til film; seks andre TV-titler ser eieren over senere (0d under).
 
+## Femte økt 2026-12-11 (kort)
+
+Alt er slått sammen og bygget grønt («Workers Builds» og «Tester»). Ingen pull requests står åpne. «Virker live» bare der eieren har sagt det (se «Status nå»).
+
+- **Egne biblioteker (148, 151, 165, 169; PR #126, #128, #139, #148):** hver bruker har sitt bibliotek (`library.owner`), alle ser alle, 📀-merket med initialer, tall per eier på personsider, verktøy og CSV-nedlasting per eier.
+- **Forbedringslisten (forslag 1–6 og 8; PR #130–#140):** tryggere innlogging med sperre (153), tilbake-knapp og hjemskjerm-ikon (154, 156, 157), automatiske tester og sjekken «Tester» (155), Tailwind som ferdig fil (158), tryggere sikkerhetskopier og `docs/gjenoppretting.md` (159), «🔄 Ny versjon – trykk for å oppdatere» (160), sikkerhetshoder/CSP (161), engelske titler lagret i D1 (162). Forslag 7 (dele opp store filer) er neste oppgave.
+- **Ønsker fra eieren:** nordiske filmer med originaltittel (163, PR #141), «til toppen»-knapp (164, PR #142), velg hvem som inviteres til filmkveld (167, PR #145), nedlasting i iPhone-appen via delingsarket (168, PR #146), «HO 19» samlet på én linje (169, PR #148).
+- **D1-endringer i dag (alle etter eierens ja, før koden ble slått sammen):** `library.owner` fylt (6 671 rader → Hallgeir, 148); nye tabeller `login_locks` (153), `title_en` (162) og `night_invites` (167); `title_en` tømt etter 163; de gamle kopitabellene `library_backup_20261209` og `library_backup_20261211` slettet (166). `schema.sql` er oppdatert. SQL-filene ligger i `docs/migreringer/`.
+- **Sjekken «Tester» (GitHub Actions):** feilet én gang 2026-12-11 kl. 11:19 på grenen for flere biblioteker fordi `public/tailwind.css` ikke var bygget på nytt; rettet på grenen, grønn siden. Hver kjøring gir også et varsel om at Node 20 fases ut for `actions/checkout@v4` og `actions/setup-node@v4` (selve testene kjører på Node 22). Ufarlig nå; se punkt 13 under «Bestemt for neste økt».
+- **Live-sjekk:** live-siden nås ikke fra skallet i skyøkta, men kan sjekkes med den innebygde nettleseren på eierens maskin når den er koblet til (f.eks. `fetch('/app.js?sjekk=<tall>')`).
+
 ## Bestemt for neste økt, i rekkefølge
 
-Ingen pull requests står åpne ved slutten av fjerde økt. Alt fra fjerde økt er bekreftet live. 2026-12-11: PR #105, #106, #109, #110, #113 og #117 slått sammen (punkt 132–138a). Small Axe-koblingen (136, 137, 138a) virker live; 132, 133 og 135a er ikke bekreftet hver for seg.
+Ingen pull requests står åpne ved slutten av femte økt 2026-12-11 (siste: PR #149). Alt fra fjerde økt er bekreftet live. 2026-12-11: PR #105, #106, #109, #110, #113 og #117 slått sammen (punkt 132–138a). Small Axe-koblingen (136, 137, 138a) virker live; 132, 133 og 135a er ikke bekreftet hver for seg.
 
-0. **Dele opp de store filene (forslag 7 fra forbedringslisten 2026-12-11).** Eieren 2026-12-11: vent til neste økt. `src/index.ts` og `public/app.js` deles i mindre filer etter tema (f.eks. bibliotek, lister, filmkveld, admin, innlogging), uten å endre oppførsel. Vent til arbeidet med egne biblioteker er slått sammen, så ingen andre grener er åpne. Vis plan (hvilke filer, hvilke funksjoner hvor) og spør før koden endres. Én pull request, testene og en rask runde gjennom alle faner i nettleseren før sammenslåing.
+0. **Dele opp de store filene (forslag 7 fra forbedringslisten 2026-12-11).** Eieren 2026-12-11: vent til neste økt. `src/index.ts` og `public/app.js` deles i mindre filer etter tema (f.eks. bibliotek, lister, filmkveld, admin, innlogging), uten å endre oppførsel. Arbeidet med egne biblioteker er slått sammen (siste PR #148), så det kan starte nå. Sjekk at ingen andre grener eller pull requests er åpne. Vis plan (hvilke filer, hvilke funksjoner hvor) og spør før koden endres. Én pull request, testene og en rask runde gjennom alle faner i nettleseren før sammenslåing.
 1. **Anmeldelser fra Letterboxd** (reviews.csv) som anbefalinger: foreslått, ikke bestemt. Anbefalinger ser alle, så eieren bør krysse av for hvilke som tas med. Spør og vis plan først.
 2. **Test filmkveld** med ekte data (sjekkliste: vanlig bruker foreslår kveld; svar på «Kommer du?»; foreslå og stem, «Leder: …»; admin velger vinner og «Åpne igjen»; «Etter kvelden» med sett/karakter/«Ta med»; «Kopier oppsummering»; kveld i fortiden). Sletting av egen kveld virker live (punkt 80). Tips: «Vil se» kan kobles til filmkveld (ønsker) senere; spør først.
 3. **Enkel bruksanvisning til appen** (eieren ønsker dette). Kort, for familie og venner: logge inn med navn og PIN, søke og anbefale, karakter, «sett» og «🎯 Vil se», lister (plakatvegg, filter, samarbeid), Letterboxd-import (se «Slik importerer du fra Letterboxd» over), «🛠 Å rette», filmkveld, Bibliotek og personsider, lyst/mørkt utseende, og kort for admin. Spør hvor den skal ligge (egen side «Hjelp» i appen og/eller PDF/Google Docs) og vis et utkast først.
@@ -255,11 +268,18 @@ Ingen pull requests står åpne ved slutten av fjerde økt. Alt fra fjerde økt 
 7. **Film koblet til TV-episode (136–138a):** ferdig og bekreftet live 2026-12-11. Mangrove, Lovers Rock og Alex Wheatle er koblet (kolonnen `episode` finnes i D1). Ingen andre episode-tilfeller funnet i biblioteket. Kjente begrensninger: antallet «i biblioteket» på personsiden teller bare TMDB-filmer, og episodefilmer har ikke karakter, lister eller anbefalinger. Shi (2010) har feil treff (riktig: Poetry, TMDB 47909), se lista i punkt 6.
 8. Rett match: 12 Plex-filer uten treff (ARBEIDSLOGG 85) og de ca. 30 eldre. Automatisk avslutning av filmkveld (krever kolonne, spør først). Stemmebonus i felleslister etter bruk.
 9. Ikke bekreftet av eieren: varsel om ny liste (68), datofeltet i «Ny filmkveld» på mobil (80a), beskrivelsen med «Mer ▾» (79). «Å rette» er bare prøvd live for «Vil se»; retting til en liste (plass) og til «Sett» (karakter, datoer) er bare prøvd i SQLite/Chromium.
-10. Gjøremål for eieren står under «Gjøremål for eieren» (ADMIN_PASSWORD, grenbygg, automatisk sletting av grener, gamle grener, gamle PIN-er, sikkerhetskopi i Google Drive, og `DROP TABLE library_backup_20261209` når biblioteket ser riktig ut).
+10. Gjøremål for eieren står under «Gjøremål for eieren» (ADMIN_PASSWORD, automatisk sletting av grener, gamle grener, gamle PIN-er, sikkerhetskopi i Google Drive). Grenbygg er slått av og de gamle kopitabellene er slettet.
 11. Flytting til egen server er utredet i [flytting.md](flytting.md); ikke bestemt. Ta det bare opp hvis eieren spør.
-12. Arbeidsflyt som virket: plan først, gren, test (Chromium med falsk API og Tailwind bygget lokalt, SQL i SQLite), pull request, eieren svarer ja, Claude slår sammen og venter på grønt bygg, eieren bekrefter, dokumentasjon i egen liten PR.
+12. **Stream (ønsket av eieren 2026-12-11, ikke bygd ennå):** egen knapp «Stream» øverst (eieren vil ha det navnet, ikke «Strømming»). Der velger man en eller flere strømmetjenester og ser hvilke filmer (senere også serier) som kan strømmes i Norge. TMDB har dette fra JustWatch: `/watch/providers/movie?watch_region=NO` gir tjenestene, `/discover/movie?watch_region=NO&with_watch_providers=<id>&with_watch_monetization_types=flatrate` gir filmene, og `/movie/{id}/watch/providers` (resultatet under `NO`) gir tjenestene for én film. TMDB krever at JustWatch nevnes som kilde. Vis skisse og spør før det bygges; kan kobles til «Vil se» og bibliotekmerket.
+13. **Node 20-varselet i «Tester»:** bytt til `actions/checkout@v5` og `actions/setup-node@v5` i `.github/workflows/tester.yml` (sjekk siste versjon først). Kodeendring, så spør før sammenslåing.
+14. Arbeidsflyt som virket: plan først, gren, test (Chromium med falsk API og Tailwind bygget lokalt, SQL i SQLite), pull request, eieren svarer ja, Claude slår sammen og venter på grønt bygg, eieren bekrefter, dokumentasjon i egen liten PR.
 
 ## Lærdom fra økta
+
+- (2026-12-11) Flere tråder jobbet samtidig mot samme repo. ARBEIDSLOGG-nummer og radene i «Status nå» kolliderer da: hent `origin/main` rett før commit, ta neste ledige nummer, og løs konflikter ved å beholde begge. Sjekk `gh api …/pulls?state=all` før en ny PR.
+- (2026-12-11) Sjekken «Tester» feiler hvis `public/tailwind.css` ikke er bygget på nytt etter nye Tailwind-klasser (`npm run css`). Eieren får e-post fra GitHub ved hver feil, også på grener.
+- (2026-12-11) Bytte av gren kan ødelegge `node_modules` (vitest-plugin); kjør `npm ci` på nytt. Lokal test: `npx wrangler dev` med `.dev.vars` (ikke i git) og Playwright med iPhone 13-emulering.
+- (2026-12-11) Live-siden kan sjekkes med den innebygde nettleseren på eierens maskin når den er koblet til økta, ikke fra skallet.
 
 - (2026-12-11) I hjemskjerm-appen på iPhone gir en vanlig nedlastingslenke en forhåndsvisning uten lukkeknapp. Bruk `saveFile()` i `app.js` (delingsark i hjemskjerm-modus) for alle nedlastinger.
 - (2026-12-11) Spørringer mot `library` må filtrere på `owner` (valgt bibliotek med `viewLib`, eget med `myLib`). Spilletid og regissør kan hentes fra alle bibliotekene, men formater (📀-merket) bare fra valgt bibliotek. Workeren kan kjøres i Node (`--experimental-strip-types`) mot `node:sqlite` med en liten falsk D1 og falsk `fetch`; `crypto.subtle.timingSafeEqual` må da lages med `node:crypto`.
@@ -300,18 +320,19 @@ Ingen pull requests står åpne ved slutten av fjerde økt. Alt fra fjerde økt 
 
 ## Oppstartsprompt til neste økt
 
-Skrevet ved slutten av fjerde økt 2026-12-10. Kopier blokken under inn som første melding i en ny økt.
+Skrevet ved slutten av femte økt 2026-12-11. Kopier blokken under inn som første melding i en ny økt.
 
 ```
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtips.hallgeirolsen.com.
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–169). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–170). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
 2. Sjekk at ingen pull requests står åpne (gh api repos/hallgeiro/filmtips/pulls).
-3. Fjerde økts endringer (95–130) er bekreftet live. 2026-12-11 kom 132–142 (bibliotekantall for personer, Small Axe koblet til TV-episoder, søk uten aksenter og tegn (søkenøkler), like høye plakater med rette hjørner, stjernekarakter); se «Status nå» for hva som ikke er bekreftet. Feile TMDB-treff retter jeg selv (punkt 6 i «Bestemt for neste økt»). Lag en oppgaveliste fra «Bestemt for neste økt» og spør meg hva som er viktigst (bl.a. anmeldelser fra Letterboxd, test av filmkveld, enkel bruksanvisning og TV-visning for Google TV).
+3. Fjerde økts endringer (95–130) er bekreftet live. Femte økt 2026-12-11 (132–169) står oppsummert i «Femte økt» i sesjonsnotatet; mye er ikke bekreftet på ekte iPhone ennå, så spør meg om det. Neste oppgave er å dele opp src/index.ts og public/app.js (punkt 0 i «Bestemt for neste økt»): vis meg en plan først. Lag deretter en oppgaveliste fra «Bestemt for neste økt» og spør hva som er viktigst (bl.a. «Stream»-knapp for strømming i Norge, anmeldelser fra Letterboxd, test av filmkveld, enkel bruksanvisning, TV-visning for Google TV og Node 20-varselet i «Tester»). Feile TMDB-treff retter jeg selv (punkt 6).
 
 SLIK ER DET SATT OPP
-- Kode: src/index.ts (hele backend), public/app.js, public/index.html, public/lys.css (lyst utseende, standard; det gamle mørke skal ikke endres), schema.sql, wrangler.jsonc (D1, R2-binding BACKUP, nattlig cron).
+- Kode: src/index.ts (hele backend), public/app.js, public/index.html, public/lys.css (lyst utseende, standard; det gamle mørke skal ikke endres), public/tailwind.css (bygget), public/tema.js, public/_headers (CSP), public/manifest.webmanifest, schema.sql, wrangler.jsonc (D1, R2-binding BACKUP, version_metadata, nattlig cron), test/ (Vitest), docs/migreringer/ (SQL kjørt i D1).
+- Filmkveld: inviterte i tabellen night_invites (punkt 167); ingen rader = alle invitert. Nedlastinger går alltid via saveFile() i app.js (delingsark i iPhone-appen, punkt 168).
 - Publisering: alltid gren + pull request mot main. Spør meg «Skal jeg slå sammen?» og slå sammen først når jeg svarer ja (gh api -X PUT …/pulls/<n>/merge). Unntak: en PR som bare endrer dokumentasjon slår du sammen uten å spørre. Vent på grønt «Workers Builds» for main. Aldri før eventuell SQL er kjørt, og aldri push til main. gh pr create virker ikke; bruk gh api. Grenbygg er slått av (bare main bygges). Flere PR-er som endrer dokumentasjonen, gir konflikt: slå main inn i grenen og løs den.
 - Databaseendringer: kjør SQL mot remote D1 «filmtips» (Cloudflare-verktøyet) før koden slås sammen, bare når jeg har sagt ja, og vis tallene før og etter. Oppdater schema.sql i samme PR. Lesing (tellinger, oppslag) kan gjøres fritt; PIN-tabellen leses aldri utover navn.
 - Film koblet til TV-episode: `library.episode = '<serie>/<sesong>/<episode>'` og `tmdb_id` NULL; medvirkende i library_people med media_type 'episode' og tmdb_id = library.id. Lenken limes inn i «Rett match».
