@@ -4629,5 +4629,40 @@ window.addEventListener('popstate', () => {
 	queueMicrotask(syncBackSteps);
 });
 
-const backObserver = new MutationObserver(() => queueMicrotask(syncBackSteps));
+// Observatøren kjører rett etter trykket som åpnet vinduet. Historikk-steget legges inn med en gang (ikke i en ny
+// mikrooppgave), så Safari/Chrome på iPhone regner det som laget av brukeren og ikke hopper over det ved tilbake.
+const backObserver = new MutationObserver(syncBackSteps);
 for (const [id] of BACK_OVERLAYS) backObserver.observe($(`#${id}`), { attributes: true, attributeFilter: ['class'] });
+
+// Sveip mot høyre i et vindu lukker det, som tilbake (punkt 156). Ønsket av eieren 2026-12-11 (iPhone, Chrome): virker
+// også der nettleserens egen tilbake ikke gjør det, og i appen fra startskjermen, som ikke har tilbake. Sveipet må være
+// tydelig vannrett (minst 80 px, høyst halvparten så mye loddrett) og starte i venstre halvdel. Stjernevelgeren, felt
+// og rader som rulles sidelengs er unntatt.
+let swipeStart = null;
+document.addEventListener(
+	'touchstart',
+	(e) => {
+		swipeStart = null;
+		if (e.touches.length !== 1 || !openOverlays().length) return;
+		const t = e.touches[0];
+		if (t.clientX > window.innerWidth / 2) return;
+		if (e.target.closest('.star-row, input, textarea, select, .overflow-x-auto, [data-no-swipe]')) return;
+		swipeStart = { x: t.clientX, y: t.clientY, at: Date.now() };
+	},
+	{ passive: true },
+);
+document.addEventListener(
+	'touchend',
+	(e) => {
+		const s = swipeStart;
+		swipeStart = null;
+		if (!s || Date.now() - s.at > 800) return;
+		const t = e.changedTouches[0];
+		const dx = t.clientX - s.x;
+		const dy = Math.abs(t.clientY - s.y);
+		if (dx < 80 || dy > dx / 2) return;
+		const top = openOverlays()[0];
+		if (top) top[1]();
+	},
+	{ passive: true },
+);
