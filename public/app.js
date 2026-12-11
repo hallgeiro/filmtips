@@ -1779,6 +1779,7 @@ $('#q').addEventListener('input', (e) => {
 		searchPeopleSeq++;
 		$('#results').innerHTML = '';
 		$('#search-people').innerHTML = '';
+		$('#search-lib').innerHTML = '';
 		$('#search-status').textContent = '';
 		return;
 	}
@@ -1886,9 +1887,18 @@ async function search(q) {
 	api('/api/search/people?q=' + encodeURIComponent(q))
 		.then(({ results }) => seq === searchPeopleSeq && renderSearchPeople(results))
 		.catch(() => {});
+	// Filmer i biblioteket som ikke finnes som film hos TMDB (f.eks. Small Axe-filmene), på tittel, regissør eller medvirkende
+	$('#search-lib').innerHTML = '';
+	api('/api/library?notmdb=1&limit=12&q=' + encodeURIComponent(q))
+		.then(({ results }) => {
+			if (seq !== searchPeopleSeq || !results.length) return;
+			const wrap = lib.view === 'list' ? 'space-y-2' : 'grid grid-cols-2 sm:grid-cols-3 gap-3';
+			$('#search-lib').innerHTML = `<h3 class="mb-2 text-sm font-semibold text-amber-300">📀 Bare i biblioteket</h3><div class="${wrap}">${results.map(libItemHtml).join('')}</div>`;
+		})
+		.catch(() => {});
 	try {
 		const { results } = await api('/api/search?q=' + encodeURIComponent(q));
-		$('#search-status').textContent = results.length ? '' : 'Ingen treff.';
+		$('#search-status').textContent = results.length || $('#search-lib').innerHTML ? '' : 'Ingen treff.';
 		lastSearchResults = results;
 		renderSearchResults();
 	} catch (err) {
@@ -1896,6 +1906,12 @@ async function search(q) {
 	}
 }
 
+$('#search-lib').addEventListener('click', (e) => {
+	const fix = e.target.closest('.fix-btn');
+	if (fix) return openFix(JSON.parse(fix.dataset.fix));
+	const ep = e.target.closest('.lib-item[data-episode]');
+	if (ep) openEpisode(JSON.parse(ep.dataset.episode));
+});
 $('#results').addEventListener('click', (e) => {
 	const btn = e.target.closest('.movie');
 	if (btn) openMovie(JSON.parse(btn.dataset.movie));
