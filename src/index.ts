@@ -95,7 +95,7 @@ async function isAdmin(c: Ctx): Promise<boolean> {
 	return safeEqual(cookie, await sessionToken(pw, 'filmtips-admin-v1'))
 }
 
-// ---------- Egne biblioteker (punkt 147) ----------
+// ---------- Egne biblioteker (punkt 148) ----------
 // Hver rad i `library` har en eier (`owner`, et navn fra USERS). Alle innloggede ser alle biblioteker, men bare eieren
 // endrer sitt eget. Admin kan i tillegg rette enkeltrader i andres biblioteker (Rett match, cover, fjern).
 // Klienten sender biblioteket som er valgt i Bibliotek-menyen i headeren `x-bibliotek` (URI-kodet). Det styrer listen i

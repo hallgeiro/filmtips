@@ -11,7 +11,7 @@ const esc = (s) =>
 let users = [];
 let isAdmin = false;
 let me = '';
-// Egne biblioteker (punkt 147): biblioteket som vises (menyen i Bibliotek) og ditt eget. Valgt bibliotek sendes i
+// Egne biblioteker (punkt 148): biblioteket som vises (menyen i Bibliotek) og ditt eget. Valgt bibliotek sendes i
 // headeren x-bibliotek og styrer listen i Bibliotek og 📀-merkene overalt. Du kan bare endre ditt eget (admin kan rette alle).
 let libOwner = '';
 let myLibrary = null;
