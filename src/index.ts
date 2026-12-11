@@ -11,6 +11,7 @@ type Bindings = {
 	USERS: string
 	INITIALS?: string
 	BACKUP?: R2Bucket // R2-bøtta filmtips-backup: nattlige sikkerhetskopier
+	CF_VERSION_METADATA?: { id: string; tag?: string; timestamp?: string } // versjonen som kjører (punkt 160)
 }
 type Ctx = Context<{ Bindings: Bindings }>
 
@@ -75,6 +76,13 @@ app.get('/api/login-info', async (c) => {
 	const { results } = await c.env.DB.prepare(`SELECT username FROM user_pins`).all<{ username: string }>()
 	const users = getUsers(c.env)
 	return c.json({ users, pinUsers: users.filter((u) => results.some((r) => r.username === u)) })
+})
+
+// Versjonen som kjører nå (ny for hver utrulling). Appen spør når den kommer i forgrunnen igjen og hvert 10. minutt,
+// og viser «Ny versjon – trykk for å oppdatere» når den er en annen enn da siden ble lastet (punkt 160).
+app.get('/api/version', (c) => {
+	c.header('cache-control', 'no-store')
+	return c.json({ version: c.env.CF_VERSION_METADATA?.id ?? 'lokal' })
 })
 
 // Alt under her krever innlogging: gyldig PIN-identitet (cookie signert med PIN-hashen) eller admin-cookie.
