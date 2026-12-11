@@ -5,6 +5,11 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<meta name="theme-color" content="#0f172a" />
 	<title>Filmtips</title>
+	<!-- «Legg til på startskjermen» (punkt 153): ikon og navn når appen legges på telefonens hjemskjerm -->
+	<link rel="manifest" href="/manifest.webmanifest" />
+	<link rel="icon" type="image/png" sizes="192x192" href="/ikon/ikon-192.png" />
+	<link rel="apple-touch-icon" href="/ikon/apple-touch-icon.png" />
+	<meta name="apple-mobile-web-app-title" content="Filmtips" />
 	<script>
 		// Lyst utseende er standard; «mork» gir det gamle mørke utseendet (se lys.css). Settes før siden tegnes.
 		try { if (localStorage.getItem('filmtips_utseende') !== 'mork') document.documentElement.classList.add('lys'); } catch { document.documentElement.classList.add('lys'); }

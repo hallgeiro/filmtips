@@ -4587,3 +4587,47 @@ $('#modal-body').addEventListener('click', (e) => {
 		openMovie(JSON.parse(film.dataset.movie));
 	}
 });
+
+/* ---------- Tilbake-knappen på mobil (punkt 153) ---------- */
+// Telefonens tilbake-knapp (og sveip tilbake på iPhone) lukket hele appen, fordi vinduene ikke ligger i nettleserhistorikken.
+// Nå legges det inn ett historikk-steg hver gang et vindu åpnes. Tilbake lukker det øverste vinduet i stedet for å forlate
+// appen (filmvinduet åpnet fra en personside går tilbake til personsiden, som med ×). Lukkes vinduet med × eller
+// bakgrunnen, fjernes steget igjen, så historikken ikke fylles opp.
+// Øverst først (z-30 før z-20). `close` gjør det samme som vinduets egen ×.
+const BACK_OVERLAYS = [
+	['pin-modal', () => $('#pin-cancel').click()],
+	['restore-modal', () => closeRestore()],
+	['fix-modal', () => closeFix()],
+	['add-modal', () => closeAdd()],
+	['modal', () => closeModal()],
+];
+let backSteps = 0; // historikk-steg lagt inn for vinduer som er åpne nå
+let backIgnore = 0; // popstate vi selv har utløst med history.go(-n), som skal overses
+const openOverlays = () => BACK_OVERLAYS.filter(([id]) => !$(`#${id}`).classList.contains('hidden'));
+
+function syncBackSteps() {
+	const open = openOverlays().length;
+	while (backSteps < open) {
+		history.pushState({ filmtipsVindu: true }, '');
+		backSteps++;
+	}
+	if (backSteps > open) {
+		// Lukket med × e.l.: ta bort stegene uten å lukke noe mer
+		backIgnore++;
+		history.go(open - backSteps);
+		backSteps = open;
+	}
+}
+
+window.addEventListener('popstate', () => {
+	if (backIgnore > 0) return void backIgnore--;
+	if (backSteps === 0) return; // ingen vinduer åpne: vanlig tilbake
+	backSteps--; // nettleseren har allerede tatt steget
+	const top = openOverlays()[0];
+	if (top) top[1]();
+	// Er vinduet fortsatt åpent (f.eks. tilbake til personsiden, eller restore som er opptatt), legges steget inn igjen
+	queueMicrotask(syncBackSteps);
+});
+
+const backObserver = new MutationObserver(() => queueMicrotask(syncBackSteps));
+for (const [id] of BACK_OVERLAYS) backObserver.observe($(`#${id}`), { attributes: true, attributeFilter: ['class'] });
