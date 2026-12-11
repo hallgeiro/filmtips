@@ -83,6 +83,8 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | «Sett» med mange filmer | Ingen grense på 2 000, 200 rader om gangen med «Vis flere», lett oppsummering til kortet i Lister (123) | Slått sammen (PR #97), **virker live** (eieren 2026-12-10: «Alle (8367)», «Vis flere» virker) |
 | «Vil se» (watchlist) | Knapp i filmvinduet, kort og filter i Lister, egen side, import av watchlist.csv; fjernes når filmen er sett. Ny tabell `watchlist` (125) | Slått sammen (PR #99), **virker live** (eieren 2026-12-10: 367 filmer importert; knappen virker) |
 | «Å rette» | Filmer som ikke ble funnet ved import, lagres og kan rettes senere fra kortet «🛠 Å rette» i Lister; Sett og Vil se med plakatvisning; knappen heter bare «🎯 Vil se». Ny tabell `import_fix` (127) | Slått sammen (PR #100); virker live (4 filmer lagret ved ny watchlist-import, sjekket i D1). Linjen over plakatveggen (128) **virker live**. Søk med TV bygget om (129, PR #102) **virker live** (eieren 2026-12-10: Lisey's Story, Brand New Cherry Flavor og Archie rettet og står på Vil se som TV; Vil se = 371). Tokyo Decadence (trolig voksenmerket hos TMDB, søket bruker `include_adult=false`) ble funnet med IMDb-kode. «Å rette» er tom; Vil se = 372 |
+| Likt bibliotekantall for personer | Personkortet i Søk teller som personsiden; «Vis i biblioteket» bruker TMDB-id for alle roller, også regi (CLZ «Shohei Imamura» ≠ TMDB «Shōhei Imamura»); nye/rettede filmer får medvirkende med en gang (132) | Slått sammen (PR #105) 2026-12-11, bygget grønt. **Ikke bekreftet av eieren** (sjekk Imamura og Oshima; kjør «Hent medvirkende» for 4 filmer som manglet) |
+| «Fjern match» beholder eget cover (133) | Før ble `poster_path` alltid tømt | Slått sammen (PR #106) 2026-12-11, bygget grønt. **Ikke prøvd live** (eieren skal fjerne treffet på Lovers Rock) |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -207,7 +209,7 @@ Alt under er bekreftet live av eieren, med ARBEIDSLOGG-punkt i parentes.
 
 ## Bestemt for neste økt, i rekkefølge
 
-Ingen pull requests står åpne ved slutten av fjerde økt. Alt fra fjerde økt er bekreftet live.
+Ingen pull requests står åpne ved slutten av fjerde økt. Alt fra fjerde økt er bekreftet live. 2026-12-11: PR #105 og #106 slått sammen (punkt 132–133), ikke bekreftet ennå.
 
 1. **Anmeldelser fra Letterboxd** (reviews.csv) som anbefalinger: foreslått, ikke bestemt. Anbefalinger ser alle, så eieren bør krysse av for hvilke som tas med. Spør og vis plan først.
 2. **Test filmkveld** med ekte data (sjekkliste: vanlig bruker foreslår kveld; svar på «Kommer du?»; foreslå og stem, «Leder: …»; admin velger vinner og «Åpne igjen»; «Etter kvelden» med sett/karakter/«Ta med»; «Kopier oppsummering»; kveld i fortiden). Sletting av egen kveld virker live (punkt 80). Tips: «Vil se» kan kobles til filmkveld (ønsker) senere; spør først.
@@ -221,11 +223,13 @@ Ingen pull requests står åpne ved slutten av fjerde økt. Alt fra fjerde økt 
     - George Harrison: Living in the Material World (2011, 2770)
     - Elvis Presley: The Searcher (2018, 1534)
     Painted Skin (2155) er rettet til film. Det er mer å gjøre med TV-oppføringene generelt; eieren vil ta den jobben senere.
-6. Rett match: 12 Plex-filer uten treff (ARBEIDSLOGG 85) og de ca. 30 eldre. Automatisk avslutning av filmkveld (krever kolonne, spør først). Stemmebonus i felleslister etter bruk.
-7. Ikke bekreftet av eieren: varsel om ny liste (68), datofeltet i «Ny filmkveld» på mobil (80a), beskrivelsen med «Mer ▾» (79). «Å rette» er bare prøvd live for «Vil se»; retting til en liste (plass) og til «Sett» (karakter, datoer) er bare prøvd i SQLite/Chromium.
-8. Gjøremål for eieren står under «Gjøremål for eieren» (ADMIN_PASSWORD, grenbygg, automatisk sletting av grener, gamle grener, gamle PIN-er, sikkerhetskopi i Google Drive, og `DROP TABLE library_backup_20261209` når biblioteket ser riktig ut).
-9. Flytting til egen server er utredet i [flytting.md](flytting.md); ikke bestemt. Ta det bare opp hvis eieren spør.
-10. Arbeidsflyt som virket: plan først, gren, test (Chromium med falsk API og Tailwind bygget lokalt, SQL i SQLite), pull request, eieren svarer ja, Claude slår sammen og venter på grønt bygg, eieren bekrefter, dokumentasjon i egen liten PR.
+6. **Feile TMDB-treff (2026-12-11):** 16 filmer har feil treff, og riktig treff er funnet. Eieren retter dem med «Rett match» (liste i prosjektmappen `filmtips/mulig-feil-tmdb-treff.md`: Birdman, Dark Mirror → 1946, I Love You I Love You, Mirror, Split, Stairs, Talk to Me, Tango, The Chair, The Code = «Thick as Thieves», The King, The Sparrow, The Visitor, The Witch, Under the Skin, Sønner av Norge → 2011). Last of the Badmen, Slender Man og Tim Minchin har riktig treff, men feil regissørfelt. Lovers Rock skal stå som egen film uten treff (eieren fjerner treffet selv).
+7. **Idé, senere: koble en film til en TV-episode** (fra eieren 2026-12-11). Lovers Rock, Mangrove og Alex Wheatle (Small Axe) er egne filmer, men TMDB har dem bare som episoder av Small Axe (Mangrove og Alex Wheatle finnes som tomme filmoppføringer uten medvirkende). Støtte for å koble en bibliotekrad til `/tv/<id>/season/<s>/episode/<e>` ville gi medvirkende. Krever trolig nye kolonner (spør før D1-endring).
+8. Rett match: 12 Plex-filer uten treff (ARBEIDSLOGG 85) og de ca. 30 eldre. Automatisk avslutning av filmkveld (krever kolonne, spør først). Stemmebonus i felleslister etter bruk.
+9. Ikke bekreftet av eieren: varsel om ny liste (68), datofeltet i «Ny filmkveld» på mobil (80a), beskrivelsen med «Mer ▾» (79). «Å rette» er bare prøvd live for «Vil se»; retting til en liste (plass) og til «Sett» (karakter, datoer) er bare prøvd i SQLite/Chromium.
+10. Gjøremål for eieren står under «Gjøremål for eieren» (ADMIN_PASSWORD, grenbygg, automatisk sletting av grener, gamle grener, gamle PIN-er, sikkerhetskopi i Google Drive, og `DROP TABLE library_backup_20261209` når biblioteket ser riktig ut).
+11. Flytting til egen server er utredet i [flytting.md](flytting.md); ikke bestemt. Ta det bare opp hvis eieren spør.
+12. Arbeidsflyt som virket: plan først, gren, test (Chromium med falsk API og Tailwind bygget lokalt, SQL i SQLite), pull request, eieren svarer ja, Claude slår sammen og venter på grønt bygg, eieren bekrefter, dokumentasjon i egen liten PR.
 
 ## Lærdom fra økta
 
