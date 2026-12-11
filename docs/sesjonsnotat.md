@@ -93,7 +93,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Karakter med stjerner | Ti stjerner med halve steg (1, 1,5 … 10) i filmvinduet, trykk eller dra; halve karakterer lagres som desimal uten D1-endring (138) | Slått sammen (PR #112) 2026-12-11, bygget grønt. **Virker live** (eieren 2026-12-11: «Stjerneskalaen virker fint») |
 | Nye brukere Roy og Odd Harald | Lagt til i `vars.USERS` i `wrangler.jsonc`; lager PIN selv første gang (144) | Pull request åpnet 2026-12-11. **Ikke bekreftet av eieren**; navnet med mellomrom er ikke prøvd i nettleser |
 | Egne biblioteker | Kolonnen `library.owner`; meny «📚 Mitt bibliotek / Hallgeirs bibliotek» i Bibliotek; valgt bibliotek styrer listen og 📀-merkene overalt; bare eieren endrer, admin kan rette alle; medvirkende deles (148) | SQL kjørt i D1 2026-12-11 etter eierens ja (6 671 rader → Hallgeir, kopi i `library_backup_20261211`). PR #126 åpen. **Ikke prøvd live**; utseendet på menyen er ikke sett |
-| Lasttest og rettelser (149) | Lasttest med k6 mot lokal kopi (rapport «Lasttest av Filmtips»): ingen feil opp til 200 brukere. Billigere søk i Bibliotek (ett `EXISTS`, telling bare på første side) og ingen 500-feil ved samtidige ønsker/stemmer på filmkveld | Pull request åpnet 2026-12-11. **Ikke bekreftet av eieren.** Eieren bør sjekke om kontoen er på gratisplanen og se D1 → filmtips → Metrics (leste rader per dag) |
+| Lasttest og rettelser (149) | Lasttest med k6 mot lokal kopi (rapport «Lasttest av Filmtips»): ingen feil opp til 200 brukere. Billigere søk i Bibliotek (ett `EXISTS`, telling bare på første side) og ingen 500-feil ved samtidige ønsker/stemmer på filmkveld | Slått sammen (PR #125) 2026-12-11, bygget grønt. **Ikke bekreftet i nettleser.** Kontoen står på **Workers Paid** og R2 Paid (skjermbilde fra eieren 2026-12-11), så D1-grensene på gratisplanen (5 mill. leste rader per døgn) gjelder ikke (150) |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -244,7 +244,7 @@ Ingen pull requests står åpne ved slutten av fjerde økt. Alt fra fjerde økt 
 ## Lærdom fra økta
 
 - (2026-12-11) Spørringer mot `library` må filtrere på `owner` (valgt bibliotek med `viewLib`, eget med `myLib`). Spilletid og regissør kan hentes fra alle bibliotekene, men formater (📀-merket) bare fra valgt bibliotek. Workeren kan kjøres i Node (`--experimental-strip-types`) mot `node:sqlite` med en liten falsk D1 og falsk `fetch`; `crypto.subtle.timingSafeEqual` må da lages med `node:crypto`.
-- (2026-12-11) Lasttest: k6 (binær fra GitHub-releases) mot `wrangler dev` med lokal D1 og en falsk TMDB-tjener virker i skyøkta (sett `NO_PROXY=127.0.0.1`, `WRANGLER_SEND_METRICS=false`). Live-siden testes ikke uten eierens ja, og nesten alt der krever innlogging. Skript og syntetiske data: prosjektmappen `filmtips/lasttest/`. Største risiko er D1-kvoten for leste rader (gratisplan 5 mill./døgn, håndheves fra 2026-09-01), ikke antall brukere.
+- (2026-12-11) Lasttest: k6 (binær fra GitHub-releases) mot `wrangler dev` med lokal D1 og en falsk TMDB-tjener virker i skyøkta (sett `NO_PROXY=127.0.0.1`, `WRANGLER_SEND_METRICS=false`). Live-siden testes ikke uten eierens ja, og nesten alt der krever innlogging. Skript og syntetiske data: prosjektmappen `filmtips/lasttest/`. Kontoen står på Workers Paid (D1: 25 mrd. leste rader/mnd inkludert), så gratisgrensene gjelder ikke; hold likevel tunge spørringer billige.
 - (Fjerde økt) Eieren vil ha plakatvisning (▦/☰, delt valg via `lib.view`) på alle nye lister og listesider.
 - (Fjerde økt) Eieren vil ikke ha «rolle» om regi/skuespill/manus/foto (betyr skuespillerrolle på norsk); bruk «bidrag» i synlige tekster, også «Vis bidrag» (ikke «bidragene»).
 - (Fjerde økt) `matchTitle` kan velge en TV-tittel når filmen ikke gir et sikkert treff (f.eks. «Force of Evil» 1948 → tv 43448). Sjekk `media_type` i D1 når en film vises som «TV» uten plakat.
@@ -307,7 +307,7 @@ SLIK ER DET SATT OPP
 - TMDB og live-siden nås ikke fra skyøkta. Test i Chromium med falsk API og Tailwind bygget lokalt, og SQL i SQLite. Si ærlig hva som ikke er prøvd.
 - Secrets settes i Cloudflare (Runtime), aldri i koden. Ikke rør andre Workers på kontoen. Repo-innstillinger kan ikke endres herfra.
 - Flytting til egen server er utredet i docs/flytting.md (ikke bestemt).
-- Lasttest (k6 mot lokal wrangler dev, skript i prosjektmappen filmtips/lasttest/): appen tåler mange flere enn familien. Største risiko er D1-kvoten for leste rader på gratisplanen; hold tunge spørringer (søk i Bibliotek, «alt for en person») billige.
+- Lasttest (k6 mot lokal wrangler dev, skript i prosjektmappen filmtips/lasttest/): appen tåler mange flere enn familien. Cloudflare-kontoen står på Workers Paid og R2 Paid, så gratisgrensene (f.eks. 5 mill. leste D1-rader per døgn) gjelder ikke. Hold likevel tunge spørringer (søk i Bibliotek, «alt for en person») billige.
 
 VIKTIG
 - Jeg har ikke terminal på jobb-PC-en. Alt jeg skal gjøre må være klikk i nettleser, GitHub eller Cloudflare. Plex-filer hentes på Macen hjemme; Plex-tokenet skal aldri i chatten.
