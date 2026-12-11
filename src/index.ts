@@ -2238,6 +2238,8 @@ app.get('/api/library', async (c) => {
 	const mediaType = c.req.query('media_type')
 	if (mediaType === 'movie' || mediaType === 'tv') (where.push('media_type = ?'), args.push(mediaType))
 	if (unmatched) where.push('tmdb_id IS NULL AND episode IS NULL AND collection = 0')
+	// Søk-fanen: filmer som ikke finnes som film hos TMDB (uten treff eller koblet til en episode), så de også kan søkes opp der
+	if (c.req.query('notmdb') === '1') where.push('tmdb_id IS NULL AND collection = 0')
 	if (c.req.query('review') === '1') where.push("((tmdb_id IS NULL AND episode IS NULL AND collection = 0) OR match = 'fuzzy')")
 	const w = where.length ? 'WHERE ' + where.join(' AND ') : ''
 
