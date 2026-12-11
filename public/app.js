@@ -1086,7 +1086,7 @@ $('#fix-cancel').addEventListener('click', closeFix);
 $('#fix-modal').addEventListener('click', (e) => e.target.id === 'fix-modal' && closeFix());
 
 /* ---------- Sikkerhetskopi (admin) ---------- */
-// Laster ned en fersk kopi (alle tabeller unntatt PIN-er og medvirkende) og viser de nattlige kopiene i skyen (R2)
+// Laster ned en fersk kopi (alle tabeller unntatt PIN-er) og viser de nattlige kopiene i skyen (R2)
 $('#backup').addEventListener('click', async () => {
 	const status = $('#import-status');
 	try {
@@ -1118,6 +1118,7 @@ const RESTORE_LABEL = {
 	library: 'Bibliotek', covers: 'Egne cover', recommendations: 'Anbefalinger', rec_comments: 'Kommentarer', ratings: 'Karakterer',
 	seen_films: 'Sett', viewings: 'Visninger', film_lists: 'Lister', film_list_items: 'Filmer i lister', film_list_members: 'Samarbeid om lister',
 	movie_nights: 'Filmkvelder', wishes: 'Ønsker (filmkveld)', wish_votes: 'Stemmer (filmkveld)', night_rsvps: 'Påmeldinger (filmkveld)', watchlist: 'Vil se',
+	library_people: 'Medvirkende (bibliotek)',
 };
 let restoreData = null;
 let restoreBusy = false;
@@ -1181,7 +1182,8 @@ $('#restore-go').addEventListener('click', async () => {
 		restoreBusy = false;
 		$('#restore-confirm').value = '';
 		restoreReady();
-		if (tables.includes('library')) alert('Biblioteket er gjenopprettet. Trykk «Hent medvirkende» for å hente skuespillere og annet på nytt hvis noe mangler.');
+		if (tables.includes('library') && !tables.includes('library_people'))
+			alert('Biblioteket er gjenopprettet. Trykk «Hent medvirkende» for å hente skuespillere og annet på nytt hvis noe mangler.');
 	} catch (err) {
 		restoreBusy = false;
 		restoreReady();

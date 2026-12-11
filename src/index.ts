@@ -3310,14 +3310,30 @@ app.notFound((c) => (c.req.path.startsWith('/api/') ? c.json({ error: 'Ikke funn
 const BACKUP_TABLES = [
 	'library', 'covers', 'recommendations', 'rec_comments', 'ratings', 'seen_films', 'viewings',
 	'film_lists', 'film_list_items', 'film_list_members', 'movie_nights', 'wishes', 'wish_votes', 'night_rsvps', 'watchlist', 'import_fix',
+	// Medvirkende (punkt 159): stor (over 100 000 rader), men uten den må alt hentes fra TMDB på nytt etter en gjenoppretting
+	'library_people',
 ]
+const BACKUP_PAGE = 20000 // store tabeller leses i bolker (etter rowid), så ingen enkelt spørring blir for stor
 const BACKUP_KEEP = 30 // antall nattlige kopier som beholdes i R2
 
 async function makeBackup(env: Bindings): Promise<string> {
 	const tables: Record<string, unknown[]> = {}
 	for (const t of BACKUP_TABLES) {
 		try {
-			tables[t] = (await env.DB.prepare(`SELECT * FROM ${t}`).all()).results
+			const rows: unknown[] = []
+			let after = -1
+			for (;;) {
+				const { results } = await env.DB.prepare(`SELECT rowid AS _rowid, * FROM ${t} WHERE rowid > ? ORDER BY rowid LIMIT ${BACKUP_PAGE}`)
+					.bind(after)
+					.all<Record<string, unknown>>()
+				for (const r of results) {
+					after = r._rowid as number
+					delete r._rowid
+					rows.push(r)
+				}
+				if (results.length < BACKUP_PAGE) break
+			}
+			tables[t] = rows
 		} catch {
 			tables[t] = [] // tabellen finnes ikke (ennå)
 		}
