@@ -1,0 +1,9 @@
+# Sikkerhetshoder for sidene og filene i public/ (punkt 161). API-svarene får sine i src/index.ts.
+# CSP: bare skript fra appen selv (og strekkodeleseren fra unpkg, som lastes ved skanning), bilder fra TMDB,
+# kall bare til appen selv, og siden kan ikke bygges inn i andre sider.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://unpkg.com/html5-qrcode@2.3.8/; style-src 'self' 'unsafe-inline'; img-src 'self' https://image.tmdb.org data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()

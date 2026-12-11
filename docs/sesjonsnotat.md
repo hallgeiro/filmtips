@@ -101,8 +101,10 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Tilbake mellom faner (157) | Tilbake går til forrige fane eller visning (liste, filmkveld, Sett, Vil se) og til slutt Søk før appen forlates | Slått sammen (PR #134) 2026-12-11. Prøvd i Chromium med iPhone-emulering, **ikke på ekte iPhone** |
 | Tailwind som fil (158) | `public/tailwind.css` bygget med `npm run css` i stedet for Play CDN; sjekken «Tester» feiler hvis filen er utdatert | Slått sammen (PR #135) 2026-12-11; live-siden laster `tailwind.css` og ikke CDN-en (sjekket i nettleser). Skjermbilder like før og etter |
 | Tryggere sikkerhetskopier (159) | Medvirkende med i alle kopier; gjenoppretting prøves automatisk i testene; oppskrift i `docs/gjenoppretting.md` | Slått sammen (PR #136) 2026-12-11. Ikke prøvd mot ekte data; første nattlige kopi med medvirkende kommer natten etter |
+| Ny versjon-knapp (160) | Appen sier selv fra når en ny versjon er lagt ut («🔄 Ny versjon – trykk for å oppdatere»), via `/api/version` og `CF_VERSION_METADATA` | Slått sammen (PR #137) 2026-12-11; `/api/version` svarer live (sjekket). Knappen kan først sees ved neste utrulling |
+| Sikkerhetshoder (161) | CSP og andre sikkerhetshoder i `public/_headers` og for API-et; tema-skriptet flyttet til `public/tema.js` | Slått sammen (PR #138) 2026-12-11. Ingen CSP-brudd i Chromium; **strekkodeskanning ikke prøvd** |
 | Ny versjon-knapp (160) | Appen sier selv fra når en ny versjon er lagt ut («🔄 Ny versjon – trykk for å oppdatere»), via `/api/version` og `CF_VERSION_METADATA` | Pull request åpen. Virker først ved utrullingen etter denne |
-| Engelske titler i D1 (162) | Tabellen `title_en` husker engelske titler, så de ikke hentes fra TMDB i hver ny Worker-instans; høyst 40 nye per forespørsel | Pull request åpen. **D1-tabellen må lages før sammenslåing** |
+| Engelske titler i D1 (162) | Tabellen `title_en` husker engelske titler, så de ikke hentes fra TMDB i hver ny Worker-instans; høyst 40 nye per forespørsel | Tabellen `title_en` laget i D1 2026-12-11 etter eierens ja, deretter slått sammen (PR #140). Ikke bekreftet live |
 | Lasttest og rettelser (149) | Lasttest med k6 mot lokal kopi (rapport «Lasttest av Filmtips»): ingen feil opp til 200 brukere. Billigere søk i Bibliotek (ett `EXISTS`, telling bare på første side) og ingen 500-feil ved samtidige ønsker/stemmer på filmkveld | Slått sammen (PR #125) 2026-12-11, bygget grønt. **Ikke bekreftet i nettleser.** Kontoen står på **Workers Paid** og R2 Paid (skjermbilde fra eieren 2026-12-11), så D1-grensene på gratisplanen (5 mill. leste rader per døgn) gjelder ikke (150) |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
@@ -311,6 +313,7 @@ SLIK ER DET SATT OPP
 - Når noe går galt med dataene: følg docs/gjenoppretting.md.
 - Sikkerhetskopi: «💾 Sikkerhetskopi ▾» nederst på siden (admin) → «⬇ Last ned» (lokal fil), og nattlig kopi i R2 (30 beholdes). Gjenoppretting: samme meny → «↺ Gjenopprett…» (tar ny kopi først). Import (CLZ, Plex): «⬆ Importer ▾» nederst. user_pins er aldri med.
 - Innlogging: navn + 6-sifret PIN. Sperre ved feil i tabellen login_locks (punkt 153): 5 feil per nett-adresse, 20 per navn, låsetid som dobles opptil 24 t; samme for admin-passordet.
+- Sikkerhetshoder (CSP) står i public/_headers. Nye eksterne skript, bilder eller kall må legges til der, ellers blokkeres de (punkt 161).
 - Tailwind: kjør `npm run css` etter endringer i klasser i public/index.html eller public/app.js, og sjekk inn public/tailwind.css (punkt 158).
 - Tester: `npm test` før hver push (test/*.test.ts, Vitest med @cloudflare/vitest-plugin). Nye regler for tilgang skal ha en test. GitHub-sjekken «Tester» skal være grønn før jeg spør om sammenslåing.
 - Titler vises på engelsk automatisk via en middleware på GET /api/* (ARBEIDSLOGG 45–46), lagret i tabellen title_en (punkt 162).
