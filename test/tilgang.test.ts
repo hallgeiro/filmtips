@@ -68,8 +68,13 @@ describe('filmkveld', () => {
 		const id = ny.data.id
 		expect(ny.data.invited).toEqual(['Eirik', 'Roy'])
 		const alle = await api('/api/nights', { body: { username: 'Roy', title: 'For alle', date: '2030-02-02' }, cookie: roy })
-		// Daniel og admin med navn (Hallgeir) ser ikke kvelden, verken i listen eller direkte
-		for (const cookie of [daniel, admin]) {
+		// Daniel ser ikke kvelden, verken i listen eller direkte; admin ser alle kvelder
+		const adm = await api('/api/nights', { cookie: admin })
+		expect(adm.data.results.map((n: any) => n.id)).toContain(id)
+		expect((await api(`/api/nights/${id}`, { cookie: admin })).status).toBe(200)
+		const hallgeir = await loggInn('Hallgeir')
+		expect((await api(`/api/nights/${id}`, { cookie: hallgeir })).status).toBe(404)
+		for (const cookie of [daniel]) {
 			const liste = await api('/api/nights', { cookie })
 			expect(liste.data.results.map((n: any) => n.id)).not.toContain(id)
 			expect(liste.data.results.map((n: any) => n.id)).toContain(alle.data.id)

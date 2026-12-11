@@ -2001,12 +2001,12 @@ async function actAs(c: Ctx, name: unknown): Promise<{ user: string } | { error:
 // ---------- Inviterte til filmkveld (punkt 167) ----------
 // Den som oppretter en kveld kan velge hvem som er invitert (tabellen `night_invites`). Ingen rader = alle er invitert
 // (slik er alle kvelder fra før). Andre ser verken kvelden, varselet eller ønskene: alle ruter under sjekker dette på
-// serveren. Den som opprettet kvelden ser den alltid. Admin uten PIN-identitet ser alle kvelder; admin med navn
-// (Hallgeir) ser bare kvelder han er invitert til, som alle andre.
+// serveren. Den som opprettet kvelden ser den alltid. Admin ser alle kvelder (eieren 2026-12-11: «som admin skal jeg
+// kunne se alle filmkvelder»).
 const NIGHT_VISIBLE = `(NOT EXISTS (SELECT 1 FROM night_invites i WHERE i.night_id = n.id) OR n.created_by = ? OR EXISTS (SELECT 1 FROM night_invites i WHERE i.night_id = n.id AND i.username = ?))`
 
-// Hvem filmkveldene vises for: navnet ditt, eller null for admin uten navn (ser alt)
-const nightViewer = (c: Ctx) => getIdentity(c)
+// Hvem filmkveldene vises for: navnet ditt, eller null for admin (ser alt)
+const nightViewer = async (c: Ctx) => ((await isAdmin(c)) ? null : getIdentity(c))
 
 // Kvelden hvis den finnes og du kan se den, ellers null (samme svar for begge, så skjulte kvelder ikke avsløres)
 async function visibleNight<T = Record<string, unknown>>(c: Ctx, id: number): Promise<T | null> {
