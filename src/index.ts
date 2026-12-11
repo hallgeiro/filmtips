@@ -2352,8 +2352,9 @@ app.patch('/api/admin/library/:id', async (c) => {
 	const body = await c.req.json<{ tmdb_id?: number | null; media_type?: string }>().catch(() => ({} as { tmdb_id?: number | null; media_type?: string }))
 
 	if (body.tmdb_id === null) {
+		// Eget cover («/api/cover/…») beholdes; bare plakaten fra TMDB fjernes
 		const res = await c.env.DB.prepare(
-			`UPDATE library SET tmdb_id = NULL, tmdb_title = NULL, poster_path = NULL, media_type = 'movie', match = 'none' WHERE id = ?`,
+			`UPDATE library SET tmdb_id = NULL, tmdb_title = NULL, poster_path = CASE WHEN poster_path LIKE '/api/cover/%' THEN poster_path ELSE NULL END, media_type = 'movie', match = 'none' WHERE id = ?`,
 		)
 			.bind(id)
 			.run()
