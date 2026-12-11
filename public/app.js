@@ -450,7 +450,7 @@ function libItemHtml(m) {
 	return `
 			<div class="relative">
 			<button ${movieAttr}
-				class="lib-item flex h-full w-full flex-col justify-start text-left bg-slate-800 rounded-xl overflow-hidden ${hover}">
+				class="lib-item flex h-full w-full flex-col justify-start text-left bg-slate-800 plakatkort overflow-hidden ${hover}">
 				<div class="aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, shown)}</div>
 				<div class="p-2">
 					${gridTitle(shown, m.avg_rating)}
@@ -1814,7 +1814,7 @@ function searchItemHtml(m) {
 	}
 	return `
 			<button data-movie='${data}'
-				class="movie flex flex-col justify-start text-left bg-slate-800 rounded-xl overflow-hidden hover:ring-2 hover:ring-amber-400">
+				class="movie flex flex-col justify-start text-left bg-slate-800 plakatkort overflow-hidden hover:ring-2 hover:ring-amber-400">
 				<div class="aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, m.title)}</div>
 				<div class="p-2">
 					${gridTitle(m.title, m.avg_rating)}
@@ -2081,7 +2081,7 @@ function renderLists() {
 			: 'Ingen lister ennå. Lag den første!';
 	$('#lists-list').innerHTML = items
 		.map(
-			(it) => `<button ${it.attr} class="flex flex-col justify-start text-left bg-slate-800 rounded-xl overflow-hidden hover:ring-2 hover:ring-amber-400 ${it.ring || ''}">
+			(it) => `<button ${it.attr} class="flex flex-col justify-start text-left bg-slate-800 plakatkort overflow-hidden hover:ring-2 hover:ring-amber-400 ${it.ring || ''}">
 				${listCollage(it.posters, it.empty)}
 				<div class="p-2">
 					<div class="text-sm font-semibold leading-tight break-words">${it.icon ? `${it.icon} ` : ''}${esc(it.title)}</div>
@@ -2248,7 +2248,7 @@ $('#list-back').addEventListener('click', () => {
 function listGridCard({ attr, cls = 'list-movie', poster, title, year, tv, rating, formats, runtime, rank, controls = '', extra = '' }) {
 	const meta = `${esc(year ?? '')}${tv ? ' · TV' : ''}`;
 	return `<div class="flex flex-col">
-		<button ${attr} class="${cls} flex w-full flex-1 flex-col justify-start text-left bg-slate-800 rounded-xl overflow-hidden hover:ring-2 hover:ring-amber-400">
+		<button ${attr} class="${cls} flex w-full flex-1 flex-col justify-start text-left bg-slate-800 plakatkort overflow-hidden hover:ring-2 hover:ring-amber-400">
 			<div class="relative aspect-[2/3] bg-slate-700">${posterTag(poster, title)}${rank ? `<span class="absolute left-1 top-1 rounded-full bg-slate-900/85 px-2 py-0.5 text-sm font-bold text-amber-300">${rank}</span>` : ''}</div>
 			<div class="p-2">
 				${gridTitle(title, rating)}
