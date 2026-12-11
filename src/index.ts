@@ -607,7 +607,15 @@ app.get('/api/search/people', async (c) => {
 						chunks.map((n) => c.env.DB.prepare(`SELECT DISTINCT tmdb_id FROM library WHERE media_type = 'movie' AND tmdb_id IN (${n.map(() => '?').join(',')})`).bind(...n)),
 					)
 					for (const r of out) for (const x of r.results as { tmdb_id: number }[]) own.add(x.tmdb_id)
-					for (const [r, list] of filmIds) r.in_library = new Set(list.filter((id) => own.has(id))).size
+					// Filmer koblet til en TV-episode finnes ikke i filmografien; de telles fra medvirkende i biblioteket
+					const { results: eps } = await c.env.DB.prepare(
+						`SELECT person_id, role, COUNT(DISTINCT tmdb_id) AS n FROM library_people WHERE media_type = 'episode' AND person_id IN (SELECT value FROM json_each(?1)) GROUP BY person_id, role
+						 UNION ALL SELECT person_id, 'all', COUNT(DISTINCT tmdb_id) FROM library_people WHERE media_type = 'episode' AND person_id IN (SELECT value FROM json_each(?1)) GROUP BY person_id`,
+					)
+						.bind(JSON.stringify([...new Set([...filmIds.keys()].map((r) => r.id))]))
+						.all<{ person_id: number; role: string; n: number }>()
+					const epN = new Map(eps.map((r) => [`${r.person_id}:${r.role}`, r.n]))
+					for (const [r, list] of filmIds) r.in_library = new Set(list.filter((id) => own.has(id))).size + (epN.get(`${r.id}:${r.role}`) ?? 0)
 				} catch {}
 			}
 		}
@@ -2191,7 +2199,7 @@ app.get('/api/library', async (c) => {
 		} else
 			// Tittel, regissør, eller en person i medvirkende (skuespiller, foto, manus) fra `library_people`
 			(where.push(
-				`(title LIKE ? OR tmdb_title LIKE ? OR director LIKE ? OR EXISTS (SELECT 1 FROM library_people p WHERE p.tmdb_id = library.tmdb_id AND p.media_type = library.media_type AND p.name LIKE ?))`,
+				`(title LIKE ? OR tmdb_title LIKE ? OR director LIKE ? OR EXISTS (SELECT 1 FROM library_people p WHERE ${LP_MATCH} AND p.name LIKE ?))`,
 			),
 			args.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`))
 	}
@@ -2211,7 +2219,7 @@ app.get('/api/library', async (c) => {
 	if (personId || c.req.query('ids') !== undefined) {
 		const parts: string[] = []
 		if (personId)
-			(parts.push(`EXISTS (SELECT 1 FROM library_people p WHERE p.tmdb_id = library.tmdb_id AND p.media_type = library.media_type AND p.person_id = ?${personRole ? ' AND p.role = ?' : ''})`),
+			(parts.push(`EXISTS (SELECT 1 FROM library_people p WHERE ${LP_MATCH} AND p.person_id = ?${personRole ? ' AND p.role = ?' : ''})`),
 			args.push(personId),
 			personRole && args.push(personRole))
 		if (c.req.query('ids') !== undefined) (parts.push("(media_type = 'movie' AND tmdb_id IN (SELECT value FROM json_each(?)))"), args.push(JSON.stringify(ids)))
@@ -2221,7 +2229,7 @@ app.get('/api/library', async (c) => {
 		if (dirName.length >= 3) {
 			const plain = dirName.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 			parts.push(
-				`((director LIKE ? OR director LIKE ?) AND NOT EXISTS (SELECT 1 FROM library_people p WHERE p.tmdb_id = library.tmdb_id AND p.media_type = library.media_type AND p.role = 'director'))`,
+				`((director LIKE ? OR director LIKE ?) AND NOT EXISTS (SELECT 1 FROM library_people p WHERE ${LP_MATCH} AND p.role = 'director'))`,
 			)
 			args.push(`%${dirName}%`, `%${plain}%`)
 		}
@@ -2229,13 +2237,13 @@ app.get('/api/library', async (c) => {
 	}
 	const mediaType = c.req.query('media_type')
 	if (mediaType === 'movie' || mediaType === 'tv') (where.push('media_type = ?'), args.push(mediaType))
-	if (unmatched) where.push('tmdb_id IS NULL AND collection = 0')
-	if (c.req.query('review') === '1') where.push("((tmdb_id IS NULL AND collection = 0) OR match = 'fuzzy')")
+	if (unmatched) where.push('tmdb_id IS NULL AND episode IS NULL AND collection = 0')
+	if (c.req.query('review') === '1') where.push("((tmdb_id IS NULL AND episode IS NULL AND collection = 0) OR match = 'fuzzy')")
 	const w = where.length ? 'WHERE ' + where.join(' AND ') : ''
 
 	const [rows, count] = await Promise.all([
 		c.env.DB.prepare(
-			`SELECT id, title, year, director, formats, runtime, added_date, tmdb_id, tmdb_title, poster_path, media_type, collection, match,
+			`SELECT id, title, year, director, formats, runtime, added_date, tmdb_id, tmdb_title, poster_path, media_type, collection, match, episode,
 		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = library.tmdb_id AND r.media_type = library.media_type) AS avg_rating
 		 FROM library ${w} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
 		)
@@ -2364,10 +2372,11 @@ app.patch('/api/admin/library/:id', async (c) => {
 	if (body.tmdb_id === null) {
 		// Eget cover («/api/cover/…») beholdes; bare plakaten fra TMDB fjernes
 		const res = await c.env.DB.prepare(
-			`UPDATE library SET tmdb_id = NULL, tmdb_title = NULL, poster_path = CASE WHEN poster_path LIKE '/api/cover/%' THEN poster_path ELSE NULL END, media_type = 'movie', match = 'none' WHERE id = ?`,
+			`UPDATE library SET tmdb_id = NULL, tmdb_title = NULL, poster_path = CASE WHEN poster_path LIKE '/api/cover/%' THEN poster_path ELSE NULL END, media_type = 'movie', match = 'none', episode = NULL WHERE id = ?`,
 		)
 			.bind(id)
 			.run()
+		await c.env.DB.prepare(`DELETE FROM library_people WHERE media_type = 'episode' AND tmdb_id = ?`).bind(id).run()
 		return res.meta.changes ? c.json({ ok: true }) : c.json({ error: 'Fant ikke filmen i biblioteket' }, 404)
 	}
 	const tmdbId = Number(body.tmdb_id)
@@ -2380,10 +2389,11 @@ app.patch('/api/admin/library/:id', async (c) => {
 	} catch {
 		return c.json({ error: 'Fant ikke denne tittelen i TMDB' }, 404)
 	}
-	const res = await c.env.DB.prepare(`UPDATE library SET tmdb_id = ?, tmdb_title = ?, poster_path = CASE WHEN poster_path LIKE '/api/cover/%' THEN poster_path ELSE ? END, media_type = ?, match = 'exact', manual = 1, people_at = NULL WHERE id = ?`)
+	const res = await c.env.DB.prepare(`UPDATE library SET tmdb_id = ?, tmdb_title = ?, poster_path = CASE WHEN poster_path LIKE '/api/cover/%' THEN poster_path ELSE ? END, media_type = ?, match = 'exact', manual = 1, people_at = NULL, episode = NULL WHERE id = ?`)
 		.bind(tmdbId, d.title, d.poster_path, mt, id)
 		.run()
 	if (!res.meta.changes) return c.json({ error: 'Fant ikke filmen i biblioteket' }, 404)
+	await c.env.DB.prepare(`DELETE FROM library_people WHERE media_type = 'episode' AND tmdb_id = ?`).bind(id).run()
 	await fillMissing(c, id, d)
 	peopleSoon(c, tmdbId, mt)
 	return c.json({ ok: true })
@@ -2460,6 +2470,10 @@ const fillMissing = (c: Ctx, id: number, d: TmdbDetails) =>
 		.bind(d.year, d.director, directorSortKey(d.director), d.runtime, d.genres, d.poster_path, id)
 		.run()
 
+// Medvirkende for en bibliotekrad: vanlige filmer via TMDB-id, filmer koblet til en TV-episode via bibliotekets id
+// (`media_type = 'episode'`, `tmdb_id = library.id`). Brukes i søk og personfilter i Bibliotek.
+const LP_MATCH = `((p.tmdb_id = library.tmdb_id AND p.media_type = library.media_type) OR (library.episode IS NOT NULL AND p.media_type = 'episode' AND p.tmdb_id = library.id))`
+
 // Medvirkende i biblioteket (`library_people`): regi, foto, manus og de 15 første skuespillerne per film, fra TMDB.
 // Brukes til søk på skuespillere i Bibliotek og til «Vis i biblioteket» fra personsiden. `library.people_at` markerer
 // rader som er hentet. TV-serier hentes ikke (markeres bare). Nøkkel er TMDB-id, så dobbeltrader deler medvirkende.
@@ -2504,6 +2518,100 @@ function peopleSoon(c: Ctx, tmdbId: number | null | undefined, mt: string) {
 		c.executionCtx.waitUntil(job)
 	} catch {}
 }
+
+// ---------- Film koblet til en TV-episode (f.eks. Small Axe) ----------
+// Noen filmer finnes hos TMDB bare som en episode i en serie. Raden blir stående som egen film uten TMDB-id
+// (tittel, år, regissør og cover fra biblioteket), og `library.episode` = '<serie-id>/<sesong>/<episode>'.
+// Medvirkende lagres i `library_people` med `media_type = 'episode'` og `tmdb_id = library.id`.
+const EPISODE_RE = /^(\d+)\/(\d+)\/(\d+)$/
+function parseEpisode(v: unknown): [number, number, number] | null {
+	const s = String(v ?? '').trim()
+	const m = s.match(/tv\/(\d+)[^/]*\/season\/(\d+)\/episode\/(\d+)/) ?? s.match(EPISODE_RE)
+	if (!m) return null
+	const n = [Number(m[1]), Number(m[2]), Number(m[3])] as [number, number, number]
+	return n[0] > 0 && n[1] >= 0 && n[2] > 0 ? n : null
+}
+const episodeCredits = (c: Ctx, [tv, se, ep]: [number, number, number]) => tmdb(c, `/tv/${tv}/season/${se}/episode/${ep}`, { language: 'en-US', append_to_response: 'credits' }, 86400)
+
+// Regi, foto, manus og skuespillere fra episoden (gjester først, så faste), samme regler som fillPeople
+async function fillEpisodePeople(c: Ctx, libId: number, d: any): Promise<number> {
+	const crew = ((d.crew ?? d.credits?.crew ?? []) as any[])
+	const cast = [...((d.guest_stars ?? d.credits?.guest_stars ?? []) as any[]), ...((d.credits?.cast ?? []) as any[])]
+	const cr = { crew, cast }
+	const rows: [number, string, Role, string | null, number][] = []
+	const seen = new Set<string>()
+	const add = (p: any, role: Role, note: string | null, ord: number) => {
+		const k = `${p?.id}:${role}`
+		if (!p?.id || !p.name || seen.has(k)) return
+		seen.add(k)
+		rows.push([p.id, String(p.name).slice(0, 200), role, note ? String(note).slice(0, 200) : null, ord])
+	}
+	for (const r of ['director', 'photo', 'writer'] as Role[]) peopleInRole(cr, r).forEach((p, i) => add(p, r, r === 'writer' ? p.job : null, i))
+	cast.slice(0, 15).forEach((p, i) => add(p, 'actor', p.character || null, i))
+	const stmts = [c.env.DB.prepare(`DELETE FROM library_people WHERE tmdb_id = ? AND media_type = 'episode'`).bind(libId)]
+	for (let i = 0; i < rows.length; i += 14) {
+		const part = rows.slice(i, i + 14)
+		stmts.push(
+			c.env.DB.prepare(`INSERT OR IGNORE INTO library_people (tmdb_id, media_type, person_id, name, role, note, ord) VALUES ${part.map(() => "(?, 'episode', ?, ?, ?, ?, ?)").join(', ')}`).bind(
+				...part.flatMap((r) => [libId, ...r]),
+			),
+		)
+	}
+	stmts.push(c.env.DB.prepare(`UPDATE library SET people_at = datetime('now') WHERE id = ?`).bind(libId))
+	await c.env.DB.batch(stmts)
+	return rows.length
+}
+
+// Admin: koble en bibliotekrad til en episode (lenke fra themoviedb.org eller '90705/1/2')
+app.post('/api/admin/library/:id/episode', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const id = Number(c.req.param('id'))
+	if (!Number.isInteger(id) || id <= 0) return c.json({ error: 'Ugyldig id' }, 400)
+	const b = await c.req.json<{ episode?: string }>().catch(() => ({} as { episode?: string }))
+	const ep = parseEpisode(b.episode)
+	if (!ep) return c.json({ error: 'Lim inn en episodelenke som themoviedb.org/tv/90705/season/1/episode/2' }, 400)
+	let d: any
+	try {
+		d = await episodeCredits(c, ep)
+	} catch {
+		return c.json({ error: 'Fant ikke episoden hos TMDB' }, 404)
+	}
+	const res = await c.env.DB.prepare(
+		`UPDATE library SET episode = ?, tmdb_id = NULL, tmdb_title = NULL, media_type = 'movie', match = 'none', manual = 1,
+		   poster_path = CASE WHEN poster_path LIKE '/api/cover/%' THEN poster_path ELSE COALESCE(poster_path, ?) END WHERE id = ?`,
+	)
+		.bind(ep.join('/'), d.still_path ?? null, id)
+		.run()
+	if (!res.meta.changes) return c.json({ error: 'Fant ikke filmen i biblioteket' }, 404)
+	const people = await fillEpisodePeople(c, id, d)
+	return c.json({ ok: true, episode: ep.join('/'), name: d.name ?? null, people })
+})
+
+// Filmvinduet for en film koblet til en episode: beskrivelse og medvirkende fra episoden
+app.get('/api/episode/:tv/:season/:episode', async (c) => {
+	const ep = parseEpisode(`${c.req.param('tv')}/${c.req.param('season')}/${c.req.param('episode')}`)
+	if (!ep) return c.json({ error: 'Ugyldig episode' }, 400)
+	try {
+		const d = await episodeCredits(c, ep)
+		const uniq = (a: (string | undefined)[]) => [...new Set(a.filter((n): n is string => !!n))]
+		const crew = (d.crew ?? []) as any[]
+		const crewWith = (...jobs: string[]) => uniq(crew.filter((p) => jobs.includes(p.job)).map((p) => p.name))
+		const cast = [...((d.guest_stars ?? []) as any[]), ...((d.credits?.cast ?? []) as any[])]
+		const seen = new Set<number>()
+		return c.json({
+			name: d.name ?? null,
+			overview: d.overview ?? '',
+			air_date: d.air_date ?? null,
+			runtime: d.runtime ?? null,
+			directors: crewWith('Director'),
+			photo: crewWith('Director of Photography'),
+			writers: crewWith(...WRITER_JOBS),
+			cast: cast.filter((p) => p?.id && !seen.has(p.id) && seen.add(p.id)).slice(0, 10).map((p) => ({ name: p.name, character: p.character || null })),
+		})
+	} catch {
+		return c.json({ error: 'Kunne ikke hente episoden' }, 502)
+	}
+})
 
 app.post('/api/admin/library/people', async (c) => {
 	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
@@ -2642,7 +2750,7 @@ app.post('/api/admin/library/rematch', async (c) => {
 	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
 	const body = await c.req.json<{ after_id?: number }>().catch(() => ({} as { after_id?: number }))
 	const after = Math.trunc(Number(body.after_id)) || 0
-	const where = `id > ? AND collection = 0 AND (tmdb_id IS NULL OR (match = 'fuzzy' AND media_type = 'movie'))`
+	const where = `id > ? AND collection = 0 AND episode IS NULL AND (tmdb_id IS NULL OR (match = 'fuzzy' AND media_type = 'movie'))`
 	const { results: rows } = await c.env.DB.prepare(`SELECT id, title, year, director, tmdb_id, match FROM library WHERE ${where} ORDER BY id LIMIT 3`)
 		.bind(after)
 		.all<RematchRow>()
@@ -2766,7 +2874,7 @@ app.post('/api/admin/library/remove', async (c) => {
 		if (left.length) {
 			left.forEach((f) => remaining.add(f))
 			stmts.push(c.env.DB.prepare(`UPDATE library SET formats = ? WHERE id = ?`).bind(left.sort().join('|'), r.id))
-		} else stmts.push(c.env.DB.prepare(`DELETE FROM library WHERE id = ?`).bind(r.id), c.env.DB.prepare(`DELETE FROM covers WHERE library_id = ?`).bind(r.id))
+		} else stmts.push(c.env.DB.prepare(`DELETE FROM library WHERE id = ?`).bind(r.id), c.env.DB.prepare(`DELETE FROM covers WHERE library_id = ?`).bind(r.id), c.env.DB.prepare(`DELETE FROM library_people WHERE media_type = 'episode' AND tmdb_id = ?`).bind(r.id))
 	}
 	await c.env.DB.batch(stmts)
 	return c.json({ ok: true, formats: [...remaining].sort().join('|'), removed: rows.length })
