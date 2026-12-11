@@ -95,6 +95,44 @@ async function isAdmin(c: Ctx): Promise<boolean> {
 	return safeEqual(cookie, await sessionToken(pw, 'filmtips-admin-v1'))
 }
 
+// ---------- Egne biblioteker (punkt 148) ----------
+// Hver rad i `library` har en eier (`owner`, et navn fra USERS). Alle innloggede ser alle biblioteker, men bare eieren
+// endrer sitt eget. Admin kan i tillegg rette enkeltrader i andres biblioteker (Rett match, cover, fjern).
+// Klienten sender biblioteket som er valgt i Bibliotek-menyen i headeren `x-bibliotek` (URI-kodet). Det styrer listen i
+// Bibliotek og 📀-merkene i Søk, lister, Sett, Vil se, filmkveld og personsider. Medvirkende (library_people) deles av alle.
+const FIRST_LIB = 'Hallgeir' // eieren av det opprinnelige biblioteket (alle rader fra før 2026-12-11)
+
+// Biblioteket som vises: ?owner=, ellers headeren, ellers ditt eget
+async function viewLib(c: Ctx): Promise<string> {
+	const users = getUsers(c.env)
+	let want = (c.req.query('owner') ?? '').trim()
+	if (!want) {
+		try {
+			want = decodeURIComponent(c.req.header('x-bibliotek') ?? '').trim()
+		} catch {}
+	}
+	if (users.includes(want)) return want
+	return (await myLib(c)) ?? FIRST_LIB
+}
+
+// Ditt eget bibliotek (det du kan legge til i og importere til). Admin uten PIN-identitet regnes som eieren av det første.
+async function myLib(c: Ctx): Promise<string | null> {
+	return (await getIdentity(c)) ?? ((await isAdmin(c)) ? FIRST_LIB : null)
+}
+
+// Feilsvar hvis bibliotekraden ikke finnes eller ikke kan endres av den innloggede, ellers null
+async function libRowDenied(c: Ctx, id: number): Promise<Response | null> {
+	if (!Number.isInteger(id) || id <= 0) return c.json({ error: 'Ugyldig id' }, 400)
+	const r = await c.env.DB.prepare(`SELECT owner FROM library WHERE id = ?`).bind(id).first<{ owner: string }>()
+	if (!r) return c.json({ error: 'Fant ikke filmen i biblioteket' }, 404)
+	if (r.owner === (await myLib(c)) || (await isAdmin(c))) return null
+	return c.json({ error: 'Du kan bare endre ditt eget bibliotek' }, 403)
+}
+
+// library_people-raden hører til en film i biblioteket til ?N (episoderader peker på library.id)
+const lpOwned = (n: number) =>
+	`EXISTS (SELECT 1 FROM library lo WHERE lo.owner = ?${n} AND ((library_people.media_type = 'episode' AND lo.id = library_people.tmdb_id) OR (library_people.media_type <> 'episode' AND lo.tmdb_id = library_people.tmdb_id AND lo.media_type = library_people.media_type)))`
+
 // ---------- PIN og identitet ----------
 const PIN_RE_NEW = /^\d{6}$/ // nye PIN-er og PIN-innlogging: nøyaktig 6 siffer
 const PIN_RE_LEGACY = /^\d{4,6}$/ // eldre PIN-er (4–6 siffer) kan fortsatt verifiseres
@@ -140,6 +178,7 @@ app.get('/api/config', async (c) => {
 		users: getUsers(c.env),
 		admin: await isAdmin(c),
 		identity: await getIdentity(c),
+		my_library: await myLib(c),
 		hasPin: results.map((r) => r.username),
 	})
 })
@@ -465,9 +504,10 @@ async function withLibrary(c: Ctx, hits: Hit[]): Promise<(Hit & { library_format
 	const chunks: number[][] = []
 	for (let i = 0; i < ids.length; i += 90) chunks.push(ids.slice(i, i + 90))
 	const marks = (n: number[]) => n.map(() => '?').join(',')
+	const owner = await viewLib(c)
 	const stmts = [
 		...chunks.map((n) =>
-			c.env.DB.prepare(`SELECT tmdb_id, media_type, group_concat(formats, '|') AS formats, MAX(director) AS director, MAX(runtime) AS runtime FROM library WHERE tmdb_id IN (${marks(n)}) GROUP BY tmdb_id, media_type`).bind(...n),
+			c.env.DB.prepare(`SELECT tmdb_id, media_type, group_concat(CASE WHEN owner = ? THEN formats END, '|') AS formats, MAX(director) AS director, MAX(runtime) AS runtime FROM library WHERE tmdb_id IN (${marks(n)}) GROUP BY tmdb_id, media_type`).bind(owner, ...n),
 		),
 		// Snittkarakter fra brukerne i appen (1–10), for filmer noen har gitt karakter
 		...chunks.map((n) =>
@@ -583,14 +623,15 @@ app.get('/api/search/people', async (c) => {
 		const results = expanded.flat()
 		// Hvor mange av filmene som står i biblioteket, per person og rolle (fra «Hent medvirkende»)
 		if (results.length) {
+			const owner = await viewLib(c)
 			const { results: inLib } = await c.env.DB.prepare(
 				`SELECT person_id, role, COUNT(DISTINCT tmdb_id) AS n FROM library_people
-				  WHERE person_id IN (SELECT value FROM json_each(?1)) GROUP BY person_id, role
+				  WHERE person_id IN (SELECT value FROM json_each(?1)) AND ${lpOwned(2)} GROUP BY person_id, role
 				 UNION ALL
 				 SELECT person_id, 'all', COUNT(DISTINCT tmdb_id) FROM library_people
-				  WHERE person_id IN (SELECT value FROM json_each(?1)) GROUP BY person_id`,
+				  WHERE person_id IN (SELECT value FROM json_each(?1)) AND ${lpOwned(2)} GROUP BY person_id`,
 			)
-				.bind(JSON.stringify([...new Set(results.map((r) => r.id))]))
+				.bind(JSON.stringify([...new Set(results.map((r) => r.id))]), owner)
 				.all<{ person_id: number; role: string; n: number }>()
 				.catch(() => ({ results: [] as { person_id: number; role: string; n: number }[] }))
 			const m = new Map(inLib.map((r) => [`${r.person_id}:${r.role}`, r.n]))
@@ -604,15 +645,15 @@ app.get('/api/search/people', async (c) => {
 				const own = new Set<number>()
 				try {
 					const out = await c.env.DB.batch(
-						chunks.map((n) => c.env.DB.prepare(`SELECT DISTINCT tmdb_id FROM library WHERE media_type = 'movie' AND tmdb_id IN (${n.map(() => '?').join(',')})`).bind(...n)),
+						chunks.map((n) => c.env.DB.prepare(`SELECT DISTINCT tmdb_id FROM library WHERE owner = ? AND media_type = 'movie' AND tmdb_id IN (${n.map(() => '?').join(',')})`).bind(owner, ...n)),
 					)
 					for (const r of out) for (const x of r.results as { tmdb_id: number }[]) own.add(x.tmdb_id)
 					// Filmer koblet til en TV-episode finnes ikke i filmografien; de telles fra medvirkende i biblioteket
 					const { results: eps } = await c.env.DB.prepare(
-						`SELECT person_id, role, COUNT(DISTINCT tmdb_id) AS n FROM library_people WHERE media_type = 'episode' AND person_id IN (SELECT value FROM json_each(?1)) GROUP BY person_id, role
-						 UNION ALL SELECT person_id, 'all', COUNT(DISTINCT tmdb_id) FROM library_people WHERE media_type = 'episode' AND person_id IN (SELECT value FROM json_each(?1)) GROUP BY person_id`,
+						`SELECT person_id, role, COUNT(DISTINCT tmdb_id) AS n FROM library_people WHERE media_type = 'episode' AND person_id IN (SELECT value FROM json_each(?1)) AND ${lpOwned(2)} GROUP BY person_id, role
+						 UNION ALL SELECT person_id, 'all', COUNT(DISTINCT tmdb_id) FROM library_people WHERE media_type = 'episode' AND person_id IN (SELECT value FROM json_each(?1)) AND ${lpOwned(2)} GROUP BY person_id`,
 					)
-						.bind(JSON.stringify([...new Set([...filmIds.keys()].map((r) => r.id))]))
+						.bind(JSON.stringify([...new Set([...filmIds.keys()].map((r) => r.id))]), owner)
 						.all<{ person_id: number; role: string; n: number }>()
 					const epN = new Map(eps.map((r) => [`${r.person_id}:${r.role}`, r.n]))
 					for (const [r, list] of filmIds) r.in_library = new Set(list.filter((id) => own.has(id))).size + (epN.get(`${r.id}:${r.role}`) ?? 0)
@@ -743,10 +784,11 @@ app.get('/api/recommendations', async (c) => {
 	const limit = Math.min(Math.max(Number(c.req.query('limit')) || 100, 1), 200)
 	const offset = Math.max(Number(c.req.query('offset')) || 0, 0)
 
-	const select = `SELECT r.*, (SELECT group_concat(l.formats, '|') FROM library l WHERE l.tmdb_id = r.tmdb_id AND l.media_type = 'movie') AS library_formats, (SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = r.tmdb_id AND l.media_type = 'movie') AS runtime, (SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = r.tmdb_id AND l.media_type = 'movie' AND l.director <> '') AS director, (SELECT COUNT(*) FROM rec_comments cm WHERE cm.rec_id = r.id) AS comment_count FROM recommendations r`
+	const select = `SELECT r.*, (SELECT group_concat(l.formats, '|') FROM library l WHERE l.tmdb_id = r.tmdb_id AND l.media_type = 'movie' AND l.owner = ?) AS library_formats, (SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = r.tmdb_id AND l.media_type = 'movie') AS runtime, (SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = r.tmdb_id AND l.media_type = 'movie' AND l.director <> '') AS director, (SELECT COUNT(*) FROM rec_comments cm WHERE cm.rec_id = r.id) AS comment_count FROM recommendations r`
+	const owner = await viewLib(c) // 📀-merket viser biblioteket som er valgt i Bibliotek (første ? i select)
 	const stmt = tmdbId
-		? c.env.DB.prepare(`${select} WHERE r.tmdb_id = ? ORDER BY r.created_at DESC LIMIT ? OFFSET ?`).bind(Number(tmdbId), limit, offset)
-		: c.env.DB.prepare(`${select} ORDER BY r.created_at DESC, r.id DESC LIMIT ? OFFSET ?`).bind(limit, offset)
+		? c.env.DB.prepare(`${select} WHERE r.tmdb_id = ? ORDER BY r.created_at DESC LIMIT ? OFFSET ?`).bind(owner, Number(tmdbId), limit, offset)
+		: c.env.DB.prepare(`${select} ORDER BY r.created_at DESC, r.id DESC LIMIT ? OFFSET ?`).bind(owner, limit, offset)
 	const { results } = await stmt.all()
 	await fillDirectors(c, results)
 	return c.json({ results })
@@ -1016,12 +1058,12 @@ app.get('/api/films/:username', async (c) => {
 			`SELECT s.id, s.tmdb_id, s.media_type, s.title, s.year, s.poster_path, substr(s.seen_at, 1, 10) AS seen_day, r.rating,
 			        (SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type) AS runtime,
 			        (SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type AND l.director <> '') AS director,
-			        (SELECT group_concat(l.formats, '|') FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type) AS library_formats
+			        (SELECT group_concat(l.formats, '|') FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type AND l.owner = ?) AS library_formats
 			 FROM seen_films s
 			 LEFT JOIN ratings r ON r.tmdb_id = s.tmdb_id AND r.media_type = s.media_type AND r.username = s.username
 			 WHERE s.username = ? ORDER BY s.seen_at DESC, s.id DESC LIMIT 20000`,
 		)
-			.bind(name)
+			.bind(await viewLib(c), name)
 			.all<any>(),
 		c.env.DB.prepare(`SELECT id, tmdb_id, media_type, how, seen_on FROM viewings WHERE username = ? ORDER BY COALESCE(seen_on, '') DESC, id DESC`)
 			.bind(name)
@@ -1251,11 +1293,11 @@ app.get('/api/watchlist/:username', async (c) => {
 		`SELECT w.id, w.tmdb_id, w.media_type, w.title, w.year, w.poster_path, substr(w.added_at, 1, 10) AS added_day,
 		        (SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = w.tmdb_id AND l.media_type = w.media_type) AS runtime,
 		        (SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = w.tmdb_id AND l.media_type = w.media_type AND l.director <> '') AS director,
-		        (SELECT group_concat(l.formats, '|') FROM library l WHERE l.tmdb_id = w.tmdb_id AND l.media_type = w.media_type) AS library_formats,
+		        (SELECT group_concat(l.formats, '|') FROM library l WHERE l.tmdb_id = w.tmdb_id AND l.media_type = w.media_type AND l.owner = ?) AS library_formats,
 		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = w.tmdb_id AND r.media_type = w.media_type) AS avg_rating
 		 FROM watchlist w WHERE w.username = ? ORDER BY w.added_at DESC, w.id DESC LIMIT 20000`,
 	)
-		.bind(name)
+		.bind(await viewLib(c), name)
 		.all<any>()
 	await fillDirectors(c, results)
 	return c.json({ results })
@@ -1632,10 +1674,10 @@ app.get('/api/lists/:id', async (c) => {
 		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = i.tmdb_id AND r.media_type = i.media_type) AS avg_rating,
 		        (SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = i.tmdb_id AND l.media_type = i.media_type) AS runtime,
 		        (SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = i.tmdb_id AND l.media_type = i.media_type AND l.director <> '') AS director,
-		        (SELECT group_concat(l.formats, '|') FROM library l WHERE l.tmdb_id = i.tmdb_id AND l.media_type = i.media_type) AS library_formats
+		        (SELECT group_concat(l.formats, '|') FROM library l WHERE l.tmdb_id = i.tmdb_id AND l.media_type = i.media_type AND l.owner = ?) AS library_formats
 		 FROM film_list_items i WHERE i.list_id = ? ORDER BY i.position, i.id`,
 	)
-		.bind(id)
+		.bind(await viewLib(c), id)
 		.all()
 	await fillDirectors(c, results)
 	return c.json({ list, items: results, members: await listMembers(c, id), can_edit: await canEditItems(c, list), is_owner: await canEditList(c, list), max_items: MAX_LIST_ITEMS })
@@ -1801,10 +1843,10 @@ app.get('/api/nights/:id', async (c) => {
 	if (!night) return c.json({ error: 'Fant ikke filmkvelden' }, 404)
 	const { results } = await c.env.DB.prepare(
 		`SELECT w.*, (SELECT group_concat(v.username, '|') FROM wish_votes v WHERE v.wish_id = w.id) AS voters,
-		        (SELECT group_concat(l.formats, '|') FROM library l WHERE l.tmdb_id = w.tmdb_id AND l.media_type = 'movie') AS library_formats
+		        (SELECT group_concat(l.formats, '|') FROM library l WHERE l.tmdb_id = w.tmdb_id AND l.media_type = 'movie' AND l.owner = ?) AS library_formats
 		 FROM wishes w WHERE w.night_id = ?`,
 	)
-		.bind(id)
+		.bind(await viewLib(c), id)
 		.all<any>()
 	const wishes = results
 		.map((w) => ({ ...w, voters: w.voters ? String(w.voters).split('|') : [] }))
@@ -2191,8 +2233,8 @@ app.get('/api/library', async (c) => {
 	const limit = Math.min(Math.max(Number(c.req.query('limit')) || 60, 1), 200)
 	const offset = Math.max(Number(c.req.query('offset')) || 0, 0)
 
-	const where: string[] = []
-	const args: (string | number)[] = []
+	const where: string[] = ['owner = ?']
+	const args: (string | number)[] = [await viewLib(c)]
 	if (q) {
 		const imdb = q.match(IMDB_RE)
 		if (imdb) {
@@ -2290,14 +2332,24 @@ const KIND_SQL: Record<string, string> = {
 app.get('/api/library/facets', async (c) => {
 	const kind = KIND_SQL[c.req.query('kind') ?? ''] ?? '1'
 	const { results } = await c.env.DB.prepare(
-		`SELECT (year / 10) * 10 AS decade, COUNT(*) AS n FROM library WHERE year > 0 AND ${kind} GROUP BY decade ORDER BY decade`,
-	).all()
+		`SELECT (year / 10) * 10 AS decade, COUNT(*) AS n FROM library WHERE owner = ? AND year > 0 AND ${kind} GROUP BY decade ORDER BY decade`,
+	)
+		.bind(await viewLib(c))
+		.all()
 	return c.json({ decades: results })
+})
+
+// Bibliotekene som finnes (eier og antall titler), til menyen øverst i Bibliotek
+app.get('/api/library/owners', async (c) => {
+	const { results } = await c.env.DB.prepare(`SELECT owner, COUNT(*) AS n FROM library GROUP BY owner ORDER BY n DESC`).all<{ owner: string; n: number }>()
+	const users = getUsers(c.env)
+	return c.json({ owners: results.filter((r) => users.includes(r.owner)), mine: await myLib(c) })
 })
 
 // Admin: importer en bunke (maks 8) filmer fra CLZ. Kan kjøres på nytt uten å lage duplikater.
 app.post('/api/admin/library/import', async (c) => {
-	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const owner = await myLib(c)
+	if (!owner) return c.json({ error: 'Logg inn med navn og PIN for å endre biblioteket ditt' }, 403)
 	const body = await c.req.json<{ items?: any[] }>().catch(() => ({ items: undefined }))
 	const raw = Array.isArray(body.items) ? body.items.slice(0, 8) : []
 
@@ -2315,7 +2367,7 @@ app.post('/api/admin/library/import', async (c) => {
 		.filter((i) => i.title && i.formats)
 
 	// Hopp over filmer som allerede er matchet (sparer TMDB-oppslag ved ny import)
-	const { results: done } = await c.env.DB.prepare(`SELECT COALESCE(source_title, title) AS title, year FROM library WHERE tmdb_id IS NOT NULL`).all<{ title: string; year: number }>()
+	const { results: done } = await c.env.DB.prepare(`SELECT COALESCE(source_title, title) AS title, year FROM library WHERE owner = ? AND tmdb_id IS NOT NULL`).bind(owner).all<{ title: string; year: number }>()
 	const matched = new Set(done.map((r) => `${r.title}\u0000${r.year}`))
 
 	const matches = await Promise.all(
@@ -2331,9 +2383,9 @@ app.post('/api/admin/library/import', async (c) => {
 	for (const [k, i] of items.entries()) {
 		const m = matches[k] ?? { tmdb_id: null, tmdb_title: null, poster_path: null, media_type: 'movie' as const, match: 'none' as const }
 		const row = await c.env.DB.prepare(
-			`SELECT id FROM library WHERE COALESCE(source_title, title) = ? AND (year = ? OR manual = 1) ORDER BY (year = ?) DESC, manual DESC LIMIT 1`,
+			`SELECT id FROM library WHERE COALESCE(source_title, title) = ? AND (year = ? OR manual = 1) AND owner = ? ORDER BY (year = ?) DESC, manual DESC LIMIT 1`,
 		)
-			.bind(i.title, i.year, i.year)
+			.bind(i.title, i.year, owner, i.year)
 			.first<{ id: number }>()
 		if (row) {
 			await c.env.DB.prepare(
@@ -2348,10 +2400,10 @@ app.post('/api/admin/library/import', async (c) => {
 				.run()
 		} else {
 			await c.env.DB.prepare(
-				`INSERT INTO library (title, source_title, year, formats, genres, runtime, director, director_sort, distributor, added_date, tmdb_id, tmdb_title, poster_path, media_type, match)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				`INSERT INTO library (title, source_title, year, formats, genres, runtime, director, director_sort, distributor, added_date, tmdb_id, tmdb_title, poster_path, media_type, match, owner)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			)
-				.bind(i.title, i.title, i.year, i.formats, i.genres, i.runtime, i.director, directorSortKey(i.director), i.distributor, i.added_date, m.tmdb_id, m.tmdb_title, m.poster_path, m.media_type, m.match)
+				.bind(i.title, i.title, i.year, i.formats, i.genres, i.runtime, i.director, directorSortKey(i.director), i.distributor, i.added_date, m.tmdb_id, m.tmdb_title, m.poster_path, m.media_type, m.match, owner)
 				.run()
 		}
 	}
@@ -2370,9 +2422,9 @@ app.post('/api/admin/library/import', async (c) => {
 // Admin: rett tittel, år og regissør for hånd (f.eks. Plex-filer der filnavnet ble tittel, eller titler uten treff hos TMDB).
 // Har tittelen treff hos TMDB, settes også den viste tittelen (tmdb_title). En ny «Rett match» kan bytte den tilbake.
 app.patch('/api/admin/library/:id/info', async (c) => {
-	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
 	const id = Number(c.req.param('id'))
-	if (!Number.isInteger(id) || id <= 0) return c.json({ error: 'Ugyldig id' }, 400)
+	const denied = await libRowDenied(c, id)
+	if (denied) return denied
 	const b = await c.req.json<any>().catch(() => ({}))
 	const title = String(b.title ?? '').trim()
 	const year = b.year === '' || b.year == null ? 0 : Math.trunc(Number(b.year))
@@ -2390,9 +2442,9 @@ app.patch('/api/admin/library/:id/info', async (c) => {
 })
 
 app.patch('/api/admin/library/:id', async (c) => {
-	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
 	const id = Number(c.req.param('id'))
-	if (!Number.isInteger(id) || id <= 0) return c.json({ error: 'Ugyldig id' }, 400)
+	const denied = await libRowDenied(c, id)
+	if (denied) return denied
 	const body = await c.req.json<{ tmdb_id?: number | null; media_type?: string }>().catch(() => ({} as { tmdb_id?: number | null; media_type?: string }))
 
 	if (body.tmdb_id === null) {
@@ -2431,9 +2483,9 @@ app.patch('/api/admin/library/:id', async (c) => {
 // posterTag i app.js bruker slike stier direkte i stedet for TMDB-adressen. En senere TMDB-match beholder eget cover.
 const COVER_RE = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/
 app.post('/api/admin/library/:id/cover', async (c) => {
-	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
 	const id = Number(c.req.param('id'))
-	if (!Number.isInteger(id) || id <= 0) return c.json({ error: 'Ugyldig id' }, 400)
+	const denied = await libRowDenied(c, id)
+	if (denied) return denied
 	const b = await c.req.json<{ data?: string }>().catch(() => ({} as { data?: string }))
 	const m = COVER_RE.exec(String(b.data ?? ''))
 	if (!m) return c.json({ error: 'Ugyldig bilde (bruk JPEG, PNG eller WebP)' }, 400)
@@ -2450,8 +2502,9 @@ app.post('/api/admin/library/:id/cover', async (c) => {
 
 // Fjern eget cover: plakaten fra TMDB brukes igjen (hvis filmen har treff)
 app.delete('/api/admin/library/:id/cover', async (c) => {
-	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
 	const id = Number(c.req.param('id'))
+	const denied = await libRowDenied(c, id)
+	if (denied) return denied
 	const r = await c.env.DB.prepare(`SELECT tmdb_id, media_type FROM library WHERE id = ?`).bind(id).first<{ tmdb_id: number | null; media_type: string }>()
 	if (!r) return c.json({ error: 'Fant ikke filmen i biblioteket' }, 404)
 	let poster: string | null = null
@@ -2627,9 +2680,9 @@ async function fillEpisodePeople(c: Ctx, libId: number, d: any): Promise<number>
 
 // Admin: koble en bibliotekrad til en episode (lenke fra themoviedb.org eller '90705/1/2')
 app.post('/api/admin/library/:id/episode', async (c) => {
-	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
 	const id = Number(c.req.param('id'))
-	if (!Number.isInteger(id) || id <= 0) return c.json({ error: 'Ugyldig id' }, 400)
+	const denied = await libRowDenied(c, id)
+	if (denied) return denied
 	const b = await c.req.json<{ episode?: string }>().catch(() => ({} as { episode?: string }))
 	const ep = parseEpisode(b.episode)
 	if (!ep) return c.json({ error: 'Lim inn en episodelenke som themoviedb.org/tv/90705/season/1/episode/2' }, 400)
@@ -2677,7 +2730,7 @@ app.get('/api/episode/:tv/:season/:episode', async (c) => {
 })
 
 app.post('/api/admin/library/people', async (c) => {
-	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	if (!(await myLib(c))) return c.json({ error: 'Ikke innlogget' }, 403)
 	const { results } = await c.env.DB.prepare(
 		`SELECT MIN(id) AS id, tmdb_id, media_type FROM library WHERE tmdb_id IS NOT NULL AND people_at IS NULL GROUP BY tmdb_id, media_type ORDER BY MIN(id) LIMIT 8`,
 	).all<{ id: number; tmdb_id: number; media_type: string }>()
@@ -2712,7 +2765,7 @@ app.post('/api/admin/library/people', async (c) => {
 
 // Admin: søkenøkler for rader som mangler dem (første gang alle ~120 000). Kalles i løkke etter «Hent medvirkende».
 app.post('/api/admin/library/keys', async (c) => {
-	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	if (!(await myLib(c))) return c.json({ error: 'Ikke innlogget' }, 403)
 	const done = await fillSearchKeys(c.env.DB, 2000, 5000)
 	const left = await c.env.DB.prepare(
 		`SELECT (SELECT COUNT(*) FROM library WHERE search_key IS NULL) + (SELECT COUNT(*) FROM library_people WHERE name_key IS NULL) AS n`,
@@ -2722,14 +2775,15 @@ app.post('/api/admin/library/keys', async (c) => {
 
 // Admin: fyll inn manglende år, regissør og spilletid for titler som har TMDB-treff. 8 om gangen, fortsett fra after_id.
 app.post('/api/admin/library/fill', async (c) => {
-	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const owner = await myLib(c)
+	if (!owner) return c.json({ error: 'Logg inn med navn og PIN for å endre biblioteket ditt' }, 403)
 	const b = await c.req.json<{ after_id?: number }>().catch(() => ({} as { after_id?: number }))
 	const after = Math.max(Math.trunc(Number(b.after_id)) || 0, 0)
 	const { results } = await c.env.DB.prepare(
-		`SELECT id, tmdb_id, media_type FROM library WHERE id > ? AND tmdb_id IS NOT NULL AND collection = 0
+		`SELECT id, tmdb_id, media_type FROM library WHERE id > ? AND owner = ? AND tmdb_id IS NOT NULL AND collection = 0
 		   AND (year = 0 OR director IS NULL OR director = '' OR runtime IS NULL OR poster_path IS NULL) ORDER BY id LIMIT 8`,
 	)
-		.bind(after)
+		.bind(after, owner)
 		.all<{ id: number; tmdb_id: number; media_type: string }>()
 	let filled = 0
 	for (const r of results) {
@@ -2834,12 +2888,13 @@ type RematchRow = { id: number; title: string; year: number; director: string | 
 
 // Admin: kryssjekk titler uten treff og usikre treff (3 om gangen pga. grensen på 50 oppslag). Klienten sender last_id videre til alle er gått gjennom.
 app.post('/api/admin/library/rematch', async (c) => {
-	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const owner = await myLib(c)
+	if (!owner) return c.json({ error: 'Logg inn med navn og PIN for å endre biblioteket ditt' }, 403)
 	const body = await c.req.json<{ after_id?: number }>().catch(() => ({} as { after_id?: number }))
 	const after = Math.trunc(Number(body.after_id)) || 0
-	const where = `id > ? AND collection = 0 AND episode IS NULL AND (tmdb_id IS NULL OR (match = 'fuzzy' AND media_type = 'movie'))`
+	const where = `id > ? AND owner = ? AND collection = 0 AND episode IS NULL AND (tmdb_id IS NULL OR (match = 'fuzzy' AND media_type = 'movie'))`
 	const { results: rows } = await c.env.DB.prepare(`SELECT id, title, year, director, tmdb_id, match FROM library WHERE ${where} ORDER BY id LIMIT 3`)
-		.bind(after)
+		.bind(after, owner)
 		.all<RematchRow>()
 
 	const out = await Promise.all(
@@ -2877,7 +2932,7 @@ app.post('/api/admin/library/rematch', async (c) => {
 	if (stmts.length) await c.env.DB.batch(stmts)
 
 	const lastId = rows.length ? rows[rows.length - 1].id : after
-	const left = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM library WHERE ${where}`).bind(lastId).first<{ n: number }>()
+	const left = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM library WHERE ${where}`).bind(lastId, owner).first<{ n: number }>()
 	const found = out.filter((o) => o.m && o.kind !== 'upgraded')
 	return c.json({
 		processed: rows.length,
@@ -2906,11 +2961,12 @@ function cleanProductTitle(t: string): string {
 
 // Admin: slå opp strekkode. Sjekker eget bibliotek først, deretter UPCitemdb (gratis: 100/dag), og foreslår TMDB-treff (film og TV).
 app.get('/api/admin/barcode/:code', async (c) => {
-	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const owner = await myLib(c)
+	if (!owner) return c.json({ error: 'Logg inn med navn og PIN for å endre biblioteket ditt' }, 403)
 	const code = c.req.param('code').replace(/\D/g, '')
 	if (code.length < 8 || code.length > 14) return c.json({ error: 'Ugyldig strekkode' }, 400)
 
-	const own = await c.env.DB.prepare(`SELECT id, title, year, formats, tmdb_id, poster_path FROM library WHERE barcode = ?`).bind(code).first()
+	const own = await c.env.DB.prepare(`SELECT id, title, year, formats, tmdb_id, poster_path FROM library WHERE barcode = ? AND owner = ?`).bind(code, owner).first()
 	if (own) return c.json({ code, own, product_title: null, results: [] })
 
 	let productTitle: string | null = null
@@ -2942,7 +2998,6 @@ app.get('/api/admin/barcode/:code', async (c) => {
 // Fjern en film (eller bare ett format) fra biblioteket. Enten `id` (bibliotekrad) eller `tmdb_id` + `media_type`.
 // Med `format` fjernes bare det formatet; er det siste formatet, slettes hele raden. Uten `format` slettes raden(e).
 app.post('/api/admin/library/remove', async (c) => {
-	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
 	const b = await c.req.json<{ id?: number; tmdb_id?: number; media_type?: string; format?: string }>().catch(() => null)
 	if (!b) return c.json({ error: 'Ugyldig JSON' }, 400)
 	const id = Math.trunc(Number(b.id)) || 0
@@ -2950,9 +3005,16 @@ app.post('/api/admin/library/remove', async (c) => {
 	const mt: 'movie' | 'tv' = b.media_type === 'tv' ? 'tv' : 'movie'
 	const format = b.format && FORMATS.includes(b.format) ? b.format : null
 	if (!id && !tmdbId) return c.json({ error: 'Ugyldig forespørsel' }, 400)
+	// Med id: raden (eierens eller admin). Med TMDB-id: filmen i ditt eget bibliotek.
+	if (id) {
+		const denied = await libRowDenied(c, id)
+		if (denied) return denied
+	}
+	const owner = await myLib(c)
+	if (!id && !owner) return c.json({ error: 'Logg inn med navn og PIN for å endre biblioteket ditt' }, 403)
 	const { results: rows } = id
 		? await c.env.DB.prepare(`SELECT id, formats FROM library WHERE id = ?`).bind(id).all<{ id: number; formats: string }>()
-		: await c.env.DB.prepare(`SELECT id, formats FROM library WHERE tmdb_id = ? AND media_type = ?`).bind(tmdbId, mt).all<{ id: number; formats: string }>()
+		: await c.env.DB.prepare(`SELECT id, formats FROM library WHERE tmdb_id = ? AND media_type = ? AND owner = ?`).bind(tmdbId, mt, owner).all<{ id: number; formats: string }>()
 	if (!rows.length) return c.json({ ok: true, formats: '', removed: 0 })
 	const remaining = new Set<string>()
 	const stmts: D1PreparedStatement[] = []
@@ -2968,7 +3030,8 @@ app.post('/api/admin/library/remove', async (c) => {
 })
 
 app.post('/api/admin/library/add', async (c) => {
-	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const owner = await myLib(c)
+	if (!owner) return c.json({ error: 'Logg inn med navn og PIN for å endre biblioteket ditt' }, 403)
 	const b = await c.req.json<{ tmdb_id?: number; media_type?: string; formats?: string[]; barcode?: string }>().catch(() => null)
 	const tmdbId = Number(b?.tmdb_id)
 	const mt: 'movie' | 'tv' = b?.media_type === 'tv' ? 'tv' : 'movie'
@@ -2994,9 +3057,9 @@ app.post('/api/admin/library/add', async (c) => {
 	const code = barcode.length >= 8 && barcode.length <= 14 ? barcode : null
 
 	const row = await c.env.DB.prepare(
-		`SELECT id, formats FROM library WHERE (tmdb_id = ? AND media_type = ?) OR (title = ? AND year = ?) ORDER BY (tmdb_id = ? AND media_type = ?) DESC LIMIT 1`,
+		`SELECT id, formats FROM library WHERE ((tmdb_id = ? AND media_type = ?) OR (title = ? AND year = ?)) AND owner = ? ORDER BY (tmdb_id = ? AND media_type = ?) DESC LIMIT 1`,
 	)
-		.bind(tmdbId, mt, title, year, tmdbId, mt)
+		.bind(tmdbId, mt, title, year, owner, tmdbId, mt)
 		.first<{ id: number; formats: string }>()
 
 	if (row) {
@@ -3011,10 +3074,10 @@ app.post('/api/admin/library/add', async (c) => {
 	}
 	const merged = formats.sort().join('|')
 	await c.env.DB.prepare(
-		`INSERT INTO library (title, year, formats, genres, runtime, director, director_sort, tmdb_id, tmdb_title, poster_path, barcode, media_type, match)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'exact')`,
+		`INSERT INTO library (title, year, formats, genres, runtime, director, director_sort, tmdb_id, tmdb_title, poster_path, barcode, media_type, match, owner)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'exact', ?)`,
 	)
-		.bind(title, year, merged, (m.genres ?? []).map((g: any) => g.name).join(' | ') || null, runtime, director, directorSortKey(director), tmdbId, title, m.poster_path ?? null, code, mt)
+		.bind(title, year, merged, (m.genres ?? []).map((g: any) => g.name).join(' | ') || null, runtime, director, directorSortKey(director), tmdbId, title, m.poster_path ?? null, code, mt, owner)
 		.run()
 	peopleSoon(c, tmdbId, mt)
 	return c.json({ ok: true, title, year, formats: merged, existed: false })
@@ -3028,13 +3091,15 @@ app.post('/api/admin/library/add', async (c) => {
 
 // Oversikt til forhåndsvisningen: alt i biblioteket, kort form
 app.get('/api/admin/library/plex-index', async (c) => {
-	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
-	const { results } = await c.env.DB.prepare(`SELECT tmdb_id, media_type, title, tmdb_title, year, formats FROM library`).all()
+	const owner = await myLib(c)
+	if (!owner) return c.json({ error: 'Logg inn med navn og PIN for å endre biblioteket ditt' }, 403)
+	const { results } = await c.env.DB.prepare(`SELECT tmdb_id, media_type, title, tmdb_title, year, formats FROM library WHERE owner = ?`).bind(owner).all()
 	return c.json({ results })
 })
 
 app.post('/api/admin/library/plex', async (c) => {
-	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const owner = await myLib(c)
+	if (!owner) return c.json({ error: 'Logg inn med navn og PIN for å endre biblioteket ditt' }, 403)
 	const body = await c.req.json<{ items?: any[] }>().catch(() => ({ items: undefined }))
 	// Maks 8 per kall: D1 tillater et begrenset antall spørringer per forespørsel (inntil 4 per film her)
 	const items = (Array.isArray(body.items) ? body.items.slice(0, 8) : [])
@@ -3073,9 +3138,9 @@ app.post('/api/admin/library/plex', async (c) => {
 			}
 			// 2) Finnes filmen fra før? Legg til «Digital»
 			const row = await c.env.DB.prepare(
-				`SELECT id, formats FROM library WHERE (? > 0 AND tmdb_id = ? AND media_type = 'movie') OR (title = ? AND year = ?) OR source_title = ? ORDER BY (tmdb_id = ?) DESC LIMIT 1`,
+				`SELECT id, formats FROM library WHERE ((? > 0 AND tmdb_id = ? AND media_type = 'movie') OR (title = ? AND year = ?) OR source_title = ?) AND owner = ? ORDER BY (tmdb_id = ?) DESC LIMIT 1`,
 			)
-				.bind(tmdbId, tmdbId, i.title, i.year, i.title, tmdbId)
+				.bind(tmdbId, tmdbId, i.title, i.year, i.title, owner, tmdbId)
 				.first<{ id: number; formats: string }>()
 			if (row) {
 				const fm = row.formats.split('|').filter(Boolean)
@@ -3089,9 +3154,9 @@ app.post('/api/admin/library/plex', async (c) => {
 			// 3) Ny film
 			if (!tmdbId) {
 				await c.env.DB.prepare(
-					`INSERT INTO library (title, source_title, year, formats, runtime, director, director_sort, added_date, media_type, match) VALUES (?, ?, ?, 'Digital', ?, ?, ?, ?, 'movie', 'none')`,
+					`INSERT INTO library (title, source_title, year, formats, runtime, director, director_sort, added_date, media_type, match, owner) VALUES (?, ?, ?, 'Digital', ?, ?, ?, ?, 'movie', 'none', ?)`,
 				)
-					.bind(i.title, i.title, i.year, i.runtime, i.director, directorSortKey(i.director), i.added_date)
+					.bind(i.title, i.title, i.year, i.runtime, i.director, directorSortKey(i.director), i.added_date, owner)
 					.run()
 				out.none++
 				out.added++
@@ -3102,7 +3167,7 @@ app.post('/api/admin/library/plex', async (c) => {
 			const year = Number(String(d.release_date ?? '').slice(0, 4)) || i.year
 			const director = ((d.credits?.crew ?? []) as any[]).filter((p) => p.job === 'Director').map((p) => p.name).join(' | ') || i.director
 			// Tittel + år kan finnes fra før med en annen TMDB-id (sjeldent): da legges «Digital» til der i stedet
-			const twin = await c.env.DB.prepare(`SELECT id, formats FROM library WHERE title = ? AND year = ?`).bind(title, year).first<{ id: number; formats: string }>()
+			const twin = await c.env.DB.prepare(`SELECT id, formats FROM library WHERE title = ? AND year = ? AND owner = ?`).bind(title, year, owner).first<{ id: number; formats: string }>()
 			if (twin) {
 				const fm = twin.formats.split('|').filter(Boolean)
 				if (fm.includes('Digital')) out.already++
@@ -3113,8 +3178,8 @@ app.post('/api/admin/library/plex', async (c) => {
 				continue
 			}
 			await c.env.DB.prepare(
-				`INSERT INTO library (title, source_title, year, formats, genres, runtime, director, director_sort, added_date, tmdb_id, tmdb_title, poster_path, media_type, match)
-				 VALUES (?, ?, ?, 'Digital', ?, ?, ?, ?, ?, ?, ?, ?, 'movie', ?)`,
+				`INSERT INTO library (title, source_title, year, formats, genres, runtime, director, director_sort, added_date, tmdb_id, tmdb_title, poster_path, media_type, match, owner)
+				 VALUES (?, ?, ?, 'Digital', ?, ?, ?, ?, ?, ?, ?, ?, 'movie', ?, ?)`,
 			)
 				.bind(
 					title,
@@ -3129,6 +3194,7 @@ app.post('/api/admin/library/plex', async (c) => {
 					title,
 					d.poster_path ?? null,
 					match,
+					owner,
 				)
 				.run()
 			peopleSoon(c, tmdbId, 'movie')
