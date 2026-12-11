@@ -14,7 +14,8 @@
 		// Lyst utseende er standard; «mork» gir det gamle mørke utseendet (se lys.css). Settes før siden tegnes.
 		try { if (localStorage.getItem('filmtips_utseende') !== 'mork') document.documentElement.classList.add('lys'); } catch { document.documentElement.classList.add('lys'); }
 	</script>
-	<script src="https://cdn.tailwindcss.com"></script>
+	<!-- Tailwind ferdigbygd (npm run css, punkt 158), ikke Play CDN -->
+	<link rel="stylesheet" href="/tailwind.css" />
 	<link rel="stylesheet" href="/lys.css" />
 	<style>
 		/* Egen tøm-knapp (×) i søkefeltene; skjul nettleserens egen, som ikke vises på mobil */
