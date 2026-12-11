@@ -203,7 +203,7 @@ function askPin(name) {
 		$('#pin-form').onsubmit = async (e) => {
 			e.preventDefault();
 			const pin = $('#pin').value.trim();
-			if (!(creating ? /^\d{6}$/ : /^\d{4,6}$/).test(pin)) return showErr(creating ? 'PIN må være 6 siffer.' : 'PIN må være 4–6 siffer.');
+			if (!/^\d{6}$/.test(pin)) return showErr('PIN må være 6 siffer.');
 			if (creating && pin !== $('#pin2').value.trim()) return showErr('PIN-ene er ikke like.');
 			try {
 				await api('/api/identity', { method: 'POST', body: JSON.stringify({ username: name, pin }) });

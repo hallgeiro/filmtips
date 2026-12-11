@@ -94,6 +94,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Nye brukere Roy og Odd Harald | Lagt til i `vars.USERS` i `wrangler.jsonc`; lager PIN selv første gang (144) | Pull request åpnet 2026-12-11. **Ikke bekreftet av eieren**; navnet med mellomrom er ikke prøvd i nettleser |
 | Egne biblioteker | Kolonnen `library.owner`; meny «📚 Mitt bibliotek / Hallgeirs bibliotek» i Bibliotek; valgt bibliotek styrer listen og 📀-merkene overalt; bare eieren endrer, admin kan rette alle; medvirkende deles (148) | SQL kjørt i D1 2026-12-11 etter eierens ja (6 671 rader → Hallgeir, kopi i `library_backup_20261211`). Slått sammen (PR #126) 2026-12-11, bygget grønt. Eieren har prøvd som Odd Harald (merket var uklart, rettet i 151) |
 | Initialer i 📀-merket | Merket viser alle bibliotekene med initialer (HO, ESO, DGK, RR, OHS i `vars.INITIALS`), eget bibliotek i aksentfarge; legg til/fjern i filmvinduet gjelder alltid eget (151) | Pull request åpen. **Ikke prøvd live** |
+| Tryggere innlogging (153) | Sperre per nett-adresse (5 feil) og samlet per navn (20 feil), låsetid som dobles per runde opptil 24 t, også for admin-passordet; 4–5-sifrede PIN-er godtas ikke; «Nullstill PIN» opphever sperren. Ny tabell `login_locks` | Tabellen `login_locks` laget i D1 2026-12-11 etter eierens ja, deretter slått sammen (PR #130). Prøvd lokalt i `wrangler dev`; **ikke bekreftet live** |
 | Lasttest og rettelser (149) | Lasttest med k6 mot lokal kopi (rapport «Lasttest av Filmtips»): ingen feil opp til 200 brukere. Billigere søk i Bibliotek (ett `EXISTS`, telling bare på første side) og ingen 500-feil ved samtidige ønsker/stemmer på filmkveld | Slått sammen (PR #125) 2026-12-11, bygget grønt. **Ikke bekreftet i nettleser.** Kontoen står på **Workers Paid** og R2 Paid (skjermbilde fra eieren 2026-12-11), så D1-grensene på gratisplanen (5 mill. leste rader per døgn) gjelder ikke (150) |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
@@ -149,7 +150,7 @@ Samme tekst står i appen under «Slik henter du filene fra Letterboxd» i Liste
 - [x] Slå av grenbygg (Cloudflare → filmtips → Settings → Build → Branch control). Gjort av eieren 2026-12-11.
 - [ ] Slå på «Automatically delete head branches» (GitHub → hallgeiro/filmtips → Settings → General → Pull Requests). Claude kan ikke endre repo-innstillinger herfra.
 - [ ] Slett gamle grener (52 grener 2026-12-09) under GitHub → Branches, eller la dem stå; de er alle slått sammen.
-- [ ] Nullstill eventuelle gamle 4–5-sifrede PIN-er (Admin → «Nullstill PIN for valgt navn»). Kan ikke sees fra databasen.
+- [ ] 4–5-sifrede PIN-er godtas ikke lenger (punkt 153). Alle PIN-ene i D1 er laget 2026-11-23 eller senere; får noen beskjed om å be admin nullstille, gjør det med «🔑 Nullstill PIN».
 - (Lav prioritet) PBKDF2 med 100 000 runder er under dagens anbefaling.
 
 ## Hva som ikke er testet mot virkeligheten
@@ -288,7 +289,7 @@ Skrevet ved slutten av fjerde økt 2026-12-10. Kopier blokken under inn som før
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtips.hallgeirolsen.com.
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–152). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–153). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
 2. Sjekk at ingen pull requests står åpne (gh api repos/hallgeiro/filmtips/pulls).
 3. Fjerde økts endringer (95–130) er bekreftet live. 2026-12-11 kom 132–142 (bibliotekantall for personer, Small Axe koblet til TV-episoder, søk uten aksenter og tegn (søkenøkler), like høye plakater med rette hjørner, stjernekarakter); se «Status nå» for hva som ikke er bekreftet. Feile TMDB-treff retter jeg selv (punkt 6 i «Bestemt for neste økt»). Lag en oppgaveliste fra «Bestemt for neste økt» og spør meg hva som er viktigst (bl.a. anmeldelser fra Letterboxd, test av filmkveld, enkel bruksanvisning og TV-visning for Google TV).
 
@@ -300,6 +301,7 @@ SLIK ER DET SATT OPP
 - Søk i Bibliotek bruker søkenøkler (`library.search_key`, `library_people.name_key`, laget med searchKey() i Workeren; en trigger i D1 nullstiller search_key når tittel/regissør endres). Nye rader får nøkkel ved søk eller «Hent medvirkende».
 - Biblioteket: `manual = 1` på rader jeg har rettet for hånd (tittel/år/regissør/match/cover). Import skal aldri overskrive tittel, år eller regissør på dem. `source_title` er importtittelen. Medvirkende ligger i library_people. Tittel + år er ikke unikt lenger.
 - Sikkerhetskopi: «💾 Sikkerhetskopi ▾» nederst på siden (admin) → «⬇ Last ned» (lokal fil), og nattlig kopi i R2 (30 beholdes). Gjenoppretting: samme meny → «↺ Gjenopprett…» (tar ny kopi først). Import (CLZ, Plex): «⬆ Importer ▾» nederst. user_pins er aldri med.
+- Innlogging: navn + 6-sifret PIN. Sperre ved feil i tabellen login_locks (punkt 153): 5 feil per nett-adresse, 20 per navn, låsetid som dobles opptil 24 t; samme for admin-passordet.
 - Titler vises på engelsk automatisk via en middleware på GET /api/* (ARBEIDSLOGG 45–46).
 - Egne biblioteker (punkt 148): library.owner er eieren (navn fra USERS; alt fra før 2026-12-11 er mitt). Alle ser alle biblioteker via menyen i Bibliotek; klienten sender valget i headeren x-bibliotek, og det styrer listen i Bibliotek. 📀-merkene viser alle bibliotekene med eierens initialer (vars.INITIALS, punkt 151), mitt eget i aksentfarge. Bare eieren endrer (admin kan rette alle rader). Medvirkende (library_people) og søkenøkler deles. Nye spørringer mot library må ta stilling til owner.
 - Letterboxd-import (alle brukere, Lister → «⬆ Fra Letterboxd ▾»): én liste, sett/karakterer/dagbok, og «Vil se» (watchlist). Filmer som ikke blir funnet, lagres i «🛠 Å rette» (tabell import_fix). «Vil se» ligger i tabellen watchlist og tømmes når en film merkes som sett. Jeg har over 8 000 sette filmer: ingen skjulte LIMIT, tegn i porsjoner.
