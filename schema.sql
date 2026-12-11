@@ -199,6 +199,14 @@ CREATE TABLE IF NOT EXISTS night_rsvps (
   PRIMARY KEY (night_id, username)
 );
 
+-- Inviterte til filmkveld (punkt 167): én rad per invitert. Ingen rader for en kveld = alle er invitert (alle eldre kvelder).
+-- Den som opprettet kvelden er alltid med. Andre ser verken kvelden, varselet eller ønskene (sjekkes i Workeren).
+CREATE TABLE IF NOT EXISTS night_invites (
+  night_id INTEGER NOT NULL,
+  username TEXT    NOT NULL,
+  PRIMARY KEY (night_id, username)
+);
+
 -- Eget cover for titler uten plakat hos TMDB (admin laster opp; bildet er lite og lagret som base64)
 CREATE TABLE IF NOT EXISTS covers (
   library_id INTEGER PRIMARY KEY,                    -- library.id
