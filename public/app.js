@@ -16,6 +16,7 @@ let me = '';
 let libOwner = '';
 let myLibrary = null;
 let libOwners = [];
+let initials = {}; // navn → initialer (vars.INITIALS), til 📀-merket
 const LIB_OWNER_KEY = 'filmtips_bibliotek';
 const canEditLib = () => !!myLibrary && libOwner === myLibrary;
 const canFixLib = () => canEditLib() || isAdmin;
@@ -158,8 +159,9 @@ document.addEventListener('click', (e) => {
 });
 
 async function refreshConfig() {
-	let my_library;
-	({ users, admin: isAdmin, identity, hasPin, my_library } = await api('/api/config'));
+	let my_library, ini;
+	({ users, admin: isAdmin, identity, hasPin, my_library, initials: ini } = await api('/api/config'));
+	initials = ini || {};
 	myLibrary = my_library ?? null;
 	document.querySelectorAll('.lib-owner-only').forEach((el) => el.classList.toggle('hidden', !myLibrary));
 	if (isAdmin) {
@@ -301,24 +303,60 @@ const firstDirector = (d) => String(d ?? '').split('|')[0].trim();
 
 const fmtLabel = (f) => (f === 'Digital' ? 'Fil' : f);
 
+// 📀-merket viser alle bibliotekene som har filmen (punkt 151). Serveren sender formatene med eieren foran:
+// «Hallgeir:Blu-ray|Roy:DVD». Formater uten eier (radene i Bibliotek) hører til biblioteket som vises.
+const ownerIni = (o) => initials[o] || String(o).split(/\s+/).map((w) => w[0] || '').join('').toUpperCase();
+const ownedTag = (owner, formats) => String(formats ?? '').split('|').filter(Boolean).map((f) => `${owner}:${f}`).join('|');
+function byOwner(formats) {
+	const m = new Map();
+	for (const raw of String(formats ?? '').split('|')) {
+		const t = raw.trim();
+		if (!t) continue;
+		const i = t.indexOf(':');
+		const owner = i > 0 ? t.slice(0, i) : '';
+		const f = i > 0 ? t.slice(i + 1) : t;
+		if (!m.has(owner)) m.set(owner, new Set());
+		m.get(owner).add(f);
+	}
+	// Ditt eget bibliotek først, så de andre i fast rekkefølge
+	return [...m.entries()].sort((a, b) => (b[0] === myLibrary) - (a[0] === myLibrary) || a[0].localeCompare(b[0], 'nb')).map(([owner, set]) => ({ owner, formats: [...set] }));
+}
+// Bytt ut ditt eget biblioteks del av en merket formatliste (etter legg til / fjern i filmvinduet)
+const retagOwn = (formats, own) =>
+	[...String(formats ?? '').split('|').filter((t) => t && !t.startsWith(`${myLibrary}:`)), ...String(own ?? '').split('|').filter(Boolean).map((f) => `${myLibrary}:${f}`)].join('|') || null;
+
 function libBadge(formats) {
-	const list = [...new Set(String(formats ?? '').split('|').map((f) => f.trim()).filter(Boolean))];
-	const physical = list.filter((f) => f !== 'Digital');
-	const files = list.includes('Digital');
-	if (!physical.length && !files) return '';
-	const pill = (txt) => `<span class="inline-block rounded-full bg-emerald-900/60 text-emerald-300 text-xs px-2 py-1">${txt}</span>`;
-	const whose = libOwner && libOwner !== myLibrary ? `${esc(genitive(libOwner))} ` : '';
-	return `<div class="mt-2 flex flex-wrap gap-1">${physical.length ? pill(`📀 I ${whose || ''}${whose ? 'bibliotek' : 'biblioteket'}: ${physical.map(esc).join(' · ')}`) : ''}${files ? pill(`💾 I ${whose ? whose + 'filsamling' : 'filsamlingen'}`) : ''}</div>`;
+	const groups = byOwner(formats);
+	if (!groups.length) return '';
+	const order = (f) => FORMAT_FILTERS.indexOf(f);
+	const pills = groups.map(({ owner, formats: fs }) => {
+		const mine = !owner || owner === myLibrary;
+		const cls = mine ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-emerald-900/60 text-emerald-300';
+		const list = fs.sort((a, b) => order(a) - order(b)).map(fmtLabel).map(esc).join(' · ');
+		const who = owner ? `${esc(ownerIni(owner))} ` : '';
+		return `<span title="${owner ? `${esc(genitive(owner))} bibliotek` : 'Biblioteket'}" class="lib-pill${mine ? ' lib-pill-mine' : ''} inline-block rounded-full ${cls} text-xs px-2 py-1">📀 ${who}${list}</span>`;
+	});
+	return `<div class="mt-2 flex flex-wrap gap-1">${pills.join('')}</div>`;
 }
 
 /* ---------- Filmrad i listevisning (som CLZ Movies) ---------- */
 // Plakaten over hele radhøyden, stor tittel, år og snittkarakter øverst til høyre,
 // format og spilletid nederst til venstre, dato nederst til høyre.
 const FMT_SHORT = { 'Blu-ray': 'Blu-ray', '4K UHD': '4K', DVD: 'DVD', Digital: 'Fil' };
+// Formatbrikker i radene: initialene til eieren først (eget bibliotek i aksentfarge), så formatene
 const fmtChips = (formats) =>
-	[...new Set(String(formats ?? '').split('|').map((f) => f.trim()).filter(Boolean))]
-		.map((f) => `<span class="fmt-chip rounded bg-slate-600 px-1.5 py-0.5 text-[11px] font-bold leading-none text-slate-100">${esc(FMT_SHORT[f] ?? f)}</span>`)
-		.join('<span class="text-slate-500">/</span>');
+	byOwner(formats)
+		.map(({ owner, formats: fs }) => {
+			const mine = owner === myLibrary;
+			const who = owner
+				? `<span title="${esc(genitive(owner))} bibliotek" class="owner-chip${mine ? ' owner-chip-mine' : ''} rounded px-1.5 py-0.5 text-[11px] font-bold leading-none ${mine ? 'bg-amber-400 text-slate-900' : 'bg-emerald-800 text-emerald-100'}">${esc(ownerIni(owner))}</span>`
+				: '';
+			const chips = fs
+				.map((f) => `<span class="fmt-chip rounded bg-slate-600 px-1.5 py-0.5 text-[11px] font-bold leading-none text-slate-100">${esc(FMT_SHORT[f] ?? f)}</span>`)
+				.join('<span class="text-slate-500">/</span>');
+			return `<span class="inline-flex items-center gap-1">${who}${chips}</span>`;
+		})
+		.join('');
 const ratingBadge = (v, title = 'Snittkarakter fra oss') => (v ? `<span title="${title}" class="rating-badge rounded bg-amber-400 px-1.5 py-0.5 text-sm font-bold leading-none text-slate-900">${esc(v)}</span>` : '');
 const fmtAddedDate = (v) => {
 	const d = new Date(v);
@@ -3487,10 +3525,21 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 
 // Admin: legg filmen eller serien i biblioteket direkte fra filmvinduet (samme rute som «Legg til film»).
 // Er den allerede i biblioteket, legges formatet til. Søketreffet og bibliotekslista oppdateres etterpå.
-// Admin: fjern filmen (eller ett format) fra biblioteket, fra filmvinduet
+// Merket i filmvinduet: radene fra alle bibliotekene, med initialer. «Fjern» gjelder bare ditt eget.
+function refreshLibBadge(movie, mt) {
+	return api(`/api/library?tmdb_id=${movie.id}&media_type=${mt}&all=1`)
+		.then(({ results }) => {
+			const el = $('#lib-badge');
+			if (el) el.innerHTML = libBadge(results.map((r) => ownedTag(r.owner, r.formats)).join('|'));
+			initLibRemove(movie, mt, results.filter((r) => r.owner === myLibrary));
+		})
+		.catch(() => {});
+}
+
+// Fjern filmen (eller ett format) fra ditt eget bibliotek, fra filmvinduet
 function initLibRemove(movie, mt, rows) {
 	const box = $('#lib-remove-box');
-	if (!box || !canEditLib()) return; // bare i ditt eget bibliotek (merket viser biblioteket som er valgt)
+	if (!box || !myLibrary) return;
 	let formats = [...new Set(rows.flatMap((r) => String(r.formats ?? '').split('|')).filter(Boolean))];
 	let open = false;
 	const draw = (message = '') => {
@@ -3522,12 +3571,12 @@ function initLibRemove(movie, mt, rows) {
 				const r = await api('/api/admin/library/remove', { method: 'POST', body: JSON.stringify({ tmdb_id: movie.id, media_type: mt, format: fmt || undefined }) });
 				formats = r.formats ? r.formats.split('|') : [];
 				open = false;
-				$('#lib-badge').innerHTML = libBadge(r.formats);
+				refreshLibBadge(movie, mt);
 				const dirFilm = dirState.data?.films.find((f) => f.id === movie.id);
-				if (dirFilm && mt === 'movie') dirFilm.library_formats = r.formats || null;
+				if (dirFilm && mt === 'movie') dirFilm.library_formats = retagOwn(dirFilm.library_formats, r.formats);
 				const hit = lastSearchResults.find((m) => m.id === movie.id && m.media_type === mt);
 				if (hit) {
-					hit.library_formats = r.formats || null;
+					hit.library_formats = retagOwn(hit.library_formats, r.formats);
 					renderSearchResults();
 				}
 				if (!$('#tab-library').classList.contains('hidden')) loadLibrary(true);
@@ -3556,7 +3605,7 @@ function initLibAdd(movie, mt) {
 				<div class="flex items-center gap-4"><button type="button" data-lib-save class="rounded-lg bg-emerald-600 font-semibold px-4 min-h-[40px]">Legg til</button><button type="button" data-lib-cancel class="text-slate-400 underline min-h-[40px]">Avbryt</button></div>
 				<p id="lib-add-error" class="text-red-400 text-sm hidden"></p>
 			</div>`
-			: `<button type="button" data-lib-open class="mt-2 rounded-full bg-emerald-700 text-white text-sm px-4 min-h-[40px]">＋ Legg til i ${canEditLib() ? 'biblioteket' : 'mitt bibliotek'}</button>${message}`;
+			: `<button type="button" data-lib-open class="mt-2 rounded-full bg-emerald-700 text-white text-sm px-4 min-h-[40px]">＋ Legg til i mitt bibliotek</button>${message}`;
 	};
 	box.addEventListener('click', async (e) => {
 		const fmt = e.target.closest('[data-lib-fmt]');
@@ -3572,19 +3621,16 @@ function initLibAdd(movie, mt) {
 				const r = await api('/api/admin/library/add', { method: 'POST', body: JSON.stringify({ tmdb_id: movie.id, media_type: mt, formats: [...valgt] }) });
 				open = false;
 				valgt.clear();
-				// Et annet bibliotek er valgt: merkene viser det, så bare meldingen sier at filmen er lagt i ditt eget
-				if (!canEditLib()) return draw(`<p class="text-sm text-emerald-300 mt-2">✓ ${r.existed ? 'Oppdatert' : 'Lagt til'} i ditt bibliotek: ${esc(r.formats.split('|').map(fmtLabel).join(' · '))}</p>`);
-				$('#lib-badge').innerHTML = libBadge(r.formats);
-				initLibRemove(movie, mt, [{ formats: r.formats }]); // vis «Fjern fra biblioteket» med en gang
+				refreshLibBadge(movie, mt); // merket med initialer og «Fjern fra biblioteket» med en gang
 				const dirFilm = dirState.data?.films.find((f) => f.id === movie.id);
-				if (dirFilm && mt === 'movie') dirFilm.library_formats = r.formats;
+				if (dirFilm && mt === 'movie') dirFilm.library_formats = retagOwn(dirFilm.library_formats, r.formats);
 				const hit = lastSearchResults.find((m) => m.id === movie.id && m.media_type === mt);
 				if (hit) {
-					hit.library_formats = r.formats;
+					hit.library_formats = retagOwn(hit.library_formats, r.formats);
 					renderSearchResults();
 				}
 				if (!$('#tab-library').classList.contains('hidden')) loadLibrary(true);
-				return draw(`<p class="text-sm text-emerald-300 mt-2">✓ ${r.existed ? 'Oppdatert' : 'Lagt til'} i biblioteket: ${esc(r.formats.split('|').map(fmtLabel).join(' · '))}</p>`);
+				return draw(`<p class="text-sm text-emerald-300 mt-2">✓ ${r.existed ? 'Oppdatert' : 'Lagt til'} i ${canEditLib() ? 'biblioteket' : 'ditt bibliotek'}: ${esc(r.formats.split('|').map(fmtLabel).join(' · '))}</p>`);
 			} catch (err) {
 				$('#lib-add-error').textContent = err.message;
 				return $('#lib-add-error').classList.remove('hidden');
@@ -3740,13 +3786,7 @@ async function openMovie(movie) {
 			if (el && el.dataset.for === `${mt}:${movie.id}`) el.textContent = '';
 		});
 	// Strømmetjenester + eksisterende anbefalinger + bibliotek parallelt
-	api(`/api/library?tmdb_id=${movie.id}&media_type=${mt}`)
-		.then(({ results }) => {
-			const el = $('#lib-badge');
-			if (el) el.innerHTML = libBadge(results.map((r) => r.formats).join('|'));
-			initLibRemove(movie, mt, results);
-		})
-		.catch(() => {});
+	refreshLibBadge(movie, mt);
 	const [prov, recs] = await Promise.allSettled([
 		api(`/api/${mt}/${movie.id}/providers`),
 		isTv ? Promise.resolve({ results: [] }) : api(`/api/recommendations?tmdb_id=${movie.id}`),
