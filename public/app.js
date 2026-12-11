@@ -1132,7 +1132,7 @@ $('#backup').addEventListener('click', async () => {
 const RESTORE_LABEL = {
 	library: 'Bibliotek', covers: 'Egne cover', recommendations: 'Anbefalinger', rec_comments: 'Kommentarer', ratings: 'Karakterer',
 	seen_films: 'Sett', viewings: 'Visninger', film_lists: 'Lister', film_list_items: 'Filmer i lister', film_list_members: 'Samarbeid om lister',
-	movie_nights: 'Filmkvelder', wishes: 'Ønsker (filmkveld)', wish_votes: 'Stemmer (filmkveld)', night_rsvps: 'Påmeldinger (filmkveld)', watchlist: 'Vil se',
+	movie_nights: 'Filmkvelder', wishes: 'Ønsker (filmkveld)', wish_votes: 'Stemmer (filmkveld)', night_rsvps: 'Påmeldinger (filmkveld)', night_invites: 'Inviterte (filmkveld)', watchlist: 'Vil se',
 	library_people: 'Medvirkende (bibliotek)',
 };
 let restoreData = null;
@@ -4180,8 +4180,31 @@ async function nightAfterHtml(night, wishes, winner) {
 	</div>`;
 }
 
+// Avkrysning av hvem som inviteres (punkt 167). Du selv er alltid med og vises ikke. Alle krysset av = alle (også nye brukere).
+function inviteBoxesHtml(checked) {
+	return users
+		.filter((u) => u !== me)
+		.map(
+			(u) =>
+				`<label class="flex items-center gap-2 rounded-lg bg-slate-900 px-3 min-h-[44px] text-sm cursor-pointer"><input type="checkbox" data-invite value="${esc(u)}" ${checked.includes(u) ? 'checked' : ''} class="h-4 w-4 accent-amber-400" />${esc(u)}</label>`,
+		)
+		.join('');
+}
+// null = alle krysset av; ellers listen med de valgte (serveren legger til deg selv)
+function readInvites(root) {
+	const boxes = [...root.querySelectorAll('[data-invite]')];
+	const valgt = boxes.filter((b) => b.checked).map((b) => b.value);
+	return valgt.length === boxes.length ? null : valgt;
+}
+const invitedText = (invited) => (invited?.length ? `🔒 Bare for ${invited.join(', ')}` : '');
+
 async function loadNights() {
 	$('#night-form').classList.toggle('hidden', !(isAdmin || me));
+	// Bygges på nytt bare når navnet er byttet, så avkrysningen ikke nullstilles når listen hentes på nytt
+	if ($('#night-invite').dataset.me !== me) {
+		$('#night-invite').innerHTML = inviteBoxesHtml(users);
+		$('#night-invite').dataset.me = me;
+	}
 	if (nightId) return openNight(nightId);
 	$('#nights-list-view').classList.remove('hidden');
 	$('#night-view').classList.add('hidden');
@@ -4197,6 +4220,7 @@ async function loadNights() {
 				<div class="min-w-0 flex-1">
 					<div class="font-semibold leading-tight break-words">${esc(n.title)}</div>
 					<div class="text-sm text-slate-400">${esc(nightDate(n.date))} · ${nightWhen(n.date)}</div>
+					${n.invited?.length ? `<div class="text-xs text-slate-400">${esc(invitedText(n.invited))}</div>` : ''}
 					<div class="text-xs mt-1 ${n.status === 'open' ? 'text-emerald-300' : 'text-amber-300'}">
 						${n.status === 'open' ? `Åpen · ${n.wish_count} ønske${n.wish_count === 1 ? '' : 'r'}` : `🏆 ${esc(n.winner_title || 'Avsluttet')}`}
 						${n.yes_count ? ` · ✅ ${n.yes_count} kommer` : ''}
@@ -4221,10 +4245,11 @@ $('#night-form').addEventListener('submit', async (e) => {
 		// Admin bruker admin-ruten; alle andre foreslår kvelden som seg selv
 		const r = await api(isAdmin ? '/api/admin/nights' : '/api/nights', {
 			method: 'POST',
-			body: JSON.stringify({ username: me, title: $('#night-title').value, date: $('#night-date').value, note: $('#night-note').value }),
+			body: JSON.stringify({ username: me, title: $('#night-title').value, date: $('#night-date').value, note: $('#night-note').value, invited: readInvites($('#night-invite')) }),
 		});
 		$('#night-title').value = '';
 		$('#night-note').value = '';
+		$('#night-invite').innerHTML = inviteBoxesHtml(users);
 		openNight(r.id);
 	} catch (err) {
 		alert(err.message);
@@ -4241,15 +4266,22 @@ async function openNight(id) {
 	$('#nights-list-view').classList.add('hidden');
 	$('#night-view').classList.remove('hidden');
 	try {
-		const { night, wishes, max_wishes, rsvps, users } = await api(`/api/nights/${id}`);
+		const { night, wishes, max_wishes, rsvps, users: guests, invited } = await api(`/api/nights/${id}`);
+		const canInvite = isAdmin || (me && night.created_by === me);
 		const open = night.status === 'open';
 		const winner = wishes.find((w) => w.id === night.winner_wish_id);
 		const afterHtml = await nightAfterHtml(night, wishes, winner);
-		nightSummaryText = nightSummary(night, wishes, rsvps, users, winner);
+		nightSummaryText = nightSummary(night, wishes, rsvps, guests, winner);
 		$('#night-head').innerHTML = `
 			<h2 class="text-xl font-bold">${esc(night.title)}</h2>
 			<div class="text-slate-400 text-sm">${esc(nightDate(night.date))} · ${nightWhen(night.date)}</div>
 			${night.note ? `<p class="text-sm text-slate-300 mt-1 break-words">${esc(night.note)}</p>` : ''}
+			<div class="mt-1 text-sm text-slate-400">${invited.length ? esc(invitedText(invited)) : 'Alle er invitert'}${canInvite ? ' · <button data-invite-edit class="underline text-slate-300">Endre</button>' : ''}</div>
+			${
+				canInvite
+					? `<div id="night-invite-edit" class="hidden mt-2 rounded-xl bg-slate-800 p-3"><div class="text-xs text-slate-400 mb-2">Hvem inviteres? De som ikke er krysset av, ser ikke kvelden.</div><div class="flex flex-wrap gap-2">${inviteBoxesHtml(invited.length ? invited : users)}</div><button data-invite-save class="mt-2 rounded-lg bg-amber-400 text-slate-900 font-semibold px-4 min-h-[44px]">Lagre</button></div>`
+					: ''
+			}
 			${
 				winner
 					? `<div class="mt-3 rounded-xl bg-amber-400/15 p-3 flex gap-3 items-center">
@@ -4260,7 +4292,7 @@ async function openNight(id) {
 			}
 			${open && night.date < new Date().toLocaleDateString('sv-SE') ? `<p class="mt-3 text-sm text-amber-300">Kvelden er over, men fortsatt åpen. ${isAdmin ? 'Velg vinner under.' : 'Admin velger vinner.'}</p>` : ''}
 			${nightStepsHtml(open, winner, rsvps, wishes, max_wishes)}
-			${rsvpHtml(rsvps, users)}
+			${rsvpHtml(rsvps, guests)}
 			${afterHtml}
 			<div class="mt-2"><button data-night-copy class="text-sm underline text-slate-300">📋 Kopier oppsummering</button></div>
 			${!open && !winner ? '<div class="mt-3 text-sm text-slate-400">Kvelden er avsluttet.</div>' : ''}
@@ -4320,6 +4352,11 @@ $('#night-head').addEventListener('click', async (e) => {
 			await api('/api/seen', { method: 'POST', body: JSON.stringify({ username: me, tmdb_id: m.id, title: m.title, year: m.year, poster_path: m.poster_path, seen: true }) });
 			seen.textContent = '✓ Markert som sett';
 			return;
+		}
+		if (e.target.closest('[data-invite-edit]')) return $('#night-invite-edit').classList.toggle('hidden');
+		if (e.target.closest('[data-invite-save]')) {
+			await api(`/api/nights/${nightId}/invites`, { method: 'PUT', body: JSON.stringify({ invited: readInvites($('#night-invite-edit')) }) });
+			return openNight(nightId);
 		}
 		const carry = e.target.closest('[data-night-carry]');
 		if (carry) {

@@ -60,6 +60,40 @@ describe('filmkveld', () => {
 		expect((await api(`/api/nights/${ny.data.id}`, { method: 'DELETE', cookie: eirik })).status).toBe(403)
 		expect((await api(`/api/nights/${ny.data.id}`, { method: 'DELETE', cookie: roy })).status).toBe(200)
 	})
+
+	it('kvelder med inviterte er skjult for alle andre (punkt 167)', async () => {
+		const daniel = await loggInn('Daniel')
+		const ny = await api('/api/nights', { body: { username: 'Roy', title: 'Bare oss to', date: '2030-02-01', invited: ['Eirik'] }, cookie: roy })
+		expect(ny.status).toBe(201)
+		const id = ny.data.id
+		expect(ny.data.invited).toEqual(['Eirik', 'Roy'])
+		const alle = await api('/api/nights', { body: { username: 'Roy', title: 'For alle', date: '2030-02-02' }, cookie: roy })
+		// Daniel og admin med navn (Hallgeir) ser ikke kvelden, verken i listen eller direkte
+		for (const cookie of [daniel, admin]) {
+			const liste = await api('/api/nights', { cookie })
+			expect(liste.data.results.map((n: any) => n.id)).not.toContain(id)
+			expect(liste.data.results.map((n: any) => n.id)).toContain(alle.data.id)
+			expect((await api(`/api/nights/${id}`, { cookie })).status).toBe(404)
+		}
+		expect((await api(`/api/nights/${id}/rsvp`, { body: { username: 'Daniel', status: 'yes' }, cookie: daniel })).status).toBe(404)
+		expect((await api(`/api/nights/${id}/wishes`, { body: { username: 'Daniel', tmdb_id: 550, title: 'Fight Club' }, cookie: daniel })).status).toBe(404)
+		expect((await api(`/api/nights/${id}`, { method: 'DELETE', cookie: daniel })).status).toBe(404)
+		// Eirik (invitert) og Roy (opprettet) ser den; «Ikke svart» gjelder bare de inviterte
+		const sett = await api(`/api/nights/${id}`, { cookie: eirik })
+		expect(sett.status).toBe(200)
+		expect(sett.data.users).toEqual(['Eirik', 'Roy'])
+		expect((await api(`/api/nights/${id}/wishes`, { body: { username: 'Eirik', tmdb_id: 550, title: 'Fight Club' }, cookie: eirik })).status).toBe(201)
+		const wishId = (await api(`/api/nights/${id}`, { cookie: roy })).data.wishes[0].id
+		expect((await api(`/api/wishes/${wishId}/vote`, { body: { username: 'Daniel' }, cookie: daniel })).status).toBe(404)
+		expect((await api(`/api/wishes/${wishId}/vote`, { body: { username: 'Roy' }, cookie: roy })).status).toBe(200)
+		// Bare den som opprettet kan endre inviterte; Daniel blir lagt til og ser den da
+		expect((await api(`/api/nights/${id}/invites`, { method: 'PUT', body: { invited: ['Eirik', 'Daniel'] }, cookie: eirik })).status).toBe(403)
+		expect((await api(`/api/nights/${id}/invites`, { method: 'PUT', body: { invited: ['Eirik', 'Daniel'] }, cookie: roy })).status).toBe(200)
+		expect((await api(`/api/nights/${id}`, { cookie: daniel })).status).toBe(200)
+		// Ukjente navn og bare seg selv avvises
+		expect((await api('/api/nights', { body: { username: 'Roy', title: 'X', date: '2030-02-03', invited: ['Ukjent'] }, cookie: roy })).status).toBe(400)
+		expect((await api('/api/nights', { body: { username: 'Roy', title: 'X', date: '2030-02-03', invited: [] }, cookie: roy })).status).toBe(400)
+	})
 })
 
 describe('admin-ruter', () => {
