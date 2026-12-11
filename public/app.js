@@ -414,14 +414,17 @@ const withRuntime = (meta, runtime) => (runtime ? `${meta}${meta ? ' · ' : ''}$
 function libItemHtml(m) {
 	const shown = m.tmdb_title || m.title; // engelsk tittel fra TMDB når filmen er matchet
 	const list = lib.view === 'list';
+	// Film koblet til en TV-episode (f.eks. Small Axe): åpnes i et eget, enklere filmvindu
 	const movieAttr = m.tmdb_id
 		? `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: shown, year: m.year || null, poster_path: m.poster_path }))}'`
-		: 'disabled';
-	const hover = m.tmdb_id ? 'hover:ring-2 hover:ring-amber-400' : 'opacity-70';
+		: m.episode
+			? `data-episode='${esc(JSON.stringify({ id: m.id, episode: m.episode, title: m.title, year: m.year || null, poster_path: m.poster_path, director: m.director, formats: m.formats, runtime: m.runtime }))}'`
+			: 'disabled';
+	const hover = m.tmdb_id || m.episode ? 'hover:ring-2 hover:ring-amber-400' : 'opacity-70';
 	const dirTag = m.director
 		? `<span data-director="${esc(firstDirector(m.director))}" class="inline-block cursor-pointer text-xs text-slate-400 hover:text-amber-300 hover:underline">${esc(firstDirector(m.director))}</span>`
 		: '';
-	const notes = `${m.match === 'fuzzy' ? '<div class="text-xs text-amber-400">usikker match</div>' : ''}${m.tmdb_id ? '' : m.collection ? '<div class="text-xs text-sky-400">Samling</div>' : '<div class="text-xs text-slate-500">ikke funnet i TMDB</div>'}`;
+	const notes = `${m.match === 'fuzzy' ? '<div class="text-xs text-amber-400">usikker match</div>' : ''}${m.tmdb_id ? '' : m.episode ? '<div class="text-xs text-slate-500">episode hos TMDB</div>' : m.collection ? '<div class="text-xs text-sky-400">Samling</div>' : '<div class="text-xs text-slate-500">ikke funnet i TMDB</div>'}`;
 	const meta = [m.year || '', m.media_type === 'tv' ? 'TV' : '', m.runtime ? `${esc(m.runtime)} min` : '', esc(m.formats.split('|').map(fmtLabel).join(' · '))].filter(Boolean).join(' · ');
 	const fix = isAdmin
 		? `<button data-fix='${esc(JSON.stringify({ id: m.id, title: m.title, shown: m.tmdb_title || m.title, year: m.year, director: m.director, poster_path: m.poster_path }))}' class="fix-btn absolute ${list ? 'top-1/2 -translate-y-1/2 right-2' : 'top-2 right-2'} rounded bg-slate-900/90 text-xs px-2 py-1 hover:bg-amber-400 hover:text-slate-900">Rett</button>`
@@ -441,7 +444,7 @@ function libItemHtml(m) {
 			directors: m.director,
 			notes,
 			trail: isAdmin ? `<div class="flex items-center pr-2">${fix.replace('absolute top-1/2 -translate-y-1/2 right-2', 'relative')}</div>` : '',
-			dim: !m.tmdb_id,
+			dim: !m.tmdb_id && !m.episode,
 		});
 	}
 	return `
@@ -582,6 +585,8 @@ $('#lib-list').addEventListener('click', (e) => {
 		loadLibrary(true);
 		return;
 	}
+	const ep = e.target.closest('.lib-item[data-episode]');
+	if (ep) return openEpisode(JSON.parse(ep.dataset.episode));
 	const b = e.target.closest('.lib-item[data-movie]');
 	if (b) openMovie(JSON.parse(b.dataset.movie));
 });
@@ -931,6 +936,8 @@ $('#fix-use-id').addEventListener('click', () => {
 		$('#fix-id').value = '';
 		return searchFix();
 	}
+	// Episodelenke (…/tv/90705-small-axe/season/1/episode/2): filmen kobles til episoden og blir stående som egen film
+	if (/tv\/\d+[^/]*\/season\/\d+\/episode\/\d+/.test(v)) return linkEpisode(v);
 	const m = v.match(/(movie|tv)\/(\d+)/) || v.match(/^()(\d+)$/);
 	if (!m) {
 		$('#fix-error').textContent = 'Fant ikke en TMDB-id. Lim inn en lenke som themoviedb.org/movie/123 eller themoviedb.org/tv/123, en IMDb-kode (tt1234567), eller bare tallet.';
@@ -939,6 +946,18 @@ $('#fix-use-id').addEventListener('click', () => {
 	}
 	applyFix(Number(m[2]), m[1] || 'movie');
 });
+async function linkEpisode(v) {
+	if (!fixTarget) return;
+	try {
+		const r = await api(`/api/admin/library/${fixTarget.id}/episode`, { method: 'POST', body: JSON.stringify({ episode: v }) });
+		alert(`Koblet til episoden «${r.name || r.episode}». ${r.people} medvirkende hentet.`);
+		closeFix();
+		loadLibrary(true);
+	} catch (err) {
+		$('#fix-error').textContent = err.message;
+		$('#fix-error').classList.remove('hidden');
+	}
+}
 $('#fix-clear').addEventListener('click', () => {
 	if (confirm('Fjerne TMDB-matchen for denne filmen? Den vises da uten TMDB-plakat (eget cover beholdes).')) applyFix(null);
 });
@@ -3406,6 +3425,48 @@ function initLibAdd(movie, mt) {
 }
 
 let currentModalMovie = null; // filmen i det åpne filmvinduet (for «Tilbake» fra regissørsiden)
+
+// Film som hos TMDB bare finnes som en episode i en serie (f.eks. Small Axe): tittel, år, regissør og cover fra
+// biblioteket, beskrivelse og medvirkende fra episoden. Karakter, lister og anbefalinger krever en TMDB-film og vises ikke.
+async function openEpisode(m) {
+	currentModalMovie = null;
+	filmFromDirector = false;
+	$('#modal').classList.remove('hidden');
+	document.body.classList.add('overflow-hidden');
+	$('#modal-body').parentElement.scrollTop = 0;
+	const [tv, se, ep] = String(m.episode).split('/');
+	const meta = [m.year || '', m.runtime ? `${esc(m.runtime)} min` : '', esc(String(m.formats || '').split('|').filter(Boolean).map(fmtLabel).join(' · '))].filter(Boolean).join(' · ');
+	$('#modal-body').innerHTML = `
+		<div class="flex gap-4 pr-6">
+			<div class="w-28 shrink-0 aspect-[2/3] bg-slate-700 rounded-lg overflow-hidden">${posterTag(m.poster_path, m.title, 'w342')}</div>
+			<div class="min-w-0">
+				<h2 class="text-xl font-bold leading-tight pr-10">${esc(m.title)}</h2>
+				<div class="text-slate-400 text-sm">${meta}</div>
+				${m.director ? dirNames(m.director) : ''}
+				<div id="ep-info" class="text-xs text-slate-500 mt-1"></div>
+				<p id="ep-overview" class="text-sm text-slate-300 mt-2"></p>
+			</div>
+		</div>
+		<div id="credits" data-for="episode:${esc(m.episode)}" class="mt-4 text-sm text-slate-400">Henter medvirkende…</div>
+		<p class="text-xs text-slate-500 mt-5">Finnes hos TMDB bare som episode ${esc(ep)} i sesong ${esc(se)} av en serie (<a class="underline" target="_blank" rel="noopener" href="https://www.themoviedb.org/tv/${encodeURIComponent(tv)}/season/${encodeURIComponent(se)}/episode/${encodeURIComponent(ep)}">TMDB</a>). Karakter, lister og anbefalinger gjelder bare filmer hos TMDB.</p>`;
+	try {
+		const d = await api(`/api/episode/${encodeURIComponent(tv)}/${encodeURIComponent(se)}/${encodeURIComponent(ep)}`);
+		const el = $('#credits');
+		if (!el || el.dataset.for !== `episode:${m.episode}`) return;
+		$('#ep-info').textContent = d.name ? `Episode hos TMDB: «${d.name}»${d.air_date ? `, ${d.air_date}` : ''}` : '';
+		$('#ep-overview').textContent = d.overview || '';
+		const LBL = 'text-[11px] uppercase tracking-wide text-slate-500 sm:w-24 sm:shrink-0 sm:pt-0.5';
+		const row = (label, names, role) => (names.length ? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">${label}</div><div class="min-w-0 text-slate-200">${names.map((n) => personSpan(n, role)).join(', ')}</div></div>` : '');
+		const cast = d.cast.length
+			? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">Skuespillere</div><div class="min-w-0 text-slate-200">${d.cast.map((p) => `<div>${personSpan(p.name, 'actor')}${p.character ? ` <span class="text-slate-500">som ${esc(p.character)}</span>` : ''}</div>`).join('')}</div></div>`
+			: '';
+		el.className = 'mt-4 space-y-2 text-sm';
+		el.innerHTML = [row('Regi', d.directors, 'director'), row('Foto', d.photo, 'photo'), row('Manus', d.writers, 'writer'), cast].filter(Boolean).join('') || '<span class="text-slate-500">Ingen medvirkende hos TMDB.</span>';
+	} catch (err) {
+		const el = $('#credits');
+		if (el) el.textContent = err.message;
+	}
+}
 
 async function openMovie(movie) {
 	currentModalMovie = movie;

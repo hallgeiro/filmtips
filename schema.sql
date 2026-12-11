@@ -130,8 +130,10 @@ CREATE TABLE IF NOT EXISTS library (
   match       TEXT    NOT NULL DEFAULT 'none' CHECK (match IN ('exact', 'fuzzy', 'none')),
   source_title TEXT,                       -- tittelen fra importen (CLZ/Plex); nye importer finner raden på den selv om tittelen er rettet
   manual      INTEGER NOT NULL DEFAULT 0,  -- 1 = rettet for hånd (tittel/år/regissør/match/cover); import overskriver ikke tittel, år og regissør
-  people_at   TEXT                         -- når medvirkende ble hentet til library_people (NULL = ikke ennå)
+  people_at   TEXT,                        -- når medvirkende ble hentet til library_people (NULL = ikke ennå)
+  episode     TEXT                         -- film som hos TMDB bare er en episode: '<serie-id>/<sesong>/<episode>' (tmdb_id er da NULL; medvirkende i library_people med media_type 'episode' og tmdb_id = library.id)
 );
+-- Lagt til 2026-12-11: ALTER TABLE library ADD COLUMN episode TEXT;
 CREATE INDEX IF NOT EXISTS idx_library_tmdb ON library (tmdb_id);
 CREATE INDEX IF NOT EXISTS idx_library_title ON library (title COLLATE NOCASE);
 CREATE INDEX IF NOT EXISTS idx_library_title_year ON library (title, year);
