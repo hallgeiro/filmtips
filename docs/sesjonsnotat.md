@@ -98,7 +98,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
-- **Drift:** Cloudflare Workers Builds deployer fra `main`. Grenbyggene feiler alltid; bare bygget for `main` teller.
+- **Drift:** Cloudflare Workers Builds deployer fra `main`. Grenbygg er slått av av eieren 2026-12-11 (prøvd med PR-en for punkt 152); bare `main` bygges.
 
 ## Plex-idé fra eieren (2026-12-09; importen er laget og kjørt, se ARBEIDSLOGG 72–73 og 85. «Tilgjengelig på Plex»-merke og -lenke er ikke laget)
 
@@ -146,7 +146,7 @@ Samme tekst står i appen under «Slik henter du filene fra Letterboxd» i Liste
 - [ ] Last ned en sikkerhetskopi av og til (Admin → «⬇ Sikkerhetskopi») og legg den i Google Drive eller på PC. Sjekk av og til at det kommer nattlige kopier (meldingen etter nedlasting viser antall og siste dato).
 - [ ] Når biblioteket ser riktig ut etter ombyggingen 2026-12-09, kan sikkerhetskopien `library_backup_20261209` slettes i D1 (`DROP TABLE library_backup_20261209;`). Den tar plass, men gjør ingen skade. Det samme gjelder `library_backup_20261211` (før egne biblioteker, punkt 148) når de egne bibliotekene virker.
 - [ ] Sjekk at `ADMIN_PASSWORD` er langt og tilfeldig (Cloudflare → Workers & Pages → filmtips → Settings → Variables and Secrets). Admin-cookien gjelder i 90 dager og kan bare trekkes tilbake ved å bytte passordet.
-- [ ] Slå av grenbygg (Cloudflare → filmtips → Settings → Build → Branch control), så grenbyggene slutter å feile. Bare bygget for `main` teller.
+- [x] Slå av grenbygg (Cloudflare → filmtips → Settings → Build → Branch control). Gjort av eieren 2026-12-11.
 - [ ] Slå på «Automatically delete head branches» (GitHub → hallgeiro/filmtips → Settings → General → Pull Requests). Claude kan ikke endre repo-innstillinger herfra.
 - [ ] Slett gamle grener (52 grener 2026-12-09) under GitHub → Branches, eller la dem stå; de er alle slått sammen.
 - [ ] Nullstill eventuelle gamle 4–5-sifrede PIN-er (Admin → «Nullstill PIN for valgt navn»). Kan ikke sees fra databasen.
@@ -288,13 +288,13 @@ Skrevet ved slutten av fjerde økt 2026-12-10. Kopier blokken under inn som før
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtips.hallgeirolsen.com.
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–151). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–152). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
 2. Sjekk at ingen pull requests står åpne (gh api repos/hallgeiro/filmtips/pulls).
 3. Fjerde økts endringer (95–130) er bekreftet live. 2026-12-11 kom 132–142 (bibliotekantall for personer, Small Axe koblet til TV-episoder, søk uten aksenter og tegn (søkenøkler), like høye plakater med rette hjørner, stjernekarakter); se «Status nå» for hva som ikke er bekreftet. Feile TMDB-treff retter jeg selv (punkt 6 i «Bestemt for neste økt»). Lag en oppgaveliste fra «Bestemt for neste økt» og spør meg hva som er viktigst (bl.a. anmeldelser fra Letterboxd, test av filmkveld, enkel bruksanvisning og TV-visning for Google TV).
 
 SLIK ER DET SATT OPP
 - Kode: src/index.ts (hele backend), public/app.js, public/index.html, public/lys.css (lyst utseende, standard; det gamle mørke skal ikke endres), schema.sql, wrangler.jsonc (D1, R2-binding BACKUP, nattlig cron).
-- Publisering: alltid gren + pull request mot main. Spør meg «Skal jeg slå sammen?» og slå sammen først når jeg svarer ja (gh api -X PUT …/pulls/<n>/merge). Vent på grønt «Workers Builds» for main. Aldri før eventuell SQL er kjørt, og aldri push til main. gh pr create virker ikke; bruk gh api. Grenbyggene feiler alltid. Flere PR-er som endrer dokumentasjonen, gir konflikt: slå main inn i grenen og løs den.
+- Publisering: alltid gren + pull request mot main. Spør meg «Skal jeg slå sammen?» og slå sammen først når jeg svarer ja (gh api -X PUT …/pulls/<n>/merge). Unntak: en PR som bare endrer dokumentasjon slår du sammen uten å spørre. Vent på grønt «Workers Builds» for main. Aldri før eventuell SQL er kjørt, og aldri push til main. gh pr create virker ikke; bruk gh api. Grenbygg er slått av (bare main bygges). Flere PR-er som endrer dokumentasjonen, gir konflikt: slå main inn i grenen og løs den.
 - Databaseendringer: kjør SQL mot remote D1 «filmtips» (Cloudflare-verktøyet) før koden slås sammen, bare når jeg har sagt ja, og vis tallene før og etter. Oppdater schema.sql i samme PR. Lesing (tellinger, oppslag) kan gjøres fritt; PIN-tabellen leses aldri utover navn.
 - Film koblet til TV-episode: `library.episode = '<serie>/<sesong>/<episode>'` og `tmdb_id` NULL; medvirkende i library_people med media_type 'episode' og tmdb_id = library.id. Lenken limes inn i «Rett match».
 - Søk i Bibliotek bruker søkenøkler (`library.search_key`, `library_people.name_key`, laget med searchKey() i Workeren; en trigger i D1 nullstiller search_key når tittel/regissør endres). Nye rader får nøkkel ved søk eller «Hent medvirkende».
