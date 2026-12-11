@@ -542,6 +542,7 @@ app.get('/api/search/people', async (c) => {
 		const people = ((d.results ?? []) as any[]).filter((p) => DEPT_ROLE[p.known_for_department]).slice(0, 5)
 		// Én rad per rolle personen har (f.eks. Clint Eastwood: skuespiller, regissør), flest filmer først.
 		// Filmografien slås opp for de tre første treffene; resten får bare hovedrollen sin.
+		const filmIds = new Map<PersonHit, number[]>()
 		const expanded = await Promise.all(
 			people.map(async (p, i): Promise<PersonHit[]> => {
 				const main: PersonHit = {
@@ -571,6 +572,8 @@ app.get('/api/search/people', async (c) => {
 					rows.sort((a, b) => (b.count ?? 0) - (a.count ?? 0))
 					// Flere roller: egen rad øverst med alle filmene personen har vært med på
 					if (rows.length > 1) rows.unshift({ ...main, role: 'all', count: all.size, known_for: knownFor(all) })
+					// Film-id-ene per rad, så «i biblioteket» telles mot biblioteket som på personsiden
+					for (const r of rows) filmIds.set(r, r.role === 'all' ? [...all.keys()] : peopleInRole(cr, r.role as Role).map((f) => f?.id).filter(Boolean))
 					return rows.length ? rows : [main]
 				} catch {
 					return [main]
@@ -592,6 +595,21 @@ app.get('/api/search/people', async (c) => {
 				.catch(() => ({ results: [] as { person_id: number; role: string; n: number }[] }))
 			const m = new Map(inLib.map((r) => [`${r.person_id}:${r.role}`, r.n]))
 			for (const r of results) r.in_library = m.get(`${r.id}:${r.role}`) ?? 0
+			// Har vi filmografien fra TMDB (de tre første treffene), telles det som på personsiden: filmene som står i
+			// biblioteket med samme TMDB-id. Da stemmer tallet også for filmer som ikke har fått medvirkende ennå.
+			const ids = [...new Set([...filmIds.values()].flat())]
+			if (ids.length) {
+				const chunks: number[][] = []
+				for (let i = 0; i < ids.length; i += 90) chunks.push(ids.slice(i, i + 90))
+				const own = new Set<number>()
+				try {
+					const out = await c.env.DB.batch(
+						chunks.map((n) => c.env.DB.prepare(`SELECT DISTINCT tmdb_id FROM library WHERE media_type = 'movie' AND tmdb_id IN (${n.map(() => '?').join(',')})`).bind(...n)),
+					)
+					for (const r of out) for (const x of r.results as { tmdb_id: number }[]) own.add(x.tmdb_id)
+					for (const [r, list] of filmIds) r.in_library = new Set(list.filter((id) => own.has(id))).size
+				} catch {}
+			}
 		}
 		return c.json({ results })
 	} catch {
@@ -2179,7 +2197,12 @@ app.get('/api/library', async (c) => {
 	}
 	if (KIND_SQL[c.req.query('kind') ?? '']) where.push(KIND_SQL[c.req.query('kind') ?? ''])
 	if (format) (where.push('formats LIKE ?'), args.push(`%${format}%`))
-	if (director) (where.push('director LIKE ?'), args.push(`%${director}%`))
+	if (director) {
+		// Også uten aksenter, så «Shōhei Imamura» finner «Shohei Imamura» fra CLZ
+		const plain = director.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+		where.push('(director LIKE ? OR director LIKE ?)')
+		args.push(`%${director}%`, `%${plain}%`)
+	}
 	if (decade > 0) (where.push('(year >= ? AND year < ?)'), args.push(decade, decade + 10))
 	if (tmdbId) (where.push('tmdb_id = ?'), args.push(tmdbId))
 	// Personfilter fra personsiden: filmene med personen i rollen (library_people), og/eller TMDB-id-ene fra personsiden (ids)
@@ -2351,6 +2374,7 @@ app.patch('/api/admin/library/:id', async (c) => {
 		.run()
 	if (!res.meta.changes) return c.json({ error: 'Fant ikke filmen i biblioteket' }, 404)
 	await fillMissing(c, id, d)
+	peopleSoon(c, tmdbId, mt)
 	return c.json({ ok: true })
 })
 
@@ -2453,6 +2477,21 @@ async function fillPeople(c: Ctx, tmdbId: number, mt: string): Promise<number> {
 	}
 	await c.env.DB.batch(stmts)
 	return rows.length
+}
+
+// Nye eller rettede filmer får medvirkende med en gang (i bakgrunnen), så personsøket og «Vis i biblioteket»
+// finner dem uten at «Hent medvirkende» må kjøres på nytt. Feiler det, tar «Hent medvirkende» dem senere.
+function peopleSoon(c: Ctx, tmdbId: number | null | undefined, mt: string) {
+	if (!tmdbId || mt === 'tv') return
+	const job = (async () => {
+		const row = await c.env.DB.prepare(`SELECT 1 FROM library WHERE tmdb_id = ? AND media_type = ? AND people_at IS NULL LIMIT 1`).bind(tmdbId, mt).first()
+		if (!row) return
+		await fillPeople(c, tmdbId, mt)
+		await c.env.DB.prepare(`UPDATE library SET people_at = datetime('now') WHERE tmdb_id = ? AND media_type = ?`).bind(tmdbId, mt).run()
+	})().catch(() => {})
+	try {
+		c.executionCtx.waitUntil(job)
+	} catch {}
 }
 
 app.post('/api/admin/library/people', async (c) => {
@@ -2761,6 +2800,7 @@ app.post('/api/admin/library/add', async (c) => {
 		)
 			.bind(merged, code, tmdbId, title, m.poster_path ?? null, mt, director, directorSortKey(director), row.id)
 			.run()
+		peopleSoon(c, tmdbId, mt)
 		return c.json({ ok: true, title, year, formats: merged, existed: true })
 	}
 	const merged = formats.sort().join('|')
@@ -2770,6 +2810,7 @@ app.post('/api/admin/library/add', async (c) => {
 	)
 		.bind(title, year, merged, (m.genres ?? []).map((g: any) => g.name).join(' | ') || null, runtime, director, directorSortKey(director), tmdbId, title, m.poster_path ?? null, code, mt)
 		.run()
+	peopleSoon(c, tmdbId, mt)
 	return c.json({ ok: true, title, year, formats: merged, existed: false })
 })
 
@@ -2884,6 +2925,7 @@ app.post('/api/admin/library/plex', async (c) => {
 					match,
 				)
 				.run()
+			peopleSoon(c, tmdbId, 'movie')
 			out.added++
 			if (match === 'fuzzy') out.fuzzy++
 		} catch {
