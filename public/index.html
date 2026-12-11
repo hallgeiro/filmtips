@@ -59,8 +59,6 @@
 		<div id="admin-bar" class="hidden mb-3 text-sm text-slate-400 flex flex-wrap items-center gap-2">
 		<span>Admin:</span>
 		<button id="reset-pin" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Nullstill PIN for navnet som er valgt øverst">🔑 Nullstill PIN</button>
-		<button id="rematch" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white">🔁 Kryssjekk treff</button>
-		<button id="fill-missing" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white">✏️ Fyll inn manglende</button>
 		<button id="fill-people" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white">👥 Hent medvirkende</button>
 	</div>
 
@@ -97,6 +95,12 @@
 		<section id="tab-library" class="hidden">
 			<!-- Egne biblioteker: velg hvem sitt bibliotek som vises (styrer også 📀-merkene i resten av appen) -->
 			<select id="lib-owner" class="mb-3 w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm font-semibold" title="Velg bibliotek"></select>
+			<!-- Verktøy for ditt eget bibliotek (punkt 165; lå før i admin-raden og virket bare på Hallgeirs) -->
+			<div id="lib-tools" class="hidden mb-3 flex flex-wrap gap-2 text-sm">
+				<button id="rematch" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Søk på nytt etter treff for titler uten treff og usikre treff i ditt bibliotek">🔁 Kryssjekk treff</button>
+				<button id="fill-missing" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Fyll inn år, regissør, spilletid og plakat fra TMDB der det mangler i ditt bibliotek">✏️ Fyll inn manglende</button>
+				<a id="lib-export" href="/api/library/export" download class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Last ned ditt bibliotek som CSV (åpnes i Excel)">⬇ Last ned mitt bibliotek</a>
+			</div>
 			<button id="lib-add" class="hidden mb-3 w-full rounded-lg bg-emerald-600 py-3 text-sm font-semibold hover:bg-emerald-500">➕ Legg til film (strekkode eller tittel)</button>
 			<div class="flex gap-2">
 				<input id="lib-q" type="search" placeholder="Tittel, regissør, skuespiller eller IMDb-kode…" autocomplete="off"

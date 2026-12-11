@@ -163,9 +163,6 @@ async function libRowDenied(c: Ctx, id: number): Promise<Response | null> {
 // (ønsket av eieren 2026-12-11; klienten viser initialene). `a` er tabellaliaset med punktum, f.eks. 'l.'.
 const ownedFormats = (a = '') => `${a}owner || ':' || replace(${a}formats, '|', '|' || ${a}owner || ':')`
 
-// library_people-raden hører til en film i biblioteket til ?N (episoderader peker på library.id)
-const lpOwned = (n: number) =>
-	`EXISTS (SELECT 1 FROM library lo WHERE lo.owner = ?${n} AND ((library_people.media_type = 'episode' AND lo.id = library_people.tmdb_id) OR (library_people.media_type <> 'episode' AND lo.tmdb_id = library_people.tmdb_id AND lo.media_type = library_people.media_type)))`
 
 // ---------- PIN og identitet ----------
 const PIN_RE = /^\d{6}$/ // PIN er alltid nøyaktig 6 siffer (eldre 4–5-sifrede PIN-er godtas ikke lenger, punkt 153)
@@ -713,7 +710,7 @@ async function providers(c: Ctx, kind: 'movie' | 'tv') {
 	}
 }
 // Regissører: søk på navn, og filmene til én regissør (TMDB), sortert etter år.
-type PersonHit = { id: number; name: string; role: Role | 'all'; profile_path: string | null; known_for: string[]; count?: number; in_library?: number }
+type PersonHit = { id: number; name: string; role: Role | 'all'; profile_path: string | null; known_for: string[]; count?: number; in_library?: number; in_library_by?: Record<string, number> }
 // Personsider: regi, skuespill, foto og manus. `role` styrer hvilke filmer som tas med fra personens filmografi.
 // «all» (alle roller) tas imot av /api/director og bibliotekfilteret, ved siden av de fire rollene.
 type Role = 'director' | 'actor' | 'photo' | 'writer'
@@ -778,42 +775,65 @@ app.get('/api/search/people', async (c) => {
 			}),
 		)
 		const results = expanded.flat()
-		// Hvor mange av filmene som står i biblioteket, per person og rolle (fra «Hent medvirkende»)
+		// Hvor mange av filmene som står i bibliotekene, per person, rolle og eier (punkt 165: `in_library_by` { eier: antall },
+		// samme telling som personsiden). Først fra medvirkende i bibliotekene («Hent medvirkende»).
 		if (results.length) {
-			const owner = await viewLib(c)
-			const { results: inLib } = await c.env.DB.prepare(
-				`SELECT person_id, role, COUNT(DISTINCT tmdb_id) AS n FROM library_people
-				  WHERE person_id IN (SELECT value FROM json_each(?1)) AND ${lpOwned(2)} GROUP BY person_id, role
+			type Cnt = { person_id: number; role: string; owner: string; n: number }
+			// library_people knyttet til bibliotekraden: episoderader peker på library.id, de andre på TMDB-id + type
+			const join = `FROM library_people lp JOIN library lo ON (lp.media_type = 'episode' AND lo.id = lp.tmdb_id)
+				OR (lp.media_type <> 'episode' AND lo.tmdb_id = lp.tmdb_id AND lo.media_type = lp.media_type)`
+			const perOwner = (extra: string) =>
+				`SELECT lp.person_id, lp.role, lo.owner, COUNT(DISTINCT lp.media_type || lp.tmdb_id) AS n ${join}
+				  WHERE lp.person_id IN (SELECT value FROM json_each(?1))${extra} GROUP BY lp.person_id, lp.role, lo.owner
 				 UNION ALL
-				 SELECT person_id, 'all', COUNT(DISTINCT tmdb_id) FROM library_people
-				  WHERE person_id IN (SELECT value FROM json_each(?1)) AND ${lpOwned(2)} GROUP BY person_id`,
-			)
-				.bind(JSON.stringify([...new Set(results.map((r) => r.id))]), owner)
-				.all<{ person_id: number; role: string; n: number }>()
-				.catch(() => ({ results: [] as { person_id: number; role: string; n: number }[] }))
-			const m = new Map(inLib.map((r) => [`${r.person_id}:${r.role}`, r.n]))
-			for (const r of results) r.in_library = m.get(`${r.id}:${r.role}`) ?? 0
+				 SELECT lp.person_id, 'all', lo.owner, COUNT(DISTINCT lp.media_type || lp.tmdb_id) ${join}
+				  WHERE lp.person_id IN (SELECT value FROM json_each(?1))${extra} GROUP BY lp.person_id, lo.owner`
+			const byKey = (rows: Cnt[]) => {
+				const m = new Map<string, Record<string, number>>()
+				for (const r of rows) {
+					const k = `${r.person_id}:${r.role}`
+					m.set(k, { ...(m.get(k) ?? {}), [r.owner]: r.n })
+				}
+				return m
+			}
+			const { results: inLib } = await c.env.DB.prepare(perOwner(''))
+				.bind(JSON.stringify([...new Set(results.map((r) => r.id))]))
+				.all<Cnt>()
+				.catch(() => ({ results: [] as Cnt[] }))
+			const m = byKey(inLib)
+			const total = (o: Record<string, number>) => Object.values(o).reduce((a, n) => a + n, 0)
+			for (const r of results) {
+				r.in_library_by = m.get(`${r.id}:${r.role}`) ?? {}
+				r.in_library = total(r.in_library_by)
+			}
 			// Har vi filmografien fra TMDB (de tre første treffene), telles det som på personsiden: filmene som står i
-			// biblioteket med samme TMDB-id. Da stemmer tallet også for filmer som ikke har fått medvirkende ennå.
+			// bibliotekene med samme TMDB-id. Da stemmer tallet også for filmer som ikke har fått medvirkende ennå.
 			const ids = [...new Set([...filmIds.values()].flat())]
 			if (ids.length) {
 				const chunks: number[][] = []
 				for (let i = 0; i < ids.length; i += 90) chunks.push(ids.slice(i, i + 90))
-				const own = new Set<number>()
+				const owned = new Map<string, Set<number>>()
 				try {
 					const out = await c.env.DB.batch(
-						chunks.map((n) => c.env.DB.prepare(`SELECT DISTINCT tmdb_id FROM library WHERE owner = ? AND media_type = 'movie' AND tmdb_id IN (${n.map(() => '?').join(',')})`).bind(owner, ...n)),
+						chunks.map((n) => c.env.DB.prepare(`SELECT DISTINCT owner, tmdb_id FROM library WHERE media_type = 'movie' AND tmdb_id IN (${n.map(() => '?').join(',')})`).bind(...n)),
 					)
-					for (const r of out) for (const x of r.results as { tmdb_id: number }[]) own.add(x.tmdb_id)
-					// Filmer koblet til en TV-episode finnes ikke i filmografien; de telles fra medvirkende i biblioteket
-					const { results: eps } = await c.env.DB.prepare(
-						`SELECT person_id, role, COUNT(DISTINCT tmdb_id) AS n FROM library_people WHERE media_type = 'episode' AND person_id IN (SELECT value FROM json_each(?1)) AND ${lpOwned(2)} GROUP BY person_id, role
-						 UNION ALL SELECT person_id, 'all', COUNT(DISTINCT tmdb_id) FROM library_people WHERE media_type = 'episode' AND person_id IN (SELECT value FROM json_each(?1)) AND ${lpOwned(2)} GROUP BY person_id`,
-					)
-						.bind(JSON.stringify([...new Set([...filmIds.keys()].map((r) => r.id))]), owner)
-						.all<{ person_id: number; role: string; n: number }>()
-					const epN = new Map(eps.map((r) => [`${r.person_id}:${r.role}`, r.n]))
-					for (const [r, list] of filmIds) r.in_library = new Set(list.filter((id) => own.has(id))).size + (epN.get(`${r.id}:${r.role}`) ?? 0)
+					for (const r of out)
+						for (const x of r.results as { owner: string; tmdb_id: number }[]) owned.set(x.owner, (owned.get(x.owner) ?? new Set()).add(x.tmdb_id))
+					// Filmer koblet til en TV-episode finnes ikke i filmografien; de telles fra medvirkende i bibliotekene
+					const { results: eps } = await c.env.DB.prepare(perOwner(" AND lp.media_type = 'episode'"))
+						.bind(JSON.stringify([...new Set([...filmIds.keys()].map((r) => r.id))]))
+						.all<Cnt>()
+					const epN = byKey(eps)
+					for (const [r, list] of filmIds) {
+						const by: Record<string, number> = {}
+						const ep = epN.get(`${r.id}:${r.role}`) ?? {}
+						for (const o of new Set([...owned.keys(), ...Object.keys(ep)])) {
+							const n = new Set(list.filter((id) => owned.get(o)?.has(id))).size + (ep[o] ?? 0)
+							if (n) by[o] = n
+						}
+						r.in_library_by = by
+						r.in_library = total(by)
+					}
 				} catch {}
 			}
 		}
@@ -2495,6 +2515,23 @@ app.get('/api/library/facets', async (c) => {
 		.bind(await viewLib(c))
 		.all()
 	return c.json({ decades: results })
+})
+
+// Last ned ditt eget bibliotek som CSV (punkt 165; hele databasen kan bare admin ta kopi av og gjenopprette).
+// Semikolon som skilletegn og BOM først, så filen åpnes riktig i Excel med norske innstillinger.
+app.get('/api/library/export', async (c) => {
+	const owner = await myLib(c)
+	if (!owner) return c.json({ error: 'Logg inn med navn og PIN' }, 403)
+	const cols = ['title', 'year', 'formats', 'director', 'runtime', 'genres', 'media_type', 'tmdb_id', 'tmdb_title', 'episode', 'barcode', 'added_date', 'source_title'] as const
+	const { results } = await c.env.DB.prepare(`SELECT ${cols.join(', ')} FROM library WHERE owner = ? ORDER BY title COLLATE NOCASE, year`).bind(owner).all<Record<string, unknown>>()
+	const cell = (v: unknown) => {
+		const t = v == null ? '' : String(v)
+		return /[";\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t
+	}
+	const csv = '\ufeff' + [cols.join(';'), ...results.map((r) => cols.map((k) => cell(r[k])).join(';'))].join('\r\n') + '\r\n'
+	const day = new Date().toISOString().slice(0, 10)
+	const file = `filmtips-bibliotek-${owner.normalize('NFD').replace(/[^A-Za-z0-9]+/g, '-')}-${day}.csv`
+	return new Response(csv, { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${file}"` } })
 })
 
 // Bibliotekene som finnes (eier og antall titler), til menyen øverst i Bibliotek

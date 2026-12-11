@@ -325,6 +325,20 @@ function byOwner(formats) {
 const retagOwn = (formats, own) =>
 	[...String(formats ?? '').split('|').filter((t) => t && !t.startsWith(`${myLibrary}:`)), ...String(own ?? '').split('|').filter(Boolean).map((f) => `${myLibrary}:${f}`)].join('|') || null;
 
+// Antall filmer per bibliotek, f.eks. «📀 HO 19 · RR 2» (personkort og personside, punkt 165). by: { eier: antall }
+const ownersFirst = (a, b) => (b === myLibrary) - (a === myLibrary) || a.localeCompare(b, 'nb');
+function ownerCounts(by) {
+	const list = Object.entries(by || {}).filter(([, n]) => n > 0).sort((a, b) => ownersFirst(a[0], b[0]));
+	if (!list.length) return '';
+	return `📀 ${list.map(([o, n]) => `<span title="${esc(genitive(o))} bibliotek" class="${o === myLibrary ? 'font-semibold text-amber-300' : ''}">${esc(ownerIni(o))} ${n}</span>`).join(' · ')}`;
+}
+// Filmer per eier ut fra merkede formater (library_formats «Hallgeir:Blu-ray|Roy:DVD»)
+function filmsByOwner(films) {
+	const by = {};
+	for (const f of films) for (const g of byOwner(f.library_formats)) if (g.owner) (by[g.owner] ??= []).push(f);
+	return by;
+}
+
 function libBadge(formats) {
 	const groups = byOwner(formats);
 	if (!groups.length) return '';
@@ -554,6 +568,7 @@ let libLoadSeq = 0; // bare det siste kallet får skrive til listen (to samtidig
 async function loadLibrary(reset) {
 	const seq = ++libLoadSeq;
 	$('#lib-add').classList.toggle('hidden', !canEditLib());
+	$('#lib-tools').classList.toggle('hidden', !canEditLib()); // kryssjekk og fyll inn gjelder ditt eget bibliotek
 	if (reset) loadOwners().catch(() => {}); // oppdaterer antallene i menyen
 	if (reset) {
 		lib.offset = 0;
@@ -1138,10 +1153,18 @@ $('#restore-file').addEventListener('change', async (e) => {
 		restoreData = data;
 		const when = data.created ? new Date(data.created).toLocaleString('nb-NO') : 'ukjent tidspunkt';
 		$('#restore-info').textContent = `${file.name} · tatt ${when}`;
-		$('#restore-tables').innerHTML = Object.keys(RESTORE_LABEL)
-			.filter((t) => Array.isArray(data.tables[t]))
-			.map((t) => `<label class="flex items-center gap-2"><input type="checkbox" data-restore-table="${t}" /> ${esc(RESTORE_LABEL[t])} <span class="text-slate-400">(${data.tables[t].length} ${data.tables[t].length === 1 ? 'rad' : 'rader'})</span></label>`)
-			.join('');
+		// Advarsel (punkt 165): gjenoppretting gjelder alle brukerne. Vis bibliotekene per eier i kopien og nå.
+		await loadOwners().catch(() => {});
+		const inCopy = {};
+		for (const r of data.tables.library || []) inCopy[r.owner || 'Hallgeir'] = (inCopy[r.owner || 'Hallgeir'] || 0) + 1;
+		const now = Object.fromEntries(libOwners.map((o) => [o.owner, o.n]));
+		const fmtBy = (by) => Object.entries(by).sort((a, b) => ownersFirst(a[0], b[0])).map(([o, n]) => `${esc(ownerIni(o))} ${n.toLocaleString('nb-NO')}`).join(' · ') || 'ingen';
+		$('#restore-tables').innerHTML =
+			`<div class="mb-2 rounded-lg bg-red-900/40 p-2 text-sm text-red-200">⚠ Gjenoppretting legger tilbake tabellene for <b>alle brukerne</b>, ikke bare deg. Det andre har lagt inn etter at kopien ble tatt, forsvinner.<br>Bibliotek i kopien: ${fmtBy(inCopy)}<br>Bibliotek nå: ${fmtBy(now)}</div>` +
+			Object.keys(RESTORE_LABEL)
+				.filter((t) => Array.isArray(data.tables[t]))
+				.map((t) => `<label class="flex items-center gap-2"><input type="checkbox" data-restore-table="${t}" /> ${esc(RESTORE_LABEL[t])} <span class="text-slate-400">(${data.tables[t].length} ${data.tables[t].length === 1 ? 'rad' : 'rader'})</span></label>`)
+				.join('');
 		$('#restore-confirm').value = '';
 		$('#restore-status').textContent = '';
 		$('#restore-go').disabled = true;
@@ -1231,7 +1254,7 @@ $('#fill-people').addEventListener('click', async () => {
 /* ---------- Fyll inn manglende opplysninger (admin) ---------- */
 // Titler med TMDB-treff som mangler år, regissør, spilletid eller plakat (f.eks. Plex-filer som fikk treff senere)
 $('#fill-missing').addEventListener('click', async () => {
-	if (!confirm('Fylle inn manglende år, regissør, spilletid og plakat fra TMDB for titler som har treff? Det som allerede står, endres ikke.')) return;
+	if (!confirm('Fylle inn manglende år, regissør, spilletid og plakat fra TMDB for titlene i ditt bibliotek som har treff? Det som allerede står, endres ikke.')) return;
 	const status = $('#import-status');
 	let after = 0;
 	let checked = 0;
@@ -1261,7 +1284,7 @@ $('#fill-missing').addEventListener('click', async () => {
 
 /* ---------- Match på nytt (admin) ---------- */
 $('#rematch').addEventListener('click', async () => {
-	if (!confirm('Kryssjekke titler uten treff og usikre treff (regissør, alternative titler, OMDb og Wikidata)? Det tar flere minutter. Ikke lukk siden underveis.')) return;
+	if (!confirm('Kryssjekke titler uten treff og usikre treff i ditt bibliotek (regissør, alternative titler, OMDb og Wikidata)? Det tar flere minutter. Ikke lukk siden underveis.')) return;
 	const status = $('#import-status');
 	const tot = { exact: 0, fuzzy: 0, tv: 0, collection: 0, none: 0 };
 	let after = 0;
@@ -1957,7 +1980,7 @@ function personCard(p, roles = null) {
 				<div class="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-slate-700">${p.profile_path ? `<img src="${IMG}w185${esc(p.profile_path)}" alt="" loading="lazy" class="h-full w-full object-cover" />` : ''}</div>
 				<div class="min-w-0 flex-1">
 					<div class="text-sm font-semibold">${ROLE_ICON[p.role] || '🎬'} ${esc(p.name)} <span class="font-normal text-slate-400">· ${ROLE_LABEL[p.role] || 'regissør'}</span></div>
-					${p.count ? `<div class="text-xs text-slate-300">${p.count} ${p.count === 1 ? 'film' : 'filmer'}${p.in_library ? ` · ${p.in_library} i biblioteket` : ''}</div>` : ''}
+					${p.count ? `<div class="text-xs text-slate-300">${p.count} ${p.count === 1 ? 'film' : 'filmer'}${p.in_library ? ` · ${p.in_library_by ? ownerCounts(p.in_library_by) : `${p.in_library} i biblioteket`}` : ''}</div>` : ''}
 					<div class="truncate text-xs text-slate-400">${esc(p.known_for.join(', '))}</div>
 					${roles ? `<button data-roles-toggle class="mt-1 rounded-full bg-slate-700 px-2 py-0.5 text-xs text-slate-200 hover:text-amber-300"><span>Vis bidrag ▾</span> ${roles.map((r) => ROLE_ICON[r.role]).join(' ')}</button>` : ''}
 				</div>
@@ -4437,6 +4460,9 @@ function renderDirector() {
 	const shown = isAll && dirState.only ? films.filter((f) => (f.roles || []).includes(dirState.only)) : films;
 	const rows = dirState.sort === 'asc' ? [...shown].reverse() : shown;
 	const inLib = films.filter((f) => f.library_formats).length;
+	// Per bibliotek (punkt 165): antall og én «Vis i …»-knapp per eier; ditt eget først
+	const libBy = filmsByOwner(films);
+	const libOwnersHere = Object.keys(libBy).sort(ownersFirst);
 	const sortBtn = (k, label) => `<button data-dir-sort="${k}" class="rounded-full px-3 py-1 text-xs ${dirState.sort === k ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300'}">${label}</button>`;
 	// Alle roller: knapper for å vise bare én rolle, med antall filmer
 	const onlyBtn = (r, label, n) => `<button data-dir-only="${r}" class="rounded-full px-3 py-1 text-xs ${dirState.only === r ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300'}">${label} (${n})</button>`;
@@ -4453,14 +4479,22 @@ function renderDirector() {
 			<div class="h-20 w-20 shrink-0 overflow-hidden rounded-full bg-slate-700">${person.profile_path ? `<img src="${IMG}w185${esc(person.profile_path)}" alt="" class="h-full w-full object-cover" />` : ''}</div>
 			<div class="min-w-0">
 				<h2 class="text-xl font-bold leading-tight">${esc(person.name)}</h2>
-				<div class="text-sm text-slate-400">${(ROLE_LABEL[label] || 'regissør').replace(/^./, (ch) => ch.toUpperCase())} · ${films.length} ${films.length === 1 ? 'film' : 'filmer'}${inLib ? ` · ${inLib} i biblioteket` : ''}</div>
+				<div class="text-sm text-slate-400">${(ROLE_LABEL[label] || 'regissør').replace(/^./, (ch) => ch.toUpperCase())} · ${films.length} ${films.length === 1 ? 'film' : 'filmer'}${inLib ? ` · ${ownerCounts(Object.fromEntries(libOwnersHere.map((o) => [o, libBy[o].length])))}` : ''}</div>
 				${person.born ? `<div class="text-xs text-slate-500">Født ${esc(person.born)}${person.place ? `, ${esc(person.place)}` : ''}</div>` : ''}
 			</div>
 		</div>
 		${roleChips}
 		<div class="mt-4 flex flex-wrap items-center gap-2">
 			${sortBtn('desc', 'Nyeste først')}${sortBtn('asc', 'Eldste først')}
-			${dirState.role !== 'director' && !inLib ? '' : `<button data-dir-lib class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300 hover:text-white">📀 Vis i biblioteket</button>`}
+			${
+				libOwnersHere.length
+					? `<span class="ml-auto flex flex-wrap justify-end gap-1">${libOwnersHere
+							.map((o) => `<button data-dir-lib="${esc(o)}" title="Vis i ${esc(genitive(o))} bibliotek" class="rounded-full px-3 py-1 text-xs ${o === myLibrary ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300 hover:text-white'}">📀 Vis i ${esc(ownerIni(o))} (${libBy[o].length})</button>`)
+							.join('')}</span>`
+					: dirState.role === 'director'
+						? `<button data-dir-lib="${esc(libOwner)}" class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300 hover:text-white">📀 Vis i biblioteket</button>`
+						: ''
+			}
 		</div>
 		<div class="mt-3 overflow-hidden rounded-xl border border-slate-700">
 			${rows
@@ -4560,6 +4594,16 @@ $('#modal-body').addEventListener('click', (e) => {
 		return renderDirector();
 	}
 	if (e.target.closest('[data-dir-lib]')) {
+		// Biblioteket knappen gjelder, blir valgt i menyen i Bibliotek (punkt 165)
+		const libFor = e.target.closest('[data-dir-lib]').dataset.dirLib;
+		if (libFor && libFor !== libOwner) {
+			libOwner = libFor;
+			try {
+				localStorage.setItem(LIB_OWNER_KEY, libOwner);
+			} catch {}
+			lib.facets = null;
+			lib.review = false;
+		}
 		// Filmene fra personsiden som finnes i biblioteket (alle roller)
 		const { person } = dirState.data;
 		// Alle roller med én rolle valgt på siden: bare den rollen i biblioteket
