@@ -1,4 +1,4 @@
--- Sperre ved feil innlogging (ARBEIDSLOGG punkt 152). Kjøres i D1-konsollen FØR koden slås sammen.
+-- Sperre ved feil innlogging (ARBEIDSLOGG punkt 153). Kjøres i D1-konsollen FØR koden slås sammen.
 -- Bare en ny, tom tabell; ingen eksisterende data endres.
 CREATE TABLE IF NOT EXISTS login_locks (
   key          TEXT PRIMARY KEY,

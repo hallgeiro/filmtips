@@ -151,9 +151,9 @@ const lpOwned = (n: number) =>
 	`EXISTS (SELECT 1 FROM library lo WHERE lo.owner = ?${n} AND ((library_people.media_type = 'episode' AND lo.id = library_people.tmdb_id) OR (library_people.media_type <> 'episode' AND lo.tmdb_id = library_people.tmdb_id AND lo.media_type = library_people.media_type)))`
 
 // ---------- PIN og identitet ----------
-const PIN_RE = /^\d{6}$/ // PIN er alltid nøyaktig 6 siffer (eldre 4–5-sifrede PIN-er godtas ikke lenger, punkt 152)
+const PIN_RE = /^\d{6}$/ // PIN er alltid nøyaktig 6 siffer (eldre 4–5-sifrede PIN-er godtas ikke lenger, punkt 153)
 
-// ---------- Sperre ved feil innlogging (punkt 152) ----------
+// ---------- Sperre ved feil innlogging (punkt 153) ----------
 // To tellere per forsøk, i tabellen `login_locks`:
 //  - per nett-adresse («pin:Roy@1.2.3.4», «admin@1.2.3.4»): 5 feil låser bare den adressen. Den som gjetter, sperrer seg
 //    selv ute, ikke den ekte brukeren, som logger inn fra et annet sted (eller allerede er innlogget med cookie).
@@ -341,7 +341,7 @@ app.post('/api/admin/reset-pin', async (c) => {
 app.post('/api/admin/login', async (c) => {
 	if (!c.env.ADMIN_PASSWORD) return c.json({ error: 'Serverfeil: secret ADMIN_PASSWORD er ikke satt på denne Workeren' }, 500)
 	const body = await c.req.json<{ password?: string }>().catch(() => ({} as { password?: string }))
-	// Samme sperre som for PIN (punkt 152): 5 feil per adresse, 20 til sammen, låsetiden dobles for hver runde
+	// Samme sperre som for PIN (punkt 153): 5 feil per adresse, 20 til sammen, låsetiden dobles for hver runde
 	const keys = adminKeys(c)
 	const slot = await reserveAttempt(c, keys)
 	if (slot.blocked) return c.json({ error: lockText(slot.blocked) }, 429)
