@@ -4285,20 +4285,17 @@ $('#modal-body').addEventListener('click', (e) => {
 		return renderDirector();
 	}
 	if (e.target.closest('[data-dir-lib]')) {
-		// Regissør: filter på regissørfeltet i biblioteket. Skuespiller, foto og manus: filmene fra personsiden som finnes i biblioteket.
+		// Filmene fra personsiden som finnes i biblioteket (alle roller)
 		const { person } = dirState.data;
 		// Alle roller med én rolle valgt på siden: bare den rollen i biblioteket
 		// Alle bidrag: rollen som er valgt på siden, eller den ene rollen personen har
 		const present = ROLE_ORDER.filter((r) => dirState.data.films.some((f) => (f.roles || []).includes(r)));
 		const role = dirState.role !== 'all' ? dirState.role : dirState.only || (present.length === 1 ? present[0] : 'all');
 		const films = dirState.data.films.filter((f) => role === 'all' || !f.roles || f.roles.includes(role));
-		if (role === 'director') {
-			lib.director = person.name;
-			lib.person = null;
-		} else {
-			lib.director = '';
-			lib.person = { id: person.id, name: person.name, role, ids: films.filter((f) => f.library_formats).map((f) => f.id) };
-		}
+		// Alle roller, også regi, filtreres på TMDB-id-ene fra personsiden og medvirkende i biblioteket, ikke på
+		// regissørfeltet: «Shohei Imamura» i CLZ og «Shōhei Imamura» hos TMDB ga ellers bare noen av filmene.
+		lib.director = '';
+		lib.person = { id: person.id, name: person.name, role, ids: films.filter((f) => f.library_formats).map((f) => f.id) };
 		lib.kind = '';
 		lib.format = '';
 		lib.tv = false;
