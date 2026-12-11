@@ -110,7 +110,7 @@ Se [docs/gjenoppretting.md](docs/gjenoppretting.md). Kopiene (nedlasting og natt
 
 ## Tabeller (D1)
 
-`recommendations`, `rec_comments`, `ratings`, `seen_films`, `viewings`, `user_pins`, `login_locks` (sperre ved feil innlogging), `library` (med `source_title` og `manual`), `library_people` (medvirkende), `covers` (eget cover), `film_lists`, `film_list_items`, `film_list_members` (samarbeid), `movie_nights` (med `created_by`), `wishes`, `wish_votes`, `night_rsvps`. Se [schema.sql](schema.sql). Endringer i en eksisterende database kjøres med `ALTER TABLE` / `CREATE TABLE` i D1-konsollen før koden slås sammen.
+`recommendations`, `rec_comments`, `ratings`, `seen_films`, `viewings`, `user_pins`, `login_locks` (sperre ved feil innlogging), `title_en` (engelske titler fra TMDB), `library` (med `source_title` og `manual`), `library_people` (medvirkende), `covers` (eget cover), `film_lists`, `film_list_items`, `film_list_members` (samarbeid), `movie_nights` (med `created_by`), `wishes`, `wish_votes`, `night_rsvps`. Se [schema.sql](schema.sql). Endringer i en eksisterende database kjøres med `ALTER TABLE` / `CREATE TABLE` i D1-konsollen før koden slås sammen.
 
 ## Merknader
 
