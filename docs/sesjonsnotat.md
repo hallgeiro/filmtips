@@ -92,6 +92,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Rette hjørner på plakatkort | Kortene i rutenettet og plakatveggen i Lister har rette hjørner (139) | Slått sammen (PR #114) 2026-12-11, **virker live** (eieren 2026-12-11: «ser riktig ut nå») |
 | Karakter med stjerner | Ti stjerner med halve steg (1, 1,5 … 10) i filmvinduet, trykk eller dra; halve karakterer lagres som desimal uten D1-endring (138) | Slått sammen (PR #112) 2026-12-11, bygget grønt. **Virker live** (eieren 2026-12-11: «Stjerneskalaen virker fint») |
 | Nye brukere Roy og Odd Harald | Lagt til i `vars.USERS` i `wrangler.jsonc`; lager PIN selv første gang (144) | Pull request åpnet 2026-12-11. **Ikke bekreftet av eieren**; navnet med mellomrom er ikke prøvd i nettleser |
+| Egne biblioteker | Kolonnen `library.owner`; meny «📚 Mitt bibliotek / Hallgeirs bibliotek» i Bibliotek; valgt bibliotek styrer listen og 📀-merkene overalt; bare eieren endrer, admin kan rette alle; medvirkende deles (148) | SQL kjørt i D1 2026-12-11 etter eierens ja (6 671 rader → Hallgeir, kopi i `library_backup_20261211`). PR #126 åpen. **Ikke prøvd live**; utseendet på menyen er ikke sett |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -141,7 +142,7 @@ Samme tekst står i appen under «Slik henter du filene fra Letterboxd» i Liste
 ## Gjøremål for eieren (sikkerhet og rydding, fra gjennomgangen 2026-12-09)
 
 - [ ] Last ned en sikkerhetskopi av og til (Admin → «⬇ Sikkerhetskopi») og legg den i Google Drive eller på PC. Sjekk av og til at det kommer nattlige kopier (meldingen etter nedlasting viser antall og siste dato).
-- [ ] Når biblioteket ser riktig ut etter ombyggingen 2026-12-09, kan sikkerhetskopien `library_backup_20261209` slettes i D1 (`DROP TABLE library_backup_20261209;`). Den tar plass, men gjør ingen skade.
+- [ ] Når biblioteket ser riktig ut etter ombyggingen 2026-12-09, kan sikkerhetskopien `library_backup_20261209` slettes i D1 (`DROP TABLE library_backup_20261209;`). Den tar plass, men gjør ingen skade. Det samme gjelder `library_backup_20261211` (før egne biblioteker, punkt 148) når de egne bibliotekene virker.
 - [ ] Sjekk at `ADMIN_PASSWORD` er langt og tilfeldig (Cloudflare → Workers & Pages → filmtips → Settings → Variables and Secrets). Admin-cookien gjelder i 90 dager og kan bare trekkes tilbake ved å bytte passordet.
 - [ ] Slå av grenbygg (Cloudflare → filmtips → Settings → Build → Branch control), så grenbyggene slutter å feile. Bare bygget for `main` teller.
 - [ ] Slå på «Automatically delete head branches» (GitHub → hallgeiro/filmtips → Settings → General → Pull Requests). Claude kan ikke endre repo-innstillinger herfra.
@@ -241,6 +242,7 @@ Ingen pull requests står åpne ved slutten av fjerde økt. Alt fra fjerde økt 
 
 ## Lærdom fra økta
 
+- (2026-12-11) Spørringer mot `library` må filtrere på `owner` (valgt bibliotek med `viewLib`, eget med `myLib`). Spilletid og regissør kan hentes fra alle bibliotekene, men formater (📀-merket) bare fra valgt bibliotek. Workeren kan kjøres i Node (`--experimental-strip-types`) mot `node:sqlite` med en liten falsk D1 og falsk `fetch`; `crypto.subtle.timingSafeEqual` må da lages med `node:crypto`.
 - (Fjerde økt) Eieren vil ha plakatvisning (▦/☰, delt valg via `lib.view`) på alle nye lister og listesider.
 - (Fjerde økt) Eieren vil ikke ha «rolle» om regi/skuespill/manus/foto (betyr skuespillerrolle på norsk); bruk «bidrag» i synlige tekster, også «Vis bidrag» (ikke «bidragene»).
 - (Fjerde økt) `matchTitle` kan velge en TV-tittel når filmen ikke gir et sikkert treff (f.eks. «Force of Evil» 1948 → tv 43448). Sjekk `media_type` i D1 når en film vises som «TV» uten plakat.
@@ -283,7 +285,7 @@ Skrevet ved slutten av fjerde økt 2026-12-10. Kopier blokken under inn som før
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtips.hallgeirolsen.com.
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–147). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–148). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
 2. Sjekk at ingen pull requests står åpne (gh api repos/hallgeiro/filmtips/pulls).
 3. Fjerde økts endringer (95–130) er bekreftet live. 2026-12-11 kom 132–142 (bibliotekantall for personer, Small Axe koblet til TV-episoder, søk uten aksenter og tegn (søkenøkler), like høye plakater med rette hjørner, stjernekarakter); se «Status nå» for hva som ikke er bekreftet. Feile TMDB-treff retter jeg selv (punkt 6 i «Bestemt for neste økt»). Lag en oppgaveliste fra «Bestemt for neste økt» og spør meg hva som er viktigst (bl.a. anmeldelser fra Letterboxd, test av filmkveld, enkel bruksanvisning og TV-visning for Google TV).
 
@@ -296,6 +298,7 @@ SLIK ER DET SATT OPP
 - Biblioteket: `manual = 1` på rader jeg har rettet for hånd (tittel/år/regissør/match/cover). Import skal aldri overskrive tittel, år eller regissør på dem. `source_title` er importtittelen. Medvirkende ligger i library_people. Tittel + år er ikke unikt lenger.
 - Sikkerhetskopi: «💾 Sikkerhetskopi ▾» nederst på siden (admin) → «⬇ Last ned» (lokal fil), og nattlig kopi i R2 (30 beholdes). Gjenoppretting: samme meny → «↺ Gjenopprett…» (tar ny kopi først). Import (CLZ, Plex): «⬆ Importer ▾» nederst. user_pins er aldri med.
 - Titler vises på engelsk automatisk via en middleware på GET /api/* (ARBEIDSLOGG 45–46).
+- Egne biblioteker (punkt 148): library.owner er eieren (navn fra USERS; alt fra før 2026-12-11 er mitt). Alle ser alle biblioteker via menyen i Bibliotek; klienten sender valget i headeren x-bibliotek, og det styrer også 📀-merkene overalt. Bare eieren endrer (admin kan rette alle rader). Medvirkende (library_people) og søkenøkler deles. Nye spørringer mot library må ta stilling til owner.
 - Letterboxd-import (alle brukere, Lister → «⬆ Fra Letterboxd ▾»): én liste, sett/karakterer/dagbok, og «Vil se» (watchlist). Filmer som ikke blir funnet, lagres i «🛠 Å rette» (tabell import_fix). «Vil se» ligger i tabellen watchlist og tømmes når en film merkes som sett. Jeg har over 8 000 sette filmer: ingen skjulte LIMIT, tegn i porsjoner.
 - Utseende: alle lister og listesider skal ha plakatvisning (▦/☰, delt valg lib.view). Om regi/skuespill/manus/foto sier vi «bidrag», ikke «rolle».
 - Søk film+TV (type=multi) søker film og TV hver for seg. Voksenmerkede titler finnes bare med IMDb-kode.

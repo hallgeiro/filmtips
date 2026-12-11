@@ -88,6 +88,8 @@
 		</section>
 
 		<section id="tab-library" class="hidden">
+			<!-- Egne biblioteker: velg hvem sitt bibliotek som vises (styrer også 📀-merkene i resten av appen) -->
+			<select id="lib-owner" class="mb-3 w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm font-semibold" title="Velg bibliotek"></select>
 			<button id="lib-add" class="hidden mb-3 w-full rounded-lg bg-emerald-600 py-3 text-sm font-semibold hover:bg-emerald-500">➕ Legg til film (strekkode eller tittel)</button>
 			<div class="flex gap-2">
 				<input id="lib-q" type="search" placeholder="Tittel, regissør, skuespiller eller IMDb-kode…" autocomplete="off"
@@ -257,7 +259,7 @@
 						<button id="restore" class="rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-slate-700">↺ Gjenopprett…</button>
 					</div>
 				</details>
-				<details id="import-menu" class="foot-menu admin-only hidden relative">
+				<details id="import-menu" class="foot-menu lib-owner-only hidden relative">
 					<summary class="cursor-pointer list-none rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300">⬆ Importer ▾</summary>
 					<div class="absolute bottom-full left-0 z-20 mb-1 flex min-w-full flex-col whitespace-nowrap rounded-xl bg-slate-800 p-1 text-sm shadow-lg ring-1 ring-slate-700">
 						<button id="import-clz" class="rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-slate-700">CLZ-CSV…</button>
