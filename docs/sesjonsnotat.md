@@ -86,6 +86,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Likt bibliotekantall for personer | Personkortet i Søk teller som personsiden; «Vis i biblioteket» bruker TMDB-id for alle roller, også regi (CLZ «Shohei Imamura» ≠ TMDB «Shōhei Imamura»); nye/rettede filmer får medvirkende med en gang (132) | Slått sammen (PR #105) 2026-12-11, bygget grønt. **Ikke bekreftet av eieren** (sjekk Imamura og Oshima; kjør «Hent medvirkende» for 4 filmer som manglet) |
 | «Fjern match» beholder eget cover (133) | Før ble `poster_path` alltid tømt | Slått sammen (PR #106) 2026-12-11, bygget grønt. **Ikke prøvd live** (eieren skal fjerne treffet på Lovers Rock) |
 | Like høye plakater | Kort i rutenettet (Søk, Bibliotek, lister) har plakaten øverst, så alle plakater står på linje med avrundede hjørner (135) | Slått sammen (PR #107) 2026-12-11, **ikke bekreftet av eieren** |
+| Karakter med stjerner | Fem stjerner med halve steg (= 1–10) i filmvinduet, trykk eller dra (137) | Pull request åpnet 2026-12-11, **ikke slått sammen og ikke prøvd på telefon** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -164,6 +165,7 @@ Samme tekst står i appen under «Slik henter du filene fra Letterboxd» i Liste
 - Plex-import (punkt 72): lesing av XML, oversikt og bolkene er prøvd i Chromium med en liten falsk Plex-fil og falsk API; SQL-en er prøvd i SQLite. Ruten `POST /api/admin/library/plex` er ikke kjørt i Workers/D1, og ekte Plex-XML er ikke sett (feltnavnene er Plex sine vanlige). D1-grensen på spørringer per forespørsel er grunnen til bolker på 8; går det for sakte, kan det økes forsiktig.
 - Gjenoppretting (punkt 91) med de nye tabellene `watchlist` og `import_fix` er ikke prøvd.
 - Letterboxd-import av sett/karakterer/dagbok kjørt én gang med ekte data (over 8 000 filmer); ny kjøring skal ikke gi dubletter (prøvd i SQLite), men er ikke kjørt live.
+- Stjernevelgeren (137): prøvd i Chromium på 390 px med berøring og falskt API, ikke på ekte iPhone/Android. Sjekk at dra langs stjernene ikke ruller siden, og at loddrett rulling over stjernene ikke lagrer noe.
 - `tsc` lar seg ikke kjøre i skyøkta (mangler `node_modules` og `@cloudflare/workers-types`).
 
 ## Økta 2026-12-09

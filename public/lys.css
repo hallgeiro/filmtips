@@ -78,3 +78,7 @@ html.lys .bg-emerald-600, html.lys .bg-emerald-700 {
 html.lys .bg-emerald-900\/60.text-emerald-300, html.lys .bg-emerald-500\/20.text-emerald-300,
 html.lys .bg-emerald-600.text-white, html.lys .bg-emerald-700.text-white { color: #166534; }
 html.lys .hover\:bg-emerald-500:hover { background-color: #bbf7d0; }
+
+/* Stjernevelger (karakter): tomme stjerner lysegrå i lyst utseende */
+html.lys .star-empty { fill: #d4d4d8; }
+html.lys .star-fill svg { fill: #f59e0b; }
