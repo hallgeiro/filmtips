@@ -504,7 +504,11 @@ async function loadLibrary(reset) {
 		if (seq !== libLoadSeq) return; // et nyere kall har overtatt
 		lib.total = total;
 		lib.offset += results.length;
-		$('#lib-status').textContent = total ? `${total} filmer` : 'Ingen filmer i biblioteket ennå.';
+		$('#lib-status').textContent = total
+			? `${total} filmer`
+			: lib.q || lib.person || lib.director || lib.format || lib.decade || lib.review || lib.tv
+				? 'Ingen filmer passer søket og filtrene.'
+				: 'Ingen filmer i biblioteket ennå.';
 		$('#lib-list').insertAdjacentHTML(
 			'beforeend',
 			results
@@ -518,6 +522,14 @@ async function loadLibrary(reset) {
 }
 
 let libPeopleSeq = 0;
+// Tøm søkefeltet i Bibliotek (når et person- eller regissørfilter velges, skal det ikke kombineres med gammel søketekst)
+function clearLibQuery() {
+	clearTimeout(lib.timer);
+	lib.q = '';
+	$('#lib-q').value = '';
+	++libPeopleSeq;
+	renderSearchPeople([], '#lib-people');
+}
 $('#lib-q').addEventListener('input', (e) => {
 	clearTimeout(lib.timer);
 	lib.timer = setTimeout(() => {
@@ -582,6 +594,7 @@ $('#lib-list').addEventListener('click', (e) => {
 	if (dir) {
 		lib.director = dir.dataset.dir;
 		lib.person = null;
+		clearLibQuery();
 		loadLibrary(true);
 		return;
 	}
@@ -4448,6 +4461,7 @@ $('#modal-body').addEventListener('click', (e) => {
 		// Alle roller, også regi, filtreres på TMDB-id-ene fra personsiden og medvirkende i biblioteket, ikke på
 		// regissørfeltet: «Shohei Imamura» i CLZ og «Shōhei Imamura» hos TMDB ga ellers bare noen av filmene.
 		lib.director = '';
+		clearLibQuery(); // søketeksten ville ellers også måtte passe («detoth» + André de Toth ga ingen filmer)
 		// Regi blant bidragene: ta også med bibliotekfilmer med navnet i regissørfeltet som TMDB ikke har regi for
 		const directs = role === 'director' || (role === 'all' && present.includes('director'));
 		lib.person = { id: person.id, name: person.name, role, ids: films.filter((f) => f.library_formats).map((f) => f.id), dirname: directs ? person.name : '' };
