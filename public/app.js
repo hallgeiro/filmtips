@@ -534,6 +534,12 @@ $('#lib-q').addEventListener('input', (e) => {
 	clearTimeout(lib.timer);
 	lib.timer = setTimeout(() => {
 		lib.q = e.target.value.trim();
+		// Nytt søk fjerner person- og regissørfilteret (ellers må søket også passe personen, f.eks. «Lover» + Kore-eda = ingen treff).
+		// Format, type og tiår blir stående.
+		if (lib.q && (lib.person || lib.director)) {
+			lib.person = null;
+			lib.director = '';
+		}
 		loadLibrary(true);
 		// Personer med navnet (regissør, skuespiller, foto, manus) øverst, som i Søk
 		const seq = ++libPeopleSeq;
