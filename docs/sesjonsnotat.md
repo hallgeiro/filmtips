@@ -86,7 +86,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Likt bibliotekantall for personer | Personkortet i Søk teller som personsiden; «Vis i biblioteket» bruker TMDB-id for alle roller, også regi (CLZ «Shohei Imamura» ≠ TMDB «Shōhei Imamura»); nye/rettede filmer får medvirkende med en gang (132) | Slått sammen (PR #105) 2026-12-11, bygget grønt. **Ikke bekreftet av eieren** (sjekk Imamura og Oshima; kjør «Hent medvirkende» for 4 filmer som manglet) |
 | «Fjern match» beholder eget cover (133) | Før ble `poster_path` alltid tømt | Slått sammen (PR #106) 2026-12-11, bygget grønt. **Ikke prøvd live** (eieren skal fjerne treffet på Lovers Rock) |
 | Like høye plakater | Kort i rutenettet (Søk, Bibliotek, lister) har plakaten øverst, så alle plakater står på linje (135) | Slått sammen (PR #107) 2026-12-11, sett av eieren 2026-12-11, som ønsket rette hjørner (139); like høyder ikke eksplisitt bekreftet |
-| Rette hjørner på plakatkort | Kortene i rutenettet og plakatveggen i Lister har rette hjørner (139) | Pull request åpen, **ikke bekreftet av eieren** |
+| Rette hjørner på plakatkort | Kortene i rutenettet og plakatveggen i Lister har rette hjørner (139) | Slått sammen (PR #114) 2026-12-11, **ikke bekreftet av eieren** |
 | Karakter med stjerner | Ti stjerner med halve steg (1, 1,5 … 10) i filmvinduet, trykk eller dra; halve karakterer lagres som desimal uten D1-endring (138) | Pull request åpnet 2026-12-11, **ikke slått sammen og ikke prøvd på telefon** |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
