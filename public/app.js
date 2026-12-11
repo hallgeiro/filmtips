@@ -4619,9 +4619,17 @@ function syncBackSteps() {
 	}
 }
 
-window.addEventListener('popstate', () => {
-	if (backIgnore > 0) return void backIgnore--;
-	if (backSteps === 0) return; // ingen vinduer åpne: vanlig tilbake
+window.addEventListener('popstate', (e) => {
+	if (backIgnore > 0) {
+		backIgnore--;
+		// En fane/visning som ble byttet mens vinduet ble lukket, legges inn nå som stegene er tatt bort (punkt 157)
+		if (!backIgnore && pendingView) {
+			history.pushState({ filmtipsVisning: pendingView }, '');
+			pendingView = null;
+		}
+		return;
+	}
+	if (backSteps === 0) return restoreView(e.state?.filmtipsVisning ?? START_VIEW); // ingen vinduer åpne: forrige fane/visning
 	backSteps--; // nettleseren har allerede tatt steget
 	const top = openOverlays()[0];
 	if (top) top[1]();
@@ -4666,3 +4674,51 @@ document.addEventListener(
 	},
 	{ passive: true },
 );
+
+/* ---------- Tilbake mellom faner og visninger (punkt 157) ---------- */
+// Ønsket av eieren 2026-12-11: står man i f.eks. Bibliotek og trykker tilbake, skal man komme til forrige fane eller
+// visning (åpen liste, filmkveld, Sett, Vil se, Å rette), og til slutt til Søk, før appen forlates. Etter hvert trykk
+// sammenlignes visningen med den forrige; er den endret, legges det inn et historikk-steg med visningen. Tilbake viser
+// visningen fra steget igjen, uten å legge inn et nytt.
+const START_VIEW = { tab: 'search', sub: 'lists', list: null, combined: null, night: null };
+const currentTab = () => document.querySelector('.tab.bg-amber-400')?.dataset.tab || 'search';
+const currentView = () => ({ tab: currentTab(), sub: listsSub, list: listId, combined: combinedKey, night: nightId });
+const viewKey = (v) => JSON.stringify([v.tab, v.tab === 'lists' ? [v.sub, v.list, v.combined] : null, v.tab === 'nights' ? v.night : null]);
+let lastViewKey = viewKey(START_VIEW);
+let pendingView = null;
+
+function recordView() {
+	if ($('#app').classList.contains('hidden')) return;
+	const v = currentView();
+	const key = viewKey(v);
+	if (key === lastViewKey) return;
+	lastViewKey = key;
+	// Stegene for et vindu som akkurat ble lukket, er ikke tatt bort ennå: vent til de er det (se popstate)
+	if (backIgnore > 0) pendingView = v;
+	else history.pushState({ filmtipsVisning: v }, '');
+}
+// Etter alle andre klikk-handlere (boblefasen på dokumentet), men fortsatt i samme trykk, så nettleseren godtar steget
+document.addEventListener('click', () => queueMicrotask(recordView));
+
+function restoreView(v) {
+	const cur = currentView();
+	if (v.tab !== cur.tab) setTab(v.tab);
+	if (v.tab === 'lists') {
+		if (v.list) {
+			if (v.list !== listId) openList(v.list);
+		} else if (v.combined) {
+			if (v.combined !== combinedKey) openCombined(v.combined);
+		} else if (listId || combinedKey) $('#list-back').click();
+		if (!v.list && !v.combined && v.sub !== listsSub) {
+			listsSub = v.sub;
+			applyListsSub();
+		}
+	}
+	if (v.tab === 'nights') {
+		if (v.night) {
+			if (v.night !== nightId) openNight(v.night);
+		} else if (nightId) $('#night-back').click();
+	}
+	window.scrollTo({ top: 0 });
+	lastViewKey = viewKey(currentView());
+}
