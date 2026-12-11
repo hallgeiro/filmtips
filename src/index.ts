@@ -2634,8 +2634,22 @@ app.post('/api/admin/library/people', async (c) => {
 		// Merkes også ved feil, så én film som ikke finnes hos TMDB ikke stopper resten (kan hentes på nytt via «Rett match»)
 		await c.env.DB.prepare(`UPDATE library SET people_at = datetime('now') WHERE tmdb_id = ? AND media_type = ?`).bind(r.tmdb_id, r.media_type).run()
 	}
-	const left = await c.env.DB.prepare(`SELECT COUNT(DISTINCT tmdb_id || ':' || media_type) AS n FROM library WHERE tmdb_id IS NOT NULL AND people_at IS NULL`).first<{ n: number }>()
-	return c.json({ films: results.length, people, failed, left: left?.n ?? 0 })
+	// Filmer koblet til en TV-episode (uten TMDB-id): medvirkende fra episoden
+	const { results: eps } = await c.env.DB.prepare(`SELECT id, episode FROM library WHERE episode IS NOT NULL AND people_at IS NULL ORDER BY id LIMIT 4`).all<{ id: number; episode: string }>()
+	for (const r of eps) {
+		const ep = parseEpisode(r.episode)
+		try {
+			if (!ep) throw new Error('Ugyldig episode')
+			people += await fillEpisodePeople(c, r.id, await episodeCredits(c, ep))
+		} catch {
+			failed++
+			await c.env.DB.prepare(`UPDATE library SET people_at = datetime('now') WHERE id = ?`).bind(r.id).run()
+		}
+	}
+	const left = await c.env.DB.prepare(
+		`SELECT (SELECT COUNT(DISTINCT tmdb_id || ':' || media_type) FROM library WHERE tmdb_id IS NOT NULL AND people_at IS NULL) + (SELECT COUNT(*) FROM library WHERE episode IS NOT NULL AND people_at IS NULL) AS n`,
+	).first<{ n: number }>()
+	return c.json({ films: results.length + eps.length, people, failed, left: left?.n ?? 0 })
 })
 
 // Admin: fyll inn manglende år, regissør og spilletid for titler som har TMDB-treff. 8 om gangen, fortsett fra after_id.
