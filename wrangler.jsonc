@@ -41,7 +41,9 @@
 
 	// Navnene i nedtrekkslisten (kommaseparert). Endre til familie og venner.
 	"vars": {
-		"USERS": "Hallgeir,Eirik,Daniel,Roy,Odd Harald"
+		"USERS": "Hallgeir,Eirik,Daniel,Roy,Odd Harald",
+		// Initialer i 📀-merket som viser hvem som har filmen i biblioteket sitt
+		"INITIALS": "Hallgeir=HO,Eirik=ESO,Daniel=DGK,Roy=RR,Odd Harald=OHS"
 	}
 
 	// Hemmeligheter (ikke her!):

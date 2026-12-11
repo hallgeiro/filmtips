@@ -9,6 +9,7 @@ type Bindings = {
 	TMDB_API_KEY: string
 	OMDB_API_KEY?: string
 	USERS: string
+	INITIALS?: string
 	BACKUP?: R2Bucket // R2-bøtta filmtips-backup: nattlige sikkerhetskopier
 }
 type Ctx = Context<{ Bindings: Bindings }>
@@ -84,6 +85,17 @@ app.use('/api/*', async (c, next) => {
 	await next()
 })
 
+// Initialer til 📀-merket (vars.INITIALS i wrangler.jsonc: «Hallgeir=HO,Roy=RR»). Mangler et navn, brukes forbokstavene.
+const getInitials = (env: Bindings): Record<string, string> => {
+	const set = new Map(
+		String(env.INITIALS ?? '')
+			.split(',')
+			.map((p) => p.split('=').map((x) => x.trim()))
+			.filter((p) => p.length === 2 && p[0] && p[1]) as [string, string][],
+	)
+	return Object.fromEntries(getUsers(env).map((u) => [u, set.get(u) ?? u.split(/\s+/).map((w) => w[0]?.toUpperCase() ?? '').join('')]))
+}
+
 const getUsers = (env: Bindings) =>
 	(env.USERS ?? '').split(',').map((s) => s.trim()).filter(Boolean)
 
@@ -99,7 +111,8 @@ async function isAdmin(c: Ctx): Promise<boolean> {
 // Hver rad i `library` har en eier (`owner`, et navn fra USERS). Alle innloggede ser alle biblioteker, men bare eieren
 // endrer sitt eget. Admin kan i tillegg rette enkeltrader i andres biblioteker (Rett match, cover, fjern).
 // Klienten sender biblioteket som er valgt i Bibliotek-menyen i headeren `x-bibliotek` (URI-kodet). Det styrer listen i
-// Bibliotek og 📀-merkene i Søk, lister, Sett, Vil se, filmkveld og personsider. Medvirkende (library_people) deles av alle.
+// Bibliotek og «N i biblioteket» i personsøket. 📀-merkene i Søk, lister, Sett, Vil se og filmkveld viser derimot alle
+// bibliotekene med eierens initialer (ownedFormats, punkt 151). Medvirkende (library_people) deles av alle.
 const FIRST_LIB = 'Hallgeir' // eieren av det opprinnelige biblioteket (alle rader fra før 2026-12-11)
 
 // Biblioteket som vises: ?owner=, ellers headeren, ellers ditt eget
@@ -128,6 +141,10 @@ async function libRowDenied(c: Ctx, id: number): Promise<Response | null> {
 	if (r.owner === (await myLib(c)) || (await isAdmin(c))) return null
 	return c.json({ error: 'Du kan bare endre ditt eget bibliotek' }, 403)
 }
+
+// 📀-merket viser alle bibliotekene som har filmen, med eieren foran hvert format: «Hallgeir:Blu-ray|Roy:DVD»
+// (ønsket av eieren 2026-12-11; klienten viser initialene). `a` er tabellaliaset med punktum, f.eks. 'l.'.
+const ownedFormats = (a = '') => `${a}owner || ':' || replace(${a}formats, '|', '|' || ${a}owner || ':')`
 
 // library_people-raden hører til en film i biblioteket til ?N (episoderader peker på library.id)
 const lpOwned = (n: number) =>
@@ -179,6 +196,7 @@ app.get('/api/config', async (c) => {
 		admin: await isAdmin(c),
 		identity: await getIdentity(c),
 		my_library: await myLib(c),
+		initials: getInitials(c.env),
 		hasPin: results.map((r) => r.username),
 	})
 })
@@ -504,10 +522,9 @@ async function withLibrary(c: Ctx, hits: Hit[]): Promise<(Hit & { library_format
 	const chunks: number[][] = []
 	for (let i = 0; i < ids.length; i += 90) chunks.push(ids.slice(i, i + 90))
 	const marks = (n: number[]) => n.map(() => '?').join(',')
-	const owner = await viewLib(c)
 	const stmts = [
 		...chunks.map((n) =>
-			c.env.DB.prepare(`SELECT tmdb_id, media_type, group_concat(CASE WHEN owner = ? THEN formats END, '|') AS formats, MAX(director) AS director, MAX(runtime) AS runtime FROM library WHERE tmdb_id IN (${marks(n)}) GROUP BY tmdb_id, media_type`).bind(owner, ...n),
+			c.env.DB.prepare(`SELECT tmdb_id, media_type, group_concat(${ownedFormats()}, '|') AS formats, MAX(director) AS director, MAX(runtime) AS runtime FROM library WHERE tmdb_id IN (${marks(n)}) GROUP BY tmdb_id, media_type`).bind(...n),
 		),
 		// Snittkarakter fra brukerne i appen (1–10), for filmer noen har gitt karakter
 		...chunks.map((n) =>
@@ -784,11 +801,10 @@ app.get('/api/recommendations', async (c) => {
 	const limit = Math.min(Math.max(Number(c.req.query('limit')) || 100, 1), 200)
 	const offset = Math.max(Number(c.req.query('offset')) || 0, 0)
 
-	const select = `SELECT r.*, (SELECT group_concat(l.formats, '|') FROM library l WHERE l.tmdb_id = r.tmdb_id AND l.media_type = 'movie' AND l.owner = ?) AS library_formats, (SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = r.tmdb_id AND l.media_type = 'movie') AS runtime, (SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = r.tmdb_id AND l.media_type = 'movie' AND l.director <> '') AS director, (SELECT COUNT(*) FROM rec_comments cm WHERE cm.rec_id = r.id) AS comment_count FROM recommendations r`
-	const owner = await viewLib(c) // 📀-merket viser biblioteket som er valgt i Bibliotek (første ? i select)
+	const select = `SELECT r.*, (SELECT group_concat(${ownedFormats('l.')}, '|') FROM library l WHERE l.tmdb_id = r.tmdb_id AND l.media_type = 'movie') AS library_formats, (SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = r.tmdb_id AND l.media_type = 'movie') AS runtime, (SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = r.tmdb_id AND l.media_type = 'movie' AND l.director <> '') AS director, (SELECT COUNT(*) FROM rec_comments cm WHERE cm.rec_id = r.id) AS comment_count FROM recommendations r`
 	const stmt = tmdbId
-		? c.env.DB.prepare(`${select} WHERE r.tmdb_id = ? ORDER BY r.created_at DESC LIMIT ? OFFSET ?`).bind(owner, Number(tmdbId), limit, offset)
-		: c.env.DB.prepare(`${select} ORDER BY r.created_at DESC, r.id DESC LIMIT ? OFFSET ?`).bind(owner, limit, offset)
+		? c.env.DB.prepare(`${select} WHERE r.tmdb_id = ? ORDER BY r.created_at DESC LIMIT ? OFFSET ?`).bind(Number(tmdbId), limit, offset)
+		: c.env.DB.prepare(`${select} ORDER BY r.created_at DESC, r.id DESC LIMIT ? OFFSET ?`).bind(limit, offset)
 	const { results } = await stmt.all()
 	await fillDirectors(c, results)
 	return c.json({ results })
@@ -1058,12 +1074,12 @@ app.get('/api/films/:username', async (c) => {
 			`SELECT s.id, s.tmdb_id, s.media_type, s.title, s.year, s.poster_path, substr(s.seen_at, 1, 10) AS seen_day, r.rating,
 			        (SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type) AS runtime,
 			        (SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type AND l.director <> '') AS director,
-			        (SELECT group_concat(l.formats, '|') FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type AND l.owner = ?) AS library_formats
+			        (SELECT group_concat(${ownedFormats('l.')}, '|') FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type) AS library_formats
 			 FROM seen_films s
 			 LEFT JOIN ratings r ON r.tmdb_id = s.tmdb_id AND r.media_type = s.media_type AND r.username = s.username
 			 WHERE s.username = ? ORDER BY s.seen_at DESC, s.id DESC LIMIT 20000`,
 		)
-			.bind(await viewLib(c), name)
+			.bind(name)
 			.all<any>(),
 		c.env.DB.prepare(`SELECT id, tmdb_id, media_type, how, seen_on FROM viewings WHERE username = ? ORDER BY COALESCE(seen_on, '') DESC, id DESC`)
 			.bind(name)
@@ -1293,11 +1309,11 @@ app.get('/api/watchlist/:username', async (c) => {
 		`SELECT w.id, w.tmdb_id, w.media_type, w.title, w.year, w.poster_path, substr(w.added_at, 1, 10) AS added_day,
 		        (SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = w.tmdb_id AND l.media_type = w.media_type) AS runtime,
 		        (SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = w.tmdb_id AND l.media_type = w.media_type AND l.director <> '') AS director,
-		        (SELECT group_concat(l.formats, '|') FROM library l WHERE l.tmdb_id = w.tmdb_id AND l.media_type = w.media_type AND l.owner = ?) AS library_formats,
+		        (SELECT group_concat(${ownedFormats('l.')}, '|') FROM library l WHERE l.tmdb_id = w.tmdb_id AND l.media_type = w.media_type) AS library_formats,
 		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = w.tmdb_id AND r.media_type = w.media_type) AS avg_rating
 		 FROM watchlist w WHERE w.username = ? ORDER BY w.added_at DESC, w.id DESC LIMIT 20000`,
 	)
-		.bind(await viewLib(c), name)
+		.bind(name)
 		.all<any>()
 	await fillDirectors(c, results)
 	return c.json({ results })
@@ -1674,10 +1690,10 @@ app.get('/api/lists/:id', async (c) => {
 		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = i.tmdb_id AND r.media_type = i.media_type) AS avg_rating,
 		        (SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = i.tmdb_id AND l.media_type = i.media_type) AS runtime,
 		        (SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = i.tmdb_id AND l.media_type = i.media_type AND l.director <> '') AS director,
-		        (SELECT group_concat(l.formats, '|') FROM library l WHERE l.tmdb_id = i.tmdb_id AND l.media_type = i.media_type AND l.owner = ?) AS library_formats
+		        (SELECT group_concat(${ownedFormats('l.')}, '|') FROM library l WHERE l.tmdb_id = i.tmdb_id AND l.media_type = i.media_type) AS library_formats
 		 FROM film_list_items i WHERE i.list_id = ? ORDER BY i.position, i.id`,
 	)
-		.bind(await viewLib(c), id)
+		.bind(id)
 		.all()
 	await fillDirectors(c, results)
 	return c.json({ list, items: results, members: await listMembers(c, id), can_edit: await canEditItems(c, list), is_owner: await canEditList(c, list), max_items: MAX_LIST_ITEMS })
@@ -1843,10 +1859,10 @@ app.get('/api/nights/:id', async (c) => {
 	if (!night) return c.json({ error: 'Fant ikke filmkvelden' }, 404)
 	const { results } = await c.env.DB.prepare(
 		`SELECT w.*, (SELECT group_concat(v.username, '|') FROM wish_votes v WHERE v.wish_id = w.id) AS voters,
-		        (SELECT group_concat(l.formats, '|') FROM library l WHERE l.tmdb_id = w.tmdb_id AND l.media_type = 'movie' AND l.owner = ?) AS library_formats
+		        (SELECT group_concat(${ownedFormats('l.')}, '|') FROM library l WHERE l.tmdb_id = w.tmdb_id AND l.media_type = 'movie') AS library_formats
 		 FROM wishes w WHERE w.night_id = ?`,
 	)
-		.bind(await viewLib(c), id)
+		.bind(id)
 		.all<any>()
 	const wishes = results
 		.map((w) => ({ ...w, voters: w.voters ? String(w.voters).split('|') : [] }))
@@ -2233,8 +2249,10 @@ app.get('/api/library', async (c) => {
 	const limit = Math.min(Math.max(Number(c.req.query('limit')) || 60, 1), 200)
 	const offset = Math.max(Number(c.req.query('offset')) || 0, 0)
 
-	const where: string[] = ['owner = ?']
-	const args: (string | number)[] = [await viewLib(c)]
+	// Filmvinduet (tmdb_id + all=1): radene fra alle bibliotekene, så merket kan vise hvem som har filmen
+	const allLibs = c.req.query('all') === '1' && tmdbId > 0
+	const where: string[] = allLibs ? [] : ['owner = ?']
+	const args: (string | number)[] = allLibs ? [] : [await viewLib(c)]
 	if (q) {
 		const imdb = q.match(IMDB_RE)
 		if (imdb) {
@@ -2311,7 +2329,7 @@ app.get('/api/library', async (c) => {
 	const wantCount = offset === 0 && c.req.query('count') !== '0'
 	const [rows, count] = await Promise.all([
 		c.env.DB.prepare(
-			`SELECT id, title, year, director, formats, runtime, added_date, tmdb_id, tmdb_title, poster_path, media_type, collection, match, episode,
+			`SELECT id, owner, title, year, director, formats, runtime, added_date, tmdb_id, tmdb_title, poster_path, media_type, collection, match, episode,
 		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = library.tmdb_id AND r.media_type = library.media_type) AS avg_rating
 		 FROM library ${w} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
 		)
