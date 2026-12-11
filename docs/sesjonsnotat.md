@@ -105,6 +105,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Sikkerhetshoder (161) | CSP og andre sikkerhetshoder i `public/_headers` og for API-et; tema-skriptet flyttet til `public/tema.js` | Slått sammen (PR #138) 2026-12-11. Ingen CSP-brudd i Chromium; **strekkodeskanning ikke prøvd** |
 | Ny versjon-knapp (160) | Appen sier selv fra når en ny versjon er lagt ut («🔄 Ny versjon – trykk for å oppdatere»), via `/api/version` og `CF_VERSION_METADATA` | Pull request åpen. Virker først ved utrullingen etter denne |
 | Engelske titler i D1 (162) | Tabellen `title_en` husker engelske titler, så de ikke hentes fra TMDB i hver ny Worker-instans; høyst 40 nye per forespørsel | Tabellen `title_en` laget i D1 2026-12-11 etter eierens ja, deretter slått sammen (PR #140). Ikke bekreftet live |
+| Nordiske originaltitler (163) | Norske, svenske og danske filmer vises med originaltittel overalt (søk, personsider, lister, Bibliotek unntatt rader rettet for hånd) | Pull request åpen. `title_en` tømmes ved sammenslåing |
 | Lasttest og rettelser (149) | Lasttest med k6 mot lokal kopi (rapport «Lasttest av Filmtips»): ingen feil opp til 200 brukere. Billigere søk i Bibliotek (ett `EXISTS`, telling bare på første side) og ingen 500-feil ved samtidige ønsker/stemmer på filmkveld | Slått sammen (PR #125) 2026-12-11, bygget grønt. **Ikke bekreftet i nettleser.** Kontoen står på **Workers Paid** og R2 Paid (skjermbilde fra eieren 2026-12-11), så D1-grensene på gratisplanen (5 mill. leste rader per døgn) gjelder ikke (150) |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
@@ -299,7 +300,7 @@ Skrevet ved slutten av fjerde økt 2026-12-10. Kopier blokken under inn som før
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtips.hallgeirolsen.com.
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–162). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–163). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
 2. Sjekk at ingen pull requests står åpne (gh api repos/hallgeiro/filmtips/pulls).
 3. Fjerde økts endringer (95–130) er bekreftet live. 2026-12-11 kom 132–142 (bibliotekantall for personer, Small Axe koblet til TV-episoder, søk uten aksenter og tegn (søkenøkler), like høye plakater med rette hjørner, stjernekarakter); se «Status nå» for hva som ikke er bekreftet. Feile TMDB-treff retter jeg selv (punkt 6 i «Bestemt for neste økt»). Lag en oppgaveliste fra «Bestemt for neste økt» og spør meg hva som er viktigst (bl.a. anmeldelser fra Letterboxd, test av filmkveld, enkel bruksanvisning og TV-visning for Google TV).
 
@@ -316,7 +317,7 @@ SLIK ER DET SATT OPP
 - Sikkerhetshoder (CSP) står i public/_headers. Nye eksterne skript, bilder eller kall må legges til der, ellers blokkeres de (punkt 161).
 - Tailwind: kjør `npm run css` etter endringer i klasser i public/index.html eller public/app.js, og sjekk inn public/tailwind.css (punkt 158).
 - Tester: `npm test` før hver push (test/*.test.ts, Vitest med @cloudflare/vitest-plugin). Nye regler for tilgang skal ha en test. GitHub-sjekken «Tester» skal være grønn før jeg spør om sammenslåing.
-- Titler vises på engelsk automatisk via en middleware på GET /api/* (ARBEIDSLOGG 45–46), lagret i tabellen title_en (punkt 162).
+- Titler vises på engelsk automatisk via en middleware på GET /api/* (ARBEIDSLOGG 45–46), lagret i tabellen title_en (punkt 162). Norske, svenske og danske filmer vises med originaltittel (shownTitle, punkt 163).
 - Egne biblioteker (punkt 148): library.owner er eieren (navn fra USERS; alt fra før 2026-12-11 er mitt). Alle ser alle biblioteker via menyen i Bibliotek; klienten sender valget i headeren x-bibliotek, og det styrer listen i Bibliotek. 📀-merkene viser alle bibliotekene med eierens initialer (vars.INITIALS, punkt 151), mitt eget i aksentfarge. Bare eieren endrer (admin kan rette alle rader). Medvirkende (library_people) og søkenøkler deles. Nye spørringer mot library må ta stilling til owner.
 - Letterboxd-import (alle brukere, Lister → «⬆ Fra Letterboxd ▾»): én liste, sett/karakterer/dagbok, og «Vil se» (watchlist). Filmer som ikke blir funnet, lagres i «🛠 Å rette» (tabell import_fix). «Vil se» ligger i tabellen watchlist og tømmes når en film merkes som sett. Jeg har over 8 000 sette filmer: ingen skjulte LIMIT, tegn i porsjoner.
 - Utseende: alle lister og listesider skal ha plakatvisning (▦/☰, delt valg lib.view). Om regi/skuespill/manus/foto sier vi «bidrag», ikke «rolle».

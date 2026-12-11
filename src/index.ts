@@ -400,10 +400,19 @@ async function tmdb(c: Ctx, path: string, params: Record<string, string> = {}, t
 
 type Hit = { id: number; media_type: 'movie' | 'tv'; title: string; original_title: string | null; year: string | null; poster_path: string | null; overview: string }
 
+// Norske, svenske og danske filmer og serier vises med originaltittelen, ikke den engelske (ønsket av eieren
+// 2026-12-11, punkt 163). Gjelder søk, personsider og alle lagrede titler (vis-laget og tabellen title_en).
+const NORDIC = new Set(['no', 'nb', 'nn', 'sv', 'da'])
+function shownTitle(r: any, type: 'movie' | 'tv'): string {
+	const orig = String((type === 'tv' ? r?.original_name : r?.original_title) ?? '').trim()
+	if (orig && NORDIC.has(String(r?.original_language ?? ''))) return orig
+	return String((type === 'tv' ? r?.name : r?.title) ?? '').trim() || orig
+}
+
 const hitFrom = (r: any, type: 'movie' | 'tv'): Hit => ({
 	id: r.id,
 	media_type: type,
-	title: (type === 'tv' ? r.name : r.title) ?? '',
+	title: shownTitle(r, type),
 	original_title: (type === 'tv' ? r.original_name : r.original_title) ?? null,
 	year: ((type === 'tv' ? r.first_air_date : r.release_date) ?? '').slice(0, 4) || null,
 	poster_path: r.poster_path ?? null,
@@ -479,7 +488,7 @@ async function englishTitle(c: Ctx, kind: 'movie' | 'tv', id: number): Promise<s
 	let title: string | null = null
 	try {
 		const d = await tmdb(c, `/${kind}/${id}`, { language: 'en-US' }, DAY)
-		title = String((kind === 'tv' ? d.name : d.title) ?? '').trim() || null
+		title = shownTitle(d, kind) || null // originaltittel for nordiske filmer (punkt 163)
 		if (title && NON_LATIN.test(title)) {
 			let better: string | null = null
 			try {
@@ -539,7 +548,10 @@ type TitleSlot = { obj: any; field: string; kind: 'movie' | 'tv'; id: number }
 function collectTitleSlots(node: any, out: TitleSlot[]) {
 	if (Array.isArray(node)) return node.forEach((n) => collectTitleSlots(n, out))
 	if (!node || typeof node !== 'object') return
-	// Biblioteksrader har egen `tmdb_title` og beholder CLZ-tittelen i `title`
+	// Biblioteksrader har egen `tmdb_title` og beholder CLZ-tittelen i `title`. Den viste tittelen (`tmdb_title`) byttes
+	// også, så nordiske filmer får originaltittelen (punkt 163), men ikke på rader eieren har rettet for hånd (`manual`).
+	if (typeof node.tmdb_id === 'number' && typeof node.tmdb_title === 'string' && node.manual === 0)
+		out.push({ obj: node, field: 'tmdb_title', kind: node.media_type === 'tv' ? 'tv' : 'movie', id: node.tmdb_id })
 	if (typeof node.tmdb_id === 'number' && typeof node.title === 'string' && !('tmdb_title' in node))
 		out.push({ obj: node, field: 'title', kind: node.media_type === 'tv' ? 'tv' : 'movie', id: node.tmdb_id })
 	if (typeof node.winner_tmdb_id === 'number' && typeof node.winner_title === 'string')
@@ -745,7 +757,7 @@ app.get('/api/search/people', async (c) => {
 					const knownFor = (films: Map<number, any>) =>
 						[...films.values()]
 							.sort((a, b) => (Number(b.vote_count) || 0) - (Number(a.vote_count) || 0))
-							.map((f) => f.title ?? f.original_title)
+							.map((f) => shownTitle(f, 'movie'))
 							.filter(Boolean)
 							.slice(0, 3)
 					for (const role of ROLES) {
@@ -859,7 +871,7 @@ app.get('/api/director', async (c) => {
 					h = {
 						id: f.id,
 						media_type: 'movie',
-						title: f.title ?? f.original_title ?? '',
+						title: shownTitle(f, 'movie'),
 						original_title: f.original_title ?? null,
 						year: String(f.release_date ?? '').slice(0, 4) || null,
 						poster_path: f.poster_path ?? null,
@@ -2457,7 +2469,7 @@ app.get('/api/library', async (c) => {
 	const wantCount = offset === 0 && c.req.query('count') !== '0'
 	const [rows, count] = await Promise.all([
 		c.env.DB.prepare(
-			`SELECT id, owner, title, year, director, formats, runtime, added_date, tmdb_id, tmdb_title, poster_path, media_type, collection, match, episode,
+			`SELECT id, owner, title, year, director, formats, runtime, added_date, tmdb_id, tmdb_title, poster_path, media_type, collection, match, episode, manual,
 		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = library.tmdb_id AND r.media_type = library.media_type) AS avg_rating
 		 FROM library ${w} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
 		)

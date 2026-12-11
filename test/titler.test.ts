@@ -25,3 +25,20 @@ describe('engelske titler', () => {
 		expect(JSON.stringify(r.data)).not.toContain('Gammel')
 	})
 })
+
+describe('nordiske originaltitler (punkt 163)', () => {
+	it('bibliotekrader viser tittelen fra title_en, men ikke rader som er rettet for hånd', async () => {
+		await DB.batch([
+			DB.prepare(`INSERT INTO title_en (kind, tmdb_id, title) VALUES ('movie', 40000, 'Jägarna')`),
+			DB.prepare(`INSERT INTO title_en (kind, tmdb_id, title) VALUES ('movie', 40001, 'Kautokeino-opprøret')`),
+			DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, tmdb_title, media_type, manual) VALUES ('Jegerne', 1996, 'DVD', 'Roy', 40000, 'The Hunters', 'movie', 0)`),
+			DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, tmdb_title, media_type, manual) VALUES ('Opprøret', 2008, 'DVD', 'Roy', 40001, 'Min egen tittel', 'movie', 1)`),
+		])
+		const r = await api('/api/library?owner=Roy', { cookie: roy })
+		expect(r.status).toBe(200)
+		const tekst = JSON.stringify(r.data)
+		expect(tekst).toContain('Jägarna')
+		expect(tekst).not.toContain('The Hunters')
+		expect(tekst).toContain('Min egen tittel')
+	})
+})
