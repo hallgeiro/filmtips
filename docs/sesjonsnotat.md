@@ -87,7 +87,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | «Fjern match» beholder eget cover (133) | Før ble `poster_path` alltid tømt | Slått sammen (PR #106) 2026-12-11, bygget grønt. **Ikke prøvd live** (eieren skal fjerne treffet på Lovers Rock) |
 | Like høye plakater | Kort i rutenettet (Søk, Bibliotek, lister) har plakaten øverst, så alle plakater står på linje (135) | Slått sammen (PR #107) 2026-12-11, sett av eieren 2026-12-11, som ønsket rette hjørner (139); like høyder ikke eksplisitt bekreftet |
 | Rette hjørner på plakatkort | Kortene i rutenettet og plakatveggen i Lister har rette hjørner (139) | Slått sammen (PR #114) 2026-12-11, **ikke bekreftet av eieren** |
-| Karakter med stjerner | Ti stjerner med halve steg (1, 1,5 … 10) i filmvinduet, trykk eller dra; halve karakterer lagres som desimal uten D1-endring (138) | Pull request åpnet 2026-12-11, **ikke slått sammen og ikke prøvd på telefon** |
+| Karakter med stjerner | Ti stjerner med halve steg (1, 1,5 … 10) i filmvinduet, trykk eller dra; halve karakterer lagres som desimal uten D1-endring (138) | Slått sammen (PR #112) 2026-12-11, bygget grønt. **Virker live** (eieren 2026-12-11: «Stjerneskalaen virker fint») |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -166,7 +166,7 @@ Samme tekst står i appen under «Slik henter du filene fra Letterboxd» i Liste
 - Plex-import (punkt 72): lesing av XML, oversikt og bolkene er prøvd i Chromium med en liten falsk Plex-fil og falsk API; SQL-en er prøvd i SQLite. Ruten `POST /api/admin/library/plex` er ikke kjørt i Workers/D1, og ekte Plex-XML er ikke sett (feltnavnene er Plex sine vanlige). D1-grensen på spørringer per forespørsel er grunnen til bolker på 8; går det for sakte, kan det økes forsiktig.
 - Gjenoppretting (punkt 91) med de nye tabellene `watchlist` og `import_fix` er ikke prøvd.
 - Letterboxd-import av sett/karakterer/dagbok kjørt én gang med ekte data (over 8 000 filmer); ny kjøring skal ikke gi dubletter (prøvd i SQLite), men er ikke kjørt live.
-- Stjernevelgeren (138): halve karakterer (f.eks. 7,5) er ikke lagret i ekte D1 ennå, bare prøvd i SQLite. Andre visninger av egne karakterer (Sett-listen, karaktermerker) viser «7.5» med punktum. Prøvd i Chromium på 390 px med berøring og falskt API, ikke på ekte iPhone/Android. Sjekk at dra langs stjernene ikke ruller siden, og at loddrett rulling over stjernene ikke lagrer noe.
+- Stjernevelgeren (138): virker live ifølge eieren; at halve karakterer (f.eks. 7,5) lagres riktig i D1, er ikke sjekket i databasen. Andre visninger av egne karakterer (Sett-listen, karaktermerker) viser «7.5» med punktum. Prøvd i Chromium på 390 px med berøring og falskt API, ikke på ekte iPhone/Android. Sjekk at dra langs stjernene ikke ruller siden, og at loddrett rulling over stjernene ikke lagrer noe.
 - `tsc` lar seg ikke kjøre i skyøkta (mangler `node_modules` og `@cloudflare/workers-types`).
 
 ## Økta 2026-12-09
