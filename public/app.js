@@ -325,7 +325,7 @@ function byOwner(formats) {
 const retagOwn = (formats, own) =>
 	[...String(formats ?? '').split('|').filter((t) => t && !t.startsWith(`${myLibrary}:`)), ...String(own ?? '').split('|').filter(Boolean).map((f) => `${myLibrary}:${f}`)].join('|') || null;
 
-// Antall filmer per bibliotek, f.eks. «📀 HO 19 · RR 2» (personkort og personside, punkt 164). by: { eier: antall }
+// Antall filmer per bibliotek, f.eks. «📀 HO 19 · RR 2» (personkort og personside, punkt 165). by: { eier: antall }
 const ownersFirst = (a, b) => (b === myLibrary) - (a === myLibrary) || a.localeCompare(b, 'nb');
 function ownerCounts(by) {
 	const list = Object.entries(by || {}).filter(([, n]) => n > 0).sort((a, b) => ownersFirst(a[0], b[0]));
@@ -1153,7 +1153,7 @@ $('#restore-file').addEventListener('change', async (e) => {
 		restoreData = data;
 		const when = data.created ? new Date(data.created).toLocaleString('nb-NO') : 'ukjent tidspunkt';
 		$('#restore-info').textContent = `${file.name} · tatt ${when}`;
-		// Advarsel (punkt 164): gjenoppretting gjelder alle brukerne. Vis bibliotekene per eier i kopien og nå.
+		// Advarsel (punkt 165): gjenoppretting gjelder alle brukerne. Vis bibliotekene per eier i kopien og nå.
 		await loadOwners().catch(() => {});
 		const inCopy = {};
 		for (const r of data.tables.library || []) inCopy[r.owner || 'Hallgeir'] = (inCopy[r.owner || 'Hallgeir'] || 0) + 1;
@@ -4460,7 +4460,7 @@ function renderDirector() {
 	const shown = isAll && dirState.only ? films.filter((f) => (f.roles || []).includes(dirState.only)) : films;
 	const rows = dirState.sort === 'asc' ? [...shown].reverse() : shown;
 	const inLib = films.filter((f) => f.library_formats).length;
-	// Per bibliotek (punkt 164): antall og én «Vis i …»-knapp per eier; ditt eget først
+	// Per bibliotek (punkt 165): antall og én «Vis i …»-knapp per eier; ditt eget først
 	const libBy = filmsByOwner(films);
 	const libOwnersHere = Object.keys(libBy).sort(ownersFirst);
 	const sortBtn = (k, label) => `<button data-dir-sort="${k}" class="rounded-full px-3 py-1 text-xs ${dirState.sort === k ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300'}">${label}</button>`;
@@ -4594,7 +4594,7 @@ $('#modal-body').addEventListener('click', (e) => {
 		return renderDirector();
 	}
 	if (e.target.closest('[data-dir-lib]')) {
-		// Biblioteket knappen gjelder, blir valgt i menyen i Bibliotek (punkt 164)
+		// Biblioteket knappen gjelder, blir valgt i menyen i Bibliotek (punkt 165)
 		const libFor = e.target.closest('[data-dir-lib]').dataset.dirLib;
 		if (libFor && libFor !== libOwner) {
 			libOwner = libFor;
@@ -4788,4 +4788,21 @@ document.addEventListener('visibilitychange', () => document.visibilityState ===
 window.addEventListener('focus', checkVersion);
 setInterval(checkVersion, 10 * 60 * 1000);
 $('#update-banner').addEventListener('click', () => location.reload());
+
+/* ---------- Til toppen (punkt 164) ---------- */
+// Ønsket av eieren 2026-12-11: langt nede i Bibliotek (og alle andre lange lister) skal man raskt kunne komme til
+// toppen. Knappen ↑ nederst til høyre vises når siden, eller vinduet som er åpent (f.eks. en personside), er rullet mer
+// enn to skjermhøyder ned. Trykk ruller til toppen av det som er rullet.
+const modalScroller = () => (!$('#modal').classList.contains('hidden') ? $('#modal-body').parentElement : null);
+function updateToTop() {
+	const box = modalScroller();
+	const y = box ? box.scrollTop : window.scrollY;
+	$('#to-top').classList.toggle('hidden', y < window.innerHeight * 2);
+}
+document.addEventListener('scroll', () => requestAnimationFrame(updateToTop), { capture: true, passive: true });
+new MutationObserver(updateToTop).observe($('#modal'), { attributes: true, attributeFilter: ['class'] });
+$('#to-top').addEventListener('click', () => {
+	const box = modalScroller();
+	(box || window).scrollTo({ top: 0, behavior: 'smooth' });
+});
 

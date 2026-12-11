@@ -775,7 +775,7 @@ app.get('/api/search/people', async (c) => {
 			}),
 		)
 		const results = expanded.flat()
-		// Hvor mange av filmene som står i bibliotekene, per person, rolle og eier (punkt 164: `in_library_by` { eier: antall },
+		// Hvor mange av filmene som står i bibliotekene, per person, rolle og eier (punkt 165: `in_library_by` { eier: antall },
 		// samme telling som personsiden). Først fra medvirkende i bibliotekene («Hent medvirkende»).
 		if (results.length) {
 			type Cnt = { person_id: number; role: string; owner: string; n: number }
@@ -2517,7 +2517,7 @@ app.get('/api/library/facets', async (c) => {
 	return c.json({ decades: results })
 })
 
-// Last ned ditt eget bibliotek som CSV (punkt 164; hele databasen kan bare admin ta kopi av og gjenopprette).
+// Last ned ditt eget bibliotek som CSV (punkt 165; hele databasen kan bare admin ta kopi av og gjenopprette).
 // Semikolon som skilletegn og BOM først, så filen åpnes riktig i Excel med norske innstillinger.
 app.get('/api/library/export', async (c) => {
 	const owner = await myLib(c)
