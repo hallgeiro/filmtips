@@ -1966,8 +1966,10 @@ app.post('/api/nights/:id/wishes', async (c) => {
 	const mine = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM wishes WHERE night_id = ? AND username = ?`).bind(nightId, who.user).first<{ n: number }>()
 	if ((mine?.n ?? 0) >= MAX_WISHES) return c.json({ error: `Maks ${MAX_WISHES} ønsker per person. Slett et for å legge til et nytt.` }, 409)
 
-	await c.env.DB.batch([
-		c.env.DB.prepare(`INSERT INTO wishes (night_id, tmdb_id, title, year, poster_path, username, comment) VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(
+	// INSERT OR IGNORE: to samtidige ønsker av samme film ga før 500-feil (UNIQUE), funnet i lasttesten 2026-12-11.
+	// Stemmen legges bare inn når ønsket faktisk ble lagt inn nå (changes() > 0); ellers får den andre «allerede ønsket».
+	const [ins] = await c.env.DB.batch([
+		c.env.DB.prepare(`INSERT OR IGNORE INTO wishes (night_id, tmdb_id, title, year, poster_path, username, comment) VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(
 			nightId,
 			tmdbId,
 			title,
@@ -1976,12 +1978,13 @@ app.post('/api/nights/:id/wishes', async (c) => {
 			who.user,
 			comment || null,
 		),
-		c.env.DB.prepare(`INSERT OR IGNORE INTO wish_votes (wish_id, username) SELECT id, ? FROM wishes WHERE night_id = ? AND tmdb_id = ?`).bind(
+		c.env.DB.prepare(`INSERT OR IGNORE INTO wish_votes (wish_id, username) SELECT id, ? FROM wishes WHERE night_id = ? AND tmdb_id = ? AND changes() > 0`).bind(
 			who.user,
 			nightId,
 			tmdbId,
 		),
 	])
+	if (!ins.meta.changes) return c.json({ error: 'Denne filmen er allerede ønsket. Gi den en stemme i stedet.' }, 409)
 	return c.json({ ok: true }, 201)
 })
 
@@ -2014,7 +2017,8 @@ app.post('/api/wishes/:id/vote', async (c) => {
 	if (row.status !== 'open') return c.json({ error: 'Denne kvelden er avsluttet' }, 409)
 	const del = await c.env.DB.prepare(`DELETE FROM wish_votes WHERE wish_id = ? AND username = ?`).bind(id, who.user).run()
 	if (del.meta.changes) return c.json({ ok: true, voted: false })
-	await c.env.DB.prepare(`INSERT INTO wish_votes (wish_id, username) VALUES (?, ?)`).bind(id, who.user).run()
+	// OR IGNORE: dobbelttrykk (to samtidige kall) ga før 500-feil (PRIMARY KEY), funnet i lasttesten 2026-12-11. Nå står stemmen på.
+	await c.env.DB.prepare(`INSERT OR IGNORE INTO wish_votes (wish_id, username) VALUES (?, ?)`).bind(id, who.user).run()
 	return c.json({ ok: true, voted: true })
 })
 
@@ -2205,13 +2209,19 @@ app.get('/api/library', async (c) => {
 			await fillSearchKeys(c.env.DB, 200, 500).catch(() => 0) // nye og endrede rader; resten fylles av «Hent medvirkende»
 			const words = [...new Set(q.split(/\s+/).map(searchKey).filter(Boolean))].slice(0, 6)
 			const all = (col: string) => words.map(() => `${col} LIKE ?`).join(' AND ')
+			// Medvirkende sjekkes i ett EXISTS (navn eller søkenøkkel), så hver film leser sine medvirkende bare én gang.
+			// Lasttesten 2026-12-11: to EXISTS og egen telling ga ca. 500 000 leste D1-rader per søk (gratisplanen: 5 mill. per døgn).
 			where.push(
-				`(title LIKE ? OR tmdb_title LIKE ? OR director LIKE ? OR EXISTS (SELECT 1 FROM library_people p WHERE ${LP_MATCH} AND p.name LIKE ?)` +
-					(words.length ? ` OR (${all('search_key')}) OR EXISTS (SELECT 1 FROM library_people p WHERE ${LP_MATCH} AND ${all('p.name_key')})` : '') +
-					')',
+				`(title LIKE ? OR tmdb_title LIKE ? OR director LIKE ?` +
+					(words.length ? ` OR (${all('search_key')})` : '') +
+					` OR EXISTS (SELECT 1 FROM library_people p WHERE ${LP_MATCH} AND (p.name LIKE ?` +
+					(words.length ? ` OR (${all('p.name_key')})` : '') +
+					')))',
 			)
-			args.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`)
-			for (let n = 0; n < 2; n++) for (const w of words) args.push(`%${w}%`)
+			args.push(`%${q}%`, `%${q}%`, `%${q}%`)
+			for (const w of words) args.push(`%${w}%`)
+			args.push(`%${q}%`)
+			for (const w of words) args.push(`%${w}%`)
 		}
 	}
 	if (KIND_SQL[c.req.query('kind') ?? '']) where.push(KIND_SQL[c.req.query('kind') ?? ''])
@@ -2254,6 +2264,9 @@ app.get('/api/library', async (c) => {
 	if (c.req.query('review') === '1') where.push("((tmdb_id IS NULL AND episode IS NULL AND collection = 0) OR match = 'fuzzy')")
 	const w = where.length ? 'WHERE ' + where.join(' AND ') : ''
 
+	// Antallet telles bare for første side, og ikke når klienten ber om å slippe (count=0). Tellingen leser like mange rader som
+	// selve søket, så «Vis flere» og hurtigsøkene i Søk og Lister sparer halvparten. total = null betyr «uendret».
+	const wantCount = offset === 0 && c.req.query('count') !== '0'
 	const [rows, count] = await Promise.all([
 		c.env.DB.prepare(
 			`SELECT id, title, year, director, formats, runtime, added_date, tmdb_id, tmdb_title, poster_path, media_type, collection, match, episode,
@@ -2262,9 +2275,9 @@ app.get('/api/library', async (c) => {
 		)
 			.bind(...args, limit, offset)
 			.all(),
-		c.env.DB.prepare(`SELECT COUNT(*) AS n FROM library ${w}`).bind(...args).first<{ n: number }>(),
+		wantCount ? c.env.DB.prepare(`SELECT COUNT(*) AS n FROM library ${w}`).bind(...args).first<{ n: number }>() : Promise.resolve(null),
 	])
-	return c.json({ results: rows.results, total: count?.n ?? 0 })
+	return c.json({ results: rows.results, total: wantCount ? (count?.n ?? 0) : null })
 })
 
 // Tiår som finnes i biblioteket (til filterknapper)
