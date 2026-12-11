@@ -1100,6 +1100,62 @@ $('#fix-delete').addEventListener('click', async () => {
 $('#fix-cancel').addEventListener('click', closeFix);
 $('#fix-modal').addEventListener('click', (e) => e.target.id === 'fix-modal' && closeFix());
 
+/* ---------- Lagre fil (også i hjemskjerm-appen på iPhone) ---------- */
+// I appen lagt til på hjemskjermen åpner iOS en vanlig nedlasting i en forhåndsvisning uten
+// lukkeknapp, og brukeren blir sittende fast. Der bruker vi delingsarket (navigator.share) i stedet.
+const isStandalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+async function saveFile(blob, name) {
+	const file = new File([blob], name, { type: blob.type || 'application/octet-stream' });
+	if (isStandalone() && navigator.canShare?.({ files: [file] })) {
+		try {
+			await navigator.share({ files: [file] });
+			return;
+		} catch (err) {
+			if (err.name === 'AbortError') return; // brukeren lukket delingsarket
+			// Safari krever et ferskt trykk når hentingen tok tid: vis en knapp som deler ved trykk
+			if (err.name === 'NotAllowedError') return shareButton(file);
+		}
+	}
+	const a = document.createElement('a');
+	a.href = URL.createObjectURL(blob);
+	a.download = name;
+	document.body.append(a);
+	a.click();
+	a.remove();
+	setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+function shareButton(file) {
+	document.getElementById('share-file')?.remove();
+	const b = document.createElement('button');
+	b.id = 'share-file';
+	b.className = 'fixed bottom-5 left-4 right-4 z-50 rounded-full bg-amber-400 px-4 py-3 text-base font-semibold text-slate-900 shadow-lg';
+	b.textContent = `📤 Lagre eller del ${file.name}`;
+	b.addEventListener('click', () => {
+		b.remove();
+		navigator.share({ files: [file] }).catch(() => {});
+	});
+	document.body.append(b);
+	setTimeout(() => b.remove(), 60000);
+}
+
+// «Last ned mitt bibliotek»: hentes med fetch slik at iPhone-appen kan bruke delingsarket
+$('#lib-export').addEventListener('click', async (e) => {
+	e.preventDefault();
+	const a = e.currentTarget;
+	const label = a.textContent;
+	try {
+		a.textContent = 'Henter …';
+		const res = await fetch('/api/library/export');
+		if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Noe gikk galt');
+		const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1] || 'filmtips-bibliotek.csv';
+		await saveFile(await res.blob(), name);
+	} catch (err) {
+		alert(err.message);
+	} finally {
+		a.textContent = label;
+	}
+});
+
 /* ---------- Sikkerhetskopi (admin) ---------- */
 // Laster ned en fersk kopi (alle tabeller unntatt PIN-er) og viser de nattlige kopiene i skyen (R2)
 $('#backup').addEventListener('click', async () => {
@@ -1109,13 +1165,7 @@ $('#backup').addEventListener('click', async () => {
 		const res = await fetch('/api/admin/backup');
 		if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Noe gikk galt');
 		const blob = await res.blob();
-		const a = document.createElement('a');
-		a.href = URL.createObjectURL(blob);
-		a.download = `filmtips-sikkerhetskopi-${new Date().toLocaleDateString('sv-SE')}.json`;
-		document.body.append(a);
-		a.click();
-		a.remove();
-		setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+		await saveFile(blob, `filmtips-sikkerhetskopi-${new Date().toLocaleDateString('sv-SE')}.json`);
 		status.textContent = '';
 		const { results } = await api('/api/admin/backups').catch(() => ({ results: [] }));
 		alert(
