@@ -41,7 +41,7 @@
 
 	// Navnene i nedtrekkslisten (kommaseparert). Endre til familie og venner.
 	"vars": {
-		"USERS": "Hallgeir,Eirik,Daniel"
+		"USERS": "Hallgeir,Eirik,Daniel,Roy,Odd Harald"
 	}
 
 	// Hemmeligheter (ikke her!):
