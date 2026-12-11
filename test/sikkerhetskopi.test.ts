@@ -1,0 +1,56 @@
+// Sikkerhetskopi og gjenoppretting (punkt 159): en kopi som lastes ned, skal kunne legges tilbake og gi samme data
+import { beforeAll, describe, expect, it } from 'vitest'
+import { api, DB, lagSkjema, leggIBibliotek, loggInnAdmin } from './hjelp'
+
+let admin = ''
+beforeAll(async () => {
+	await lagSkjema()
+	admin = await loggInnAdmin()
+})
+
+const antall = async (t: string) => (await DB.prepare(`SELECT count(*) AS n FROM ${t}`).first<{ n: number }>())!.n
+
+describe('sikkerhetskopi', () => {
+	it('tar med medvirkende, også over flere bolker', async () => {
+		await leggIBibliotek('Hallgeir', 'Heat')
+		// 25 000 medvirkende: mer enn én bolk på 20 000
+		await DB.prepare(
+			`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 25000)
+			 INSERT INTO library_people (tmdb_id, media_type, person_id, name, role, ord) SELECT 949, 'movie', i, 'Person ' || i, 'actor', i FROM n`,
+		).run()
+		const r = await api('/api/admin/backup', { cookie: admin })
+		expect(r.status).toBe(200)
+		expect(r.data.tables.library_people).toHaveLength(25000)
+		expect(r.data.tables.library_people[0]).not.toHaveProperty('_rowid')
+		expect(r.data.tables.library).toHaveLength(await antall('library'))
+	})
+
+	it('gjenoppretting legger tilbake det som ble slettet', async () => {
+		await api('/api/lists', { body: { username: 'Hallgeir', title: 'Beste 2026' }, cookie: admin })
+		const kopi = (await api('/api/admin/backup', { cookie: admin })).data
+		const før = { library: await antall('library'), film_lists: await antall('film_lists'), library_people: await antall('library_people') }
+
+		// Uhell: noe blir slettet
+		await DB.batch([DB.prepare(`DELETE FROM library`), DB.prepare(`DELETE FROM film_lists`), DB.prepare(`DELETE FROM library_people WHERE person_id > 100`)])
+		expect(await antall('library')).toBe(0)
+
+		// Samme fremgangsmåte som «↺ Gjenopprett…» i appen: ny kopi først, så tabell for tabell i bolker på 200
+		const start = await api('/api/admin/restore/start', { body: {}, cookie: admin })
+		expect(start.status).toBe(200)
+		for (const t of ['library', 'film_lists', 'library_people']) {
+			const rows = kopi.tables[t]
+			for (let i = 0; i === 0 || i < rows.length; i += 200) {
+				const r = await api('/api/admin/restore/table', { body: { table: t, clear: i === 0, rows: rows.slice(i, i + 200) }, cookie: admin })
+				expect(r.status).toBe(200)
+			}
+		}
+		expect({ library: await antall('library'), film_lists: await antall('film_lists'), library_people: await antall('library_people') }).toEqual(før)
+		const heat = await DB.prepare(`SELECT title, owner FROM library WHERE title = 'Heat'`).first()
+		expect(heat).toEqual({ title: 'Heat', owner: 'Hallgeir' })
+	})
+
+	it('PIN-tabellen kan aldri gjenopprettes', async () => {
+		const r = await api('/api/admin/restore/table', { body: { table: 'user_pins', clear: true, rows: [] }, cookie: admin })
+		expect(r.status).toBe(400)
+	})
+})

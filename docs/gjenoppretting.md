@@ -1,0 +1,43 @@
+# Når noe går galt med dataene
+
+Skrevet 2026-12-11 (ARBEIDSLOGG punkt 159). Kort oppskrift for eieren, som ikke har terminal. Velg den minste
+løsningen som holder.
+
+## 1. Én film eller én liste er feil
+
+Rett den i appen: «Rett match», «Fyll inn manglende», rediger listen osv. Ingen gjenoppretting trengs.
+
+## 2. En del av dataene er borte eller ødelagt (f.eks. biblioteket eller listene)
+
+Bruk gjenopprettingen i appen. Den virker fra mobil eller PC, uten terminal.
+
+1. Logg inn som admin.
+2. Finn en kopi fra før uhellet:
+   - **Nattlig kopi i skyen:** de siste 30 nettene ligger i R2-bøtta `filmtips-backup` (mappen `natt/`). Last ned
+     den du vil ha i Cloudflare-dashbordet: Storage & databases → R2 → filmtips-backup → natt → filen → Download.
+   - **Egen kopi:** filen du lastet ned med «💾 Sikkerhetskopi ▾ → ⬇ Last ned».
+3. Nederst på siden: «💾 Sikkerhetskopi ▾ → ↺ Gjenopprett…» → velg filen.
+4. Kryss av **bare** delene som skal tilbake (f.eks. «Bibliotek» og «Medvirkende (bibliotek)»). Delene du ikke
+   krysser av, røres ikke.
+5. Skriv GJENOPPRETT og trykk «Gjenopprett». La siden stå åpen til den sier «Ferdig». Medvirkende (over 100 000
+   rader) tar flere minutter.
+
+Før noe endres, lagres en ny kopi av alt i `for-gjenoppretting/` i samme R2-bøtte. Angrer du, gjenoppretter du
+fra den. Stopper det underveis, kjør det på nytt med samme fil.
+
+Ikke med i kopiene: PIN-kodene (`user_pins`) og innloggingssperrene (`login_locks`). Etter en full gjenoppretting
+beholder alle PIN-en sin, siden den tabellen ikke røres.
+
+## 3. Hele databasen er ødelagt, eller du vil tilbake til et bestemt minutt
+
+Cloudflare D1 har **Time Travel**: databasen kan settes tilbake til et hvilket som helst minutt de siste 30 dagene
+(Workers Paid). Det overskriver hele databasen, også PIN-er og alt som er gjort etter tidspunktet, men kan angres.
+Time Travel finnes bare som kommando (`wrangler d1 time-travel restore filmtips --timestamp=…`) og API, ikke som
+knapp i dashbordet. Si fra til Claude med tidspunktet (norsk tid) og hva som skjedde. Claude trenger da et
+Cloudflare API-token med D1-tilgang for å gjøre det for deg; ellers må det gjøres fra en maskin med terminal.
+
+## Sjekk av og til
+
+- Etter «⬇ Last ned» viser appen hvor mange nattlige kopier som finnes og datoen for den siste. Er den eldre enn et
+  par dager, si fra.
+- Gjenopprettingen prøves automatisk i testene (`test/sikkerhetskopi.test.ts`) på hver pull request.
