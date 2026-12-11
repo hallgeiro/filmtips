@@ -1115,6 +1115,12 @@ $('#fill-people').addEventListener('click', async () => {
 			status.textContent = `Henter medvirkende… ${films} filmer ferdig, ${r.left} igjen`;
 			if (!r.films || !r.left) break;
 		}
+		// Søkenøkler (navn og titler uten aksenter og tegn) for rader som mangler dem; første gang ca. 120 000 rader
+		for (let i = 0; i < 200; i++) {
+			const k = await api('/api/admin/library/keys', { method: 'POST', body: '{}' });
+			status.textContent = `Lager søkenøkler… ${k.left} igjen`;
+			if (!k.done || !k.left) break;
+		}
 		status.textContent = '';
 		alert(`Ferdig. ${films} filmer, ${people} medvirkende lagret.${failed ? `\n${failed} filmer kunne ikke hentes fra TMDB.` : ''}`);
 	} catch (err) {

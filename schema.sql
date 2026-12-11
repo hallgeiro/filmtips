@@ -131,9 +131,11 @@ CREATE TABLE IF NOT EXISTS library (
   source_title TEXT,                       -- tittelen fra importen (CLZ/Plex); nye importer finner raden på den selv om tittelen er rettet
   manual      INTEGER NOT NULL DEFAULT 0,  -- 1 = rettet for hånd (tittel/år/regissør/match/cover); import overskriver ikke tittel, år og regissør
   people_at   TEXT,                        -- når medvirkende ble hentet til library_people (NULL = ikke ennå)
-  episode     TEXT                         -- film som hos TMDB bare er en episode: '<serie-id>/<sesong>/<episode>' (tmdb_id er da NULL; medvirkende i library_people med media_type 'episode' og tmdb_id = library.id)
+  episode     TEXT,                        -- film som hos TMDB bare er en episode: '<serie-id>/<sesong>/<episode>' (tmdb_id er da NULL; medvirkende i library_people med media_type 'episode' og tmdb_id = library.id)
+  search_key  TEXT                         -- søkenøkkel: tittel + TMDB-tittel + regissør uten aksenter, mellomrom og tegn (searchKey i src/index.ts; NULL = lages ved neste søk eller «Hent medvirkende»)
 );
 -- Lagt til 2026-12-11: ALTER TABLE library ADD COLUMN episode TEXT;
+-- Lagt til 2026-12-11: ALTER TABLE library ADD COLUMN search_key TEXT; (indeks og trigger under library_people)
 CREATE INDEX IF NOT EXISTS idx_library_tmdb ON library (tmdb_id);
 CREATE INDEX IF NOT EXISTS idx_library_title ON library (title COLLATE NOCASE);
 CREATE INDEX IF NOT EXISTS idx_library_title_year ON library (title, year);
@@ -198,10 +200,22 @@ CREATE TABLE IF NOT EXISTS library_people (
   role       TEXT    NOT NULL CHECK (role IN ('director', 'actor', 'photo', 'writer')),
   note       TEXT,                                   -- rollenavn (skuespiller) eller jobb (manus)
   ord        INTEGER NOT NULL DEFAULT 0,             -- rekkefølge hos TMDB
+  name_key   TEXT,                                   -- navnet uten aksenter, mellomrom og tegn (searchKey i src/index.ts)
   PRIMARY KEY (tmdb_id, media_type, person_id, role)
 );
 CREATE INDEX IF NOT EXISTS idx_library_people_person ON library_people (person_id, role);
 CREATE INDEX IF NOT EXISTS idx_library_people_name ON library_people (name COLLATE NOCASE);
+
+-- Søkenøkler (lagt til 2026-12-11, punkt 144). Eksisterende database:
+--   ALTER TABLE library ADD COLUMN search_key TEXT;
+--   ALTER TABLE library_people ADD COLUMN name_key TEXT;
+-- Radene uten nøkkel finnes raskt, og nøkkelen nullstilles når tittel eller regissør endres (lages på nytt i Workeren).
+CREATE INDEX IF NOT EXISTS idx_library_nokey ON library (id) WHERE search_key IS NULL;
+CREATE INDEX IF NOT EXISTS idx_library_people_nokey ON library_people (person_id) WHERE name_key IS NULL;
+CREATE TRIGGER IF NOT EXISTS library_key_reset AFTER UPDATE OF title, tmdb_title, director ON library
+BEGIN
+  UPDATE library SET search_key = NULL WHERE id = NEW.id;
+END;
 
 -- «Vil se» (watchlist): filmer en person vil se. Fjernes når filmen merkes som sett. Opprettet i D1 2026-12-10.
 CREATE TABLE IF NOT EXISTS watchlist (
