@@ -17,6 +17,15 @@ type Ctx = Context<{ Bindings: Bindings }>
 
 const app = new Hono<{ Bindings: Bindings }>()
 
+// Sikkerhetshoder på alle API-svar (punkt 161). Sidene og filene i public/ får sine fra public/_headers.
+app.use('/api/*', async (c, next) => {
+	await next()
+	c.res.headers.set('X-Content-Type-Options', 'nosniff')
+	c.res.headers.set('X-Frame-Options', 'DENY')
+	c.res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+	c.res.headers.set('Content-Security-Policy', "default-src 'none'; img-src 'self'; frame-ancestors 'none'")
+})
+
 const ADMIN_COOKIE = 'filmtips_admin'
 const IDENTITY_COOKIE = 'filmtips_user'
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 90 // 90 dager
@@ -388,10 +397,19 @@ async function tmdb(c: Ctx, path: string, params: Record<string, string> = {}, t
 
 type Hit = { id: number; media_type: 'movie' | 'tv'; title: string; original_title: string | null; year: string | null; poster_path: string | null; overview: string }
 
+// Norske, svenske og danske filmer og serier vises med originaltittelen, ikke den engelske (ønsket av eieren
+// 2026-12-11, punkt 163). Gjelder søk, personsider og alle lagrede titler (vis-laget og tabellen title_en).
+const NORDIC = new Set(['no', 'nb', 'nn', 'sv', 'da'])
+function shownTitle(r: any, type: 'movie' | 'tv'): string {
+	const orig = String((type === 'tv' ? r?.original_name : r?.original_title) ?? '').trim()
+	if (orig && NORDIC.has(String(r?.original_language ?? ''))) return orig
+	return String((type === 'tv' ? r?.name : r?.title) ?? '').trim() || orig
+}
+
 const hitFrom = (r: any, type: 'movie' | 'tv'): Hit => ({
 	id: r.id,
 	media_type: type,
-	title: (type === 'tv' ? r.name : r.title) ?? '',
+	title: shownTitle(r, type),
 	original_title: (type === 'tv' ? r.original_name : r.original_title) ?? null,
 	year: ((type === 'tv' ? r.first_air_date : r.release_date) ?? '').slice(0, 4) || null,
 	poster_path: r.poster_path ?? null,
@@ -467,7 +485,7 @@ async function englishTitle(c: Ctx, kind: 'movie' | 'tv', id: number): Promise<s
 	let title: string | null = null
 	try {
 		const d = await tmdb(c, `/${kind}/${id}`, { language: 'en-US' }, DAY)
-		title = String((kind === 'tv' ? d.name : d.title) ?? '').trim() || null
+		title = shownTitle(d, kind) || null // originaltittel for nordiske filmer (punkt 163)
 		if (title && NON_LATIN.test(title)) {
 			let better: string | null = null
 			try {
@@ -494,12 +512,43 @@ async function englishTitle(c: Ctx, kind: 'movie' | 'tv', id: number): Promise<s
 	return title
 }
 
+// Engelske titler lagret i D1 (tabellen title_en, punkt 162). Før ble de bare husket i minnet til Worker-instansen,
+// så hver ny instans måtte hente dem fra TMDB igjen (høyst 20 per forespørsel), og store lister viste blandede titler
+// første gang. Titler eldre enn 180 dager hentes på nytt. Mangler tabellen, går det som før (bare minne og TMDB).
+const TITLE_MAX_AGE = '-180 days'
+async function loadStoredTitles(c: Ctx, slots: TitleSlot[]) {
+	try {
+		for (let i = 0; i < slots.length; i += 40) {
+			const part = slots.slice(i, i + 40) // 2 verdier per tittel, høyst 100 per spørring
+			const { results } = await c.env.DB.prepare(
+				`SELECT kind, tmdb_id, title FROM title_en WHERE fetched_at > datetime('now', '${TITLE_MAX_AGE}') AND (kind, tmdb_id) IN (VALUES ${part.map(() => '(?, ?)').join(', ')})`,
+			)
+				.bind(...part.flatMap((sl) => [sl.kind, sl.id]))
+				.all<{ kind: string; tmdb_id: number; title: string }>()
+			for (const r of results) titleCache.set(`${r.kind}:${r.tmdb_id}`, r.title)
+		}
+	} catch {}
+}
+async function storeTitles(c: Ctx, slots: TitleSlot[]) {
+	const stmts = slots.map((sl) =>
+		c.env.DB.prepare(`INSERT OR REPLACE INTO title_en (kind, tmdb_id, title, fetched_at) VALUES (?, ?, ?, datetime('now'))`).bind(
+			sl.kind,
+			sl.id,
+			titleCache.get(`${sl.kind}:${sl.id}`)!,
+		),
+	)
+	if (stmts.length) await c.env.DB.batch(stmts)
+}
+
 // Gå gjennom et JSON-svar og finn filmer med `tmdb_id` + `title` (og nattens `winner_tmdb_id` + `winner_title`)
 type TitleSlot = { obj: any; field: string; kind: 'movie' | 'tv'; id: number }
 function collectTitleSlots(node: any, out: TitleSlot[]) {
 	if (Array.isArray(node)) return node.forEach((n) => collectTitleSlots(n, out))
 	if (!node || typeof node !== 'object') return
-	// Biblioteksrader har egen `tmdb_title` og beholder CLZ-tittelen i `title`
+	// Biblioteksrader har egen `tmdb_title` og beholder CLZ-tittelen i `title`. Den viste tittelen (`tmdb_title`) byttes
+	// også, så nordiske filmer får originaltittelen (punkt 163), men ikke på rader eieren har rettet for hånd (`manual`).
+	if (typeof node.tmdb_id === 'number' && typeof node.tmdb_title === 'string' && node.manual === 0)
+		out.push({ obj: node, field: 'tmdb_title', kind: node.media_type === 'tv' ? 'tv' : 'movie', id: node.tmdb_id })
 	if (typeof node.tmdb_id === 'number' && typeof node.title === 'string' && !('tmdb_title' in node))
 		out.push({ obj: node, field: 'title', kind: node.media_type === 'tv' ? 'tv' : 'movie', id: node.tmdb_id })
 	if (typeof node.winner_tmdb_id === 'number' && typeof node.winner_title === 'string')
@@ -520,8 +569,15 @@ app.use('/api/*', async (c, next) => {
 		if (!slots.length) return
 		const missing = new Map<string, TitleSlot>()
 		for (const sl of slots) if (!titleCache.has(`${sl.kind}:${sl.id}`)) missing.set(`${sl.kind}:${sl.id}`, sl)
-		// Maks 20 nye oppslag per forespørsel (Free plan: 50 subrequests). Resten tas ved neste innlasting.
-		await Promise.all([...missing.values()].slice(0, 20).map((sl) => englishTitle(c, sl.kind, sl.id)))
+		// Først fra D1 (tabellen title_en, punkt 162), så bare de som mangler der fra TMDB
+		if (missing.size) await loadStoredTitles(c, [...missing.values()])
+		for (const key of [...missing.keys()]) if (titleCache.has(key)) missing.delete(key)
+		// Maks 40 nye TMDB-oppslag per forespørsel (Workers Paid tillater 1 000 deloppslag; hver tittel kan bruke tre).
+		// Resten tas ved neste innlasting. Nye titler lagres i D1, så de ikke må hentes igjen.
+		const fresh = [...missing.values()].slice(0, 40)
+		await Promise.all(fresh.map((sl) => englishTitle(c, sl.kind, sl.id)))
+		const found = fresh.filter((sl) => titleCache.has(`${sl.kind}:${sl.id}`))
+		if (found.length) c.executionCtx.waitUntil(storeTitles(c, found).catch(() => {}))
 		let changed = false
 		for (const sl of slots) {
 			const t = titleCache.get(`${sl.kind}:${sl.id}`)
@@ -698,7 +754,7 @@ app.get('/api/search/people', async (c) => {
 					const knownFor = (films: Map<number, any>) =>
 						[...films.values()]
 							.sort((a, b) => (Number(b.vote_count) || 0) - (Number(a.vote_count) || 0))
-							.map((f) => f.title ?? f.original_title)
+							.map((f) => shownTitle(f, 'movie'))
 							.filter(Boolean)
 							.slice(0, 3)
 					for (const role of ROLES) {
@@ -719,7 +775,7 @@ app.get('/api/search/people', async (c) => {
 			}),
 		)
 		const results = expanded.flat()
-		// Hvor mange av filmene som står i bibliotekene, per person, rolle og eier (punkt 153: `in_library_by` { eier: antall },
+		// Hvor mange av filmene som står i bibliotekene, per person, rolle og eier (punkt 164: `in_library_by` { eier: antall },
 		// samme telling som personsiden). Først fra medvirkende i bibliotekene («Hent medvirkende»).
 		if (results.length) {
 			type Cnt = { person_id: number; role: string; owner: string; n: number }
@@ -835,7 +891,7 @@ app.get('/api/director', async (c) => {
 					h = {
 						id: f.id,
 						media_type: 'movie',
-						title: f.title ?? f.original_title ?? '',
+						title: shownTitle(f, 'movie'),
 						original_title: f.original_title ?? null,
 						year: String(f.release_date ?? '').slice(0, 4) || null,
 						poster_path: f.poster_path ?? null,
@@ -2433,7 +2489,7 @@ app.get('/api/library', async (c) => {
 	const wantCount = offset === 0 && c.req.query('count') !== '0'
 	const [rows, count] = await Promise.all([
 		c.env.DB.prepare(
-			`SELECT id, owner, title, year, director, formats, runtime, added_date, tmdb_id, tmdb_title, poster_path, media_type, collection, match, episode,
+			`SELECT id, owner, title, year, director, formats, runtime, added_date, tmdb_id, tmdb_title, poster_path, media_type, collection, match, episode, manual,
 		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = library.tmdb_id AND r.media_type = library.media_type) AS avg_rating
 		 FROM library ${w} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
 		)
@@ -2461,7 +2517,7 @@ app.get('/api/library/facets', async (c) => {
 	return c.json({ decades: results })
 })
 
-// Last ned ditt eget bibliotek som CSV (punkt 153; hele databasen kan bare admin ta kopi av og gjenopprette).
+// Last ned ditt eget bibliotek som CSV (punkt 164; hele databasen kan bare admin ta kopi av og gjenopprette).
 // Semikolon som skilletegn og BOM først, så filen åpnes riktig i Excel med norske innstillinger.
 app.get('/api/library/export', async (c) => {
 	const owner = await myLib(c)
