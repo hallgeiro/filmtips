@@ -203,7 +203,7 @@ function askPin(name) {
 		$('#pin-form').onsubmit = async (e) => {
 			e.preventDefault();
 			const pin = $('#pin').value.trim();
-			if (!(creating ? /^\d{6}$/ : /^\d{4,6}$/).test(pin)) return showErr(creating ? 'PIN må være 6 siffer.' : 'PIN må være 4–6 siffer.');
+			if (!/^\d{6}$/.test(pin)) return showErr('PIN må være 6 siffer.');
 			if (creating && pin !== $('#pin2').value.trim()) return showErr('PIN-ene er ikke like.');
 			try {
 				await api('/api/identity', { method: 'POST', body: JSON.stringify({ username: name, pin }) });
@@ -4588,7 +4588,7 @@ $('#modal-body').addEventListener('click', (e) => {
 	}
 });
 
-/* ---------- Tilbake-knappen på mobil (punkt 153) ---------- */
+/* ---------- Tilbake-knappen på mobil (punkt 154) ---------- */
 // Telefonens tilbake-knapp (og sveip tilbake på iPhone) lukket hele appen, fordi vinduene ikke ligger i nettleserhistorikken.
 // Nå legges det inn ett historikk-steg hver gang et vindu åpnes. Tilbake lukker det øverste vinduet i stedet for å forlate
 // appen (filmvinduet åpnet fra en personside går tilbake til personsiden, som med ×). Lukkes vinduet med × eller
