@@ -752,6 +752,9 @@ app.get('/api/recommendations', async (c) => {
 	return c.json({ results })
 })
 
+// Karakter 1–10 i halve steg (10 stjerner med halve). Kolonnen er INTEGER, men SQLite/D1 lagrer 7.5 som desimaltall og CHECK 1–10 holder.
+const validRating = (r: number) => Number.isInteger(r * 2) && r >= 1 && r <= 10
+
 app.post('/api/recommendations', async (c) => {
 	const b = await c.req.json<any>().catch(() => null)
 	if (!b) return c.json({ error: 'Ugyldig JSON' }, 400)
@@ -772,7 +775,7 @@ app.post('/api/recommendations', async (c) => {
 		if (!me) return c.json({ error: 'Velg navnet ditt først' }, 403)
 		if (username !== me) return c.json({ error: `Du kan bare anbefale som ${me}` }, 403)
 	}
-	if (!Number.isInteger(rating) || rating < 1 || rating > 10) return c.json({ error: 'Karakter må være 1–10' }, 400)
+	if (!validRating(rating)) return c.json({ error: 'Karakter må være 1–10, i halve steg' }, 400)
 	if (comment.length > 1000) return c.json({ error: 'Kommentaren er for lang (maks 1000 tegn)' }, 400)
 
 	await c.env.DB.prepare(
@@ -883,7 +886,7 @@ app.post('/api/ratings', async (c) => {
 	const rating = Number(b.rating)
 	const title = String(b.title ?? '').trim()
 	const poster_path = typeof b.poster_path === 'string' && POSTER_RE.test(b.poster_path) ? b.poster_path : null
-	if (!Number.isInteger(rating) || rating < 1 || rating > 10) return c.json({ error: 'Karakter må være 1–10' }, 400)
+	if (!validRating(rating)) return c.json({ error: 'Karakter må være 1–10, i halve steg' }, 400)
 	if (!title || title.length > 200) return c.json({ error: 'Ugyldig tittel' }, 400)
 	await c.env.DB.prepare(
 		`INSERT INTO ratings (tmdb_id, media_type, title, poster_path, username, rating) VALUES (?, ?, ?, ?, ?, ?)

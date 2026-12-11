@@ -39,7 +39,7 @@ async function api(path, opts = {}) {
 
 const fmtDate = (s) =>
 	new Date(s.replace(' ', 'T') + 'Z').toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' });
-const dice = (n) => `⭐ ${n}/10`;
+const dice = (n) => `⭐ ${String(n).replace('.', ',')}/10`;
 
 /* ---------- Innlogging ---------- */
 let pinUsers = [];
@@ -3120,6 +3120,81 @@ async function initModalLists(movie, mt, message = '', keepOpen = false) {
 	});
 }
 
+/* ---------- Stjernevelger: 10 stjerner med halve steg = karakter 1–10 (1, 1,5 … 10) ---------- */
+const STAR_PATH = 'M12 2.5l2.94 6.1 6.56.8-4.84 4.6 1.23 6.6L12 17.4l-5.89 3.2 1.23-6.6L2.5 9.4l6.56-.8z';
+const STARS = 10;
+const fmtRating = (n) => String(n).replace('.', ',');
+const starText = (n) => (n ? `${fmtRating(n)} av 10` : 'Ingen karakter');
+function starPicker(value) {
+	const star = (i) => `<span class="star-cell" data-i="${i}">
+		<svg viewBox="0 0 24 24" class="star-empty" aria-hidden="true"><path d="${STAR_PATH}"/></svg>
+		<span class="star-fill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR_PATH}"/></svg></span>
+	</span>`;
+	return `<div id="rate-stars" class="star-row mt-1" role="slider" tabindex="0" aria-label="Din karakter" aria-valuemin="1" aria-valuemax="10" aria-valuenow="${value || 0}" aria-valuetext="${starText(value)}">${Array.from({ length: STARS }, (_, i) => star(i)).join('')}</div>
+		<div id="rate-value" class="text-sm font-semibold ${value ? 'text-amber-300' : 'text-slate-400'}">${starText(value)}</div>`;
+}
+// Tegner verdien og lytter på trykk/dra (pointer), og piltaster. onPick(n) kalles når man slipper.
+function initStarPicker(row, value, onPick) {
+	if (!row) return;
+	const cells = [...row.querySelectorAll('.star-cell')];
+	const label = $('#rate-value');
+	const paint = (n) => {
+		cells.forEach((c, i) => (c.querySelector('.star-fill').style.width = `${Math.max(0, Math.min(1, n - i)) * 100}%`));
+		row.setAttribute('aria-valuenow', n || 0);
+		row.setAttribute('aria-valuetext', starText(n));
+		if (label) {
+			label.textContent = starText(n);
+			label.className = `text-sm font-semibold ${n ? 'text-amber-300' : 'text-slate-400'}`;
+		}
+	};
+	// Fra x-posisjon til 1–10: venstre halvdel av en stjerne = halv, høyre = hel. Laveste er 1 (én stjerne).
+	const fromX = (x) => {
+		for (let i = 0; i < cells.length; i++) {
+			const r = cells[i].getBoundingClientRect();
+			if (x < r.right + (i < cells.length - 1 ? (cells[i + 1].getBoundingClientRect().left - r.right) / 2 : Infinity))
+				return Math.max(1, i + (x < r.left + r.width / 2 ? 0.5 : 1));
+		}
+		return STARS;
+	};
+	let cur = value || 0;
+	let drag = null;
+	paint(cur);
+	row.onpointerdown = (e) => {
+		if (e.button > 0) return;
+		drag = e.pointerId;
+		row.setPointerCapture?.(e.pointerId);
+		row.classList.add('star-active');
+		paint((cur = fromX(e.clientX)));
+		e.preventDefault();
+	};
+	row.onpointermove = (e) => {
+		if (drag !== e.pointerId) return;
+		const n = fromX(e.clientX);
+		if (n !== cur) paint((cur = n));
+	};
+	row.onpointerup = (e) => {
+		if (drag !== e.pointerId) return;
+		drag = null;
+		row.classList.remove('star-active');
+		onPick(cur);
+	};
+	row.onpointercancel = () => {
+		drag = null;
+		row.classList.remove('star-active');
+		paint((cur = value || 0));
+	};
+	let keyTimer;
+	row.onkeydown = (e) => {
+		const step = { ArrowRight: 0.5, ArrowUp: 0.5, ArrowLeft: -0.5, ArrowDown: -0.5 }[e.key];
+		const to = e.key === 'Home' ? 1 : e.key === 'End' ? 10 : step ? Math.max(1, Math.min(10, (cur || 0) + step)) : null;
+		if (to == null) return;
+		e.preventDefault();
+		paint((cur = to));
+		clearTimeout(keyTimer);
+		keyTimer = setTimeout(() => onPick(cur), 700);
+	};
+}
+
 // «Karakter» i filmvinduet: snitt, hvem som har gitt hva, og din egen karakter (1–10) som lagres med ett trykk
 async function initRatings(movie, mt, onMine, askHow = false) {
 	const box = $('#ratings');
@@ -3186,34 +3261,34 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 			})
 			.join(', ')}</div>` : ''}
 		${(data.want || []).length ? `<div class="mt-1 text-xs text-slate-400">🎯 Vil se: ${data.want.map(esc).join(', ')}</div>` : ''}
-		${data.count ? `<div class="flex flex-wrap gap-2 mt-2">${data.results.map((r) => `<span class="rounded-full bg-slate-900 px-2 py-1 text-xs text-slate-300">${esc(r.username)} <b class="text-amber-300">${r.rating}</b></span>`).join('')}</div>` : ''}
+		${data.count ? `<div class="flex flex-wrap gap-2 mt-2">${data.results.map((r) => `<span class="rounded-full bg-slate-900 px-2 py-1 text-xs text-slate-300">${esc(r.username)} <b class="text-amber-300">${fmtRating(r.rating)}</b></span>`).join('')}</div>` : ''}
 		${
 			me
-				? `<div class="mt-3 text-slate-400">Din karakter${mine ? `: <b class="text-amber-300">${mine}</b>` : ''}</div>
-		<div id="rate-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-2 mt-1">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-			.map((n) => `<button type="button" data-rate="${n}" aria-label="Karakter ${n} av 10" class="rounded-lg py-2 text-lg font-bold ${n === mine ? 'bg-amber-400 text-slate-900' : 'bg-slate-900 border border-slate-700 hover:border-amber-400'}">${n}</button>`)
-			.join('')}</div>
+				? `<div class="mt-3 text-slate-400">Din karakter <span class="text-xs text-slate-500">(trykk eller dra, halve stjerner går an)</span></div>
+		${starPicker(mine)}
 		<p id="rate-msg" class="text-xs text-red-400 mt-1 hidden"></p>
-		${mine ? '<p class="text-xs text-slate-500 mt-1">Trykk på din karakter igjen for å fjerne den.</p>' : ''}`
+		${mine ? '<button id="rate-clear" type="button" class="mt-1 text-xs text-slate-400 underline">Fjern karakteren min</button>' : ''}`
 				: '<p class="mt-2 text-xs text-slate-500">Velg navnet ditt for å gi karakter.</p>'
 		}`;
-	$('#rate-grid')?.addEventListener('click', async (e) => {
-		const b = e.target.closest('[data-rate]');
-		if (!b) return;
-		const n = Number(b.dataset.rate);
+	// Stjernene: trykk eller dra (halve stjerner), lagres når du slipper. «Fjern karakteren min» sletter den.
+	const saveRating = async (n) => {
 		try {
 			await api('/api/ratings', {
 				method: 'POST',
-				body: JSON.stringify({ tmdb_id: movie.id, media_type: mt, title: movie.title, year: movie.year || null, poster_path: movie.poster_path || null, username: me, rating: n === mine ? null : n }),
+				body: JSON.stringify({ tmdb_id: movie.id, media_type: mt, title: movie.title, year: movie.year || null, poster_path: movie.poster_path || null, username: me, rating: n }),
 			});
-			initRatings(movie, mt, onMine, n !== mine); // etter ny karakter: spør (valgfritt) om hvordan du så den
+			initRatings(movie, mt, onMine, !!n); // etter første karakter: spør (valgfritt) om hvordan du så den
 			if (seenVisible()) loadSeen();
 		} catch (err) {
 			const m = $('#rate-msg');
 			m.textContent = err.message;
 			m.classList.remove('hidden');
+			initStarPicker($('#rate-stars'), mine, pick); // tilbake til lagret verdi
 		}
-	});
+	};
+	const pick = (n) => n !== mine && saveRating(n);
+	initStarPicker($('#rate-stars'), mine, pick);
+	$('#rate-clear')?.addEventListener('click', () => saveRating(null));
 
 	// «🎯 Vil se»: legg til eller fjern (filmen fjernes av seg selv når den merkes som sett)
 	$('#want-btn')?.addEventListener('click', async (e) => {
@@ -3550,7 +3625,7 @@ async function openMovie(movie) {
 	let rating = 0;
 	const showRecRating = () => {
 		const el = $('#rec-rating');
-		if (el) el.innerHTML = rating ? `Din karakter: <b class="text-amber-300">⭐ ${rating}/10</b> (endres under «Karakter» over)` : 'Gi en karakter under «Karakter» over først.';
+		if (el) el.innerHTML = rating ? `Din karakter: <b class="text-amber-300">${dice(rating)}</b> (endres under «Karakter» over)` : 'Gi en karakter under «Karakter» over først.';
 	};
 	showRecRating();
 	initRatings(movie, mt, (r) => {
