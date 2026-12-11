@@ -90,6 +90,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Like høye plakater | Kort i rutenettet (Søk, Bibliotek, lister) har plakaten øverst, så alle plakater står på linje (135) | Slått sammen (PR #107) 2026-12-11, **virker live** (eieren 2026-12-11, sammen med 139) |
 | Rette hjørner på plakatkort | Kortene i rutenettet og plakatveggen i Lister har rette hjørner (139) | Slått sammen (PR #114) 2026-12-11, **virker live** (eieren 2026-12-11: «ser riktig ut nå») |
 | Karakter med stjerner | Ti stjerner med halve steg (1, 1,5 … 10) i filmvinduet, trykk eller dra; halve karakterer lagres som desimal uten D1-endring (138) | Slått sammen (PR #112) 2026-12-11, bygget grønt. **Virker live** (eieren 2026-12-11: «Stjerneskalaen virker fint») |
+| Nye brukere Roy og Odd Harald | Lagt til i `vars.USERS` i `wrangler.jsonc`; lager PIN selv første gang (144) | Pull request åpnet 2026-12-11. **Ikke bekreftet av eieren**; navnet med mellomrom er ikke prøvd i nettleser |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
