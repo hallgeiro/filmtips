@@ -330,7 +330,8 @@ const ownersFirst = (a, b) => (b === myLibrary) - (a === myLibrary) || a.localeC
 function ownerCounts(by) {
 	const list = Object.entries(by || {}).filter(([, n]) => n > 0).sort((a, b) => ownersFirst(a[0], b[0]));
 	if (!list.length) return '';
-	return `📀 ${list.map(([o, n]) => `<span title="${esc(genitive(o))} bibliotek" class="${o === myLibrary ? 'font-semibold text-amber-300' : ''}">${esc(ownerIni(o))} ${n}</span>`).join(' · ')}`;
+	// Hardt mellomrom (&nbsp;) holder «📀 HO 19» samlet på smal skjerm; brytes bare mellom bibliotekene
+	return `📀&nbsp;${list.map(([o, n]) => `<span title="${esc(genitive(o))} bibliotek" class="${o === myLibrary ? 'font-semibold text-amber-300' : ''}">${esc(ownerIni(o))}&nbsp;${n}</span>`).join(' · ')}`;
 }
 // Filmer per eier ut fra merkede formater (library_formats «Hallgeir:Blu-ray|Roy:DVD»)
 function filmsByOwner(films) {
@@ -4576,7 +4577,7 @@ function renderDirector() {
 			${
 				libOwnersHere.length
 					? `<span class="ml-auto flex flex-wrap justify-end gap-1">${libOwnersHere
-							.map((o) => `<button data-dir-lib="${esc(o)}" title="Vis i ${esc(genitive(o))} bibliotek" class="rounded-full px-3 py-1 text-xs ${o === myLibrary ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300 hover:text-white'}">📀 Vis i ${esc(ownerIni(o))} (${libBy[o].length})</button>`)
+							.map((o) => `<button data-dir-lib="${esc(o)}" title="Vis i ${esc(genitive(o))} bibliotek" class="whitespace-nowrap rounded-full px-3 py-1 text-xs ${o === myLibrary ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300 hover:text-white'}">📀 Vis i ${esc(ownerIni(o))} (${libBy[o].length})</button>`)
 							.join('')}</span>`
 					: dirState.role === 'director'
 						? `<button data-dir-lib="${esc(libOwner)}" class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300 hover:text-white">📀 Vis i biblioteket</button>`
