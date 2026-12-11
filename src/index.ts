@@ -1998,9 +1998,48 @@ async function actAs(c: Ctx, name: unknown): Promise<{ user: string } | { error:
 	return { user }
 }
 
+// ---------- Inviterte til filmkveld (punkt 167) ----------
+// Den som oppretter en kveld kan velge hvem som er invitert (tabellen `night_invites`). Ingen rader = alle er invitert
+// (slik er alle kvelder fra før). Andre ser verken kvelden, varselet eller ønskene: alle ruter under sjekker dette på
+// serveren. Den som opprettet kvelden ser den alltid. Admin ser alle kvelder (eieren 2026-12-11: «som admin skal jeg
+// kunne se alle filmkvelder»).
+const NIGHT_VISIBLE = `(NOT EXISTS (SELECT 1 FROM night_invites i WHERE i.night_id = n.id) OR n.created_by = ? OR EXISTS (SELECT 1 FROM night_invites i WHERE i.night_id = n.id AND i.username = ?))`
+
+// Hvem filmkveldene vises for: navnet ditt, eller null for admin (ser alt)
+const nightViewer = async (c: Ctx) => ((await isAdmin(c)) ? null : getIdentity(c))
+
+// Kvelden hvis den finnes og du kan se den, ellers null (samme svar for begge, så skjulte kvelder ikke avsløres)
+async function visibleNight<T = Record<string, unknown>>(c: Ctx, id: number): Promise<T | null> {
+	if (!Number.isInteger(id)) return null
+	const me = await nightViewer(c)
+	if (!me) return c.env.DB.prepare(`SELECT * FROM movie_nights WHERE id = ?`).bind(id).first<T>()
+	return c.env.DB.prepare(`SELECT n.* FROM movie_nights n WHERE n.id = ? AND ${NIGHT_VISIBLE}`).bind(id, me, me).first<T>()
+}
+
+async function nightInvites(c: Ctx, id: number): Promise<string[]> {
+	const { results } = await c.env.DB.prepare(`SELECT username FROM night_invites WHERE night_id = ? ORDER BY username`).bind(id).all<{ username: string }>()
+	return results.map((r) => r.username)
+}
+
+// Gyldig invitasjonsliste fra klienten: null/ikke sendt = alle. Den som oppretter er alltid med. Er alle krysset av, regnes
+// det som «alle» (ingen rader), så nye brukere også ser kvelden.
+function parseInvites(c: Ctx, raw: unknown, by: string | null): { invited: string[] } | { error: string } {
+	if (raw === undefined || raw === null) return { invited: [] }
+	if (!Array.isArray(raw)) return { error: 'Ugyldig liste over inviterte' }
+	const users = getUsers(c.env)
+	const set = new Set(raw.map((x) => String(x).trim()))
+	for (const u of set) if (!users.includes(u)) return { error: `Ukjent navn: ${u}` }
+	if (by) set.add(by)
+	if (set.size < (by ? 2 : 1)) return { error: 'Velg minst én å invitere' }
+	if (users.every((u) => set.has(u))) return { invited: [] }
+	return { invited: users.filter((u) => set.has(u)) }
+}
+
 app.get('/api/nights', async (c) => {
+	const me = await nightViewer(c)
 	const { results } = await c.env.DB.prepare(
 		`SELECT n.*, (SELECT COUNT(*) FROM wishes w WHERE w.night_id = n.id) AS wish_count,
+		        (SELECT group_concat(i.username, '|') FROM night_invites i WHERE i.night_id = n.id) AS invited,
 		        (SELECT w.title FROM wishes w WHERE w.id = n.winner_wish_id) AS winner_title,
 		        (SELECT w.tmdb_id FROM wishes w WHERE w.id = n.winner_wish_id) AS winner_tmdb_id,
 		        (SELECT w.poster_path FROM wishes w WHERE w.id = n.winner_wish_id) AS winner_poster,
@@ -2008,15 +2047,19 @@ app.get('/api/nights', async (c) => {
 		        (SELECT group_concat(r.username || ':' || r.status, '|') FROM night_rsvps r WHERE r.night_id = n.id) AS rsvps,
 		        (SELECT group_concat(v.username, '|') FROM wish_votes v JOIN wishes w ON w.id = v.wish_id WHERE w.night_id = n.id) AS vote_users
 		 FROM movie_nights n
+		 ${me ? `WHERE ${NIGHT_VISIBLE}` : ''}
 		 ORDER BY (n.status = 'open') DESC, CASE WHEN n.status = 'open' THEN n.date END ASC, n.date DESC`,
-	).all()
-	return c.json({ results })
+	)
+		.bind(...(me ? [me, me] : []))
+		.all<Record<string, unknown>>()
+	return c.json({ results: results.map((n) => ({ ...n, invited: n.invited ? String(n.invited).split('|') : [] })) })
 })
 
 app.get('/api/nights/:id', async (c) => {
 	const id = Number(c.req.param('id'))
-	const night = await c.env.DB.prepare(`SELECT * FROM movie_nights WHERE id = ?`).bind(id).first()
+	const night = await visibleNight(c, id)
 	if (!night) return c.json({ error: 'Fant ikke filmkvelden' }, 404)
+	const invited = await nightInvites(c, id)
 	const { results } = await c.env.DB.prepare(
 		`SELECT w.*, (SELECT group_concat(v.username, '|') FROM wish_votes v WHERE v.wish_id = w.id) AS voters,
 		        (SELECT group_concat(${ownedFormats('l.')}, '|') FROM library l WHERE l.tmdb_id = w.tmdb_id AND l.media_type = 'movie') AS library_formats
@@ -2028,7 +2071,26 @@ app.get('/api/nights/:id', async (c) => {
 		.map((w) => ({ ...w, voters: w.voters ? String(w.voters).split('|') : [] }))
 		.sort((a, b) => b.voters.length - a.voters.length || a.id - b.id)
 	const rsvps = await c.env.DB.prepare(`SELECT username, status FROM night_rsvps WHERE night_id = ?`).bind(id).all<{ username: string; status: string }>()
-	return c.json({ night, wishes, max_wishes: MAX_WISHES, rsvps: rsvps.results, users: getUsers(c.env) })
+	// users = de som er invitert (alle når listen er tom); brukes til «Ikke svart»
+	return c.json({ night, wishes, max_wishes: MAX_WISHES, rsvps: rsvps.results, invited, users: invited.length ? invited : getUsers(c.env) })
+})
+
+// Endre hvem som er invitert: den som opprettet kvelden, eller admin. invited: null = alle.
+app.put('/api/nights/:id/invites', async (c) => {
+	const id = Number(c.req.param('id'))
+	const b = await c.req.json<any>().catch(() => null)
+	if (!b) return c.json({ error: 'Ugyldig JSON' }, 400)
+	const night = await visibleNight<{ created_by: string | null }>(c, id)
+	if (!night) return c.json({ error: 'Fant ikke filmkvelden' }, 404)
+	if (!(await isAdmin(c)) && (await getIdentity(c)) !== night.created_by)
+		return c.json({ error: 'Bare den som opprettet kvelden (eller admin) kan endre hvem som er invitert' }, 403)
+	const p = parseInvites(c, b.invited, night.created_by)
+	if ('error' in p) return c.json({ error: p.error }, 400)
+	await c.env.DB.batch([
+		c.env.DB.prepare(`DELETE FROM night_invites WHERE night_id = ?`).bind(id),
+		...p.invited.map((u) => c.env.DB.prepare(`INSERT INTO night_invites (night_id, username) VALUES (?, ?)`).bind(id, u)),
+	])
+	return c.json({ ok: true, invited: p.invited })
 })
 
 // Svar på om du kommer (yes / maybe / no), eller ta svaret tilbake (status: null). Virker også etter at vinneren er valgt.
@@ -2040,7 +2102,7 @@ app.post('/api/nights/:id/rsvp', async (c) => {
 	if (status !== null && !RSVP_STATUSER.includes(status)) return c.json({ error: 'Ugyldig svar' }, 400)
 	const who = await actAs(c, b.username)
 	if ('error' in who) return c.json({ error: who.error }, who.status)
-	const night = await c.env.DB.prepare(`SELECT id FROM movie_nights WHERE id = ?`).bind(id).first()
+	const night = await visibleNight(c, id)
 	if (!night) return c.json({ error: 'Fant ikke filmkvelden' }, 404)
 	if (status === null) await c.env.DB.prepare(`DELETE FROM night_rsvps WHERE night_id = ? AND username = ?`).bind(id, who.user).run()
 	else
@@ -2061,8 +2123,15 @@ async function createNight(c: Ctx, b: any, by: string | null) {
 	if (!title || title.length > 100) return c.json({ error: 'Gi kvelden en tittel (maks 100 tegn)' }, 400)
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return c.json({ error: 'Velg en dato' }, 400)
 	if (note.length > 500) return c.json({ error: 'Notatet er for langt (maks 500 tegn)' }, 400)
-	const res = await c.env.DB.prepare(`INSERT INTO movie_nights (title, date, note, created_by) VALUES (?, ?, ?, ?)`).bind(title, date, note || null, by).run()
-	return c.json({ ok: true, id: res.meta.last_row_id }, 201)
+	const p = parseInvites(c, b?.invited, by)
+	if ('error' in p) return c.json({ error: p.error }, 400)
+	// Kvelden og invitasjonene i én batch (én transaksjon), så en kveld aldri står synlig for alle uten invitasjonene sine.
+	// MAX(id) er kvelden som nettopp ble lagt inn (AUTOINCREMENT, og batchen kjører samlet).
+	const [res] = await c.env.DB.batch([
+		c.env.DB.prepare(`INSERT INTO movie_nights (title, date, note, created_by) VALUES (?, ?, ?, ?)`).bind(title, date, note || null, by),
+		...p.invited.map((u) => c.env.DB.prepare(`INSERT INTO night_invites (night_id, username) SELECT MAX(id), ? FROM movie_nights`).bind(u)),
+	])
+	return c.json({ ok: true, id: res.meta.last_row_id, invited: p.invited }, 201)
 }
 
 app.post('/api/admin/nights', async (c) => {
@@ -2089,8 +2158,8 @@ app.post('/api/nights/:id/carry', async (c) => {
 	const who = await actAs(c, b.username)
 	if ('error' in who) return c.json({ error: who.error }, who.status)
 	if (!Number.isInteger(to) || to === from) return c.json({ error: 'Velg en annen kveld' }, 400)
-	const src = await c.env.DB.prepare(`SELECT id, winner_wish_id FROM movie_nights WHERE id = ?`).bind(from).first<{ id: number; winner_wish_id: number | null }>()
-	const dst = await c.env.DB.prepare(`SELECT status FROM movie_nights WHERE id = ?`).bind(to).first<{ status: string }>()
+	const src = await visibleNight<{ id: number; winner_wish_id: number | null }>(c, from)
+	const dst = await visibleNight<{ status: string }>(c, to)
 	if (!src || !dst) return c.json({ error: 'Fant ikke filmkvelden' }, 404)
 	if (dst.status !== 'open') return c.json({ error: 'Den kvelden er avsluttet' }, 409)
 	const { results: wishes } = await c.env.DB.prepare(`SELECT id, tmdb_id, title, year, poster_path, username, comment FROM wishes WHERE night_id = ? AND id IS NOT ? ORDER BY id`)
@@ -2137,7 +2206,7 @@ app.patch('/api/admin/nights/:id', async (c) => {
 app.delete('/api/nights/:id', async (c) => {
 	const id = Number(c.req.param('id'))
 	if (!Number.isInteger(id)) return c.json({ error: 'Ugyldig forespørsel' }, 400)
-	const night = await c.env.DB.prepare(`SELECT created_by FROM movie_nights WHERE id = ?`).bind(id).first<{ created_by: string | null }>()
+	const night = await visibleNight<{ created_by: string | null }>(c, id)
 	if (!night) return c.json({ error: 'Fant ikke filmkvelden' }, 404)
 	if (!(await isAdmin(c))) {
 		const me = await getIdentity(c)
@@ -2156,6 +2225,7 @@ async function deleteNight(c: Ctx, id: number) {
 		c.env.DB.prepare(`DELETE FROM wish_votes WHERE wish_id IN (SELECT id FROM wishes WHERE night_id = ?)`).bind(id),
 		c.env.DB.prepare(`DELETE FROM wishes WHERE night_id = ?`).bind(id),
 		c.env.DB.prepare(`DELETE FROM night_rsvps WHERE night_id = ?`).bind(id),
+		c.env.DB.prepare(`DELETE FROM night_invites WHERE night_id = ?`).bind(id),
 		c.env.DB.prepare(`DELETE FROM movie_nights WHERE id = ?`).bind(id),
 	])
 	return c.json({ ok: true })
@@ -2176,7 +2246,7 @@ app.post('/api/nights/:id/wishes', async (c) => {
 	const who = await actAs(c, b.username)
 	if ('error' in who) return c.json({ error: who.error }, who.status)
 
-	const night = await c.env.DB.prepare(`SELECT status FROM movie_nights WHERE id = ?`).bind(nightId).first<{ status: string }>()
+	const night = await visibleNight<{ status: string }>(c, nightId)
 	if (!night) return c.json({ error: 'Fant ikke filmkvelden' }, 404)
 	if (night.status !== 'open') return c.json({ error: 'Denne kvelden er avsluttet' }, 409)
 	const dup = await c.env.DB.prepare(`SELECT id FROM wishes WHERE night_id = ? AND tmdb_id = ?`).bind(nightId, tmdbId).first()
@@ -2230,7 +2300,8 @@ app.post('/api/wishes/:id/vote', async (c) => {
 	const b = await c.req.json<any>().catch(() => null)
 	const who = await actAs(c, b?.username)
 	if ('error' in who) return c.json({ error: who.error }, who.status)
-	const row = await c.env.DB.prepare(`SELECT n.status FROM wishes w JOIN movie_nights n ON n.id = w.night_id WHERE w.id = ?`).bind(id).first<{ status: string }>()
+	const wn = await c.env.DB.prepare(`SELECT night_id FROM wishes WHERE id = ?`).bind(id).first<{ night_id: number }>()
+	const row = wn ? await visibleNight<{ status: string }>(c, wn.night_id) : null
 	if (!row) return c.json({ error: 'Fant ikke ønsket' }, 404)
 	if (row.status !== 'open') return c.json({ error: 'Denne kvelden er avsluttet' }, 409)
 	const del = await c.env.DB.prepare(`DELETE FROM wish_votes WHERE wish_id = ? AND username = ?`).bind(id, who.user).run()
@@ -3410,7 +3481,7 @@ app.notFound((c) => (c.req.path.startsWith('/api/') ? c.json({ error: 'Ikke funn
 // utelatt (stor, og kan hentes på nytt fra TMDB med «Hent medvirkende»).
 const BACKUP_TABLES = [
 	'library', 'covers', 'recommendations', 'rec_comments', 'ratings', 'seen_films', 'viewings',
-	'film_lists', 'film_list_items', 'film_list_members', 'movie_nights', 'wishes', 'wish_votes', 'night_rsvps', 'watchlist', 'import_fix',
+	'film_lists', 'film_list_items', 'film_list_members', 'movie_nights', 'wishes', 'wish_votes', 'night_rsvps', 'night_invites', 'watchlist', 'import_fix',
 	// Medvirkende (punkt 159): stor (over 100 000 rader), men uten den må alt hentes fra TMDB på nytt etter en gjenoppretting
 	'library_people',
 ]
