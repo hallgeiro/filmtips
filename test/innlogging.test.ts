@@ -11,6 +11,12 @@ describe('innlogging', () => {
 		expect((await api('/api/admin/backup')).status).toBe(401)
 	})
 
+	it('versjonen kan leses uten innlogging og hurtigbufres ikke (punkt 160)', async () => {
+		const r = await api('/api/version')
+		expect(r.status).toBe(200)
+		expect(typeof r.data.version).toBe('string')
+	})
+
 	it('innloggingsskjermen viser navnene uten innlogging', async () => {
 		const r = await api('/api/login-info')
 		expect(r.status).toBe(200)

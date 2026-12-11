@@ -4724,3 +4724,24 @@ function restoreView(v) {
 	window.scrollTo({ top: 0 });
 	lastViewKey = viewKey(currentView());
 }
+
+/* ---------- Ny versjon lagt ut (punkt 160) ---------- */
+// Ønsket av eieren 2026-12-11 (appen på hjemskjermen på iPhone): appen skal selv si fra når en ny versjon er lagt ut.
+// Versjonen (ny id for hver utrulling i Cloudflare) huskes da siden lastes. Den sjekkes igjen når appen kommer i
+// forgrunnen og hvert 10. minutt; er den en annen, vises knappen øverst. Trykk laster siden på nytt.
+let loadedVersion = null;
+async function checkVersion() {
+	try {
+		const res = await fetch('/api/version', { cache: 'no-store' });
+		if (!res.ok) return;
+		const { version } = await res.json();
+		if (!loadedVersion) loadedVersion = version;
+		else if (version !== loadedVersion) $('#update-banner').classList.remove('hidden');
+	} catch {}
+}
+checkVersion();
+document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && checkVersion());
+window.addEventListener('focus', checkVersion);
+setInterval(checkVersion, 10 * 60 * 1000);
+$('#update-banner').addEventListener('click', () => location.reload());
+
