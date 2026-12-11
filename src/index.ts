@@ -17,6 +17,15 @@ type Ctx = Context<{ Bindings: Bindings }>
 
 const app = new Hono<{ Bindings: Bindings }>()
 
+// Sikkerhetshoder på alle API-svar (punkt 161). Sidene og filene i public/ får sine fra public/_headers.
+app.use('/api/*', async (c, next) => {
+	await next()
+	c.res.headers.set('X-Content-Type-Options', 'nosniff')
+	c.res.headers.set('X-Frame-Options', 'DENY')
+	c.res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+	c.res.headers.set('Content-Security-Policy', "default-src 'none'; img-src 'self'; frame-ancestors 'none'")
+})
+
 const ADMIN_COOKIE = 'filmtips_admin'
 const IDENTITY_COOKIE = 'filmtips_user'
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 90 // 90 dager
