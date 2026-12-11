@@ -2215,6 +2215,16 @@ app.get('/api/library', async (c) => {
 			args.push(personId),
 			personRole && args.push(personRole))
 		if (c.req.query('ids') !== undefined) (parts.push("(media_type = 'movie' AND tmdb_id IN (SELECT value FROM json_each(?)))"), args.push(JSON.stringify(ids)))
+		// Regissør etter navn for filmer uten regi fra TMDB (uten treff, eller tomme TMDB-oppføringer som Small Axe-filmene).
+		// Sendes bare når personen har regi blant bidragene, så en skuespiller med samme navn ikke får dem.
+		const dirName = (c.req.query('dirname') ?? '').trim()
+		if (dirName.length >= 3) {
+			const plain = dirName.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+			parts.push(
+				`((director LIKE ? OR director LIKE ?) AND NOT EXISTS (SELECT 1 FROM library_people p WHERE p.tmdb_id = library.tmdb_id AND p.media_type = library.media_type AND p.role = 'director'))`,
+			)
+			args.push(`%${dirName}%`, `%${plain}%`)
+		}
 		where.push('(' + parts.join(' OR ') + ')')
 	}
 	const mediaType = c.req.query('media_type')
