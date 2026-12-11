@@ -98,6 +98,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Tilbake-knapp og hjemskjerm (154) | Telefonens tilbake-knapp lukker det øverste vinduet i stedet for å forlate appen; manifest og ikon for «Legg til på startskjermen» | Slått sammen (PR #131) 2026-12-11 etter eierens ja. Prøvd i Chromium med mobilemulering, **ikke på ekte telefon** |
 | Tilbake på iPhone (156) | Sveip mot høyre lukker vinduet; historikk-steget legges inn rett etter trykket | Pull request åpen. Eieren meldte at tilbake i Chrome på iPhone forlot appen etter 154. Prøvd i Chromium med iPhone-emulering, **ikke på ekte iPhone** |
 | Automatiske tester (155) | `npm test` (Vitest i Cloudflares kjøremiljø, tom D1 fra `schema.sql`), 18 tester for innlogging og tilgang; GitHub-sjekken «Tester» på hver PR | Slått sammen (PR #132) 2026-12-11 etter eierens ja; sjekken «Tester» grønn |
+| Tilbake mellom faner (157) | Tilbake går til forrige fane eller visning (liste, filmkveld, Sett, Vil se) og til slutt Søk før appen forlates | Pull request åpen. Prøvd i Chromium med iPhone-emulering, **ikke på ekte iPhone** |
 | Lasttest og rettelser (149) | Lasttest med k6 mot lokal kopi (rapport «Lasttest av Filmtips»): ingen feil opp til 200 brukere. Billigere søk i Bibliotek (ett `EXISTS`, telling bare på første side) og ingen 500-feil ved samtidige ønsker/stemmer på filmkveld | Slått sammen (PR #125) 2026-12-11, bygget grønt. **Ikke bekreftet i nettleser.** Kontoen står på **Workers Paid** og R2 Paid (skjermbilde fra eieren 2026-12-11), så D1-grensene på gratisplanen (5 mill. leste rader per døgn) gjelder ikke (150) |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
@@ -292,7 +293,7 @@ Skrevet ved slutten av fjerde økt 2026-12-10. Kopier blokken under inn som før
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtips.hallgeirolsen.com.
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–156). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–157). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
 2. Sjekk at ingen pull requests står åpne (gh api repos/hallgeiro/filmtips/pulls).
 3. Fjerde økts endringer (95–130) er bekreftet live. 2026-12-11 kom 132–142 (bibliotekantall for personer, Small Axe koblet til TV-episoder, søk uten aksenter og tegn (søkenøkler), like høye plakater med rette hjørner, stjernekarakter); se «Status nå» for hva som ikke er bekreftet. Feile TMDB-treff retter jeg selv (punkt 6 i «Bestemt for neste økt»). Lag en oppgaveliste fra «Bestemt for neste økt» og spør meg hva som er viktigst (bl.a. anmeldelser fra Letterboxd, test av filmkveld, enkel bruksanvisning og TV-visning for Google TV).
 
