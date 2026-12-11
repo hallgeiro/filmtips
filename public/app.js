@@ -4745,3 +4745,20 @@ window.addEventListener('focus', checkVersion);
 setInterval(checkVersion, 10 * 60 * 1000);
 $('#update-banner').addEventListener('click', () => location.reload());
 
+/* ---------- Til toppen (punkt 164) ---------- */
+// Ønsket av eieren 2026-12-11: langt nede i Bibliotek (og alle andre lange lister) skal man raskt kunne komme til
+// toppen. Knappen ↑ nederst til høyre vises når siden, eller vinduet som er åpent (f.eks. en personside), er rullet mer
+// enn to skjermhøyder ned. Trykk ruller til toppen av det som er rullet.
+const modalScroller = () => (!$('#modal').classList.contains('hidden') ? $('#modal-body').parentElement : null);
+function updateToTop() {
+	const box = modalScroller();
+	const y = box ? box.scrollTop : window.scrollY;
+	$('#to-top').classList.toggle('hidden', y < window.innerHeight * 2);
+}
+document.addEventListener('scroll', () => requestAnimationFrame(updateToTop), { capture: true, passive: true });
+new MutationObserver(updateToTop).observe($('#modal'), { attributes: true, attributeFilter: ['class'] });
+$('#to-top').addEventListener('click', () => {
+	const box = modalScroller();
+	(box || window).scrollTo({ top: 0, behavior: 'smooth' });
+});
+
