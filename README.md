@@ -93,6 +93,10 @@ Alle `/api/*`-ruter krever innloggingscookie (PIN-identitet eller admin), unntat
 | `POST /api/admin/reset-pin` | `{username}` (admin) fjerner PIN slik at den kan lages på nytt |
 | `POST /api/admin/login` / `logout` | `{password}` mot `ADMIN_PASSWORD` gir admin-cookie |
 
+## Stil (Tailwind)
+
+Tailwind-klassene i `public/index.html` og `public/app.js` bygges til `public/tailwind.css` med `npm run css` (Tailwind 3, `tailwind.config.js`). Filen sjekkes inn. Kjør kommandoen etter endringer i klasser; sjekken «Tester» feiler ellers. Lyst utseende ligger i `public/lys.css`.
+
 ## Tester
 
 `npm test` kjører de automatiske testene i `test/` (Vitest med `@cloudflare/vitest-plugin`): Workeren kjøres lokalt i Cloudflares kjøremiljø med en tom D1-database bygget fra `schema.sql` og falske hemmeligheter (se `vitest.config.ts`). Testene dekker innlogging og sperre ved feil PIN/admin-passord, og hvem som kan endre hva (egne biblioteker, lister, anbefalinger, filmkvelder, admin-ruter). TMDB kalles ikke. GitHub Actions (`.github/workflows/tester.yml`) kjører typesjekk og tester på hver pull request og hver endring i `main`; resultatet er sjekken «Tester» i pull requesten.

@@ -1,0 +1,4 @@
+/* Kilde for public/tailwind.css (bygges med `npm run css`, punkt 158) */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

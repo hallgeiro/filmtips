@@ -22,3 +22,7 @@ jobs:
         run: npm run typecheck
       - name: Tester
         run: npm test
+      - name: Tailwind-filen er oppdatert (punkt 158)
+        run: |
+          npm run css
+          git diff --exit-code public/tailwind.css || (echo "public/tailwind.css er utdatert: kjør npm run css og sjekk inn filen" && exit 1)
