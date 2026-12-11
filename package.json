@@ -10,14 +10,17 @@
 		"cf-typegen": "wrangler types",
 		"typecheck": "tsc --noEmit",
 		"db:setup": "wrangler d1 execute DB --local --file=schema.sql",
-		"db:setup:remote": "wrangler d1 execute DB --remote --file=schema.sql"
+		"db:setup:remote": "wrangler d1 execute DB --remote --file=schema.sql",
+		"test": "vitest run"
 	},
 	"dependencies": {
 		"hono": "^4.13.19"
 	},
 	"devDependencies": {
+		"@cloudflare/vitest-plugin": "^1.11.3",
 		"@cloudflare/workers-types": "^4.20250910.0",
 		"typescript": "^5.5.2",
+		"vitest": "^4.1.12",
 		"wrangler": "^4"
 	}
 }

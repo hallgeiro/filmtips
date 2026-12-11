@@ -93,6 +93,10 @@ Alle `/api/*`-ruter krever innloggingscookie (PIN-identitet eller admin), unntat
 | `POST /api/admin/reset-pin` | `{username}` (admin) fjerner PIN slik at den kan lages på nytt |
 | `POST /api/admin/login` / `logout` | `{password}` mot `ADMIN_PASSWORD` gir admin-cookie |
 
+## Tester
+
+`npm test` kjører de automatiske testene i `test/` (Vitest med `@cloudflare/vitest-plugin`): Workeren kjøres lokalt i Cloudflares kjøremiljø med en tom D1-database bygget fra `schema.sql` og falske hemmeligheter (se `vitest.config.ts`). Testene dekker innlogging og sperre ved feil PIN/admin-passord, og hvem som kan endre hva (egne biblioteker, lister, anbefalinger, filmkvelder, admin-ruter). TMDB kalles ikke. GitHub Actions (`.github/workflows/tester.yml`) kjører typesjekk og tester på hver pull request og hver endring i `main`; resultatet er sjekken «Tester» i pull requesten.
+
 ## Tabeller (D1)
 
 `recommendations`, `rec_comments`, `ratings`, `seen_films`, `viewings`, `user_pins`, `login_locks` (sperre ved feil innlogging), `library` (med `source_title` og `manual`), `library_people` (medvirkende), `covers` (eget cover), `film_lists`, `film_list_items`, `film_list_members` (samarbeid), `movie_nights` (med `created_by`), `wishes`, `wish_votes`, `night_rsvps`. Se [schema.sql](schema.sql). Endringer i en eksisterende database kjøres med `ALTER TABLE` / `CREATE TABLE` i D1-konsollen før koden slås sammen.
