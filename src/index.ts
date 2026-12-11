@@ -2200,18 +2200,18 @@ app.get('/api/library', async (c) => {
 			if (!hits.length) where.push('0')
 			else (where.push('(' + hits.map(() => '(tmdb_id = ? AND media_type = ?)').join(' OR ') + ')'), hits.forEach((h) => args.push(h.id, h.media_type)))
 		} else {
-			// Tittel, regissør, eller en person i medvirkende (skuespiller, foto, manus) fra `library_people`.
-			// Navn treffer også uten mellomrom: «detoth» finner «André de Toth», «vonsternberg» «Josef von Sternberg».
-			const nospace = q.length >= 4 && !/\s/.test(q)
+			// Tittel, regissør, eller en person i medvirkende (skuespiller, foto, manus) fra `library_people`. I tillegg søkenøklene:
+			// hvert ord i søket (uten aksenter og tegn) må finnes i tittel/regissør, eller i navnet til én og samme person.
+			await fillSearchKeys(c.env.DB, 200, 500).catch(() => 0) // nye og endrede rader; resten fylles av «Hent medvirkende»
+			const words = [...new Set(q.split(/\s+/).map(searchKey).filter(Boolean))].slice(0, 6)
+			const all = (col: string) => words.map(() => `${col} LIKE ?`).join(' AND ')
 			where.push(
 				`(title LIKE ? OR tmdb_title LIKE ? OR director LIKE ? OR EXISTS (SELECT 1 FROM library_people p WHERE ${LP_MATCH} AND p.name LIKE ?)` +
-					(nospace
-						? ` OR REPLACE(director, ' ', '') LIKE ? OR EXISTS (SELECT 1 FROM library_people p WHERE ${LP_MATCH} AND REPLACE(p.name, ' ', '') LIKE ?)`
-						: '') +
+					(words.length ? ` OR (${all('search_key')}) OR EXISTS (SELECT 1 FROM library_people p WHERE ${LP_MATCH} AND ${all('p.name_key')})` : '') +
 					')',
 			)
 			args.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`)
-			if (nospace) args.push(`%${q}%`, `%${q}%`)
+			for (let n = 0; n < 2; n++) for (const w of words) args.push(`%${w}%`)
 		}
 	}
 	if (KIND_SQL[c.req.query('kind') ?? '']) where.push(KIND_SQL[c.req.query('kind') ?? ''])
@@ -2487,6 +2487,43 @@ const fillMissing = (c: Ctx, id: number, d: TmdbDetails) =>
 // (`media_type = 'episode'`, `tmdb_id = library.id`). Brukes i søk og personfilter i Bibliotek.
 const LP_MATCH = `((p.tmdb_id = library.tmdb_id AND p.media_type = library.media_type) OR (library.episode IS NOT NULL AND p.media_type = 'episode' AND p.tmdb_id = library.id))`
 
+// Søkenøkkel: små bokstaver uten aksenter, mellomrom og tegn, så «almodovar» finner «Almodóvar», «koreeda» «Kore-eda»,
+// «oconnor» «O'Connor» og «detoth» «André de Toth». Lagres i library.search_key (tittel + TMDB-tittel + regissør) og
+// library_people.name_key. Fylles av fillSearchKeys (NULL = ikke laget ennå; en trigger i D1 nullstiller library.search_key
+// når tittel eller regissør endres).
+const KEY_FOLD: Record<string, string> = { ø: 'o', ł: 'l', æ: 'ae', ß: 'ss', đ: 'd', œ: 'oe', ı: 'i', ð: 'd', þ: 'th', ħ: 'h', ĸ: 'k', ŋ: 'n' }
+function searchKey(s: string | null | undefined): string {
+	return String(s ?? '')
+		.toLowerCase()
+		.normalize('NFKD')
+		.replace(/\p{M}/gu, '')
+		.replace(/[øłæßđœıðþħĸŋ]/g, (ch) => KEY_FOLD[ch] ?? ch)
+		.replace(/[^\p{L}\p{N}]/gu, '')
+}
+const libKey = (r: { title?: string | null; tmdb_title?: string | null; director?: string | null }) =>
+	searchKey(r.title) + searchKey(r.tmdb_title) + searchKey(r.director)
+
+// Lager søkenøkler for rader som mangler dem (nye, endrede eller fra før kolonnene fantes). Én spørring per 1000 rader.
+async function fillSearchKeys(db: D1Database, libLimit: number, peopleLimit: number): Promise<number> {
+	const stmts: D1PreparedStatement[] = []
+	const lib = (
+		await db.prepare(`SELECT id, title, tmdb_title, director FROM library WHERE search_key IS NULL LIMIT ?`).bind(libLimit).all<{ id: number; title: string; tmdb_title: string | null; director: string | null }>()
+	).results
+	const ppl = (await db.prepare(`SELECT rowid AS id, name FROM library_people WHERE name_key IS NULL LIMIT ?`).bind(peopleLimit).all<{ id: number; name: string }>()).results
+	const upd = (table: string, col: string, idCol: string, pairs: [number, string][]) => {
+		for (let i = 0; i < pairs.length; i += 1000)
+			stmts.push(
+				db
+					.prepare(`UPDATE ${table} SET ${col} = j.k FROM (SELECT value ->> 0 AS id, value ->> 1 AS k FROM json_each(?)) AS j WHERE ${table}.${idCol} = j.id`)
+					.bind(JSON.stringify(pairs.slice(i, i + 1000))),
+			)
+	}
+	upd('library', 'search_key', 'id', lib.map((r) => [r.id, libKey(r)]))
+	upd('library_people', 'name_key', 'rowid', ppl.map((r) => [r.id, searchKey(r.name)]))
+	if (stmts.length) await db.batch(stmts)
+	return lib.length + ppl.length
+}
+
 // Medvirkende i biblioteket (`library_people`): regi, foto, manus og de 15 første skuespillerne per film, fra TMDB.
 // Brukes til søk på skuespillere i Bibliotek og til «Vis i biblioteket» fra personsiden. `library.people_at` markerer
 // rader som er hentet. TV-serier hentes ikke (markeres bare). Nøkkel er TMDB-id, så dobbeltrader deler medvirkende.
@@ -2504,12 +2541,12 @@ async function fillPeople(c: Ctx, tmdbId: number, mt: string): Promise<number> {
 	for (const r of ['director', 'photo', 'writer'] as Role[]) peopleInRole(cr, r).forEach((p, i) => add(p, r, r === 'writer' ? p.job : null, i))
 	;((cr.cast ?? []) as any[]).slice(0, 15).forEach((p, i) => add(p, 'actor', p.character || null, i))
 	const stmts = [c.env.DB.prepare(`DELETE FROM library_people WHERE tmdb_id = ? AND media_type = 'movie'`).bind(tmdbId)]
-	// Inntil 14 rader per INSERT (6 bundne verdier per rad = 84; D1 tillater høyst 100)
+	// Inntil 14 rader per INSERT (7 bundne verdier per rad = 98; D1 tillater høyst 100)
 	for (let i = 0; i < rows.length; i += 14) {
 		const part = rows.slice(i, i + 14)
 		stmts.push(
-			c.env.DB.prepare(`INSERT OR IGNORE INTO library_people (tmdb_id, media_type, person_id, name, role, note, ord) VALUES ${part.map(() => "(?, 'movie', ?, ?, ?, ?, ?)").join(', ')}`).bind(
-				...part.flatMap((r) => [tmdbId, ...r]),
+			c.env.DB.prepare(`INSERT OR IGNORE INTO library_people (tmdb_id, media_type, person_id, name, role, note, ord, name_key) VALUES ${part.map(() => "(?, 'movie', ?, ?, ?, ?, ?, ?)").join(', ')}`).bind(
+				...part.flatMap((r) => [tmdbId, ...r, searchKey(r[1])]),
 			),
 		)
 	}
@@ -2565,8 +2602,8 @@ async function fillEpisodePeople(c: Ctx, libId: number, d: any): Promise<number>
 	for (let i = 0; i < rows.length; i += 14) {
 		const part = rows.slice(i, i + 14)
 		stmts.push(
-			c.env.DB.prepare(`INSERT OR IGNORE INTO library_people (tmdb_id, media_type, person_id, name, role, note, ord) VALUES ${part.map(() => "(?, 'episode', ?, ?, ?, ?, ?)").join(', ')}`).bind(
-				...part.flatMap((r) => [libId, ...r]),
+			c.env.DB.prepare(`INSERT OR IGNORE INTO library_people (tmdb_id, media_type, person_id, name, role, note, ord, name_key) VALUES ${part.map(() => "(?, 'episode', ?, ?, ?, ?, ?, ?)").join(', ')}`).bind(
+				...part.flatMap((r) => [libId, ...r, searchKey(r[1])]),
 			),
 		)
 	}
@@ -2658,6 +2695,16 @@ app.post('/api/admin/library/people', async (c) => {
 		`SELECT (SELECT COUNT(DISTINCT tmdb_id || ':' || media_type) FROM library WHERE tmdb_id IS NOT NULL AND people_at IS NULL) + (SELECT COUNT(*) FROM library WHERE episode IS NOT NULL AND people_at IS NULL) AS n`,
 	).first<{ n: number }>()
 	return c.json({ films: results.length + eps.length, people, failed, left: left?.n ?? 0 })
+})
+
+// Admin: søkenøkler for rader som mangler dem (første gang alle ~120 000). Kalles i løkke etter «Hent medvirkende».
+app.post('/api/admin/library/keys', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const done = await fillSearchKeys(c.env.DB, 2000, 5000)
+	const left = await c.env.DB.prepare(
+		`SELECT (SELECT COUNT(*) FROM library WHERE search_key IS NULL) + (SELECT COUNT(*) FROM library_people WHERE name_key IS NULL) AS n`,
+	).first<{ n: number }>()
+	return c.json({ done, left: left?.n ?? 0 })
 })
 
 // Admin: fyll inn manglende år, regissør og spilletid for titler som har TMDB-treff. 8 om gangen, fortsett fra after_id.
