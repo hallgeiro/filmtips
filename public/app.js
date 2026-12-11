@@ -939,7 +939,7 @@ $('#fix-use-id').addEventListener('click', () => {
 	applyFix(Number(m[2]), m[1] || 'movie');
 });
 $('#fix-clear').addEventListener('click', () => {
-	if (confirm('Fjerne TMDB-matchen for denne filmen? Den vises da uten plakat.')) applyFix(null);
+	if (confirm('Fjerne TMDB-matchen for denne filmen? Den vises da uten TMDB-plakat (eget cover beholdes).')) applyFix(null);
 });
 $('#fix-delete').addEventListener('click', async () => {
 	if (!fixTarget || !confirm(`Slette «${fixTarget.title}» fra biblioteket? Det kan ikke angres (du kan legge den til igjen).`)) return;
