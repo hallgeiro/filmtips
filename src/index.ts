@@ -2199,12 +2199,20 @@ app.get('/api/library', async (c) => {
 			} catch {}
 			if (!hits.length) where.push('0')
 			else (where.push('(' + hits.map(() => '(tmdb_id = ? AND media_type = ?)').join(' OR ') + ')'), hits.forEach((h) => args.push(h.id, h.media_type)))
-		} else
-			// Tittel, regissør, eller en person i medvirkende (skuespiller, foto, manus) fra `library_people`
-			(where.push(
-				`(title LIKE ? OR tmdb_title LIKE ? OR director LIKE ? OR EXISTS (SELECT 1 FROM library_people p WHERE ${LP_MATCH} AND p.name LIKE ?))`,
-			),
-			args.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`))
+		} else {
+			// Tittel, regissør, eller en person i medvirkende (skuespiller, foto, manus) fra `library_people`.
+			// Navn treffer også uten mellomrom: «detoth» finner «André de Toth», «vonsternberg» «Josef von Sternberg».
+			const nospace = q.length >= 4 && !/\s/.test(q)
+			where.push(
+				`(title LIKE ? OR tmdb_title LIKE ? OR director LIKE ? OR EXISTS (SELECT 1 FROM library_people p WHERE ${LP_MATCH} AND p.name LIKE ?)` +
+					(nospace
+						? ` OR REPLACE(director, ' ', '') LIKE ? OR EXISTS (SELECT 1 FROM library_people p WHERE ${LP_MATCH} AND REPLACE(p.name, ' ', '') LIKE ?)`
+						: '') +
+					')',
+			)
+			args.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`)
+			if (nospace) args.push(`%${q}%`, `%${q}%`)
+		}
 	}
 	if (KIND_SQL[c.req.query('kind') ?? '']) where.push(KIND_SQL[c.req.query('kind') ?? ''])
 	if (format) (where.push('formats LIKE ?'), args.push(`%${format}%`))
