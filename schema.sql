@@ -132,8 +132,12 @@ CREATE TABLE IF NOT EXISTS library (
   manual      INTEGER NOT NULL DEFAULT 0,  -- 1 = rettet for hånd (tittel/år/regissør/match/cover); import overskriver ikke tittel, år og regissør
   people_at   TEXT,                        -- når medvirkende ble hentet til library_people (NULL = ikke ennå)
   episode     TEXT,                        -- film som hos TMDB bare er en episode: '<serie-id>/<sesong>/<episode>' (tmdb_id er da NULL; medvirkende i library_people med media_type 'episode' og tmdb_id = library.id)
-  search_key  TEXT                         -- søkenøkkel: tittel + TMDB-tittel + regissør uten aksenter, mellomrom og tegn (searchKey i src/index.ts; NULL = lages ved neste søk eller «Hent medvirkende»)
+  search_key  TEXT,                        -- søkenøkkel: tittel + TMDB-tittel + regissør uten aksenter, mellomrom og tegn (searchKey i src/index.ts; NULL = lages ved neste søk eller «Hent medvirkende»)
+  owner       TEXT    NOT NULL DEFAULT 'Hallgeir'  -- eieren av biblioteket raden hører til (navn fra USERS). Alle ser alle biblioteker; bare eieren endrer (punkt 147)
 );
+-- Lagt til 2026-12-11 (punkt 147, kjørt i D1 etter sikkerhetskopi i library_backup_20261211):
+--   ALTER TABLE library ADD COLUMN owner TEXT NOT NULL DEFAULT 'Hallgeir';
+CREATE INDEX IF NOT EXISTS idx_library_owner ON library (owner, tmdb_id, media_type);
 -- Lagt til 2026-12-11: ALTER TABLE library ADD COLUMN episode TEXT;
 -- Lagt til 2026-12-11: ALTER TABLE library ADD COLUMN search_key TEXT; (indeks og trigger under library_people)
 CREATE INDEX IF NOT EXISTS idx_library_tmdb ON library (tmdb_id);
