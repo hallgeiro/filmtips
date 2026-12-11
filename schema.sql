@@ -265,3 +265,13 @@ CREATE TABLE IF NOT EXISTS import_fix (
   created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
   UNIQUE (username, kind, name, year, list_id)
 );
+
+-- Engelske titler fra TMDB (punkt 162). Vis-laget (middleware på GET /api/*) bytter lagrede titler til engelsk og
+-- henter dem herfra i stedet for fra TMDB hver gang. Fylles av seg selv; titler eldre enn 180 dager hentes på nytt.
+CREATE TABLE IF NOT EXISTS title_en (
+  kind       TEXT    NOT NULL CHECK (kind IN ('movie', 'tv')),
+  tmdb_id    INTEGER NOT NULL,
+  title      TEXT    NOT NULL,
+  fetched_at TEXT    NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (kind, tmdb_id)
+);

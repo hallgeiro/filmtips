@@ -497,6 +497,34 @@ async function englishTitle(c: Ctx, kind: 'movie' | 'tv', id: number): Promise<s
 	return title
 }
 
+// Engelske titler lagret i D1 (tabellen title_en, punkt 162). Før ble de bare husket i minnet til Worker-instansen,
+// så hver ny instans måtte hente dem fra TMDB igjen (høyst 20 per forespørsel), og store lister viste blandede titler
+// første gang. Titler eldre enn 180 dager hentes på nytt. Mangler tabellen, går det som før (bare minne og TMDB).
+const TITLE_MAX_AGE = '-180 days'
+async function loadStoredTitles(c: Ctx, slots: TitleSlot[]) {
+	try {
+		for (let i = 0; i < slots.length; i += 40) {
+			const part = slots.slice(i, i + 40) // 2 verdier per tittel, høyst 100 per spørring
+			const { results } = await c.env.DB.prepare(
+				`SELECT kind, tmdb_id, title FROM title_en WHERE fetched_at > datetime('now', '${TITLE_MAX_AGE}') AND (kind, tmdb_id) IN (VALUES ${part.map(() => '(?, ?)').join(', ')})`,
+			)
+				.bind(...part.flatMap((sl) => [sl.kind, sl.id]))
+				.all<{ kind: string; tmdb_id: number; title: string }>()
+			for (const r of results) titleCache.set(`${r.kind}:${r.tmdb_id}`, r.title)
+		}
+	} catch {}
+}
+async function storeTitles(c: Ctx, slots: TitleSlot[]) {
+	const stmts = slots.map((sl) =>
+		c.env.DB.prepare(`INSERT OR REPLACE INTO title_en (kind, tmdb_id, title, fetched_at) VALUES (?, ?, ?, datetime('now'))`).bind(
+			sl.kind,
+			sl.id,
+			titleCache.get(`${sl.kind}:${sl.id}`)!,
+		),
+	)
+	if (stmts.length) await c.env.DB.batch(stmts)
+}
+
 // Gå gjennom et JSON-svar og finn filmer med `tmdb_id` + `title` (og nattens `winner_tmdb_id` + `winner_title`)
 type TitleSlot = { obj: any; field: string; kind: 'movie' | 'tv'; id: number }
 function collectTitleSlots(node: any, out: TitleSlot[]) {
@@ -523,8 +551,15 @@ app.use('/api/*', async (c, next) => {
 		if (!slots.length) return
 		const missing = new Map<string, TitleSlot>()
 		for (const sl of slots) if (!titleCache.has(`${sl.kind}:${sl.id}`)) missing.set(`${sl.kind}:${sl.id}`, sl)
-		// Maks 20 nye oppslag per forespørsel (Free plan: 50 subrequests). Resten tas ved neste innlasting.
-		await Promise.all([...missing.values()].slice(0, 20).map((sl) => englishTitle(c, sl.kind, sl.id)))
+		// Først fra D1 (tabellen title_en, punkt 162), så bare de som mangler der fra TMDB
+		if (missing.size) await loadStoredTitles(c, [...missing.values()])
+		for (const key of [...missing.keys()]) if (titleCache.has(key)) missing.delete(key)
+		// Maks 40 nye TMDB-oppslag per forespørsel (Workers Paid tillater 1 000 deloppslag; hver tittel kan bruke tre).
+		// Resten tas ved neste innlasting. Nye titler lagres i D1, så de ikke må hentes igjen.
+		const fresh = [...missing.values()].slice(0, 40)
+		await Promise.all(fresh.map((sl) => englishTitle(c, sl.kind, sl.id)))
+		const found = fresh.filter((sl) => titleCache.has(`${sl.kind}:${sl.id}`))
+		if (found.length) c.executionCtx.waitUntil(storeTitles(c, found).catch(() => {}))
 		let changed = false
 		for (const sl of slots) {
 			const t = titleCache.get(`${sl.kind}:${sl.id}`)
