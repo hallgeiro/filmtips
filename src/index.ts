@@ -55,14 +55,14 @@ app.post('/api/pin-login', async (c) => {
 	let row = await getPinRow(c, name)
 	if (!row) {
 		if (!body.create) return c.json({ error: 'Dette navnet har ingen PIN ennå. Last siden på nytt og lag en.' }, 409)
-		if (!PIN_RE_NEW.test(pin)) return c.json({ error: 'PIN må være 6 siffer' }, 400)
+		if (!PIN_RE.test(pin)) return c.json({ error: 'PIN må være 6 siffer' }, 400)
 		const salt = toHex(crypto.getRandomValues(new Uint8Array(16)))
 		const pinHash = await hashPin(pin, salt)
 		await c.env.DB.prepare(`INSERT OR IGNORE INTO user_pins (username, pin_hash, salt) VALUES (?, ?, ?)`).bind(name, pinHash, salt).run()
 		row = await getPinRow(c, name)
 		if (!row || row.pin_hash !== pinHash) return c.json({ error: 'Navnet ble tatt av noen andre akkurat nå. Last siden på nytt.' }, 409)
 	} else {
-		if (!PIN_RE_NEW.test(pin)) return c.json({ error: 'PIN må være 6 siffer. Har du en eldre PIN, be admin nullstille den.' }, 400)
+		if (!PIN_RE.test(pin)) return c.json({ error: 'PIN må være 6 siffer. Har du en eldre PIN med færre siffer, be admin nullstille den.' }, 400)
 		const err = await checkPin(c, name, row, pin)
 		if (err) return err
 	}
@@ -151,10 +151,90 @@ const lpOwned = (n: number) =>
 	`EXISTS (SELECT 1 FROM library lo WHERE lo.owner = ?${n} AND ((library_people.media_type = 'episode' AND lo.id = library_people.tmdb_id) OR (library_people.media_type <> 'episode' AND lo.tmdb_id = library_people.tmdb_id AND lo.media_type = library_people.media_type)))`
 
 // ---------- PIN og identitet ----------
-const PIN_RE_NEW = /^\d{6}$/ // nye PIN-er og PIN-innlogging: nøyaktig 6 siffer
-const PIN_RE_LEGACY = /^\d{4,6}$/ // eldre PIN-er (4–6 siffer) kan fortsatt verifiseres
-const MAX_ATTEMPTS = 5
-const LOCK_MINUTES = 15
+const PIN_RE = /^\d{6}$/ // PIN er alltid nøyaktig 6 siffer (eldre 4–5-sifrede PIN-er godtas ikke lenger, punkt 152)
+
+// ---------- Sperre ved feil innlogging (punkt 152) ----------
+// To tellere per forsøk, i tabellen `login_locks`:
+//  - per nett-adresse («pin:Roy@1.2.3.4», «admin@1.2.3.4»): 5 feil låser bare den adressen. Den som gjetter, sperrer seg
+//    selv ute, ikke den ekte brukeren, som logger inn fra et annet sted (eller allerede er innlogget med cookie).
+//  - samlet for navnet («pin:Roy», «admin»): 20 feil fra alle adresser til sammen låser navnet. Det stopper gjetting
+//    fra mange adresser samtidig.
+// Låsetiden dobles for hver ny runde: 15 min, 30 min, 1 t, 2 t … opptil 24 t. Riktig PIN/passord nullstiller begge
+// tellerne. Tellere uten aktivitet siste døgn begynner på nytt. Admin kan oppheve PIN-sperren med «Nullstill PIN».
+const LOCK_PER_ADDRESS = 5
+const LOCK_PER_NAME = 20
+const LOCK_BASE_MINUTES = 15
+const LOCK_MAX_MINUTES = 24 * 60
+
+// Avsenderens nett-adresse (fra Cloudflare). IPv6 forkortes til de første fire gruppene (/64), siden én tilkobling
+// ofte har mange adresser der.
+function clientAddress(c: Ctx): string {
+	const ip = (c.req.header('cf-connecting-ip') ?? '').trim()
+	if (!ip) return 'ukjent'
+	return ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip
+}
+
+// SQL-biter for reserveAttempt. Feil som er eldre enn et døgn glemmes, og en runde teller bare hvis den forrige låsen
+// gikk ut for under et døgn siden. Låsetiden er 15 << runder minutter, høyst 24 t. Minutter igjen rundes opp.
+const FRESH_FAILED = `(CASE WHEN login_locks.updated_at <= datetime('now', '-1 day') THEN 0 ELSE login_locks.failed END)`
+const PREV_ROUNDS = `(CASE WHEN login_locks.locked_until IS NULL OR login_locks.locked_until <= datetime('now', '-1 day') THEN 0 ELSE login_locks.rounds END)`
+const LOCK_MINUTES_SQL = `min(${LOCK_MAX_MINUTES}, ${LOCK_BASE_MINUTES} << min(${PREV_ROUNDS}, 7))`
+const MINUTES_LEFT_SQL = `CAST((julianday(locked_until) - julianday('now')) * 1440 + 0.999 AS INTEGER)`
+
+// Reserverer ett forsøk på hver teller atomisk FØR passordet/PIN-en sjekkes, så samtidige gjetninger ikke kan dele
+// samme teller. Forsøket som når grensen, låser med en gang (blir det riktig, oppheves låsen i loginSucceeded).
+// `blocked`: minutter igjen hvis en teller allerede var låst (da sjekkes ikke PIN-en i det hele tatt).
+// `lockedNow`: minutter hvis akkurat dette forsøket låste. `left`: forsøk igjen før neste lås.
+async function reserveAttempt(c: Ctx, keys: [string, number][]): Promise<{ blocked: number; lockedNow: number; left: number }> {
+	const stmts = keys.map(([key, max]) =>
+		c.env.DB.prepare(
+			`INSERT INTO login_locks (key, failed, rounds, locked_until, updated_at) VALUES (?1, 1, 0, NULL, datetime('now'))
+			 ON CONFLICT(key) DO UPDATE SET
+			   failed = CASE WHEN ${FRESH_FAILED} + 1 >= ?2 THEN 0 ELSE ${FRESH_FAILED} + 1 END,
+			   rounds = CASE WHEN ${FRESH_FAILED} + 1 >= ?2 THEN ${PREV_ROUNDS} + 1 ELSE login_locks.rounds END,
+			   locked_until = CASE WHEN ${FRESH_FAILED} + 1 >= ?2 THEN datetime('now', '+' || ${LOCK_MINUTES_SQL} || ' minutes') ELSE login_locks.locked_until END,
+			   updated_at = datetime('now')
+			 WHERE login_locks.locked_until IS NULL OR login_locks.locked_until <= datetime('now')
+			 RETURNING failed, CASE WHEN locked_until > datetime('now') THEN ${MINUTES_LEFT_SQL} ELSE 0 END AS minutes`,
+		).bind(key, max),
+	)
+	const res = await c.env.DB.batch<{ failed: number; minutes: number }>(stmts)
+	let blocked = 0
+	let lockedNow = 0
+	let left = Infinity
+	for (let i = 0; i < res.length; i++) {
+		const row = res[i].results?.[0]
+		if (!row) {
+			// Telleren var allerede låst: finn hvor lenge låsen varer
+			const r = await c.env.DB.prepare(
+				`SELECT max(1, ${MINUTES_LEFT_SQL}) AS minutes FROM login_locks WHERE key = ?`,
+			)
+				.bind(keys[i][0])
+				.first<{ minutes: number }>()
+			blocked = Math.max(blocked, r?.minutes ?? LOCK_BASE_MINUTES)
+		} else if (row.minutes > 0) lockedNow = Math.max(lockedNow, row.minutes)
+		else left = Math.min(left, keys[i][1] - row.failed)
+	}
+	return { blocked, lockedNow, left: Number.isFinite(left) ? left : 0 }
+}
+
+// Riktig PIN/passord: nullstill tellerne (også en lås som ble satt av akkurat dette forsøket)
+const loginSucceeded = (c: Ctx, keys: [string, number][]) =>
+	c.env.DB.prepare(`DELETE FROM login_locks WHERE key IN (${keys.map(() => '?').join(',')})`)
+		.bind(...keys.map((k) => k[0]))
+		.run()
+
+const lockText = (minutes: number) =>
+	`For mange feil forsøk. Prøv igjen om ${minutes >= 90 ? `${Math.round(minutes / 60)} timer` : `${minutes} minutter`}.`
+
+const pinKeys = (c: Ctx, name: string): [string, number][] => [
+	[`pin:${name}@${clientAddress(c)}`, LOCK_PER_ADDRESS],
+	[`pin:${name}`, LOCK_PER_NAME],
+]
+const adminKeys = (c: Ctx): [string, number][] => [
+	[`admin@${clientAddress(c)}`, LOCK_PER_ADDRESS],
+	['admin', LOCK_PER_NAME],
+]
 
 const toHex = (buf: ArrayBuffer | Uint8Array) => [...new Uint8Array(buf as ArrayBuffer)].map((b) => b.toString(16).padStart(2, '0')).join('')
 
@@ -165,14 +245,9 @@ async function hashPin(pin: string, saltHex: string): Promise<string> {
 	return toHex(bits)
 }
 
-type PinRow = { pin_hash: string; salt: string; failed_attempts: number; locked: number }
+type PinRow = { pin_hash: string; salt: string }
 const getPinRow = (c: Ctx, name: string) =>
-	c.env.DB.prepare(
-		`SELECT pin_hash, salt, failed_attempts, (locked_until IS NOT NULL AND locked_until > datetime('now')) AS locked
-		 FROM user_pins WHERE username = ?`,
-	)
-		.bind(name)
-		.first<PinRow>()
+	c.env.DB.prepare(`SELECT pin_hash, salt FROM user_pins WHERE username = ?`).bind(name).first<PinRow>()
 
 // Cookie = navn.signatur. Signaturen avhenger av PIN-hashen, så en nullstilt PIN ugyldiggjør gamle cookies.
 const identitySig = (c: Ctx, name: string, pinHash: string) => sessionToken(c.env.APP_PASSWORD, `filmtips-user-v2:${name}:${pinHash}`)
@@ -201,28 +276,17 @@ app.get('/api/config', async (c) => {
 	})
 })
 
-// Sjekker PIN mot lagret hash med sperre ved for mange feil. Returnerer feilsvar, eller null hvis PIN er riktig.
+// Sjekker PIN mot lagret hash med sperre ved for mange feil (se reserveAttempt). Returnerer feilsvar, eller null hvis PIN er riktig.
 async function checkPin(c: Ctx, name: string, row: PinRow, pin: string): Promise<Response | null> {
-	if (row.locked) return c.json({ error: `For mange feil forsøk. Prøv igjen om ${LOCK_MINUTES} minutter.` }, 429)
-	// Reserver forsøket atomisk FØR PIN-en sjekkes, så mange samtidige gjetninger ikke kan dele samme teller.
-	// Forsøk nr. MAX_ATTEMPTS låser kontoen med en gang; blir det riktig PIN, oppheves låsen under.
-	const slot = await c.env.DB.prepare(
-		`UPDATE user_pins SET
-		   failed_attempts = CASE WHEN failed_attempts + 1 >= ?1 THEN 0 ELSE failed_attempts + 1 END,
-		   locked_until = CASE WHEN failed_attempts + 1 >= ?1 THEN datetime('now', ?2) ELSE locked_until END
-		 WHERE username = ?3 AND (locked_until IS NULL OR locked_until <= datetime('now'))
-		 RETURNING failed_attempts, locked_until IS NOT NULL AND locked_until > datetime('now') AS locked`,
-	)
-		.bind(MAX_ATTEMPTS, `+${LOCK_MINUTES} minutes`, name)
-		.first<{ failed_attempts: number; locked: number }>()
-	if (!slot) return c.json({ error: `For mange feil forsøk. Prøv igjen om ${LOCK_MINUTES} minutter.` }, 429)
-	const ok = await safeEqual(await hashPin(pin, row.salt), row.pin_hash)
-	if (ok) {
-		await c.env.DB.prepare(`UPDATE user_pins SET failed_attempts = 0, locked_until = NULL WHERE username = ?`).bind(name).run()
+	const keys = pinKeys(c, name)
+	const slot = await reserveAttempt(c, keys)
+	if (slot.blocked) return c.json({ error: lockText(slot.blocked) }, 429)
+	if (await safeEqual(await hashPin(pin, row.salt), row.pin_hash)) {
+		await loginSucceeded(c, keys) // opphever også en lås som akkurat dette forsøket satte
 		return null
 	}
-	if (slot.locked) return c.json({ error: `For mange feil forsøk. Låst i ${LOCK_MINUTES} minutter.` }, 429)
-	return c.json({ error: `Feil PIN (${MAX_ATTEMPTS - slot.failed_attempts} forsøk igjen)` }, 403)
+	if (slot.lockedNow) return c.json({ error: lockText(slot.lockedNow) }, 429)
+	return c.json({ error: `Feil PIN (${slot.left} forsøk igjen)` }, 403)
 }
 
 async function setIdentityCookie(c: Ctx, name: string, pinHash: string) {
@@ -244,14 +308,14 @@ app.post('/api/identity', async (c) => {
 
 	let row = await getPinRow(c, name)
 	if (!row) {
-		if (!PIN_RE_NEW.test(pin)) return c.json({ error: 'PIN må være 6 siffer' }, 400)
+		if (!PIN_RE.test(pin)) return c.json({ error: 'PIN må være 6 siffer' }, 400)
 		const salt = toHex(crypto.getRandomValues(new Uint8Array(16)))
 		const pinHash = await hashPin(pin, salt)
 		await c.env.DB.prepare(`INSERT OR IGNORE INTO user_pins (username, pin_hash, salt) VALUES (?, ?, ?)`).bind(name, pinHash, salt).run()
 		row = await getPinRow(c, name)
 		if (!row || row.pin_hash !== pinHash) return c.json({ error: 'Navnet ble tatt av noen andre akkurat nå. Prøv igjen.' }, 409)
 	} else {
-		if (!PIN_RE_LEGACY.test(pin)) return c.json({ error: 'PIN må være 4–6 siffer' }, 400)
+		if (!PIN_RE.test(pin)) return c.json({ error: 'PIN må være 6 siffer. Har du en eldre PIN med færre siffer, be admin nullstille den.' }, 400)
 		const err = await checkPin(c, name, row, pin)
 		if (err) return err
 	}
@@ -266,14 +330,26 @@ app.post('/api/admin/reset-pin', async (c) => {
 	const body = await c.req.json<{ username?: string }>().catch(() => ({} as { username?: string }))
 	const name = String(body.username ?? '').trim()
 	if (!getUsers(c.env).includes(name)) return c.json({ error: 'Ukjent navn' }, 400)
-	await c.env.DB.prepare(`DELETE FROM user_pins WHERE username = ?`).bind(name).run()
+	await c.env.DB.batch([
+		c.env.DB.prepare(`DELETE FROM user_pins WHERE username = ?`).bind(name),
+		// Fjern også sperrer for navnet (samlet og per adresse), så personen kan lage ny PIN med en gang
+		c.env.DB.prepare(`DELETE FROM login_locks WHERE key = ?1 OR substr(key, 1, length(?1) + 1) = ?1 || '@'`).bind(`pin:${name}`),
+	])
 	return c.json({ ok: true })
 })
 
 app.post('/api/admin/login', async (c) => {
 	if (!c.env.ADMIN_PASSWORD) return c.json({ error: 'Serverfeil: secret ADMIN_PASSWORD er ikke satt på denne Workeren' }, 500)
 	const body = await c.req.json<{ password?: string }>().catch(() => ({} as { password?: string }))
-	if (!(await safeEqual(String(body.password ?? ''), c.env.ADMIN_PASSWORD))) return c.json({ error: 'Feil admin-passord' }, 401)
+	// Samme sperre som for PIN (punkt 152): 5 feil per adresse, 20 til sammen, låsetiden dobles for hver runde
+	const keys = adminKeys(c)
+	const slot = await reserveAttempt(c, keys)
+	if (slot.blocked) return c.json({ error: lockText(slot.blocked) }, 429)
+	if (!(await safeEqual(String(body.password ?? ''), c.env.ADMIN_PASSWORD))) {
+		if (slot.lockedNow) return c.json({ error: lockText(slot.lockedNow) }, 429)
+		return c.json({ error: `Feil admin-passord (${slot.left} forsøk igjen)` }, 401)
+	}
+	await loginSucceeded(c, keys)
 	setCookie(c, ADMIN_COOKIE, await sessionToken(c.env.ADMIN_PASSWORD, 'filmtips-admin-v1'), {
 		httpOnly: true,
 		secure: new URL(c.req.url).protocol === 'https:',

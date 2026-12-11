@@ -99,7 +99,8 @@ CREATE TABLE IF NOT EXISTS film_list_members (
 CREATE INDEX IF NOT EXISTS idx_film_lists_user ON film_lists (username);
 CREATE INDEX IF NOT EXISTS idx_film_list_items_list ON film_list_items (list_id, position);
 
--- PIN per bruker (PBKDF2-hash, aldri klartekst). Låser i 15 min etter 5 feil forsøk.
+-- PIN per bruker (PBKDF2-hash, aldri klartekst). Sperren ved feil PIN ligger i login_locks (punkt 152);
+-- failed_attempts og locked_until her brukes ikke lenger.
 CREATE TABLE IF NOT EXISTS user_pins (
   username        TEXT PRIMARY KEY,
   pin_hash        TEXT    NOT NULL,
@@ -107,6 +108,17 @@ CREATE TABLE IF NOT EXISTS user_pins (
   failed_attempts INTEGER NOT NULL DEFAULT 0,
   locked_until    TEXT,
   created_at      TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Sperre ved feil innlogging (punkt 152). Én rad per teller: «pin:<navn>@<adresse>» og «admin@<adresse>» (5 feil
+-- låser den adressen), «pin:<navn>» og «admin» (20 feil fra alle adresser låser navnet). Låsetiden dobles per runde
+-- (15 min … 24 t). Riktig PIN/passord sletter radene. Ikke med i sikkerhetskopien.
+CREATE TABLE IF NOT EXISTS login_locks (
+  key          TEXT PRIMARY KEY,
+  failed       INTEGER NOT NULL DEFAULT 0,
+  rounds       INTEGER NOT NULL DEFAULT 0,
+  locked_until TEXT,
+  updated_at   TEXT    NOT NULL DEFAULT (datetime('now'))
 );
 
 -- Bibliotek importert fra CLZ Movies (egne filmer, adskilt fra anbefalinger)
