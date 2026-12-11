@@ -14,15 +14,16 @@
 	<style>
 		/* Egen tøm-knapp (×) i søkefeltene; skjul nettleserens egen, som ikke vises på mobil */
 		input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
-		/* Stjernevelger for karakter: 5 stjerner, halve steg. Dra vannrett; loddrett dra ruller siden som vanlig. */
-		.star-row { display: inline-flex; gap: 4px; padding: 4px 0; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+		/* Stjernevelger for karakter: 10 stjerner, halve steg. Dra vannrett; loddrett dra ruller siden som vanlig.
+		   Stjernene deler bredden, så raden får plass på mobil (ca. 30 px per stjerne på 390 px). */
+		.star-row { display: flex; width: 100%; max-width: 440px; gap: 3px; padding: 4px 0; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 		.star-row:focus-visible { outline: 2px solid #fbbf24; outline-offset: 4px; border-radius: 6px; }
-		.star-cell { position: relative; display: block; width: 40px; height: 40px; transition: transform .1s; }
+		.star-cell { position: relative; display: block; flex: 1 1 0; min-width: 0; aspect-ratio: 1; transition: transform .1s; }
 		.star-active .star-cell { transform: scale(1.06); }
-		.star-cell svg { display: block; width: 40px; height: 40px; }
+		.star-cell svg { display: block; width: 100%; height: 100%; }
 		.star-empty { fill: #334155; }
 		.star-fill { position: absolute; inset: 0 auto 0 0; width: 0; overflow: hidden; pointer-events: none; }
-		.star-fill svg { fill: #fbbf24; }
+		.star-fill svg { fill: #fbbf24; width: auto; aspect-ratio: 1; height: 100%; }
 	</style>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen">
