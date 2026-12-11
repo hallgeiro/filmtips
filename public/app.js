@@ -495,6 +495,7 @@ async function loadLibrary(reset) {
 			params.set('person', String(lib.person.id));
 			params.set('role', lib.person.role);
 			params.set('ids', lib.person.ids.join(','));
+			if (lib.person.dirname) params.set('dirname', lib.person.dirname);
 		}
 		const { results, total } = await api('/api/library?' + params);
 		if (seq !== libLoadSeq) return; // et nyere kall har overtatt
@@ -4295,7 +4296,9 @@ $('#modal-body').addEventListener('click', (e) => {
 		// Alle roller, også regi, filtreres på TMDB-id-ene fra personsiden og medvirkende i biblioteket, ikke på
 		// regissørfeltet: «Shohei Imamura» i CLZ og «Shōhei Imamura» hos TMDB ga ellers bare noen av filmene.
 		lib.director = '';
-		lib.person = { id: person.id, name: person.name, role, ids: films.filter((f) => f.library_formats).map((f) => f.id) };
+		// Regi blant bidragene: ta også med bibliotekfilmer med navnet i regissørfeltet som TMDB ikke har regi for
+		const directs = role === 'director' || (role === 'all' && present.includes('director'));
+		lib.person = { id: person.id, name: person.name, role, ids: films.filter((f) => f.library_formats).map((f) => f.id), dirname: directs ? person.name : '' };
 		lib.kind = '';
 		lib.format = '';
 		lib.tv = false;
