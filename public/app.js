@@ -447,7 +447,7 @@ function libItemHtml(m) {
 	return `
 			<div class="relative">
 			<button ${movieAttr}
-				class="lib-item w-full text-left bg-slate-800 rounded-xl overflow-hidden ${hover}">
+				class="lib-item flex h-full w-full flex-col justify-start text-left bg-slate-800 rounded-xl overflow-hidden ${hover}">
 				<div class="aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, shown)}</div>
 				<div class="p-2">
 					${gridTitle(shown, m.avg_rating)}
@@ -1793,7 +1793,7 @@ function searchItemHtml(m) {
 	}
 	return `
 			<button data-movie='${data}'
-				class="movie text-left bg-slate-800 rounded-xl overflow-hidden hover:ring-2 hover:ring-amber-400">
+				class="movie flex flex-col justify-start text-left bg-slate-800 rounded-xl overflow-hidden hover:ring-2 hover:ring-amber-400">
 				<div class="aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, m.title)}</div>
 				<div class="p-2">
 					${gridTitle(m.title, m.avg_rating)}
@@ -2211,8 +2211,8 @@ $('#list-back').addEventListener('click', () => {
 // Plakatvisning i lister (samme valg som Søk og Bibliotek): nummer i hjørnet, ◀ ▶ ✕ under kortet for dem som kan endre
 function listGridCard({ attr, cls = 'list-movie', poster, title, year, tv, rating, formats, runtime, rank, controls = '', extra = '' }) {
 	const meta = `${esc(year ?? '')}${tv ? ' · TV' : ''}`;
-	return `<div>
-		<button ${attr} class="${cls} w-full text-left bg-slate-800 rounded-xl overflow-hidden hover:ring-2 hover:ring-amber-400">
+	return `<div class="flex flex-col">
+		<button ${attr} class="${cls} flex w-full flex-1 flex-col justify-start text-left bg-slate-800 rounded-xl overflow-hidden hover:ring-2 hover:ring-amber-400">
 			<div class="relative aspect-[2/3] bg-slate-700">${posterTag(poster, title)}${rank ? `<span class="absolute left-1 top-1 rounded-full bg-slate-900/85 px-2 py-0.5 text-sm font-bold text-amber-300">${rank}</span>` : ''}</div>
 			<div class="p-2">
 				${gridTitle(title, rating)}
