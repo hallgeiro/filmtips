@@ -206,7 +206,7 @@ CREATE TABLE IF NOT EXISTS library_people (
 CREATE INDEX IF NOT EXISTS idx_library_people_person ON library_people (person_id, role);
 CREATE INDEX IF NOT EXISTS idx_library_people_name ON library_people (name COLLATE NOCASE);
 
--- Søkenøkler (lagt til 2026-12-11, punkt 144). Eksisterende database:
+-- Søkenøkler (lagt til 2026-12-11, punkt 145). Eksisterende database:
 --   ALTER TABLE library ADD COLUMN search_key TEXT;
 --   ALTER TABLE library_people ADD COLUMN name_key TEXT;
 -- Radene uten nøkkel finnes raskt, og nøkkelen nullstilles når tittel eller regissør endres (lages på nytt i Workeren).
