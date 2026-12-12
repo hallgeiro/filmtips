@@ -4548,9 +4548,12 @@ function renderDirector() {
 	const shown = isAll && dirState.only ? films.filter((f) => (f.roles || []).includes(dirState.only)) : films;
 	const rows = dirState.sort === 'asc' ? [...shown].reverse() : shown;
 	const inLib = films.filter((f) => f.library_formats).length;
-	// Per bibliotek (punkt 165): antall og én «Vis i …»-knapp per eier; ditt eget først
+	// Per bibliotek (punkt 165): antall og én «Vis i …»-knapp per eier; ditt eget først.
+	// Knappene følger bidraget som er valgt på siden (punkt 172): «Regi» for en ren skuespiller gir ingen knapp.
 	const libBy = filmsByOwner(films);
 	const libOwnersHere = Object.keys(libBy).sort(ownersFirst);
+	const libByRole = filmsByOwner(dirLibFilms().films);
+	const libOwnersRole = Object.keys(libByRole).sort(ownersFirst);
 	const sortBtn = (k, label) => `<button data-dir-sort="${k}" class="rounded-full px-3 py-1 text-xs ${dirState.sort === k ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300'}">${label}</button>`;
 	// Alle roller: knapper for å vise bare én rolle, med antall filmer
 	const onlyBtn = (r, label, n) => `<button data-dir-only="${r}" class="rounded-full px-3 py-1 text-xs ${dirState.only === r ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300'}">${label} (${n})</button>`;
@@ -4575,10 +4578,12 @@ function renderDirector() {
 		<div class="mt-4 flex flex-wrap items-center gap-2">
 			${sortBtn('desc', 'Nyeste først')}${sortBtn('asc', 'Eldste først')}
 			${
-				libOwnersHere.length
-					? `<span class="ml-auto flex flex-wrap justify-end gap-1">${libOwnersHere
-							.map((o) => `<button data-dir-lib="${esc(o)}" title="Vis i ${esc(genitive(o))} bibliotek" class="whitespace-nowrap rounded-full px-3 py-1 text-xs ${o === myLibrary ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300 hover:text-white'}">📀 Vis i ${esc(ownerIni(o))} (${libBy[o].length})</button>`)
+				libOwnersRole.length
+					? `<span class="ml-auto flex flex-wrap justify-end gap-1">${libOwnersRole
+							.map((o) => `<button data-dir-lib="${esc(o)}" title="Vis i ${esc(genitive(o))} bibliotek" class="whitespace-nowrap rounded-full px-3 py-1 text-xs ${o === myLibrary ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300 hover:text-white'}">📀 Vis i ${esc(ownerIni(o))} (${libByRole[o].length})</button>`)
 							.join('')}</span>`
+					: isAll && dirState.only && libOwnersHere.length
+						? `<span class="ml-auto text-xs text-slate-500">Ingen filmer som ${esc({ director: 'regissør', actor: 'skuespiller', writer: 'manusforfatter', photo: 'fotograf' }[dirState.only] || dirState.only)} i biblioteket</span>`
 					: dirState.role === 'director'
 						? `<button data-dir-lib="${esc(libOwner)}" class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300 hover:text-white">📀 Vis i biblioteket</button>`
 						: ''
@@ -4609,6 +4614,16 @@ function renderDirector() {
 				})
 				.join('')}
 		</div>`;
+}
+
+// Rollen «Vis i biblioteket» gjelder, og personens filmer i den rollen (samme regel for knappene og filteret).
+// Alle bidrag: rollen som er valgt på siden, eller den ene rollen personen har.
+function dirLibFilms() {
+	const all = dirState.data.films;
+	const present = ROLE_ORDER.filter((r) => all.some((f) => (f.roles || []).includes(r)));
+	const role = dirState.role !== 'all' ? dirState.role : dirState.only || (present.length === 1 ? present[0] : 'all');
+	const films = all.filter((f) => role === 'all' || !f.roles || f.roles.includes(role));
+	return { role, present, films };
 }
 
 function returnToDirector() {
@@ -4694,11 +4709,7 @@ $('#modal-body').addEventListener('click', (e) => {
 		}
 		// Filmene fra personsiden som finnes i biblioteket (alle roller)
 		const { person } = dirState.data;
-		// Alle roller med én rolle valgt på siden: bare den rollen i biblioteket
-		// Alle bidrag: rollen som er valgt på siden, eller den ene rollen personen har
-		const present = ROLE_ORDER.filter((r) => dirState.data.films.some((f) => (f.roles || []).includes(r)));
-		const role = dirState.role !== 'all' ? dirState.role : dirState.only || (present.length === 1 ? present[0] : 'all');
-		const films = dirState.data.films.filter((f) => role === 'all' || !f.roles || f.roles.includes(role));
+		const { role, present, films } = dirLibFilms();
 		// Alle roller, også regi, filtreres på TMDB-id-ene fra personsiden og medvirkende i biblioteket, ikke på
 		// regissørfeltet: «Shohei Imamura» i CLZ og «Shōhei Imamura» hos TMDB ga ellers bare noen av filmene.
 		lib.director = '';
