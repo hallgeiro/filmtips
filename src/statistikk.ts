@@ -2,9 +2,10 @@
 // GET /api/stats?users=Hallgeir,Roy&from=2026-01-01&to=2026-12-31 gir tall for hver valgt person, regnet ut her i
 // Workeren med noen få spørringer mot D1. Uten from/to gjelder tallene alle år.
 //
-// Trinn 1 bruker bare data appen har i dag: «Sett» (seen_films), visninger med dato (viewings), karakterer (ratings),
+// Trinn 1 (punkt 189) bruker bare data appen har i dag: «Sett» (seen_films), visninger med dato (viewings), karakterer (ratings),
 // biblioteket (library), Vil se (watchlist), lister, anbefalinger og filmkveld. Spilletid og sjanger for sette filmer,
-// land, språk, TMDB-snitt, mål og topplister kommer i egne trinn (se ARBEIDSLOGG 187).
+// land, språk, TMDB-snitt, mål og topplister kommer i egne trinn (se ARBEIDSLOGG 189).
+// Trinn 2 (punkt 191): timer sett, lange/korte, sjangre og regissører fra biblioteket eller film_info (søk 14).
 //
 // Periode: en visning hører til perioden etter datoen den ble sett (seen_on, ellers datoen den ble registrert).
 // Filmer som bare er krysset av som sett (uten visning) har ingen dato, og telles bare under «Alle år».
@@ -38,7 +39,22 @@ export type UserStats = {
 	lists: { lists: number; items: number }
 	recommendations: number
 	nights: { attended: number; wins: number }
+	// Trinn 2 (punkt 191): spilletid, sjanger og regissør fra biblioteket eller film_info (TMDB)
+	time: {
+		minutes: number // minutter sett (alle år: hver film én gang + gjensyn; periode: hver visning)
+		films: number // filmer i grunnlaget
+		known: number // av dem med kjent spilletid
+		avg: number | null // snittlengde på filmene med kjent spilletid (minutter)
+		buckets: number[] // filmer under 90, 90–119, 120–149 og 150+ minutter
+		longest: FilmRef | null
+		shortest: FilmRef | null
+	}
+	genres: { known: number; counts: Record<string, number> } // filmer med kjent sjanger; engelske navn som i CLZ/TMDB
+	directors: { name: string; n: number }[] // mest sette regissører (antall filmer), topp 10
 }
+type FilmRef = { tmdb_id: number; media_type: string; title: string; poster_path: string | null; runtime: number }
+type SeenInfo = { u: string; tmdb_id: number; media_type: string; title: string; poster_path: string | null; rt: number | null; g: string | null; dir: string | null }
+const splitNames = (x: string | null) => [...new Set(String(x ?? '').split('|').map((n) => n.trim()).filter(Boolean))]
 
 export type StatsResult = {
 	period: Period
@@ -150,6 +166,16 @@ export async function statsFor(db: D1Database, users: string[], period: Period, 
 			`SELECT w.username u, COUNT(*) n FROM movie_nights m JOIN wishes w ON w.id = m.winner_wish_id WHERE w.username IN (${ph}) GROUP BY 1`,
 			...users,
 		),
+		/* 14 */ q(
+			// Spilletid, sjanger og regissør for hver sett film: biblioteket først, så film_info (som i listene, punkt 180)
+			`SELECT s.username u, s.tmdb_id, s.media_type, s.title, s.poster_path,
+			   COALESCE((SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type AND l.runtime > 0), NULLIF(fi.runtime, 0)) rt,
+			   COALESCE((SELECT MAX(l.genres) FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type AND l.genres <> ''), NULLIF(fi.genres, '')) g,
+			   COALESCE((SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type AND l.director <> ''), NULLIF(fi.director, '')) dir
+			 FROM seen_films s LEFT JOIN film_info fi ON fi.media_type = s.media_type AND fi.tmdb_id = s.tmdb_id
+			 WHERE s.username IN (${ph})`,
+			...users,
+		),
 	])
 	const rows = (i: number) => (res[i].results ?? []) as any[]
 	const byUser = (i: number) => {
@@ -171,18 +197,41 @@ export async function statsFor(db: D1Database, users: string[], period: Period, 
 	const recs = one(11)
 	const attended = one(12)
 	const wins = one(13)
+	const info = byUser(14) as Map<string, SeenInfo[]>
 
 	const out: UserStats[] = users.map((name) => {
 		const all = views.get(name) ?? []
 		const inPeriod = period ? all.filter((v) => v.d >= period.from && v.d <= period.to) : all
 		// Gjensyn: visninger av en film man har en tidligere visning av (sortert på dato)
+		const films = new Map((info.get(name) ?? []).map((f) => [`${f.media_type}:${f.tmdb_id}`, f]))
+		const rtOf = (key: string) => films.get(key)?.rt ?? 0
 		const seenBefore = new Set<string>()
 		let rewatches = 0
+		let rewatchMinutes = 0
 		for (const v of all) {
 			const key = `${v.media_type}:${v.tmdb_id}`
-			if (seenBefore.has(key) && (!period || (v.d >= period.from && v.d <= period.to))) rewatches++
+			if (seenBefore.has(key) && (!period || (v.d >= period.from && v.d <= period.to))) (rewatches++, (rewatchMinutes += rtOf(key)))
 			seenBefore.add(key)
 		}
+		// Grunnlaget for spilletid, sjanger og regissør: alle sette filmer, eller filmene med visning i perioden
+		const base = period ? [...new Set(inPeriod.map((v) => `${v.media_type}:${v.tmdb_id}`))].map((k) => films.get(k)).filter((f): f is SeenInfo => !!f) : [...films.values()]
+		const timed = base.filter((f) => (f.rt ?? 0) > 0)
+		const buckets = [0, 0, 0, 0]
+		for (const f of timed) buckets[f.rt! < 90 ? 0 : f.rt! < 120 ? 1 : f.rt! < 150 ? 2 : 3]++
+		const movies = timed.filter((f) => f.media_type === 'movie').sort((a, b) => b.rt! - a.rt!)
+		const ref = (f: SeenInfo | undefined): FilmRef | null =>
+			f ? { tmdb_id: f.tmdb_id, media_type: f.media_type, title: f.title, poster_path: f.poster_path, runtime: f.rt! } : null
+		const minutes = period ? inPeriod.reduce((sum, v) => sum + rtOf(`${v.media_type}:${v.tmdb_id}`), 0) : timed.reduce((sum, f) => sum + f.rt!, 0) + rewatchMinutes
+		const genreCounts: Record<string, number> = {}
+		let genreKnown = 0
+		const dirCounts = new Map<string, number>()
+		for (const f of base) {
+			const gs = splitNames(f.g)
+			if (gs.length) genreKnown++
+			for (const g of gs) genreCounts[g] = (genreCounts[g] ?? 0) + 1
+			for (const d of splitNames(f.dir)) dirCounts.set(d, (dirCounts.get(d) ?? 0) + 1)
+		}
+		const directors = [...dirCounts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 10).map(([n, c]) => ({ name: n, n: c }))
 		const days: Record<string, number> = {}
 		const months: Record<string, number> = {}
 		const how: Record<string, number> = {}
@@ -258,6 +307,9 @@ export async function statsFor(db: D1Database, users: string[], period: Period, 
 			lists: { lists: lists.get(name)?.lists ?? 0, items: lists.get(name)?.items ?? 0 },
 			recommendations: recs.get(name)?.n ?? 0,
 			nights: { attended: attended.get(name)?.n ?? 0, wins: wins.get(name)?.n ?? 0 },
+			time: { minutes, films: base.length, known: timed.length, avg: timed.length ? Math.round(timed.reduce((a, f) => a + f.rt!, 0) / timed.length) : null, buckets, longest: ref(movies[0]), shortest: ref(movies[movies.length - 1]) },
+			genres: { known: genreKnown, counts: genreCounts },
+			directors,
 		}
 	})
 

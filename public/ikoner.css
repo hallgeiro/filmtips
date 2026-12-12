@@ -23,6 +23,11 @@ html.lys .ik-logo { color: #ea580c; }
 
 /* Faner øverst (PC): ikon og tekst på én linje */
 .tab { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; }
+/* Sju faner (punkt 191): på PC krymper fanene litt i stedet for å gå ut over kanten */
+@media (min-width: 1024px) and (pointer: fine) {
+	nav[role='tablist'] { gap: 0.35rem !important; }
+	nav[role='tablist'] .tab { flex-shrink: 1; min-width: 0; padding-left: 0.5rem !important; padding-right: 0.5rem !important; font-size: 13.5px !important; }
+}
 
 /* Mobil og iPad: fanene som fast linje nederst, ikon over tekst. Den valgte fanen i aksentfargen.
    (pointer: coarse) tar med iPad på langs, som er bredere enn 1023 px. */
