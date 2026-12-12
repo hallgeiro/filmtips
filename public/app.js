@@ -530,7 +530,7 @@ function applyLibView() {
 	$('#results').className = cls;
 	$('#list-items').className = list ? 'mt-2 rounded-xl overflow-hidden border border-slate-700' : 'mt-2 grid grid-cols-2 sm:grid-cols-3 gap-3';
 	for (const id of ['#seen-list', '#want-list']) $(id).className = list ? 'mt-3 empty:hidden rounded-xl overflow-hidden border border-slate-700' : 'mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3';
-	for (const id of ['#lib-view', '#search-view', '#list-view', '#seen-view', '#want-view']) {
+	for (const id of ['#lib-view', '#search-view', '#list-view', '#seen-view', '#want-view', '#lists-overview-view']) {
 		$(id).textContent = list ? '▦' : '☰';
 		$(id).title = list ? 'Vis som bildegalleri' : 'Vis som liste';
 	}
@@ -549,8 +549,9 @@ function toggleView() {
 	}
 	if (!$('#tab-seen').classList.contains('hidden')) renderSeen();
 	if (!$('#tab-want').classList.contains('hidden')) renderWant();
+	if (!$('#lists-view').classList.contains('hidden')) renderLists();
 }
-for (const id of ['#list-view', '#seen-view', '#want-view']) $(id).addEventListener('click', toggleView);
+for (const id of ['#list-view', '#seen-view', '#want-view', '#lists-overview-view']) $(id).addEventListener('click', toggleView);
 
 function renderDecades() {
 	const sel = $('#lib-decades');
@@ -2463,6 +2464,24 @@ function renderLists() {
 				? 'Ingen lister passer søket.'
 				: 'Ingen lister her. Prøv «Alle».'
 			: 'Ingen lister ennå. Lag den første!';
+	// ☰: listene som rader (liten plakat, navn, eier og antall), samme valg som ellers i appen
+	const rows = lib.view === 'list';
+	$('#lists-list').className = rows ? 'flex flex-col rounded-xl overflow-hidden border border-slate-700' : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3';
+	if (rows) {
+		$('#lists-list').innerHTML = items
+			.map(
+				(it) => `<button ${it.attr} class="${ROW_CLS} w-full text-left hover:bg-slate-700/60 ${it.ring || ''}">
+				<div class="flex h-[4.5rem] w-12 shrink-0 items-center justify-center overflow-hidden bg-slate-700 text-xl text-slate-300">${it.posters[0] ? `<img src="${posterSrc(it.posters[0], 'w92')}" alt="" loading="lazy" class="h-full w-full object-cover" />` : it.empty}</div>
+				<div class="flex min-w-0 flex-1 flex-col justify-center px-3 py-2">
+					<div class="break-words text-sm font-semibold leading-tight">${it.icon ? `${it.icon} ` : ''}${esc(it.title)}</div>
+					<div class="mt-0.5 text-xs text-slate-400">${it.sub}</div>
+				</div>
+				<div class="flex shrink-0 items-center pr-3 text-amber-300">→</div>
+			</button>`,
+			)
+			.join('');
+		return;
+	}
 	$('#lists-list').innerHTML = items
 		.map(
 			(it) => `<button ${it.attr} class="flex flex-col justify-start text-left bg-slate-800 plakatkort overflow-hidden hover:ring-2 hover:ring-amber-400 ${it.ring || ''}">
