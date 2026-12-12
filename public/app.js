@@ -298,7 +298,7 @@ $('#lib-owner').addEventListener('change', (e) => {
 
 /* ---------- Bibliotek (CLZ) ---------- */
 const FORMAT_FILTERS = ['4K UHD', 'Blu-ray', 'DVD', 'Digital'];
-const lib = { view: 'grid', kind: 'physical', q: '', format: '', review: false, tv: false, sort: 'title', decade: 0, director: '', person: null, facets: null, lastKey: null, offset: 0, total: 0, timer: null };
+const lib = { view: 'grid', kind: 'physical', q: '', format: '', review: false, tv: false, sort: 'title', decade: 0, director: '', genre: '', rating: '', person: null, facets: null, lastKey: null, offset: 0, total: 0, timer: null };
 const firstDirector = (d) => String(d ?? '').split('|')[0].trim();
 
 const fmtLabel = (f) => (f === 'Digital' ? 'Fil' : f);
@@ -415,6 +415,7 @@ function filmRow(o) {
 					<div class="min-w-0">
 						<div class="break-words text-base font-bold leading-tight">${esc(o.title)}</div>
 						${dirNames(o.directors)}
+						${genreLine(o.genres)}
 					</div>
 					<div class="flex shrink-0 items-center gap-1.5 text-sm text-slate-300">${esc(o.year ?? '')}${o.tv ? ' · TV' : ''} ${ratingBadge(o.rating, o.ratingTitle)}</div>
 				</div>
@@ -427,6 +428,76 @@ function filmRow(o) {
 		</button>
 		${o.trail ?? ''}
 	</div>`;
+}
+
+/* ---------- Nedtrekk over listene: sjanger, regissør og karakter (punkt 180) ---------- */
+// Sjangrene lagres med engelske navn (CLZ og TMDB); her vises de på norsk. Ukjente navn vises som de er.
+const GENRE_NO = {
+	Action: 'Action', Adventure: 'Eventyr', Animation: 'Animasjon', Anime: 'Anime', Biography: 'Biografi', Children: 'Barn', Kids: 'Barn',
+	Comedy: 'Komedie', Concert: 'Konsert', Crime: 'Krim', Documentary: 'Dokumentar', Drama: 'Drama', Family: 'Familie', Fantasy: 'Fantasy',
+	'Film Noir': 'Film noir', Foreign: 'Utenlandsk', History: 'Historie', Horror: 'Skrekk', 'Martial Arts': 'Kampsport', Music: 'Musikk',
+	Musical: 'Musikal', Mystery: 'Mysterium', News: 'Nyheter', Politics: 'Politikk', Reality: 'Reality', Religious: 'Religion', Romance: 'Romantikk',
+	'Science Fiction': 'Science fiction', Silent: 'Stumfilm', Soap: 'Såpe', 'Special Interest': 'Spesialinteresse', Sports: 'Sport',
+	Suspense: 'Spenning', Talk: 'Talkshow', Thriller: 'Thriller', 'TV Movie': 'TV-film', Tv: 'TV', War: 'Krig', Western: 'Western',
+};
+const genreName = (g) => GENRE_NO[g] || g;
+// Sjangrene på norsk til visning på filmene, f.eks. «Western · Drama» (de tre første)
+const genreText = (g, max = 3) => splitNames(g).slice(0, max).map(genreName).join(' · ');
+const genreLine = (g) => (genreText(g) ? `<div class="truncate text-xs text-slate-400">${esc(genreText(g))}</div>` : '');
+const splitNames = (s) => [...new Set(String(s ?? '').split('|').map((x) => x.trim()).filter(Boolean))];
+// Karakter: grupper og enkeltkarakterer som «fra-til» (til er ikke med), så halve karakterer (7,5) havner riktig
+const RATING_GROUPS = [['10-11', '10'], ['9-10', '9'], ['7-9', '7–8'], ['4-7', '4–6'], ['1-4', '1–3']];
+const RATING_SINGLE = [8, 7, 6, 5, 4, 3, 2, 1].map((n) => [`${n}-${n + 1}`, String(n)]);
+function ratingFits(v, rating) {
+	if (!v) return true;
+	if (v === 'none') return !rating;
+	const [lo, hi] = v.split('-').map(Number);
+	return rating >= lo && rating < hi;
+}
+const facetState = {}; // nøkkel ('seen', 'want', 'list') -> { genre, dir, rating }
+const facetsOf = (key) => (facetState[key] ??= { genre: '', dir: '', rating: '' });
+const facetsActive = (key) => Object.values(facetsOf(key)).some(Boolean);
+function facetFits(r, f, ratingOf, skip = '') {
+	return (
+		(skip === 'genre' || !f.genre || splitNames(r.genres).includes(f.genre)) &&
+		(skip === 'dir' || !f.dir || splitNames(r.director).includes(f.dir)) &&
+		(skip === 'rating' || ratingFits(f.rating, ratingOf(r)))
+	);
+}
+// Nedtrekkene som HTML. genres/directors: [{ name, n }]; ratingCount(v) gir antall eller null (Bibliotek teller ikke karakterer).
+function facetSelectsHtml(f, genres, directors, ratingCount = () => null, ratingLabel = 'Alle karakterer') {
+	const sel = 'min-w-0 w-full rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-sm';
+	const opt = (v, label, n, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(label)}${n != null ? ` (${n})` : ''}</option>`;
+	const keep = (list, v) => (v && !list.some((x) => x.name === v) ? [...list, { name: v, n: 0 }] : list); // valgt verdi vises selv om den gir 0
+	const g = keep(genres, f.genre).map((x) => ({ ...x, label: genreName(x.name) })).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label, 'nb'));
+	const d = keep(directors, f.dir);
+	const r = (list) => list.map(([v, label]) => opt(v, label, ratingCount(v), f.rating === v)).join('');
+	return `<select data-facet="genre" class="${sel}" title="Sjanger">${opt('', 'Alle sjangre', null, !f.genre)}${g.map((x) => opt(x.name, x.label, x.n, f.genre === x.name)).join('')}</select>
+		<select data-facet="dir" class="${sel}" title="Regissør (antall filmer)">${opt('', 'Alle regissører', null, !f.dir)}${d.map((x) => opt(x.name, x.name, x.n, f.dir === x.name)).join('')}</select>
+		<select data-facet="rating" class="${sel}" title="Karakter">${opt('', ratingLabel, null, !f.rating)}<optgroup label="Grupper">${r(RATING_GROUPS)}</optgroup><optgroup label="Enkeltkarakter">${r(RATING_SINGLE)}</optgroup>${opt('none', 'Uten karakter', ratingCount('none'), f.rating === 'none')}</select>`;
+}
+// Tegner nedtrekkene for en liste i nettleseren (Sett, Vil se, egne lister) og gir radene som passer.
+// Antallene i hvert nedtrekk regnes ut fra de andre to valgene, så de alltid stemmer med det man får.
+function renderFacets(el, key, rows, ratingOf, ratingLabel) {
+	const f = facetsOf(key);
+	const count = (skip, namesOf) => {
+		const m = new Map();
+		for (const r of rows) if (facetFits(r, f, ratingOf, skip)) for (const n of namesOf(r)) m.set(n, (m.get(n) ?? 0) + 1);
+		return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'nb')).map(([name, n]) => ({ name, n }));
+	};
+	const forRating = rows.filter((r) => facetFits(r, f, ratingOf, 'rating'));
+	const ratingCount = (v) => forRating.filter((r) => ratingFits(v, ratingOf(r))).length;
+	el.innerHTML = rows.length ? facetSelectsHtml(f, count('genre', (r) => splitNames(r.genres)), count('dir', (r) => splitNames(r.director)), ratingCount, ratingLabel) : '';
+	return rows.filter((r) => facetFits(r, f, ratingOf));
+}
+// Endring i et nedtrekk: lagres i facetState[key] og listen tegnes på nytt
+function bindFacets(el, key, onChange) {
+	el.addEventListener('change', (e) => {
+		const s = e.target.closest('[data-facet]');
+		if (!s) return;
+		facetsOf(key)[s.dataset.facet] = s.value;
+		onChange();
+	});
 }
 
 function renderKinds() {
@@ -485,13 +556,20 @@ for (const id of ['#list-view', '#seen-view', '#want-view', '#lists-overview-vie
 function renderDecades() {
 	const sel = $('#lib-decades');
 	sel.classList.toggle('hidden', !lib.facets);
+	renderLibFacets();
 	if (!lib.facets) return;
 	sel.innerHTML =
 		`<option value="0">Alle tiår</option>` +
-		lib.facets.map((f) => `<option value="${f.decade}">${f.decade}-tallet</option>`).join('');
+		lib.facets.decades.map((f) => `<option value="${f.decade}">${f.decade}-tallet</option>`).join('');
 	sel.value = String(lib.decade);
 }
 
+// Sjanger, regissør (med antall filmer i biblioteket) og karakter (snittet vårt) over Bibliotek (punkt 180). Filtreres på serveren.
+function renderLibFacets() {
+	const el = $('#lib-facets');
+	if (!lib.facets) return void (el.innerHTML = '');
+	el.innerHTML = facetSelectsHtml({ genre: lib.genre, dir: lib.person ? '' : lib.director, rating: lib.rating }, lib.facets.genres ?? [], lib.facets.directors ?? [], undefined, 'Alle karakterer (snitt)');
+}
 function renderDirChip() {
 	const label = lib.person ? `${(ROLE_LABEL[lib.person.role] || '').replace(/^./, (ch) => ch.toUpperCase())}: ${lib.person.name}` : lib.director ? `Regissør: ${lib.director}` : '';
 	$('#lib-dir').innerHTML = label ? `<button id="lib-dir-clear" class="rounded-full bg-amber-400 text-slate-900 text-xs px-3 py-1">${esc(label)} ✕</button>` : '';
@@ -548,6 +626,7 @@ function libItemHtml(m) {
 			rating: m.avg_rating,
 			formats: m.formats,
 			runtime: m.runtime,
+					genres: m.genres,
 			right: m.added_date ? `Lagt til: ${esc(fmtAddedDate(m.added_date))}` : '',
 			directors: m.director,
 			notes,
@@ -568,7 +647,7 @@ function libItemHtml(m) {
 				<div class="p-2">
 					${gridTitle(shown, m.avg_rating)}
 					<div class="text-xs text-slate-400">${meta}</div>
-					${dirTag}${notes}
+					${dirTag}${genreLine(m.genres)}${notes}
 				</div>
 			</button>
 			${fix}
@@ -590,8 +669,8 @@ async function loadLibrary(reset) {
 		renderDirChip();
 		if (!lib.facets) {
 			api('/api/library/facets?kind=' + lib.kind)
-				.then(({ decades }) => {
-					lib.facets = decades;
+				.then((f) => {
+					lib.facets = f; // { decades, genres, directors }
 					renderDecades();
 				})
 				.catch(() => {});
@@ -609,6 +688,8 @@ async function loadLibrary(reset) {
 		if (lib.sort !== 'title') params.set('sort', lib.sort);
 		if (lib.decade) params.set('decade', String(lib.decade));
 		if (lib.director) params.set('director', lib.director);
+		if (lib.genre) params.set('genre', lib.genre);
+		if (lib.rating) params.set('rating', lib.rating);
 		if (lib.person) {
 			params.set('person', String(lib.person.id));
 			params.set('role', lib.person.role);
@@ -621,7 +702,7 @@ async function loadLibrary(reset) {
 		lib.offset += results.length;
 		$('#lib-status').textContent = lib.total
 			? `${lib.total} filmer`
-			: lib.q || lib.person || lib.director || lib.format || lib.decade || lib.review || lib.tv
+			: lib.q || lib.person || lib.director || lib.genre || lib.rating || lib.format || lib.decade || lib.review || lib.tv
 				? 'Ingen filmer passer søket og filtrene.'
 				: canEditLib()
 					? 'Ingen filmer i biblioteket ditt ennå. Legg til med ➕ over, eller importer fra CLZ eller Plex under «⬆ Importer ▾» nederst. Andres biblioteker kan velges i menyen.'
@@ -702,6 +783,18 @@ $('#lib-sort').addEventListener('change', (e) => {
 });
 $('#lib-decades').addEventListener('change', (e) => {
 	lib.decade = Number(e.target.value);
+	loadLibrary(true);
+});
+$('#lib-facets').addEventListener('change', (e) => {
+	const s = e.target.closest('[data-facet]');
+	if (!s) return;
+	if (s.dataset.facet === 'genre') lib.genre = s.value;
+	else if (s.dataset.facet === 'rating') lib.rating = s.value;
+	else {
+		lib.director = s.value;
+		lib.person = null;
+		if (s.value) clearLibQuery();
+	}
 	loadLibrary(true);
 });
 $('#lib-dir').addEventListener('click', (e) => {
@@ -1309,6 +1402,35 @@ $('#fill-people').addEventListener('click', async () => {
 	} catch (err) {
 		status.textContent = '';
 		alert('Stoppet: ' + err.message + '\nTrykk «Hent medvirkende» igjen for å fortsette der den slapp.');
+	}
+});
+
+/* ---------- Hent sjangre (admin, punkt 180) ---------- */
+// Sjanger, regissør og spilletid fra TMDB til tabellen film_info, 20 filmer om gangen, for filmer i Sett, Vil se og lister
+// som ikke er i biblioteket. Gjør nedtrekkene over listene komplette. Kan avbrytes og kjøres videre senere.
+$('#fill-info').addEventListener('click', async () => {
+	if (!confirm('Hente sjanger, regissør og spilletid fra TMDB for filmene i Sett, Vil se og lister som ikke er i biblioteket? Første gang tar det noen minutter. Siden må stå åpen; du kan fortsette senere der den slapp.')) return;
+	const status = $('#import-status');
+	let films = 0;
+	let failed = 0;
+	try {
+		for (;;) {
+			let r;
+			try {
+				r = await api('/api/admin/film-info', { method: 'POST', body: '{}' });
+			} catch {
+				r = await api('/api/admin/film-info', { method: 'POST', body: '{}' }); // ett nytt forsøk
+			}
+			films += r.films;
+			failed += r.failed;
+			status.textContent = `Henter sjangre… ${films} filmer ferdig, ${r.left} igjen`;
+			if (!r.films || !r.left) break;
+		}
+		status.textContent = '';
+		alert(`Ferdig. ${films} filmer hentet.${failed ? `\n${failed} filmer kunne ikke hentes fra TMDB.` : ''}`);
+	} catch (err) {
+		status.textContent = '';
+		alert('Stoppet: ' + err.message + '\nTrykk «Hent sjangre» igjen for å fortsette der den slapp.');
 	}
 });
 
@@ -2011,6 +2133,7 @@ function searchItemHtml(m) {
 			rating: m.avg_rating,
 			formats: m.library_formats,
 			runtime: m.runtime,
+					genres: m.genres,
 			notes: m.original_title && m.original_title !== m.title ? `<div class="text-xs text-slate-500">${esc(m.original_title)}</div>` : '',
 		});
 	}
@@ -2525,7 +2648,7 @@ $('#list-back').addEventListener('click', () => {
 });
 
 // Plakatvisning i lister (samme valg som Søk og Bibliotek): nummer i hjørnet, ◀ ▶ ✕ under kortet for dem som kan endre
-function listGridCard({ attr, cls = 'list-movie', poster, title, year, tv, rating, formats, runtime, rank, controls = '', extra = '' }) {
+function listGridCard({ attr, cls = 'list-movie', poster, title, year, tv, rating, formats, runtime, genres, rank, controls = '', extra = '' }) {
 	const meta = `${esc(year ?? '')}${tv ? ' · TV' : ''}`;
 	return `<div class="flex flex-col">
 		<button ${attr} class="${cls} flex w-full flex-1 flex-col justify-start text-left bg-slate-800 plakatkort overflow-hidden hover:ring-2 hover:ring-amber-400">
@@ -2533,7 +2656,7 @@ function listGridCard({ attr, cls = 'list-movie', poster, title, year, tv, ratin
 			<div class="p-2">
 				${gridTitle(title, rating)}
 				<div class="text-xs text-slate-400">${withRuntime(meta, runtime)}</div>
-				${libBadge(formats)}${extra}
+				${genreLine(genres)}${libBadge(formats)}${extra}
 			</div>
 		</button>
 		${controls ? `<div class="mt-1 flex justify-center gap-1">${controls}</div>` : ''}
@@ -2557,54 +2680,74 @@ async function openList(id) {
 			${is_owner ? `<div class="mt-3 flex gap-2 overflow-x-auto"><button data-list-edit class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap">✏️ Rediger</button><button data-list-share class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap">🤝 Samarbeid</button><button data-list-delete class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap text-red-400">🗑 Slett liste</button></div>` : members.includes(me) ? `<div class="mt-3 flex gap-2"><button data-list-leave class="flex-1 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap text-red-400">Forlat listen</button></div>` : ''}
 			<div id="list-share" class="hidden mt-3"></div>`;
 		$('#list-add').classList.toggle('hidden', !can_edit);
-		const grid = lib.view !== 'list';
-		$('#list-items').innerHTML = items.length
-			? items
-					.map((m, i) =>
-						grid
-							? listGridCard({
-									attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'`,
-									poster: m.poster_path,
-									title: m.title,
-									year: m.year,
-									tv: m.media_type === 'tv',
-									rating: m.avg_rating,
-									formats: m.library_formats,
-									runtime: m.runtime,
-									rank: list.ranked ? i + 1 : 0,
-									controls: can_edit
-										? `${list.ranked ? `<button data-item-move="${m.id}" data-dir="up" ${i === 0 ? 'disabled' : ''} class="px-2 py-0.5 text-slate-300 disabled:opacity-25" aria-label="Flytt opp">◀</button><button data-item-move="${m.id}" data-dir="down" ${i === items.length - 1 ? 'disabled' : ''} class="px-2 py-0.5 text-slate-300 disabled:opacity-25" aria-label="Flytt ned">▶</button>` : ''}<button data-item-del="${m.id}" class="px-2 py-0.5 text-red-400" aria-label="Fjern fra listen">✕</button>`
-										: '',
-								})
-							: filmRow({
-							attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'`,
-							cls: 'list-movie',
-							poster: m.poster_path,
-							title: m.title,
-							directors: m.director,
-							year: m.year,
-							tv: m.media_type === 'tv',
-							rating: m.avg_rating,
-							formats: m.library_formats,
-							runtime: m.runtime,
-							right: m.added_day ? `Lagt til: ${esc(fmtDay(m.added_day))}` : '',
-							lead: list.ranked ? `<div class="flex w-9 shrink-0 items-center justify-center text-lg font-bold text-amber-300">${i + 1}</div>` : '',
-							trail: can_edit
-								? `<div class="flex shrink-0 flex-col items-center justify-center gap-0.5 pr-1">
-					${list.ranked ? `<button data-item-move="${m.id}" data-dir="up" ${i === 0 ? 'disabled' : ''} class="px-2 py-1 text-slate-300 disabled:opacity-25" aria-label="Flytt opp">▲</button><button data-item-move="${m.id}" data-dir="down" ${i === items.length - 1 ? 'disabled' : ''} class="px-2 py-1 text-slate-300 disabled:opacity-25" aria-label="Flytt ned">▼</button>` : ''}
-					<button data-item-del="${m.id}" class="px-2 py-1 text-red-400" aria-label="Fjern fra listen">✕</button>
-				</div>`
-								: '',
-						}),
-					)
-					.join('')
-			: `<p class="p-3 text-sm text-slate-400">${can_edit ? 'Ingen filmer ennå. Søk over for å legge til.' : 'Ingen filmer i listen ennå.'}</p>`;
+		if (listShown?.id !== id) facetState.list = null; // ny liste: nullstill nedtrekkene
+		listShown = { id, list, items, can_edit };
+		renderListItems();
 	} catch (err) {
 		listId = null;
 		alert(err.message);
 		loadLists();
 	}
 }
+
+// Filmene i en åpen liste (openList), med nedtrekkene for sjanger, regissør og karakter (punkt 180)
+let listShown = null; // { id, list, items, can_edit }
+function renderListItems() {
+	const { list, items, can_edit } = listShown;
+	const grid = lib.view !== 'list';
+	// Nedtrekkene filtrerer bare visningen. Plassnummer og flytteknapper gjelder hele listen, så de følger filmens plass,
+	// og flytting skjules mens et filter er valgt.
+	const shown = renderFacets($('#list-facets'), 'list', items, (r) => r.avg_rating, 'Alle karakterer (snitt)');
+	const filtered = facetsActive('list');
+	const pos = new Map(items.map((m, i) => [m, i]));
+	$('#list-items').innerHTML = shown.length
+		? shown
+				.map((m) => [m, pos.get(m)])
+				.map(([m, i]) =>
+					grid
+						? listGridCard({
+								attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'`,
+								poster: m.poster_path,
+								title: m.title,
+								year: m.year,
+								tv: m.media_type === 'tv',
+								rating: m.avg_rating,
+								formats: m.library_formats,
+								runtime: m.runtime,
+					genres: m.genres,
+								rank: list.ranked ? i + 1 : 0,
+								controls: can_edit
+									? `${list.ranked && !filtered ? `<button data-item-move="${m.id}" data-dir="up" ${i === 0 ? 'disabled' : ''} class="px-2 py-0.5 text-slate-300 disabled:opacity-25" aria-label="Flytt opp">◀</button><button data-item-move="${m.id}" data-dir="down" ${i === items.length - 1 ? 'disabled' : ''} class="px-2 py-0.5 text-slate-300 disabled:opacity-25" aria-label="Flytt ned">▶</button>` : ''}<button data-item-del="${m.id}" class="px-2 py-0.5 text-red-400" aria-label="Fjern fra listen">✕</button>`
+									: '',
+							})
+						: filmRow({
+						attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'`,
+						cls: 'list-movie',
+						poster: m.poster_path,
+						title: m.title,
+						directors: m.director,
+						year: m.year,
+						tv: m.media_type === 'tv',
+						rating: m.avg_rating,
+						formats: m.library_formats,
+						runtime: m.runtime,
+					genres: m.genres,
+						right: m.added_day ? `Lagt til: ${esc(fmtDay(m.added_day))}` : '',
+						lead: list.ranked ? `<div class="flex w-9 shrink-0 items-center justify-center text-lg font-bold text-amber-300">${i + 1}</div>` : '',
+						trail: can_edit
+							? `<div class="flex shrink-0 flex-col items-center justify-center gap-0.5 pr-1">
+				${list.ranked && !filtered ? `<button data-item-move="${m.id}" data-dir="up" ${i === 0 ? 'disabled' : ''} class="px-2 py-1 text-slate-300 disabled:opacity-25" aria-label="Flytt opp">▲</button><button data-item-move="${m.id}" data-dir="down" ${i === items.length - 1 ? 'disabled' : ''} class="px-2 py-1 text-slate-300 disabled:opacity-25" aria-label="Flytt ned">▼</button>` : ''}
+				<button data-item-del="${m.id}" class="px-2 py-1 text-red-400" aria-label="Fjern fra listen">✕</button>
+			</div>`
+							: '',
+					}),
+				)
+				.join('')
+		: items.length
+			? '<p class="p-3 text-sm text-slate-400">Ingen filmer i listen passer filtrene.</p>'
+			: `<p class="p-3 text-sm text-slate-400">${can_edit ? 'Ingen filmer ennå. Søk over for å legge til.' : 'Ingen filmer i listen ennå.'}</p>`;
+}
+bindFacets($('#list-facets'), 'list', () => listShown && renderListItems());
 
 // Samarbeid: eieren legger til og fjerner medlemmer direkte
 function renderShare() {
@@ -2625,6 +2768,8 @@ function renderShare() {
 async function openCombined(key) {
 	combinedKey = key;
 	listId = null;
+	listShown = null;
+	$('#list-facets').innerHTML = ''; // nedtrekkene gjelder bare vanlige lister
 	$('#lists-view').classList.add('hidden');
 	$('#list-detail').classList.remove('hidden');
 	$('#list-add').classList.add('hidden');
@@ -2651,6 +2796,7 @@ async function openCombined(key) {
 							year: m.year,
 							tv: m.media_type === 'tv',
 							runtime: m.runtime,
+					genres: m.genres,
 							rank: i + 1,
 							extra: `<div class="mt-1 text-xs text-slate-500">${m.score} p · på ${m.lists} av ${g.list_count}</div>`,
 						})
@@ -2663,6 +2809,7 @@ async function openCombined(key) {
 					year: m.year,
 					tv: m.media_type === 'tv',
 					runtime: m.runtime,
+					genres: m.genres,
 					lead: `<div class="flex w-9 shrink-0 items-center justify-center text-lg font-bold text-amber-300">${i + 1}</div>`,
 					notes: `<div class="text-xs text-slate-500">${m.places.map((p) => `${esc(p.user)}${p.place ? ` #${p.place}` : ''}`).join(' · ')}</div>`,
 					right: `på ${m.lists} av ${g.list_count} lister · <b class="text-slate-200">${m.score} p</b>`,
@@ -2907,13 +3054,14 @@ function renderSeen() {
 			(!seenState.how || r.viewings.some((v) => v.how === seenState.how)) &&
 			(!q || r.title.toLowerCase().includes(q)),
 	);
+	rows = renderFacets($('#seen-facets'), 'seen', rows, (r) => r.rating, 'Alle karakterer (min)');
 	const byTitle = (a, b) => a.title.localeCompare(b.title, 'nb');
 	if (seenState.sort === 'title') rows = [...rows].sort(byTitle);
 	else if (seenState.sort === 'rating') rows = [...rows].sort((a, b) => (b.rating || 0) - (a.rating || 0) || byTitle(a, b));
 	else if (seenState.sort === 'rating_asc') rows = [...rows].sort((a, b) => (a.rating || 99) - (b.rating || 99) || byTitle(a, b));
 
 	$('#seen-status').textContent = all.length
-		? `${seenState.user}: ${all.length} sette · ${rated.length} med karakter${avg ? ` · snitt ${avg}/10` : ''}`
+		? `${seenState.user}: ${all.length} sette · ${rated.length} med karakter${avg ? ` · snitt ${avg}/10` : ''}${rows.length < all.length ? ` · ${rows.length} vises` : ''}`
 		: `${seenState.user} har ikke sett eller gitt karakter på noen filmer ennå.`;
 	const more = rows.length - seenState.limit;
 	const grid = lib.view !== 'list';
@@ -2932,6 +3080,7 @@ function renderSeen() {
 					rating: m.rating,
 					formats: m.library_formats,
 					runtime: m.runtime,
+					genres: m.genres,
 					extra: `<div class="mt-1 text-xs text-slate-500">${[v0?.seen_on ? esc(fmtDay(v0.seen_on)) : '', m.viewings.length > 1 ? `${m.viewings.length} visninger` : '', m.rating ? '' : 'uten karakter'].filter(Boolean).join(' · ')}</div>`,
 				});
 			return filmRow({
@@ -2946,6 +3095,7 @@ function renderSeen() {
 				ratingTitle: `Karakter fra ${esc(seenState.user)}`,
 				formats: m.library_formats,
 				runtime: m.runtime,
+					genres: m.genres,
 				notes: m.rating ? '' : `<div class="text-xs text-slate-400">${EYE} Sett, uten karakter</div>`,
 				right: [esc(howLabel(v0?.how)), v0?.seen_on ? esc(fmtDay(v0.seen_on)) : '', m.viewings.length > 1 ? `${m.viewings.length} visninger` : ''].filter(Boolean).join(' · '),
 			});
@@ -3083,12 +3233,13 @@ function renderWant() {
 	const all = wantState.rows;
 	const q = wantState.q.toLowerCase();
 	let rows = q ? all.filter((r) => r.title.toLowerCase().includes(q) || String(r.director ?? '').toLowerCase().includes(q)) : all;
+	rows = renderFacets($('#want-facets'), 'want', rows, (r) => r.avg_rating, 'Alle karakterer (snitt)');
 	if (wantState.sort === 'title') rows = [...rows].sort((a, b) => a.title.localeCompare(b.title, 'nb'));
 	else if (wantState.sort === 'year') rows = [...rows].sort((a, b) => String(b.year ?? '').localeCompare(String(a.year ?? '')));
 	else if (wantState.sort === 'rating') rows = [...rows].sort((a, b) => (b.avg_rating || 0) - (a.avg_rating || 0));
 	const own = wantState.user === me;
 	$('#want-status').textContent = all.length
-		? `${wantState.user} vil se ${all.length} ${all.length === 1 ? 'film' : 'filmer'}${q ? ` · ${rows.length} treff` : ''}`
+		? `${wantState.user} vil se ${all.length} ${all.length === 1 ? 'film' : 'filmer'}${rows.length < all.length ? ` · ${rows.length} treff` : ''}`
 		: own
 			? 'Ingen filmer på «Vil se» ennå. Trykk «🎯 Vil se» i et filmvindu, eller importer watchlist fra Letterboxd.'
 			: `${wantState.user} har ingen filmer på «Vil se».`;
@@ -3110,6 +3261,7 @@ function renderWant() {
 							rating: m.avg_rating,
 							formats: m.library_formats,
 							runtime: m.runtime,
+					genres: m.genres,
 							controls: own ? delBtn(m) : '',
 						})
 					: filmRow({
@@ -3123,6 +3275,7 @@ function renderWant() {
 					rating: m.avg_rating,
 					formats: m.library_formats,
 					runtime: m.runtime,
+					genres: m.genres,
 					right: m.added_day ? `Lagt til: ${esc(fmtDay(m.added_day))}` : '',
 					trail: own
 						? `<div class="flex shrink-0 items-center pr-1"><button data-want-del='${esc(JSON.stringify({ tmdb_id: m.tmdb_id, media_type: m.media_type }))}' class="px-2 py-1 text-red-400" aria-label="Fjern fra Vil se">✕</button></div>`
@@ -3131,6 +3284,8 @@ function renderWant() {
 			)
 			.join('') + (more > 0 ? `<button id="want-more" class="col-span-full w-full py-3 text-sm text-amber-300 hover:text-amber-200">Vis flere (${more} til)</button>` : '');
 }
+bindFacets($('#want-facets'), 'want', () => ((wantState.limit = 200), renderWant()));
+bindFacets($('#seen-facets'), 'seen', () => renderSeenFromTop());
 $('#want-user').addEventListener('change', (e) => {
 	wantState.user = e.target.value;
 	loadWant();
@@ -3863,7 +4018,7 @@ async function openMovie(movie) {
 			<div class="w-28 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(movie.poster_path, movie.title, 'w342')}</div>
 			<div class="min-w-0">
 				<h2 class="text-xl font-bold leading-tight pr-10">${esc(movie.title)}</h2>
-				<div class="text-slate-400 text-sm">${esc(movie.year ?? '')}</div>
+				<div class="text-slate-400 text-sm">${esc(movie.year ?? '')}<span id="modal-genres"></span></div>
 				<div id="lib-badge"></div>
 				<div id="lib-add-box"></div>
 				<div id="lib-remove-box"></div>
@@ -3934,6 +4089,9 @@ async function openMovie(movie) {
 		.then((cr) => {
 			const el = $('#credits');
 			if (!el || el.dataset.for !== `${mt}:${movie.id}`) return;
+			// Sjangrene på norsk etter året (punkt 180)
+			const gs = (cr.genres ?? []).map(genreName).join(', ');
+			if (gs) $('#modal-genres').textContent = `${movie.year ? ' · ' : ''}${gs}`;
 			// På mobil står etiketten over navnene (smal skjerm), fra sm og oppover ved siden av
 			const LBL = 'text-[11px] uppercase tracking-wide text-slate-500 sm:w-24 sm:shrink-0 sm:pt-0.5';
 			const row = (label, names, role) => (names.length ? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">${label}</div><div class="min-w-0 text-slate-200">${names.map((n) => (mt === 'tv' && role !== 'director' ? esc(n) : personSpan(n, role))).join(', ')}</div></div>` : '');
@@ -4832,6 +4990,8 @@ $('#modal-body').addEventListener('click', (e) => {
 		// Alle roller, også regi, filtreres på TMDB-id-ene fra personsiden og medvirkende i biblioteket, ikke på
 		// regissørfeltet: «Shohei Imamura» i CLZ og «Shōhei Imamura» hos TMDB ga ellers bare noen av filmene.
 		lib.director = '';
+		lib.genre = '';
+		lib.rating = '';
 		clearLibQuery(); // søketeksten ville ellers også måtte passe («detoth» + André de Toth ga ingen filmer)
 		// Regi blant bidragene: ta også med bibliotekfilmer med navnet i regissørfeltet som TMDB ikke har regi for
 		const directs = role === 'director' || (role === 'all' && present.includes('director'));
