@@ -1038,10 +1038,24 @@ app.delete('/api/recommendations/:id', async (c) => {
 
 /* ---------- Karakterer (1–10, alle brukere, film og TV) ---------- */
 
+// «Vil se» kan også ha filmer man har sett (for å se dem igjen). Filmen fjernes fra «Vil se» når
+// (a) den blir sett for første gang (ingen «sett» eller karakter fra før), eller
+// (b) det kommer en visning med dato samme dag eller etter at filmen ble lagt på listen (`sinceDay`, YYYY-MM-DD).
+// Må kjøres FØR raden i seen_films legges inn (i samme batch), ellers ser (a) filmen som sett allerede.
+const unwantStmt = (c: Ctx, tmdb_id: number, media_type: string, username: string, sinceDay: string | null = null) =>
+	c.env.DB.prepare(
+		`DELETE FROM watchlist WHERE tmdb_id = ?1 AND media_type = ?2 AND username = ?3 AND (
+		   (NOT EXISTS (SELECT 1 FROM seen_films s WHERE s.tmdb_id = ?1 AND s.media_type = ?2 AND s.username = ?3)
+		    AND NOT EXISTS (SELECT 1 FROM ratings r WHERE r.tmdb_id = ?1 AND r.media_type = ?2 AND r.username = ?3))
+		   OR (?4 IS NOT NULL AND substr(added_at, 1, 10) <= ?4))`,
+	).bind(tmdb_id, media_type, username, sinceDay)
+
 // Å gi karakter regnes alltid som å ha sett filmen
-// Merker som sett, og fjerner filmen fra personens «Vil se» (som Letterboxd)
+// Merker som sett, og fjerner filmen fra personens «Vil se» hvis den ikke var sett før (som Letterboxd).
+// Står en film man alt har sett på «Vil se», blir den stående til man legger inn en ny visning.
 const markSeen = (c: Ctx, f: { tmdb_id: number; media_type: string; title: string; year: string | null; poster_path: string | null; username: string }) =>
 	c.env.DB.batch([
+		unwantStmt(c, f.tmdb_id, f.media_type, f.username),
 		c.env.DB.prepare(`INSERT OR IGNORE INTO seen_films (tmdb_id, media_type, title, year, poster_path, username) VALUES (?, ?, ?, ?, ?, ?)`).bind(
 			f.tmdb_id,
 			f.media_type,
@@ -1050,7 +1064,6 @@ const markSeen = (c: Ctx, f: { tmdb_id: number; media_type: string; title: strin
 			f.poster_path,
 			f.username,
 		),
-		c.env.DB.prepare(`DELETE FROM watchlist WHERE tmdb_id = ? AND media_type = ? AND username = ?`).bind(f.tmdb_id, f.media_type, f.username),
 	])
 const yearOf = (v: unknown) => String(v ?? '').trim().slice(0, 4) || null
 // Hvordan filmen ble sett (valgfritt)
@@ -1173,6 +1186,8 @@ app.post('/api/viewings', async (c) => {
 		.bind(tmdb_id, media_type, who.user)
 		.first<{ n: number }>()
 	if ((count?.n ?? 0) >= 50) return c.json({ error: 'For mange visninger på samme film (maks 50)' }, 400)
+	// En ny visning fjerner filmen fra «Vil se», også om den var sett før (den er registrert etter at filmen kom på listen)
+	await c.env.DB.prepare(`DELETE FROM watchlist WHERE tmdb_id = ? AND media_type = ? AND username = ?`).bind(tmdb_id, media_type, who.user).run()
 	await markSeen(c, { tmdb_id, media_type, title, year: yearOf(b.year), poster_path, username: who.user })
 	const res = await c.env.DB.prepare(`INSERT INTO viewings (tmdb_id, media_type, username, how, seen_on) VALUES (?, ?, ?, ?, ?)`)
 		.bind(tmdb_id, media_type, who.user, f.how, f.seen_on)
@@ -1412,14 +1427,15 @@ app.post('/api/import/letterboxd/seen', async (c) => {
 		const poster_path = typeof it?.poster_path === 'string' && POSTER_RE.test(it.poster_path) ? it.poster_path : null
 		const dates = [...new Set((Array.isArray(it?.dates) ? (it.dates as unknown[]) : []).filter(okDay) as string[])].slice(0, 50)
 		const first = okDay(it?.seen_at) ? (it.seen_at as string) : dates.slice().sort()[0]
+		// Fjern fra «Vil se» hvis filmen ikke var sett før, eller en visning i dagboken er fra etter at den kom på listen
+		stmts.push(unwantStmt(c, tmdb_id, media_type, who.user, dates.slice().sort().pop() ?? null))
+		kinds.push('unwant')
 		stmts.push(
 			c.env.DB.prepare(
 				`INSERT OR IGNORE INTO seen_films (tmdb_id, media_type, title, year, poster_path, username, seen_at) VALUES (?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now')))`,
 			).bind(tmdb_id, media_type, title, yearOf(it?.year), poster_path, who.user, first ? `${first} 12:00:00` : null),
 		)
 		kinds.push('seen')
-		stmts.push(c.env.DB.prepare(`DELETE FROM watchlist WHERE tmdb_id = ? AND media_type = ? AND username = ?`).bind(tmdb_id, media_type, who.user))
-		kinds.push('unwant')
 		const rating = Math.trunc(Number(it?.rating))
 		if (rating >= 1 && rating <= 10) {
 			stmts.push(
@@ -1452,7 +1468,7 @@ app.post('/api/import/letterboxd/seen', async (c) => {
 })
 
 // ---------- «Vil se» (watchlist) ----------
-// Én rad per person og film (tabell `watchlist`). Synlig for alle. Filmer fjernes av seg selv når de merkes som sett (markSeen).
+// Én rad per person og film (tabell `watchlist`). Synlig for alle. Filmer fjernes av seg selv når de blir sett (markSeen, unwantStmt).
 app.get('/api/watchlist/:username', async (c) => {
 	const name = c.req.param('username')
 	if (!getUsers(c.env).includes(name)) return c.json({ error: 'Ukjent navn' }, 400)
@@ -1479,7 +1495,7 @@ app.get('/api/watchlist/:username', async (c) => {
 	return c.json({ results })
 })
 
-// Legg til (want: true) eller fjern (want: false) en film på «Vil se». Filmer man har sett, legges ikke til.
+// Legg til (want: true) eller fjern (want: false) en film på «Vil se». Også filmer man har sett (fjernes ved neste visning).
 app.post('/api/watchlist', async (c) => {
 	const b = await c.req.json<any>().catch(() => null)
 	if (!b) return c.json({ error: 'Ugyldig JSON' }, 400)
@@ -1501,7 +1517,7 @@ app.post('/api/watchlist', async (c) => {
 	return c.json({ ok: true })
 })
 
-// Letterboxd watchlist.csv → «Vil se», opptil 50 filmer per kall. Filmer som alt er sett eller står på listen, hoppes over.
+// Letterboxd watchlist.csv → «Vil se», opptil 50 filmer per kall. Filmer som står på listen fra før, hoppes over (sette filmer tas med).
 app.post('/api/import/letterboxd/watchlist', async (c) => {
 	const b = await c.req.json<any>().catch(() => null)
 	if (!b) return c.json({ error: 'Ugyldig JSON' }, 400)
@@ -1518,9 +1534,8 @@ app.post('/api/import/letterboxd/watchlist', async (c) => {
 		stmts.push(
 			c.env.DB.prepare(
 				`INSERT OR IGNORE INTO watchlist (tmdb_id, media_type, title, year, poster_path, username, added_at)
-				 SELECT ?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now'))
-				 WHERE NOT EXISTS (SELECT 1 FROM seen_films s WHERE s.tmdb_id = ? AND s.media_type = ? AND s.username = ?)`,
-			).bind(tmdb_id, media_type, title, yearOf(it?.year), poster_path, who.user, added, tmdb_id, media_type, who.user),
+				 VALUES (?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now')))`,
+			).bind(tmdb_id, media_type, title, yearOf(it?.year), poster_path, who.user, added),
 		)
 	}
 	if (!stmts.length) return c.json({ error: 'Ingen filmer å lagre' }, 400)
@@ -1630,9 +1645,8 @@ app.post('/api/import/fix/:id/resolve', async (c) => {
 	if (f.kind === 'want') {
 		await c.env.DB.batch([
 			c.env.DB.prepare(
-				`INSERT OR IGNORE INTO watchlist (tmdb_id, media_type, title, year, poster_path, username, added_at)
-				 SELECT ?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now')) WHERE NOT EXISTS (SELECT 1 FROM seen_films s WHERE s.tmdb_id = ? AND s.media_type = ? AND s.username = ?)`,
-			).bind(tmdb_id, media_type, title, year, poster_path, u, f.added ? `${f.added} 12:00:00` : null, tmdb_id, media_type, u),
+				`INSERT OR IGNORE INTO watchlist (tmdb_id, media_type, title, year, poster_path, username, added_at) VALUES (?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now')))`,
+			).bind(tmdb_id, media_type, title, year, poster_path, u, f.added ? `${f.added} 12:00:00` : null),
 			del,
 		])
 		return c.json({ ok: true })
@@ -1641,10 +1655,10 @@ app.post('/api/import/fix/:id/resolve', async (c) => {
 		const dates: string[] = f.dates ? JSON.parse(f.dates) : []
 		const first = f.seen_at ?? dates.slice().sort()[0] ?? null
 		const stmts = [
+			unwantStmt(c, tmdb_id, media_type, u, dates.slice().sort().pop() ?? null),
 			c.env.DB.prepare(
 				`INSERT OR IGNORE INTO seen_films (tmdb_id, media_type, title, year, poster_path, username, seen_at) VALUES (?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now')))`,
 			).bind(tmdb_id, media_type, title, year, poster_path, u, first ? `${first} 12:00:00` : null),
-			c.env.DB.prepare(`DELETE FROM watchlist WHERE tmdb_id = ? AND media_type = ? AND username = ?`).bind(tmdb_id, media_type, u),
 			...(f.rating
 				? [c.env.DB.prepare(`INSERT OR IGNORE INTO ratings (tmdb_id, media_type, title, poster_path, username, rating) VALUES (?, ?, ?, ?, ?, ?)`).bind(tmdb_id, media_type, title, poster_path, u, f.rating)]
 				: []),

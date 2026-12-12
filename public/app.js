@@ -1713,7 +1713,7 @@ $('#lbw-file').addEventListener('change', async (e) => {
 	lb.data = d;
 	lb.found = null;
 	openLbModal(
-		`<p class="mt-1 text-sm text-slate-400">${d.films.length} filmer i filen. Legges på «Vil se» for ${esc(me)}. Filmer du alt har sett, eller som står der fra før, hoppes over.</p>
+		`<p class="mt-1 text-sm text-slate-400">${d.films.length} filmer i filen. Legges på «Vil se» for ${esc(me)}. Filmer som står der fra før, hoppes over. Filmer du har sett, tas med og fjernes når du legger inn en ny visning.</p>
 		<p id="lb-msg" class="mt-3 text-sm text-amber-300"></p>
 		<button id="lb-find" class="mt-3 rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900">Finn filmene</button>`,
 		'Letterboxd: Vil se (watchlist)',
@@ -1734,7 +1734,7 @@ async function saveLbWant(btn) {
 		const fixed = missing.length ? await saveLbUnmatched('want', missing, { source: 'Letterboxd' }).catch(() => 0) : 0;
 		status.textContent = '';
 		closeModal(true);
-		alert(`Ferdig. ${added} filmer lagt på «Vil se».${items.length - added ? `\n${items.length - added} var alt sett eller sto der fra før.` : ''}${fixed ? `\n${fixed} som ikke ble funnet, er lagt i «🛠 Å rette».` : ''}`);
+		alert(`Ferdig. ${added} filmer lagt på «Vil se».${items.length - added ? `\n${items.length - added} sto der fra før.` : ''}${fixed ? `\n${fixed} som ikke ble funnet, er lagt i «🛠 Å rette».` : ''}`);
 		setTab('lists');
 		wantState.user = me;
 		listsSub = 'want';
@@ -3410,7 +3410,7 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 			<input id="seen-cb" type="checkbox" ${iSeen ? 'checked' : ''} ${mine ? 'disabled' : ''} class="h-5 w-5 shrink-0 accent-amber-400" />
 			<span>${EYE} Jeg har sett denne${mine ? ' <span class="text-xs text-slate-500">(har karakter, regnes som sett)</span>' : ''}</span>
 		</label>
-		${iSeen ? '' : `<button id="want-btn" type="button" aria-pressed="${iWant}" title="${iWant ? 'Står på «Vil se». Trykk for å fjerne.' : 'Legg på «Vil se»'}" class="mb-3 rounded-full px-3 py-1.5 text-sm ${iWant ? 'bg-amber-400 text-slate-900 font-semibold' : 'border border-slate-700 text-slate-300 hover:text-white'}">🎯 Vil se</button>`}`
+		<button id="want-btn" type="button" aria-pressed="${iWant}" title="${iWant ? `Står på «Vil se». Trykk for å fjerne.${iSeen ? ' Fjernes av seg selv når du legger til en ny visning.' : ''}` : iSeen ? 'Legg på «Vil se» for å se den igjen' : 'Legg på «Vil se»'}" class="mb-3 rounded-full px-3 py-1.5 text-sm ${iWant ? 'bg-amber-400 text-slate-900 font-semibold' : 'border border-slate-700 text-slate-300 hover:text-white'}">🎯 Vil se${iSeen ? ' igjen' : ''}</button>`
 				: ''
 		}
 		${
@@ -3482,7 +3482,7 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 	initStarPicker($('#rate-stars'), mine, pick);
 	$('#rate-clear')?.addEventListener('click', () => saveRating(null));
 
-	// «🎯 Vil se»: legg til eller fjern (filmen fjernes av seg selv når den merkes som sett)
+	// «🎯 Vil se»: legg til eller fjern. Filmen fjernes av seg selv når den blir sett første gang, eller ved en ny visning.
 	$('#want-btn')?.addEventListener('click', async (e) => {
 		e.currentTarget.disabled = true;
 		try {
@@ -3524,6 +3524,7 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 	const refreshAfter = () => {
 		initRatings(movie, mt, onMine);
 		if (seenVisible()) loadSeen();
+		if (wantVisible()) loadWant(); // en ny visning fjerner filmen fra «Vil se»
 	};
 	const saved = (text, ok = true) => {
 		const el = $('#seen-saved');
