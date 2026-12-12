@@ -785,7 +785,7 @@ function renderAddResults(results) {
 			(m) => `
 		<button data-add='${esc(JSON.stringify({ id: m.id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'
 			class="add-pick w-full flex gap-3 text-left bg-slate-900 rounded-lg p-2 hover:ring-2 hover:ring-amber-400">
-			<div class="w-12 shrink-0 aspect-[2/3] bg-slate-700 rounded overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>
+			<div class="w-12 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>
 			<div class="min-w-0">
 				<div class="text-sm font-medium">${esc(m.title)} <span class="text-slate-400">${esc(m.year ?? '')}${m.media_type === 'tv' ? ' · TV' : ''}</span></div>
 				${m.original_title && m.original_title !== m.title ? `<div class="text-xs text-slate-500">${esc(m.original_title)}</div>` : ''}
@@ -1019,7 +1019,7 @@ async function searchFix() {
 					.map(
 						(m) => `
 			<button data-pick="${m.id}" data-mt="${m.media_type}" class="fix-pick w-full flex gap-3 text-left bg-slate-900 rounded-lg p-2 hover:ring-2 hover:ring-amber-400">
-				<div class="w-12 shrink-0 aspect-[2/3] bg-slate-700 rounded overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>
+				<div class="w-12 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>
 				<div class="min-w-0">
 					<div class="text-sm font-medium">${esc(m.title)} <span class="text-slate-400">${esc(m.year ?? '')}${m.media_type === 'tv' ? ' · TV' : ''}</span></div>
 					${m.original_title && m.original_title !== m.title ? `<div class="text-xs text-slate-500">${esc(m.original_title)}</div>` : ''}
@@ -1604,7 +1604,7 @@ async function lbSearch(row) {
 					.slice(0, 6)
 					.map(
 						(h, j) => `<button data-lb-pick="${j}" class="flex w-full items-center gap-2 rounded-lg p-1 text-left text-sm hover:bg-slate-700">
-					<div class="h-12 w-8 shrink-0 overflow-hidden rounded bg-slate-700">${h.poster_path ? `<img src="${posterSrc(h.poster_path, 'w92')}" alt="" class="h-full w-full object-cover" />` : ''}</div>
+					<div class="h-12 w-8 shrink-0 overflow-hidden bg-slate-700">${h.poster_path ? `<img src="${posterSrc(h.poster_path, 'w92')}" alt="" class="h-full w-full object-cover" />` : ''}</div>
 					<span>${esc(h.title)}${h.year ? ` <span class="text-slate-400">(${esc(h.year)}${h.media_type === 'tv' ? ' · TV' : ''})</span>` : h.media_type === 'tv' ? ' <span class="text-slate-400">(TV)</span>' : ''}${h.director ? `<br><span class="text-xs text-slate-400">${esc(h.director.split('|')[0])}</span>` : ''}</span></button>`,
 					)
 					.join('')
@@ -2742,7 +2742,7 @@ function listResultRow(m, source) {
 			: `<button data-list-add='${data}' class="shrink-0 rounded-full bg-amber-400 text-slate-900 text-sm font-semibold px-3 py-1">＋ Legg til</button>`;
 	const extra = source === 'lib' ? `<div class="text-xs text-emerald-300">📀 ${esc(String(m.formats || '').split('|').map(fmtLabel).join(' · '))}</div>` : libBadge(m.library_formats);
 	return `<div class="flex items-center gap-3 bg-slate-800 rounded-xl p-2">
-		<div class="w-10 shrink-0 aspect-[2/3] bg-slate-700 rounded overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>
+		<div class="w-10 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>
 		<div class="min-w-0 flex-1">
 			<div class="text-sm font-medium leading-tight">${esc(m.title)}</div>
 			<div class="text-xs text-slate-400">${esc(m.year ?? '')}${m.media_type === 'tv' ? ' · TV' : ''}</div>
@@ -2936,7 +2936,7 @@ async function fixSearch(row) {
 					.slice(0, 6)
 					.map(
 						(h, j) => `<button data-fix-pick="${j}" class="flex w-full items-center gap-2 rounded-lg p-1 text-left text-sm hover:bg-slate-700">
-					<div class="h-12 w-8 shrink-0 overflow-hidden rounded bg-slate-700">${h.poster_path ? `<img src="${posterSrc(h.poster_path, 'w92')}" alt="" class="h-full w-full object-cover" />` : ''}</div>
+					<div class="h-12 w-8 shrink-0 overflow-hidden bg-slate-700">${h.poster_path ? `<img src="${posterSrc(h.poster_path, 'w92')}" alt="" class="h-full w-full object-cover" />` : ''}</div>
 					<span>${esc(h.title)}${h.year ? ` <span class="text-slate-400">(${esc(h.year)}${h.media_type === 'tv' ? ' · TV' : ''})</span>` : h.media_type === 'tv' ? ' <span class="text-slate-400">(TV)</span>' : ''}${h.director ? `<br><span class="text-xs text-slate-400">${esc(h.director.split('|')[0])}</span>` : ''}</span></button>`,
 					)
 					.join('')
@@ -3731,7 +3731,7 @@ async function openEpisode(m) {
 	const meta = [m.year || '', m.runtime ? `${esc(m.runtime)} min` : '', esc(String(m.formats || '').split('|').filter(Boolean).map(fmtLabel).join(' · '))].filter(Boolean).join(' · ');
 	$('#modal-body').innerHTML = `
 		<div class="flex gap-4 pr-6">
-			<div class="w-28 shrink-0 aspect-[2/3] bg-slate-700 rounded-lg overflow-hidden">${posterTag(m.poster_path, m.title, 'w342')}</div>
+			<div class="w-28 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(m.poster_path, m.title, 'w342')}</div>
 			<div class="min-w-0">
 				<h2 class="text-xl font-bold leading-tight pr-10">${esc(m.title)}</h2>
 				<div class="text-slate-400 text-sm">${meta}</div>
@@ -3771,7 +3771,7 @@ async function openMovie(movie) {
 	$('#modal-body').innerHTML = `
 		${filmFromDirector && dirState.data ? `<button data-film-back class="mb-3 text-sm text-slate-400 hover:text-white">← ${esc(dirState.data.person.name)}</button>` : ''}
 		<div class="flex gap-4 pr-6">
-			<div class="w-28 shrink-0 aspect-[2/3] bg-slate-700 rounded-lg overflow-hidden">${posterTag(movie.poster_path, movie.title, 'w342')}</div>
+			<div class="w-28 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(movie.poster_path, movie.title, 'w342')}</div>
 			<div class="min-w-0">
 				<h2 class="text-xl font-bold leading-tight pr-10">${esc(movie.title)}</h2>
 				<div class="text-slate-400 text-sm">${esc(movie.year ?? '')}</div>
@@ -4267,7 +4267,7 @@ async function loadNights() {
 			.map(
 				(n) => `
 			<button data-night="${n.id}" class="w-full text-left bg-slate-800 rounded-xl p-3 flex gap-3 items-center hover:ring-2 hover:ring-amber-400 ${n.status === 'open' ? '' : 'opacity-80'}">
-				${n.winner_poster ? `<div class="w-12 shrink-0 aspect-[2/3] bg-slate-700 rounded overflow-hidden">${posterTag(n.winner_poster, n.winner_title, 'w92')}</div>` : ''}
+				${n.winner_poster ? `<div class="w-12 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(n.winner_poster, n.winner_title, 'w92')}</div>` : ''}
 				<div class="min-w-0 flex-1">
 					<div class="font-semibold leading-tight break-words">${esc(n.title)}</div>
 					<div class="text-sm text-slate-400">${esc(nightDate(n.date))} · ${nightWhen(n.date)}</div>
@@ -4336,7 +4336,7 @@ async function openNight(id) {
 			${
 				winner
 					? `<div class="mt-3 rounded-xl bg-amber-400/15 p-3 flex gap-3 items-center">
-				<button data-movie='${esc(JSON.stringify({ id: winner.tmdb_id, title: winner.title, year: winner.year, poster_path: winner.poster_path }))}' class="night-movie w-20 shrink-0 aspect-[2/3] bg-slate-700 rounded overflow-hidden">${posterTag(winner.poster_path, winner.title, 'w185')}</button>
+				<button data-movie='${esc(JSON.stringify({ id: winner.tmdb_id, title: winner.title, year: winner.year, poster_path: winner.poster_path }))}' class="night-movie w-20 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(winner.poster_path, winner.title, 'w185')}</button>
 				<div class="min-w-0 text-amber-300"><div class="text-xs uppercase tracking-wide">🏆 Vi ser</div><div class="text-lg font-bold leading-tight break-words">${esc(winner.title)}</div><div class="text-sm">${winner.year || ''}</div></div>
 			</div>`
 					: ''
@@ -4363,7 +4363,7 @@ async function openNight(id) {
 						const isWinner = w.id === night.winner_wish_id;
 						return `
 			<div class="bg-slate-800 rounded-xl p-3 flex gap-3 ${isWinner ? 'ring-2 ring-amber-400' : ''}">
-				<button data-movie='${esc(JSON.stringify({ id: w.tmdb_id, title: w.title, year: w.year, poster_path: w.poster_path }))}' class="night-movie w-20 shrink-0 aspect-[2/3] bg-slate-700 rounded overflow-hidden">${posterTag(w.poster_path, w.title, 'w185')}</button>
+				<button data-movie='${esc(JSON.stringify({ id: w.tmdb_id, title: w.title, year: w.year, poster_path: w.poster_path }))}' class="night-movie w-20 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(w.poster_path, w.title, 'w185')}</button>
 				<div class="min-w-0 flex-1">
 					<div class="font-semibold leading-tight">${esc(w.title)} <span class="text-slate-400 font-normal text-sm">${w.year || ''}</span></div>
 					<div class="text-xs text-slate-400">Ønsket av ${esc(w.username)}${w.voters.length ? ` · 👍 ${w.voters.map(esc).join(', ')}` : ''}</div>
@@ -4478,7 +4478,7 @@ $('#night-q').addEventListener('input', (e) => {
 						.map(
 							(m) => `
 				<div class="flex items-center gap-3 bg-slate-800 rounded-xl p-2">
-					<div class="w-10 shrink-0 aspect-[2/3] bg-slate-700 rounded overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>
+					<div class="w-10 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>
 					<div class="min-w-0 flex-1"><div class="text-sm font-medium leading-tight">${esc(m.title)}</div><div class="text-xs text-slate-400">${esc(m.year ?? '')}</div>${libBadge(m.library_formats)}</div>
 					<button data-wish='${esc(JSON.stringify({ tmdb_id: m.id, title: m.title, year: m.year, poster_path: m.poster_path }))}' class="shrink-0 rounded-full bg-amber-400 text-slate-900 text-sm font-semibold px-3 py-1">＋ Ønsk</button>
 				</div>`,
