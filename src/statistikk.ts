@@ -5,7 +5,7 @@
 // Trinn 1 (punkt 189) bruker bare data appen har i dag: «Sett» (seen_films), visninger med dato (viewings), karakterer (ratings),
 // biblioteket (library), Vil se (watchlist), lister, anbefalinger og filmkveld. Spilletid og sjanger for sette filmer,
 // land, språk, TMDB-snitt, mål og topplister kommer i egne trinn (se ARBEIDSLOGG 189).
-// Trinn 2 (punkt 191): timer sett, lange/korte, sjangre og regissører fra biblioteket eller film_info (søk 14).
+// Trinn 2 (punkt 192): timer sett, lange/korte, sjangre og regissører fra biblioteket eller film_info (søk 14).
 //
 // Periode: en visning hører til perioden etter datoen den ble sett (seen_on, ellers datoen den ble registrert).
 // Filmer som bare er krysset av som sett (uten visning) har ingen dato, og telles bare under «Alle år».
@@ -39,7 +39,7 @@ export type UserStats = {
 	lists: { lists: number; items: number }
 	recommendations: number
 	nights: { attended: number; wins: number }
-	// Trinn 2 (punkt 191): spilletid, sjanger og regissør fra biblioteket eller film_info (TMDB)
+	// Trinn 2 (punkt 192): spilletid, sjanger og regissør fra biblioteket eller film_info (TMDB)
 	time: {
 		minutes: number // minutter sett (alle år: hver film én gang + gjensyn; periode: hver visning)
 		films: number // filmer i grunnlaget
