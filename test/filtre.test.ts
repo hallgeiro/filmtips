@@ -1,0 +1,67 @@
+// Nedtrekk for sjanger, regissør og karakter over listene (punkt 180): Bibliotek filtreres på serveren,
+// Sett, Vil se og lister får sjanger og regissør fra biblioteket eller tabellen film_info.
+import { beforeAll, describe, expect, it } from 'vitest'
+import { api, DB, lagSkjema, loggInn, loggInnAdmin } from './hjelp'
+
+let roy = ''
+beforeAll(async () => {
+	await lagSkjema()
+	roy = await loggInn('Roy')
+	await DB.batch([
+		DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type, genres, director, runtime) VALUES ('A', 1950, 'DVD', 'Roy', 1, 'movie', 'Drama | Western', 'John Ford', 100)`),
+		DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type, genres, director, runtime) VALUES ('B', 1960, 'DVD', 'Roy', 2, 'movie', 'Historical Drama', 'John Ford | Henry Hathaway', 110)`),
+		DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type, genres, director, runtime) VALUES ('C', 1970, 'DVD', 'Roy', 3, 'movie', 'Comedy', 'Billy Wilder', 90)`),
+		DB.prepare(`INSERT INTO ratings (tmdb_id, media_type, title, username, rating) VALUES (1, 'movie', 'A', 'Roy', 9), (3, 'movie', 'C', 'Roy', 7.5)`),
+		DB.prepare(`INSERT INTO film_info (media_type, tmdb_id, genres, director, runtime) VALUES ('movie', 500, 'Horror | Thriller', 'Mario Bava', 88)`),
+		DB.prepare(`INSERT INTO seen_films (tmdb_id, media_type, title, username) VALUES (1, 'movie', 'A', 'Roy'), (500, 'movie', 'Black Sunday', 'Roy')`),
+	])
+})
+
+describe('Bibliotek: sjangre, regissører og karakter', () => {
+	it('facets teller sjangre og regissører per navn', async () => {
+		const r = await api('/api/library/facets?owner=Roy', { cookie: roy })
+		expect(r.status).toBe(200)
+		expect(r.data.directors[0]).toEqual({ name: 'John Ford', n: 2 })
+		expect(r.data.genres).toContainEqual({ name: 'Drama', n: 1 })
+		expect(r.data.genres).toContainEqual({ name: 'Historical Drama', n: 1 })
+	})
+
+	it('sjanger treffer hele navnet, ikke «Historical Drama» for «Drama»', async () => {
+		const r = await api('/api/library?owner=Roy&genre=Drama', { cookie: roy })
+		expect(r.data.results.map((m: any) => m.title)).toEqual(['A'])
+	})
+
+	it('karakter: gruppe 7–8, 9 og uten karakter', async () => {
+		const titler = async (v: string) => (await api(`/api/library?owner=Roy&rating=${v}`, { cookie: roy })).data.results.map((m: any) => m.title)
+		expect(await titler('7-9')).toEqual(['C'])
+		expect(await titler('9-10')).toEqual(['A'])
+		expect(await titler('none')).toEqual(['B'])
+	})
+})
+
+describe('Sett: sjanger og regissør fra film_info', () => {
+	it('film utenfor biblioteket får sjanger og regissør fra film_info', async () => {
+		const r = await api('/api/films/Roy', { cookie: roy })
+		expect(r.status).toBe(200)
+		const bava = r.data.results.find((m: any) => m.tmdb_id === 500)
+		expect(bava.genres).toBe('Horror | Thriller')
+		expect(bava.director).toBe('Mario Bava')
+		expect(bava.runtime).toBe(88)
+		expect('info_at' in bava).toBe(false)
+		const a = r.data.results.find((m: any) => m.tmdb_id === 1)
+		expect(a.genres).toBe('Drama | Western')
+	})
+})
+
+describe('Hent sjangre (admin)', () => {
+	it('krever admin', async () => {
+		expect((await api('/api/admin/film-info', { body: {}, cookie: roy })).status).toBe(403)
+	})
+	it('blir ferdig selv om TMDB ikke svarer', async () => {
+		await DB.prepare(`INSERT INTO watchlist (tmdb_id, media_type, title, username) VALUES (777, 'movie', 'Ukjent', 'Roy')`).run()
+		const admin = await loggInnAdmin()
+		const r = await api('/api/admin/film-info', { body: {}, cookie: admin })
+		expect(r.status).toBe(200)
+		expect(r.data.left).toBe(0)
+	})
+})
