@@ -252,7 +252,7 @@ BEGIN
   UPDATE library SET search_key = NULL WHERE id = NEW.id;
 END;
 
--- «Vil se» (watchlist): filmer en person vil se. Fjernes når filmen merkes som sett. Opprettet i D1 2026-12-10.
+-- «Vil se» (watchlist): filmer en person vil se. Kan ha filmer man har sett; fjernes når filmen blir sett første gang eller ved ny visning (ARBEIDSLOGG 173). Opprettet i D1 2026-12-10.
 CREATE TABLE IF NOT EXISTS watchlist (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   tmdb_id     INTEGER NOT NULL,

@@ -500,7 +500,11 @@ function renderDirChip() {
 
 function groupHeading(m) {
 	let key = null;
-	if (lib.sort === 'year_desc' || lib.sort === 'year_asc') key = m.year ? String(m.year) : 'Ukjent år';
+	const byYear = lib.sort === 'year_desc' || lib.sort === 'year_asc';
+	// Plakatvisning sortert på år: ingen årsoverskrifter (med én film per år ble det én plakat per rad);
+	// årstallet står i stedet som merke på hver plakat (se libItemHtml)
+	if (byYear && lib.view !== 'list') return '';
+	if (byYear) key = m.year ? String(m.year) : 'Ukjent år';
 	else if (lib.sort === 'director') key = firstDirector(m.director) || 'Ukjent regissør';
 	if (key === null || key === lib.lastKey) return '';
 	lib.lastKey = key;
@@ -550,11 +554,16 @@ function libItemHtml(m) {
 			dim: !m.tmdb_id && !m.episode,
 		});
 	}
+	// Årstallsmerke nederst til venstre på plakaten når biblioteket er sortert på år
+	const yearTag =
+		(lib.sort === 'year_desc' || lib.sort === 'year_asc') && m.year
+			? `<span class="absolute bottom-1 left-1 rounded bg-slate-900/90 px-1.5 py-0.5 text-xs font-semibold text-amber-300">${esc(m.year)}</span>`
+			: '';
 	return `
 			<div class="relative">
 			<button ${movieAttr}
 				class="lib-item flex h-full w-full flex-col justify-start text-left bg-slate-800 plakatkort overflow-hidden ${hover}">
-				<div class="aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, shown)}</div>
+				<div class="relative aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, shown)}${yearTag}</div>
 				<div class="p-2">
 					${gridTitle(shown, m.avg_rating)}
 					<div class="text-xs text-slate-400">${meta}</div>
@@ -785,7 +794,7 @@ function renderAddResults(results) {
 			(m) => `
 		<button data-add='${esc(JSON.stringify({ id: m.id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'
 			class="add-pick w-full flex gap-3 text-left bg-slate-900 rounded-lg p-2 hover:ring-2 hover:ring-amber-400">
-			<div class="w-12 shrink-0 aspect-[2/3] bg-slate-700 rounded overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>
+			<div class="w-12 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>
 			<div class="min-w-0">
 				<div class="text-sm font-medium">${esc(m.title)} <span class="text-slate-400">${esc(m.year ?? '')}${m.media_type === 'tv' ? ' · TV' : ''}</span></div>
 				${m.original_title && m.original_title !== m.title ? `<div class="text-xs text-slate-500">${esc(m.original_title)}</div>` : ''}
@@ -1019,7 +1028,7 @@ async function searchFix() {
 					.map(
 						(m) => `
 			<button data-pick="${m.id}" data-mt="${m.media_type}" class="fix-pick w-full flex gap-3 text-left bg-slate-900 rounded-lg p-2 hover:ring-2 hover:ring-amber-400">
-				<div class="w-12 shrink-0 aspect-[2/3] bg-slate-700 rounded overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>
+				<div class="w-12 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>
 				<div class="min-w-0">
 					<div class="text-sm font-medium">${esc(m.title)} <span class="text-slate-400">${esc(m.year ?? '')}${m.media_type === 'tv' ? ' · TV' : ''}</span></div>
 					${m.original_title && m.original_title !== m.title ? `<div class="text-xs text-slate-500">${esc(m.original_title)}</div>` : ''}
@@ -1604,7 +1613,7 @@ async function lbSearch(row) {
 					.slice(0, 6)
 					.map(
 						(h, j) => `<button data-lb-pick="${j}" class="flex w-full items-center gap-2 rounded-lg p-1 text-left text-sm hover:bg-slate-700">
-					<div class="h-12 w-8 shrink-0 overflow-hidden rounded bg-slate-700">${h.poster_path ? `<img src="${posterSrc(h.poster_path, 'w92')}" alt="" class="h-full w-full object-cover" />` : ''}</div>
+					<div class="h-12 w-8 shrink-0 overflow-hidden bg-slate-700">${h.poster_path ? `<img src="${posterSrc(h.poster_path, 'w92')}" alt="" class="h-full w-full object-cover" />` : ''}</div>
 					<span>${esc(h.title)}${h.year ? ` <span class="text-slate-400">(${esc(h.year)}${h.media_type === 'tv' ? ' · TV' : ''})</span>` : h.media_type === 'tv' ? ' <span class="text-slate-400">(TV)</span>' : ''}${h.director ? `<br><span class="text-xs text-slate-400">${esc(h.director.split('|')[0])}</span>` : ''}</span></button>`,
 					)
 					.join('')
@@ -1713,7 +1722,7 @@ $('#lbw-file').addEventListener('change', async (e) => {
 	lb.data = d;
 	lb.found = null;
 	openLbModal(
-		`<p class="mt-1 text-sm text-slate-400">${d.films.length} filmer i filen. Legges på «Vil se» for ${esc(me)}. Filmer du alt har sett, eller som står der fra før, hoppes over.</p>
+		`<p class="mt-1 text-sm text-slate-400">${d.films.length} filmer i filen. Legges på «Vil se» for ${esc(me)}. Filmer som står der fra før, hoppes over. Filmer du har sett, tas med og fjernes når du legger inn en ny visning.</p>
 		<p id="lb-msg" class="mt-3 text-sm text-amber-300"></p>
 		<button id="lb-find" class="mt-3 rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900">Finn filmene</button>`,
 		'Letterboxd: Vil se (watchlist)',
@@ -1734,7 +1743,7 @@ async function saveLbWant(btn) {
 		const fixed = missing.length ? await saveLbUnmatched('want', missing, { source: 'Letterboxd' }).catch(() => 0) : 0;
 		status.textContent = '';
 		closeModal(true);
-		alert(`Ferdig. ${added} filmer lagt på «Vil se».${items.length - added ? `\n${items.length - added} var alt sett eller sto der fra før.` : ''}${fixed ? `\n${fixed} som ikke ble funnet, er lagt i «🛠 Å rette».` : ''}`);
+		alert(`Ferdig. ${added} filmer lagt på «Vil se».${items.length - added ? `\n${items.length - added} sto der fra før.` : ''}${fixed ? `\n${fixed} som ikke ble funnet, er lagt i «🛠 Å rette».` : ''}`);
 		setTab('lists');
 		wantState.user = me;
 		listsSub = 'want';
@@ -2802,7 +2811,7 @@ function listResultRow(m, source) {
 			: `<button data-list-add='${data}' class="shrink-0 rounded-full bg-amber-400 text-slate-900 text-sm font-semibold px-3 py-1">＋ Legg til</button>`;
 	const extra = source === 'lib' ? `<div class="text-xs text-emerald-300">📀 ${esc(String(m.formats || '').split('|').map(fmtLabel).join(' · '))}</div>` : libBadge(m.library_formats);
 	return `<div class="flex items-center gap-3 bg-slate-800 rounded-xl p-2">
-		<div class="w-10 shrink-0 aspect-[2/3] bg-slate-700 rounded overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>
+		<div class="w-10 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>
 		<div class="min-w-0 flex-1">
 			<div class="text-sm font-medium leading-tight">${esc(m.title)}</div>
 			<div class="text-xs text-slate-400">${esc(m.year ?? '')}${m.media_type === 'tv' ? ' · TV' : ''}</div>
@@ -2996,7 +3005,7 @@ async function fixSearch(row) {
 					.slice(0, 6)
 					.map(
 						(h, j) => `<button data-fix-pick="${j}" class="flex w-full items-center gap-2 rounded-lg p-1 text-left text-sm hover:bg-slate-700">
-					<div class="h-12 w-8 shrink-0 overflow-hidden rounded bg-slate-700">${h.poster_path ? `<img src="${posterSrc(h.poster_path, 'w92')}" alt="" class="h-full w-full object-cover" />` : ''}</div>
+					<div class="h-12 w-8 shrink-0 overflow-hidden bg-slate-700">${h.poster_path ? `<img src="${posterSrc(h.poster_path, 'w92')}" alt="" class="h-full w-full object-cover" />` : ''}</div>
 					<span>${esc(h.title)}${h.year ? ` <span class="text-slate-400">(${esc(h.year)}${h.media_type === 'tv' ? ' · TV' : ''})</span>` : h.media_type === 'tv' ? ' <span class="text-slate-400">(TV)</span>' : ''}${h.director ? `<br><span class="text-xs text-slate-400">${esc(h.director.split('|')[0])}</span>` : ''}</span></button>`,
 					)
 					.join('')
@@ -3470,7 +3479,7 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 			<input id="seen-cb" type="checkbox" ${iSeen ? 'checked' : ''} ${mine ? 'disabled' : ''} class="h-5 w-5 shrink-0 accent-amber-400" />
 			<span>${EYE} Jeg har sett denne${mine ? ' <span class="text-xs text-slate-500">(har karakter, regnes som sett)</span>' : ''}</span>
 		</label>
-		${iSeen ? '' : `<button id="want-btn" type="button" aria-pressed="${iWant}" title="${iWant ? 'Står på «Vil se». Trykk for å fjerne.' : 'Legg på «Vil se»'}" class="mb-3 rounded-full px-3 py-1.5 text-sm ${iWant ? 'bg-amber-400 text-slate-900 font-semibold' : 'border border-slate-700 text-slate-300 hover:text-white'}">🎯 Vil se</button>`}`
+		<button id="want-btn" type="button" aria-pressed="${iWant}" title="${iWant ? `Står på «Vil se». Trykk for å fjerne.${iSeen ? ' Fjernes av seg selv når du legger til en ny visning.' : ''}` : iSeen ? 'Legg på «Vil se» for å se den igjen' : 'Legg på «Vil se»'}" class="mb-3 rounded-full px-3 py-1.5 text-sm ${iWant ? 'bg-amber-400 text-slate-900 font-semibold' : 'border border-slate-700 text-slate-300 hover:text-white'}">🎯 Vil se${iSeen ? ' igjen' : ''}</button>`
 				: ''
 		}
 		${
@@ -3542,7 +3551,7 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 	initStarPicker($('#rate-stars'), mine, pick);
 	$('#rate-clear')?.addEventListener('click', () => saveRating(null));
 
-	// «🎯 Vil se»: legg til eller fjern (filmen fjernes av seg selv når den merkes som sett)
+	// «🎯 Vil se»: legg til eller fjern. Filmen fjernes av seg selv når den blir sett første gang, eller ved en ny visning.
 	$('#want-btn')?.addEventListener('click', async (e) => {
 		e.currentTarget.disabled = true;
 		try {
@@ -3584,6 +3593,7 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 	const refreshAfter = () => {
 		initRatings(movie, mt, onMine);
 		if (seenVisible()) loadSeen();
+		if (wantVisible()) loadWant(); // en ny visning fjerner filmen fra «Vil se»
 	};
 	const saved = (text, ok = true) => {
 		const el = $('#seen-saved');
@@ -3791,7 +3801,7 @@ async function openEpisode(m) {
 	const meta = [m.year || '', m.runtime ? `${esc(m.runtime)} min` : '', esc(String(m.formats || '').split('|').filter(Boolean).map(fmtLabel).join(' · '))].filter(Boolean).join(' · ');
 	$('#modal-body').innerHTML = `
 		<div class="flex gap-4 pr-6">
-			<div class="w-28 shrink-0 aspect-[2/3] bg-slate-700 rounded-lg overflow-hidden">${posterTag(m.poster_path, m.title, 'w342')}</div>
+			<div class="w-28 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(m.poster_path, m.title, 'w342')}</div>
 			<div class="min-w-0">
 				<h2 class="text-xl font-bold leading-tight pr-10">${esc(m.title)}</h2>
 				<div class="text-slate-400 text-sm">${meta}</div>
@@ -3831,7 +3841,7 @@ async function openMovie(movie) {
 	$('#modal-body').innerHTML = `
 		${filmFromDirector && dirState.data ? `<button data-film-back class="mb-3 text-sm text-slate-400 hover:text-white">← ${esc(dirState.data.person.name)}</button>` : ''}
 		<div class="flex gap-4 pr-6">
-			<div class="w-28 shrink-0 aspect-[2/3] bg-slate-700 rounded-lg overflow-hidden">${posterTag(movie.poster_path, movie.title, 'w342')}</div>
+			<div class="w-28 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(movie.poster_path, movie.title, 'w342')}</div>
 			<div class="min-w-0">
 				<h2 class="text-xl font-bold leading-tight pr-10">${esc(movie.title)}</h2>
 				<div class="text-slate-400 text-sm">${esc(movie.year ?? '')}</div>
@@ -4332,7 +4342,7 @@ async function loadNights() {
 			.map(
 				(n) => `
 			<button data-night="${n.id}" class="w-full text-left bg-slate-800 rounded-xl p-3 flex gap-3 items-center hover:ring-2 hover:ring-amber-400 ${n.status === 'open' ? '' : 'opacity-80'}">
-				${n.winner_poster ? `<div class="w-12 shrink-0 aspect-[2/3] bg-slate-700 rounded overflow-hidden">${posterTag(n.winner_poster, n.winner_title, 'w92')}</div>` : ''}
+				${n.winner_poster ? `<div class="w-12 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(n.winner_poster, n.winner_title, 'w92')}</div>` : ''}
 				<div class="min-w-0 flex-1">
 					<div class="font-semibold leading-tight break-words">${esc(n.title)}</div>
 					<div class="text-sm text-slate-400">${esc(nightDate(n.date))} · ${nightWhen(n.date)}</div>
@@ -4401,7 +4411,7 @@ async function openNight(id) {
 			${
 				winner
 					? `<div class="mt-3 rounded-xl bg-amber-400/15 p-3 flex gap-3 items-center">
-				<button data-movie='${esc(JSON.stringify({ id: winner.tmdb_id, title: winner.title, year: winner.year, poster_path: winner.poster_path }))}' class="night-movie w-20 shrink-0 aspect-[2/3] bg-slate-700 rounded overflow-hidden">${posterTag(winner.poster_path, winner.title, 'w185')}</button>
+				<button data-movie='${esc(JSON.stringify({ id: winner.tmdb_id, title: winner.title, year: winner.year, poster_path: winner.poster_path }))}' class="night-movie w-20 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(winner.poster_path, winner.title, 'w185')}</button>
 				<div class="min-w-0 text-amber-300"><div class="text-xs uppercase tracking-wide">🏆 Vi ser</div><div class="text-lg font-bold leading-tight break-words">${esc(winner.title)}</div><div class="text-sm">${winner.year || ''}</div></div>
 			</div>`
 					: ''
@@ -4428,7 +4438,7 @@ async function openNight(id) {
 						const isWinner = w.id === night.winner_wish_id;
 						return `
 			<div class="bg-slate-800 rounded-xl p-3 flex gap-3 ${isWinner ? 'ring-2 ring-amber-400' : ''}">
-				<button data-movie='${esc(JSON.stringify({ id: w.tmdb_id, title: w.title, year: w.year, poster_path: w.poster_path }))}' class="night-movie w-20 shrink-0 aspect-[2/3] bg-slate-700 rounded overflow-hidden">${posterTag(w.poster_path, w.title, 'w185')}</button>
+				<button data-movie='${esc(JSON.stringify({ id: w.tmdb_id, title: w.title, year: w.year, poster_path: w.poster_path }))}' class="night-movie w-20 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(w.poster_path, w.title, 'w185')}</button>
 				<div class="min-w-0 flex-1">
 					<div class="font-semibold leading-tight">${esc(w.title)} <span class="text-slate-400 font-normal text-sm">${w.year || ''}</span></div>
 					<div class="text-xs text-slate-400">Ønsket av ${esc(w.username)}${w.voters.length ? ` · 👍 ${w.voters.map(esc).join(', ')}` : ''}</div>
@@ -4543,7 +4553,7 @@ $('#night-q').addEventListener('input', (e) => {
 						.map(
 							(m) => `
 				<div class="flex items-center gap-3 bg-slate-800 rounded-xl p-2">
-					<div class="w-10 shrink-0 aspect-[2/3] bg-slate-700 rounded overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>
+					<div class="w-10 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>
 					<div class="min-w-0 flex-1"><div class="text-sm font-medium leading-tight">${esc(m.title)}</div><div class="text-xs text-slate-400">${esc(m.year ?? '')}</div>${libBadge(m.library_formats)}</div>
 					<button data-wish='${esc(JSON.stringify({ tmdb_id: m.id, title: m.title, year: m.year, poster_path: m.poster_path }))}' class="shrink-0 rounded-full bg-amber-400 text-slate-900 text-sm font-semibold px-3 py-1">＋ Ønsk</button>
 				</div>`,
@@ -4629,6 +4639,7 @@ function renderDirector() {
 			}).join('')}</div>`
 		: '';
 	let lastYear = null;
+	const grid = lib.view !== 'list'; // samme valg (▦/☰) som Søk, Bibliotek og lister
 	$('#modal-body').innerHTML = `
 		${dirState.back ? `<button data-dir-back class="mb-3 text-sm text-slate-400 hover:text-white">← ${esc(dirState.back.title)}</button>` : ''}
 		<div class="flex items-center gap-4 pr-10">
@@ -4642,6 +4653,7 @@ function renderDirector() {
 		${roleChips}
 		<div class="mt-4 flex flex-wrap items-center gap-2">
 			${sortBtn('desc', 'Nyeste først')}${sortBtn('asc', 'Eldste først')}
+			<button data-dir-view type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 text-base leading-7" title="${grid ? 'Vis som liste' : 'Vis som bildegalleri'}">${grid ? '☰' : '▦'}</button>
 			${
 				libOwnersRole.length
 					? `<span class="ml-auto flex flex-wrap justify-end gap-1">${libOwnersRole
@@ -4654,15 +4666,34 @@ function renderDirector() {
 						: ''
 			}
 		</div>
-		<div class="mt-3 overflow-hidden rounded-xl border border-slate-700">
+		<div class="${grid ? 'mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3' : 'mt-3 overflow-hidden rounded-xl border border-slate-700'}">
 			${rows
 				.map((f) => {
-					const head = f.year !== lastYear ? `<div class="bg-slate-900 px-3 py-1 text-sm font-semibold text-amber-300">${esc(f.year ?? 'Uten år')}</div>` : '';
+					// Årsoverskrifter bare i listevisning; i rutenettet står året på kortet (ellers blir det ofte én plakat per rad)
+					const head = !grid && f.year !== lastYear ? `<div class="bg-slate-900 px-3 py-1 text-sm font-semibold text-amber-300">${esc(f.year ?? 'Uten år')}</div>` : '';
 					lastYear = f.year;
+					const attr = `data-movie='${esc(JSON.stringify({ id: f.id, media_type: 'movie', title: f.title, year: f.year, poster_path: f.poster_path }))}'`;
+					// Plakatvisning (punkt 174): samme kort som i lister, med bidrag og rollenavn under
+					if (grid)
+						return (
+							listGridCard({
+								attr,
+								cls: 'dir-film',
+								poster: f.poster_path,
+								title: f.title,
+								year: f.year,
+								rating: f.avg_rating,
+								formats: f.library_formats,
+								runtime: f.runtime,
+								extra:
+									(dirState.role === 'all' ? `<div class="mt-1">${roleBadges(f)}</div>` : '') +
+									(f.as ? `<div class="mt-0.5 text-xs leading-tight text-slate-400">${dirState.role === 'actor' ? 'som ' : ''}${esc(f.as)}</div>` : ''),
+							})
+						);
 					return (
 						head +
 						filmRow({
-							attr: `data-movie='${esc(JSON.stringify({ id: f.id, media_type: 'movie', title: f.title, year: f.year, poster_path: f.poster_path }))}'`,
+							attr,
 							cls: 'dir-film',
 							poster: f.poster_path,
 							title: f.title,
@@ -4754,6 +4785,10 @@ $('#modal-body').addEventListener('click', (e) => {
 	const sort = e.target.closest('[data-dir-sort]');
 	if (sort) {
 		dirState.sort = sort.dataset.dirSort;
+		return renderDirector();
+	}
+	if (e.target.closest('[data-dir-view]')) {
+		toggleView(); // lagrer valget og oppdaterer knappene i de andre fanene
 		return renderDirector();
 	}
 	const only = e.target.closest('[data-dir-only]');
