@@ -1,4 +1,4 @@
-// «Sett» hentes side for side (punkt 181): sidene henger sammen, i samme rekkefølge som hele listen, med riktige totaler
+// «Sett» hentes side for side (punkt 182): sidene henger sammen, i samme rekkefølge som hele listen, med riktige totaler
 import { beforeAll, describe, expect, it } from 'vitest'
 import { api, DB, lagSkjema, loggInn } from './hjelp'
 

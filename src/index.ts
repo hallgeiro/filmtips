@@ -562,7 +562,7 @@ async function englishTitle(c: Ctx, kind: 'movie' | 'tv', id: number): Promise<s
 const TITLE_MAX_AGE = '-180 days'
 async function loadStoredTitles(c: Ctx, slots: TitleSlot[]) {
 	// Id-ene sendes som én JSON-verdi (json_each), 1 000 om gangen og i parallell. Før var det 40 per spørring etter
-	// hverandre, som ga over 200 D1-runder for «Sett» med 8 000 filmer i en ny Worker-instans (punkt 181).
+	// hverandre, som ga over 200 D1-runder for «Sett» med 8 000 filmer i en ny Worker-instans (punkt 182).
 	const parts: TitleSlot[][] = []
 	for (let i = 0; i < slots.length; i += 1000) parts.push(slots.slice(i, i + 1000))
 	await Promise.all(
@@ -1298,7 +1298,7 @@ app.get('/api/films/:username', async (c) => {
 		])
 		return c.json({ count: sum?.n ?? 0, rated: sum?.rated ?? 0, avg: sum?.avg ?? null, posters: posters.results.map((p) => p.poster_path) })
 	}
-	// ?limit=&offset=: én side om gangen (punkt 181). Appen henter de 200 nyeste først og resten etterpå, så første visning
+	// ?limit=&offset=: én side om gangen (punkt 182). Appen henter de 200 nyeste først og resten etterpå, så første visning
 	// kommer raskt også med 8 000+ filmer. Uten limit kommer alle. Sorteringen (siste visning, ellers dagen den ble markert)
 	// gjøres i SQL, så sidene henger sammen.
 	const limit = Math.min(Math.max(Number(c.req.query('limit')) || 0, 0), 20000) || 20000

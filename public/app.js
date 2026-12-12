@@ -3019,7 +3019,7 @@ const fmtDay = (d) => (d ? new Date(d + 'T12:00:00').toLocaleDateString('nb-NO',
 /* ---------- Sett og karakterer per bruker ---------- */
 const seenState = { user: '', filter: 'all', how: '', sort: 'recent', q: '', rows: [], limit: 200, partial: false, total: 0, rated: 0, cache: {}, load: 0 }; // limit: antall rader som vises (200 om gangen)
 
-// Sett-listen hentes i to steg (punkt 181): de 200 nyeste først, så de vises med en gang, og resten etterpå. Filtre og
+// Sett-listen hentes i to steg (punkt 182): de 200 nyeste først, så de vises med en gang, og resten etterpå. Filtre og
 // antall i nedtrekkene trenger hele listen og kommer når alt er hentet. Listen huskes per bruker, så neste gang vises
 // den med en gang og oppdateres i bakgrunnen.
 const SEEN_FIRST = 200;
