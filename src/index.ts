@@ -561,17 +561,24 @@ async function englishTitle(c: Ctx, kind: 'movie' | 'tv', id: number): Promise<s
 // første gang. Titler eldre enn 180 dager hentes på nytt. Mangler tabellen, går det som før (bare minne og TMDB).
 const TITLE_MAX_AGE = '-180 days'
 async function loadStoredTitles(c: Ctx, slots: TitleSlot[]) {
-	try {
-		for (let i = 0; i < slots.length; i += 40) {
-			const part = slots.slice(i, i + 40) // 2 verdier per tittel, høyst 100 per spørring
-			const { results } = await c.env.DB.prepare(
-				`SELECT kind, tmdb_id, title FROM title_en WHERE fetched_at > datetime('now', '${TITLE_MAX_AGE}') AND (kind, tmdb_id) IN (VALUES ${part.map(() => '(?, ?)').join(', ')})`,
-			)
-				.bind(...part.flatMap((sl) => [sl.kind, sl.id]))
-				.all<{ kind: string; tmdb_id: number; title: string }>()
-			for (const r of results) titleCache.set(`${r.kind}:${r.tmdb_id}`, r.title)
-		}
-	} catch {}
+	// Id-ene sendes som én JSON-verdi (json_each), 1 000 om gangen og i parallell. Før var det 40 per spørring etter
+	// hverandre, som ga over 200 D1-runder for «Sett» med 8 000 filmer i en ny Worker-instans (punkt 182).
+	const parts: TitleSlot[][] = []
+	for (let i = 0; i < slots.length; i += 1000) parts.push(slots.slice(i, i + 1000))
+	await Promise.all(
+		parts.map(async (part) => {
+			try {
+				const { results } = await c.env.DB.prepare(
+					`SELECT t.kind, t.tmdb_id, t.title FROM json_each(?) j
+					 JOIN title_en t ON t.kind = json_extract(j.value, '$[0]') AND t.tmdb_id = json_extract(j.value, '$[1]')
+					 WHERE t.fetched_at > datetime('now', '${TITLE_MAX_AGE}')`,
+				)
+					.bind(JSON.stringify(part.map((sl) => [sl.kind, sl.id])))
+					.all<{ kind: string; tmdb_id: number; title: string }>()
+				for (const r of results) titleCache.set(`${r.kind}:${r.tmdb_id}`, r.title)
+			} catch {}
+		}),
+	)
 }
 async function storeTitles(c: Ctx, slots: TitleSlot[]) {
 	const stmts = slots.map((sl) =>
@@ -1291,36 +1298,47 @@ app.get('/api/films/:username', async (c) => {
 		])
 		return c.json({ count: sum?.n ?? 0, rated: sum?.rated ?? 0, avg: sum?.avg ?? null, posters: posters.results.map((p) => p.poster_path) })
 	}
-	const [films, views] = await Promise.all([
+	// ?limit=&offset=: én side om gangen (punkt 182). Appen henter de 200 nyeste først og resten etterpå, så første visning
+	// kommer raskt også med 8 000+ filmer. Uten limit kommer alle. Sorteringen (siste visning, ellers dagen den ble markert)
+	// gjøres i SQL, så sidene henger sammen.
+	const limit = Math.min(Math.max(Number(c.req.query('limit')) || 0, 0), 20000) || 20000
+	const offset = Math.max(Number(c.req.query('offset')) || 0, 0)
+	const [films, views, sum] = await Promise.all([
 		c.env.DB.prepare(
-			`SELECT s.id, s.tmdb_id, s.media_type, s.title, s.year, s.poster_path, substr(s.seen_at, 1, 10) AS seen_day, r.rating,
+			`WITH s AS (
+			   SELECT s.*, COALESCE((SELECT MAX(v.seen_on) FROM viewings v WHERE v.tmdb_id = s.tmdb_id AND v.media_type = s.media_type
+			                           AND v.username = s.username AND v.seen_on IS NOT NULL), substr(s.seen_at, 1, 10)) AS date
+			   FROM seen_films s WHERE s.username = ? ORDER BY date DESC, s.id DESC LIMIT ? OFFSET ?
+			 )
+			 SELECT s.id, s.tmdb_id, s.media_type, s.title, s.year, s.poster_path, substr(s.seen_at, 1, 10) AS seen_day, s.date, r.rating,
 			        ${filmInfoCols('s')}
-			        			        (SELECT group_concat(${ownedFormats('l.')}, '|') FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type) AS library_formats
-			 FROM seen_films s ${filmInfoJoin('s')}
+			        (SELECT group_concat(${ownedFormats('l.')}, '|') FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type) AS library_formats
+			 FROM s ${filmInfoJoin('s')}
 			 LEFT JOIN ratings r ON r.tmdb_id = s.tmdb_id AND r.media_type = s.media_type AND r.username = s.username
-			 WHERE s.username = ? ORDER BY s.seen_at DESC, s.id DESC LIMIT 20000`,
+			 ORDER BY s.date DESC, s.id DESC`,
 		)
-			.bind(name)
+			.bind(name, limit, offset)
 			.all<any>(),
 		c.env.DB.prepare(`SELECT id, tmdb_id, media_type, how, seen_on FROM viewings WHERE username = ? ORDER BY COALESCE(seen_on, '') DESC, id DESC`)
 			.bind(name)
 			.all<{ id: number; tmdb_id: number; media_type: string; how: string | null; seen_on: string | null }>(),
+		// Totalt antall og antall med karakter, så appen kan vise riktige tall før alle sidene er hentet
+		c.env.DB.prepare(
+			`SELECT COUNT(*) AS n, COUNT(r.rating) AS rated FROM seen_films s
+			 LEFT JOIN ratings r ON r.tmdb_id = s.tmdb_id AND r.media_type = s.media_type AND r.username = s.username WHERE s.username = ?`,
+		)
+			.bind(name)
+			.first<{ n: number; rated: number }>(),
 	])
 	const byFilm = new Map<string, typeof views.results>()
 	for (const v of views.results) {
 		const k = `${v.media_type}:${v.tmdb_id}`
 		byFilm.set(k, [...(byFilm.get(k) ?? []), v])
 	}
-	// `date` = siste visningsdato, ellers dagen filmen ble markert som sett. Nyeste først.
-	const results = films.results
-		.map((f) => {
-			const viewings = byFilm.get(`${f.media_type}:${f.tmdb_id}`) ?? []
-			const latest = viewings.map((v) => v.seen_on).filter(Boolean).sort().pop() ?? null
-			return { ...f, viewings, date: latest ?? f.seen_day }
-		})
-		.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.id - a.id))
+	// `date` = siste visningsdato, ellers dagen filmen ble markert som sett. Nyeste først (sortert i SQL).
+	const results = films.results.map((f) => ({ ...f, viewings: byFilm.get(`${f.media_type}:${f.tmdb_id}`) ?? [] }))
 	await fillDirectors(c, results)
-	return c.json({ results })
+	return c.json({ results, total: sum?.n ?? results.length, rated: sum?.rated ?? 0, offset })
 })
 
 /* ---------- Kommentarer på anbefalinger ---------- */
