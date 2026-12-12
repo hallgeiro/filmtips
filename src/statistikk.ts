@@ -458,3 +458,90 @@ export async function statsFor(db: D1Database, users: string[], period: Period, 
 	}))
 	return { period, users: out, pairs, disagreements }
 }
+
+// ---------- Oppdag (trinn 4b, punkt 201) ----------
+// Klassikere du ikke har sett: hvor mange av filmene i en liste i appen (f.eks. IMDb Top 250 eller Sight and Sound, importert
+// fra Letterboxd som vanlig liste) hver valgt person har sett, og de første usette i listens rekkefølge.
+export type ListProgress = {
+	lists: { id: number; title: string; username: string; count: number }[] // lister med minst 10 filmer, størst først
+	list: { id: number; title: string; username: string; count: number } | null
+	users: { name: string; seen: number }[]
+	unseen: { tmdb_id: number; media_type: string; title: string; year: string | null; poster_path: string | null; place: number; seen_by: string[]; missing: string[] }[]
+}
+export async function listProgress(db: D1Database, users: string[], listId: number | null): Promise<ListProgress> {
+	const { results: lists } = await db
+		.prepare(
+			`SELECT l.id, l.title, l.username, (SELECT COUNT(*) FROM film_list_items i WHERE i.list_id = l.id) count FROM film_lists l
+			 WHERE (SELECT COUNT(*) FROM film_list_items i WHERE i.list_id = l.id) >= 10 ORDER BY count DESC, l.id LIMIT 100`,
+		)
+		.all<{ id: number; title: string; username: string; count: number }>()
+	const list = lists.find((l) => l.id === listId) ?? lists[0] ?? null
+	if (!list || !users.length) return { lists, list, users: users.map((name) => ({ name, seen: 0 })), unseen: [] }
+	const ph = users.map(() => '?').join(',')
+	const { results: items } = await db
+		.prepare(
+			`SELECT i.tmdb_id, i.media_type, i.title, i.year, i.poster_path,
+			   (SELECT group_concat(s.username, '|') FROM seen_films s WHERE s.tmdb_id = i.tmdb_id AND s.media_type = i.media_type AND s.username IN (${ph})) seen
+			 FROM film_list_items i WHERE i.list_id = ? ORDER BY i.position, i.id`,
+		)
+		.bind(...users, list.id)
+		.all<{ tmdb_id: number; media_type: string; title: string; year: string | null; poster_path: string | null; seen: string | null }>()
+	const rows = items.map((r, i) => ({ ...r, place: i + 1, seen_by: r.seen ? String(r.seen).split('|') : [] }))
+	return {
+		lists,
+		list,
+		users: users.map((name) => ({ name, seen: rows.filter((r) => r.seen_by.includes(name)).length })),
+		// Usette for minst én av de valgte, i listens rekkefølge (høyst 30)
+		unseen: rows
+			.filter((r) => r.seen_by.length < users.length)
+			.slice(0, 30)
+			.map(({ seen, ...r }) => ({ ...r, missing: users.filter((u) => !r.seen_by.includes(u)) })),
+	}
+}
+
+// Vil se på strømming: filmene på Vil se for de valgte, med strømmetjenestene de er inkludert i (abonnement) i Norge.
+// `lookup` henter tjenestene for én film (TMDB/JustWatch, hurtigbufret et døgn). Høyst MAX_STREAM filmer, 8 oppslag om gangen.
+const MAX_STREAM = 400
+export async function watchlistStreaming(
+	db: D1Database,
+	users: string[],
+	lookup: (kind: 'movie' | 'tv', id: number) => Promise<{ id: number; name: string; logo_path: string | null }[] | null>,
+) {
+	if (!users.length) return { checked: 0, failed: 0, total: 0, services: [] as any[] }
+	const ph = users.map(() => '?').join(',')
+	const { results } = await db
+		.prepare(
+			`SELECT tmdb_id, media_type, MAX(title) title, MAX(year) year, MAX(poster_path) poster_path, group_concat(username, '|') who
+			 FROM watchlist WHERE username IN (${ph}) GROUP BY tmdb_id, media_type ORDER BY MIN(added_at) DESC`,
+		)
+		.bind(...users)
+		.all<{ tmdb_id: number; media_type: string; title: string; year: string | null; poster_path: string | null; who: string }>()
+	const films = results.slice(0, MAX_STREAM)
+	const found: ({ id: number; name: string; logo_path: string | null }[] | null)[] = new Array(films.length)
+	let next = 0
+	await Promise.all(
+		Array.from({ length: 8 }, async () => {
+			while (next < films.length) {
+				const i = next++
+				const f = films[i]
+				found[i] = await lookup(f.media_type === 'tv' ? 'tv' : 'movie', f.tmdb_id).catch(() => null)
+			}
+		}),
+	)
+	const services = new Map<number, { id: number; name: string; logo_path: string | null; films: any[]; by: Record<string, number> }>()
+	films.forEach((f, i) => {
+		for (const p of found[i] ?? []) {
+			const s = services.get(p.id) ?? { ...p, films: [], by: {} }
+			const who = String(f.who).split('|')
+			s.films.push({ tmdb_id: f.tmdb_id, media_type: f.media_type, title: f.title, year: f.year, poster_path: f.poster_path, who })
+			for (const u of who) s.by[u] = (s.by[u] ?? 0) + 1
+			services.set(p.id, s)
+		}
+	})
+	return {
+		total: results.length,
+		checked: films.length,
+		failed: found.filter((x) => x === null).length,
+		services: [...services.values()].sort((a, b) => b.films.length - a.films.length || a.name.localeCompare(b.name)),
+	}
+}

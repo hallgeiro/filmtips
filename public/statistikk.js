@@ -1,5 +1,5 @@
 /*
- * Statistikk-dashboardet (punkt 189, 192, 195 og 199, skisse D «Alt samlet, ryddig», valgt av eieren 2026-12-12).
+ * Statistikk-dashboardet (punkt 189, 192, 195, 199 og 201, skisse D «Alt samlet, ryddig», valgt av eieren 2026-12-12).
  * Fanen «Statistikk»: nedtrekk for personer og periode, underfaner og kort som kan legges sammen.
  * Tallene kommer fra GET /api/stats (src/statistikk.ts). Lastes etter app.js og bruker hjelperne derfra
  * ($, esc, ik, api, users, me, initials, openMovie, posterSrc, SEEN_HOW).
@@ -16,6 +16,7 @@ const ST_SUBS = [
 	['vaner', 'Tid og vaner'],
 	['smak', 'Smak'],
 	['verden', 'Verden'],
+	['oppdag', 'Oppdag'],
 	['samling', 'Bibliotek og lister'],
 ];
 const ST_WEEKDAYS = ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag'];
@@ -31,7 +32,7 @@ let stMenuOpen = false;
 let stYearOpen = false;
 
 const stSave = () =>
-	localStorage.setItem(ST_KEY, JSON.stringify({ users: stState.users, period: stState.period, sub: stState.sub, closed: stState.closed }));
+	localStorage.setItem(ST_KEY, JSON.stringify({ users: stState.users, period: stState.period, sub: stState.sub, closed: stState.closed, listId: stState.listId || null }));
 const stNum = (n) => (n == null ? '–' : Number(n).toLocaleString('nb-NO', { maximumFractionDigits: 1 }));
 const stIni = (name) => initials[name] || name;
 const stColor = (name) => {
@@ -190,6 +191,7 @@ function stSection(sub, people) {
 	if (sub === 'smak') return stTaste(people, per);
 	if (sub === 'samling') return stCollection(people);
 	if (sub === 'verden') return stWorld(people, per);
+	if (sub === 'oppdag') return stDiscover(people);
 	return stOverview(people, per);
 }
 
@@ -215,7 +217,7 @@ function stOverview(people, per) {
 		) +
 		stGoals(people) +
 		stMilestones(people) +
-		`<p class="st-note" style="margin:4px 2px 12px">Kommer senere: strømmetjenester og klassikere du ikke har sett.</p>`
+		`<p class="st-note" style="margin:4px 2px 12px">Klassikere du ikke har sett og Vil se på strømming står under «Oppdag».</p>`
 	);
 }
 
@@ -484,6 +486,85 @@ function stMilestones(people) {
 	);
 }
 
+/* ---------- Oppdag (trinn 4b, punkt 201) ---------- */
+// Hentes for seg (ikke med resten av statistikken), først når underfanen åpnes. Svarene huskes for samme personer og liste.
+const stDisc = { listKey: '', list: null, streamKey: '', stream: null, open: {} };
+function stDiscLoad() {
+	const who = stState.users.join(',');
+	const lk = `${who}|${stState.listId || ''}`;
+	if (stDisc.listKey !== lk) {
+		stDisc.listKey = lk;
+		stDisc.list = null;
+		api(`/api/stats/list?${new URLSearchParams({ users: who, ...(stState.listId ? { id: stState.listId } : {}) })}`)
+			.then((d) => { if (stDisc.listKey === lk) (stDisc.list = d), renderStats(); })
+			.catch((e) => { if (stDisc.listKey === lk) (stDisc.list = { error: e.message }), renderStats(); });
+	}
+	if (stDisc.streamKey !== who) {
+		stDisc.streamKey = who;
+		stDisc.stream = null;
+		api(`/api/stats/streaming?${new URLSearchParams({ users: who })}`)
+			.then((d) => { if (stDisc.streamKey === who) (stDisc.stream = d), renderStats(); })
+			.catch((e) => { if (stDisc.streamKey === who) (stDisc.stream = { error: e.message }), renderStats(); });
+	}
+}
+
+function stDiscover(people) {
+	stDiscLoad();
+	const L = stDisc.list;
+	let classics;
+	if (!L) classics = `<p class="st-note">Henter …</p>`;
+	else if (L.error) classics = `<p class="st-note">Kunne ikke hente: ${esc(L.error)}</p>`;
+	else if (!L.list)
+		classics = `<p class="st-note">Ingen lister med minst 10 filmer ennå. Importer f.eks. IMDb Top 250 eller Sight and Sound fra Letterboxd under Lister → «Fra Letterboxd» → «Én liste…» (kopier listen til din egen Letterboxd-konto først, så den kommer med i eksporten).</p>`;
+	else {
+		const sel = `<select id="st-list" class="st-select" aria-label="Liste">${L.lists
+			.map((l) => `<option value="${l.id}" ${l.id === L.list.id ? 'selected' : ''}>${esc(l.title)} (${stNum(l.count)}, ${esc(l.username)})</option>`)
+			.join('')}</select>`;
+		const meters = L.users
+			.map((u) => {
+				const p = stPct(u.seen, L.list.count);
+				return `<div class="st-li"><span style="min-width:120px"><i class="st-dot" style="background:${stColor(u.name)}"></i> ${esc(u.name)}</span><div class="st-meter"><div style="width:${p}%;background:${stColor(u.name)}"></div></div><b style="min-width:110px;text-align:right">${stNum(u.seen)} av ${stNum(L.list.count)}</b></div>`;
+			})
+			.join('');
+		const many = L.users.length > 1;
+		const rows = L.unseen
+			.slice(0, 15)
+			.map(
+				(f) => `<div class="st-li"><span class="st-subtitle" style="min-width:26px">${f.place}</span>${stPoster(f.poster_path)}<span class="st-grow">${stFilm(f)}${f.year ? ` <span class="st-subtitle">${esc(f.year)}</span>` : ''}${
+					many ? `<br><span class="st-subtitle">${f.seen_by.length ? `Sett av ${f.seen_by.map(esc).join(', ')}` : 'Ingen av dere har sett den'}</span>` : ''
+				}</span>${many ? f.missing.map((u) => `<i class="st-dot" title="${esc(u)} har ikke sett den" style="background:${stColor(u)}"></i>`).join('') : ''}</div>`,
+			)
+			.join('');
+		classics =
+			`<div class="st-top" style="margin:0 0 8px">${sel}</div>${meters}` +
+			(rows ? `<div class="st-subtitle" style="margin:10px 0 2px">Neste å se, i listens rekkefølge${many ? ' (prikkene viser hvem som mangler den)' : ''}</div><div class="st-list">${rows}</div>` : `<p class="st-note">Alle har sett alt på listen!</p>`) +
+			`<p class="st-note">Bruker alle lister i appen med minst 10 filmer. Flere klassikerlister (IMDb Top 250, Sight and Sound) importeres fra Letterboxd under Lister.</p>`;
+	}
+	const S = stDisc.stream;
+	let stream;
+	if (!S) stream = `<p class="st-note">Sjekker strømmetjenestene for filmene på Vil se … (kan ta noen sekunder første gang)</p>`;
+	else if (S.error) stream = `<p class="st-note">Kunne ikke hente: ${esc(S.error)}</p>`;
+	else if (!S.total) stream = `<p class="st-note">Ingen filmer på Vil se for de valgte.</p>`;
+	else {
+		const svc = S.services
+			.map((sv) => {
+				const open = stDisc.open[sv.id];
+				const logo = sv.logo_path ? `<img class="st-poster" style="border-radius:8px;height:32px;width:32px" src="https://image.tmdb.org/t/p/w92${esc(sv.logo_path)}" alt="" loading="lazy">` : `<span class="st-poster"></span>`;
+				const by = Object.entries(sv.by).map(([u, n]) => `${esc(u)} ${stNum(n)}`).join(', ');
+				return `<div class="st-li" style="cursor:pointer" data-st-svc="${sv.id}">${logo}<span class="st-grow"><b>${esc(sv.name)}</b>${people.length > 1 ? `<br><span class="st-subtitle">${by}</span>` : ''}</span><b>${stNum(sv.films.length)} filmer</b> ${open ? '▴' : '▾'}</div>${
+					open ? `<div class="st-list" style="margin:0 0 8px 40px">${sv.films.map((f) => `<div class="st-li">${stPoster(f.poster_path)}<span class="st-grow">${stFilm(f)}${f.year ? ` <span class="st-subtitle">${esc(f.year)}</span>` : ''}</span></div>`).join('')}</div>` : ''
+				}`;
+			})
+			.join('');
+		stream =
+			S.failed === S.checked
+				? `<p class="st-note">Fikk ikke kontakt med TMDB nå. Prøv igjen senere.</p>`
+				: (svc ? `<div class="st-list">${svc}</div>` : `<p class="st-note">Ingen av filmene er inkludert i en strømmetjeneste i Norge nå.</p>`) +
+					`<p class="st-note">Bare tjenester der filmen er inkludert i abonnementet (ikke leie eller kjøp), i Norge. Sjekket ${stNum(S.checked)} av ${stNum(S.total)} filmer${S.failed ? `, ${stNum(S.failed)} kunne ikke sjekkes` : ''}. Data fra JustWatch via TMDB, oppdateres hvert døgn. Trykk på en tjeneste for å se filmene.</p>`;
+	}
+	return stCard('klassikere', 'Klassikere du ikke har sett', L?.list ? L.list.title : '', classics) + stCard('stromming', 'Vil se på strømming', 'Norge, nå', stream);
+}
+
 /* ---------- Verden og TMDB (trinn 3, punkt 195) ---------- */
 // Norske navn på land og språk fra nettleseren (Intl.DisplayNames); ukjente koder vises som de er
 const stNames = {};
@@ -686,6 +767,8 @@ document.addEventListener('click', (e) => {
 	}
 	const sub = t.closest('[data-st-sub]');
 	if (sub) return ((stState.sub = sub.dataset.stSub), stSave(), renderStats());
+	const svc = t.closest('[data-st-svc]');
+	if (svc && !t.closest('[data-st-movie]')) return ((stDisc.open[svc.dataset.stSvc] = !stDisc.open[svc.dataset.stSvc]), renderStats());
 	const cal = t.closest('[data-st-cal]');
 	if (cal) return ((stState.calUser = cal.dataset.stCal), renderStats());
 	const yu = t.closest('[data-st-yearuser]');
@@ -713,6 +796,11 @@ document.addEventListener('change', (e) => {
 		stState.users = users.filter((u) => set.has(u)); // samme rekkefølge som i USERS
 		stSave();
 		loadStats();
+	}
+	if (t.id === 'st-list') {
+		stState.listId = Number(t.value) || null;
+		stSave();
+		renderStats();
 	}
 	if (t.id === 'st-period') {
 		stState.period = t.value;

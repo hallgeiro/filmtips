@@ -1,6 +1,6 @@
 import { Hono, type Context } from 'hono'
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie'
-import { parseStatsQuery, statsFor } from './statistikk'
+import { listProgress, parseStatsQuery, statsFor, watchlistStreaming } from './statistikk'
 import { ChatRoom } from './chat'
 
 export { ChatRoom }
@@ -315,6 +315,21 @@ app.get('/api/stats', async (c) => {
 	const { users, period } = parseStatsQuery(c.req.query(), getUsers(c.env), await getIdentity(c))
 	const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Oslo' })
 	return c.json(await statsFor(c.env.DB, users, period, today))
+})
+
+// Oppdag (punkt 201): hvor mye de valgte har sett av en liste i appen, og Vil se på strømmetjenester i Norge
+app.get('/api/stats/list', async (c) => {
+	const { users } = parseStatsQuery(c.req.query(), getUsers(c.env), await getIdentity(c))
+	return c.json(await listProgress(c.env.DB, users, Number(c.req.query('id')) || null))
+})
+app.get('/api/stats/streaming', async (c) => {
+	const { users } = parseStatsQuery(c.req.query(), getUsers(c.env), await getIdentity(c))
+	return c.json(
+		await watchlistStreaming(c.env.DB, users, async (kind, id) => {
+			const data = await tmdb(c, `/${kind}/${id}/watch/providers`, {}, 86400)
+			return ((data.results?.NO?.flatrate ?? []) as any[]).map((p) => ({ id: p.provider_id, name: p.provider_name, logo_path: p.logo_path ?? null }))
+		}),
+	)
 })
 
 // Mål for året (punkt 199): hver person setter sitt eget mål for antall filmer (og ev. timer) i et år. 0 eller tomt fjerner målet.
