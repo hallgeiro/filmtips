@@ -1,6 +1,6 @@
 # Sesjonsnotat
 
-Skrevet 2026-12-09, sist oppdatert 2026-12-12 (punkt 172–193), ellers ved slutten av femte økt 2026-12-11 (egne biblioteker, tryggere innlogging, tilbake-knapp og hjemskjerm, automatiske tester, Tailwind som fil, sikkerhetskopier, «Ny versjon», sikkerhetshoder, titler i D1, nordiske originaltitler, «til toppen», inviterte til filmkveld, nedlasting på iPhone). Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Femte økt», «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
+Skrevet 2026-12-09, sist oppdatert 2026-12-12 (punkt 172–194), ellers ved slutten av femte økt 2026-12-11 (egne biblioteker, tryggere innlogging, tilbake-knapp og hjemskjerm, automatiske tester, Tailwind som fil, sikkerhetskopier, «Ny versjon», sikkerhetshoder, titler i D1, nordiske originaltitler, «til toppen», inviterte til filmkveld, nedlasting på iPhone). Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Femte økt», «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
 
 ## Hva prosjektet er
 
@@ -348,7 +348,7 @@ Skrevet ved slutten av femte økt 2026-12-11. Kopier blokken under inn som førs
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtips.hallgeirolsen.com.
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–193). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–194). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
 2. Sjekk at ingen pull requests står åpne (gh api repos/hallgeiro/filmtips/pulls).
 3. Fjerde økts endringer (95–130) er bekreftet live. Femte økt 2026-12-11 (132–169) står oppsummert i «Femte økt» i sesjonsnotatet; mye er ikke bekreftet på ekte iPhone ennå, så spør meg om det. Neste oppgave er å dele opp src/index.ts og public/app.js (punkt 0 i «Bestemt for neste økt»): vis meg en plan først. Lag deretter en oppgaveliste fra «Bestemt for neste økt» og spør hva som er viktigst (bl.a. «Stream»-knapp for strømming i Norge, anmeldelser fra Letterboxd, test av filmkveld, enkel bruksanvisning, TV-visning for Google TV og Node 20-varselet i «Tester»). Feile TMDB-treff retter jeg selv (punkt 6).
 
