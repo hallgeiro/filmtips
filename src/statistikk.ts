@@ -9,10 +9,13 @@
 // Trinn 3 (punkt 195): land, originalspråk og TMDB-snitt fra film_info (søk 14), og egen karakter mot TMDB-snittet.
 //
 // Periode: en visning hører til perioden etter datoen den ble sett (seen_on, ellers datoen den ble registrert).
-// Filmer som bare er krysset av som sett (uten visning) har ingen dato, og telles bare under «Alle år».
+// Filmer som bare er krysset av som sett (uten visning) telles i perioden etter datoen de ble krysset av (seen_films.seen_at,
+// punkt 197) som «filmer sett», med spilletid, sjanger, land og karakter, men ikke som visninger (kalender, rekker, ukedag).
+// Dager der noen krysset av mer enn BULK filmer, er etterregistrering (f.eks. Letterboxd-import) og telles ikke i perioder.
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const MAX_USERS = 8
+const BULK = 20 // flere avkrysninger enn dette på én dag regnes som etterregistrering
 const SEP = '\u001f' // skilletegn i group_concat (kan ikke stå i navn eller karakterer)
 
 type Period = { from: string; to: string } | null
@@ -52,6 +55,8 @@ export type UserStats = {
 	}
 	genres: { known: number; counts: Record<string, number> } // filmer med kjent sjanger; engelske navn som i CLZ/TMDB
 	directors: { name: string; n: number }[] // mest sette regissører (antall filmer), topp 10
+	marked: number // filmer i perioden som bare er krysset av som sett (uten visning), talt etter avkrysningsdatoen (punkt 197)
+	bulk_skipped: number // avkrysninger i perioden som ikke telles fordi de ble gjort på en dag med mer enn BULK avkrysninger
 	// Trinn 3 (punkt 195): fra film_info (TMDB). Samme grunnlag som `time` (alle sette filmer, eller filmene sett i perioden)
 	world: {
 		known: number // filmer med kjent land
@@ -87,6 +92,9 @@ type SeenInfo = {
 	vote: number | null
 	votes: number | null
 	my: number | null // egen karakter
+	sd: string // dato filmen ble krysset av som sett (YYYY-MM-DD)
+	hv: number // 1 = har minst én visning
+	year: string | null
 }
 const MIN_VOTES = 25 // TMDB-snitt med færre stemmer er for tilfeldig til å sammenligne med
 const splitNames = (x: string | null) => [...new Set(String(x ?? '').split('|').map((n) => n.trim()).filter(Boolean))]
@@ -121,11 +129,18 @@ export async function statsFor(db: D1Database, users: string[], period: Period, 
 	if (!users.length) return { period, users: [], pairs: [], disagreements: [] }
 	const ph = users.map(() => '?').join(',')
 	// Karakterer i perioden: filmer med en visning i perioden
+	// Karakterer i perioden: filmer med en visning i perioden, eller krysset av som sett i perioden uten visning (ikke på
+	// en dag med mer enn BULK avkrysninger), som i JS-koden under
 	const pRating = period
-		? `AND EXISTS (SELECT 1 FROM viewings v WHERE v.username = r.username AND v.tmdb_id = r.tmdb_id AND v.media_type = r.media_type
-		     AND COALESCE(v.seen_on, substr(v.created_at, 1, 10)) BETWEEN ? AND ?)`
+		? `AND (EXISTS (SELECT 1 FROM viewings v WHERE v.username = r.username AND v.tmdb_id = r.tmdb_id AND v.media_type = r.media_type
+		     AND COALESCE(v.seen_on, substr(v.created_at, 1, 10)) BETWEEN ? AND ?)
+		   OR EXISTS (SELECT 1 FROM seen_films s WHERE s.username = r.username AND s.tmdb_id = r.tmdb_id AND s.media_type = r.media_type
+		     AND substr(s.seen_at, 1, 10) BETWEEN ? AND ?
+		     AND NOT EXISTS (SELECT 1 FROM viewings v WHERE v.username = s.username AND v.tmdb_id = s.tmdb_id AND v.media_type = s.media_type)
+		     AND (SELECT COUNT(*) FROM seen_films s2 WHERE s2.username = s.username AND s2.seen_at >= substr(s.seen_at, 1, 10)
+		          AND s2.seen_at < date(s.seen_at, '+1 day')) <= ${BULK}))`
 		: ''
-	const pArgs = period ? [period.from, period.to] : []
+	const pArgs = period ? [period.from, period.to, period.from, period.to] : []
 	const q = (sql: string, ...args: unknown[]) => db.prepare(sql).bind(...args)
 	const res = await db.batch([
 		/* 0 */ q(`SELECT username u, COUNT(*) n FROM seen_films WHERE username IN (${ph}) GROUP BY username`, ...users),
@@ -203,12 +218,14 @@ export async function statsFor(db: D1Database, users: string[], period: Period, 
 		),
 		/* 14 */ q(
 			// Spilletid, sjanger og regissør for hver sett film: biblioteket først, så film_info (som i listene, punkt 180)
-			`SELECT s.username u, s.tmdb_id, s.media_type, s.title, s.poster_path,
+			`SELECT s.username u, s.tmdb_id, s.media_type, s.title, s.poster_path, s.year,
 			   COALESCE((SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type AND l.runtime > 0), NULLIF(fi.runtime, 0)) rt,
 			   COALESCE((SELECT MAX(l.genres) FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type AND l.genres <> ''), NULLIF(fi.genres, '')) g,
 			   COALESCE((SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type AND l.director <> ''), NULLIF(fi.director, '')) dir,
 			   NULLIF(fi.countries, '') c, NULLIF(fi.language, '') lang, fi.vote, fi.votes,
-			   (SELECT r.rating FROM ratings r WHERE r.username = s.username AND r.tmdb_id = s.tmdb_id AND r.media_type = s.media_type) my
+			   (SELECT r.rating FROM ratings r WHERE r.username = s.username AND r.tmdb_id = s.tmdb_id AND r.media_type = s.media_type) my,
+			   substr(s.seen_at, 1, 10) sd,
+			   EXISTS (SELECT 1 FROM viewings v WHERE v.username = s.username AND v.tmdb_id = s.tmdb_id AND v.media_type = s.media_type) hv
 			 FROM seen_films s LEFT JOIN film_info fi ON fi.media_type = s.media_type AND fi.tmdb_id = s.tmdb_id
 			 WHERE s.username IN (${ph})`,
 			...users,
@@ -250,15 +267,25 @@ export async function statsFor(db: D1Database, users: string[], period: Period, 
 			if (seenBefore.has(key) && (!period || (v.d >= period.from && v.d <= period.to))) (rewatches++, (rewatchMinutes += rtOf(key)))
 			seenBefore.add(key)
 		}
-		// Grunnlaget for spilletid, sjanger og regissør: alle sette filmer, eller filmene med visning i perioden
-		const base = period ? [...new Set(inPeriod.map((v) => `${v.media_type}:${v.tmdb_id}`))].map((k) => films.get(k)).filter((f): f is SeenInfo => !!f) : [...films.values()]
+		// Filmer som bare er krysset av som sett, i perioden (punkt 197). Dager med mer enn BULK avkrysninger hoppes over.
+		const perDay = new Map<string, number>()
+		for (const f of films.values()) perDay.set(f.sd, (perDay.get(f.sd) ?? 0) + 1)
+		const markedAll = period ? [...films.values()].filter((f) => !f.hv && f.sd >= period.from && f.sd <= period.to) : []
+		const marks = markedAll.filter((f) => (perDay.get(f.sd) ?? 0) <= BULK)
+		// Grunnlaget for spilletid, sjanger og regissør: alle sette filmer, eller filmene med visning eller avkrysning i perioden
+		const viewedKeys = new Set(inPeriod.map((v) => `${v.media_type}:${v.tmdb_id}`))
+		const base = period
+			? [...[...viewedKeys].map((k) => films.get(k)).filter((f): f is SeenInfo => !!f), ...marks]
+			: [...films.values()]
 		const timed = base.filter((f) => (f.rt ?? 0) > 0)
 		const buckets = [0, 0, 0, 0]
 		for (const f of timed) buckets[f.rt! < 90 ? 0 : f.rt! < 120 ? 1 : f.rt! < 150 ? 2 : 3]++
 		const movies = timed.filter((f) => f.media_type === 'movie').sort((a, b) => b.rt! - a.rt!)
 		const ref = (f: SeenInfo | undefined): FilmRef | null =>
 			f ? { tmdb_id: f.tmdb_id, media_type: f.media_type, title: f.title, poster_path: f.poster_path, runtime: f.rt! } : null
-		const minutes = period ? inPeriod.reduce((sum, v) => sum + rtOf(`${v.media_type}:${v.tmdb_id}`), 0) : timed.reduce((sum, f) => sum + f.rt!, 0) + rewatchMinutes
+		const minutes = period
+			? inPeriod.reduce((sum, v) => sum + rtOf(`${v.media_type}:${v.tmdb_id}`), 0) + marks.reduce((sum, f) => sum + (f.rt ?? 0), 0)
+			: timed.reduce((sum, f) => sum + f.rt!, 0) + rewatchMinutes
 		const genreCounts: Record<string, number> = {}
 		let genreKnown = 0
 		const dirCounts = new Map<string, number>()
@@ -318,6 +345,7 @@ export async function statsFor(db: D1Database, users: string[], period: Period, 
 			const vy = Number(v.d.slice(0, 4))
 			if (fy && vy >= fy) (ageSum += vy - fy), ageN++
 		}
+		for (const f of marks) filmYears.set(`${f.media_type}:${f.tmdb_id}`, yearOf(f.year))
 		// Rekker: flest dager på rad i perioden, og rekken som pågår nå (fram til i dag eller i går)
 		const sorted = Object.keys(days).sort()
 		let best = 0, run = 0
@@ -350,7 +378,7 @@ export async function statsFor(db: D1Database, users: string[], period: Period, 
 		return {
 			name,
 			seen_total: seenTotal.get(name)?.n ?? 0,
-			films: period ? new Set(inPeriod.map((v) => `${v.media_type}:${v.tmdb_id}`)).size : seenTotal.get(name)?.n ?? 0,
+			films: period ? viewedKeys.size + marks.length : seenTotal.get(name)?.n ?? 0,
 			viewings: inPeriod.length,
 			rewatches,
 			days_with_film: sorted.length,
@@ -379,6 +407,8 @@ export async function statsFor(db: D1Database, users: string[], period: Period, 
 			time: { minutes, films: base.length, known: timed.length, avg: timed.length ? Math.round(timed.reduce((a, f) => a + f.rt!, 0) / timed.length) : null, buckets, longest: ref(movies[0]), shortest: ref(movies[movies.length - 1]) },
 			genres: { known: genreKnown, counts: genreCounts },
 			directors,
+			marked: marks.length,
+			bulk_skipped: markedAll.length - marks.length,
 			world: { known: landKnown, countries, languages, lang_known: langKnown },
 			tmdb: tmdbStats,
 		}
