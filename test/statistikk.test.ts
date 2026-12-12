@@ -84,6 +84,23 @@ describe('Statistikk', () => {
 		expect(p.time.minutes).toBe(120 + 95 + 160 + 95) // hver visning i 2026
 	})
 
+	it('teller filmer som bare er krysset av som sett, men ikke etterregistrering (punkt 197)', async () => {
+		const merk = (id: number, dag: string) =>
+			DB.prepare(`INSERT INTO seen_films (tmdb_id, media_type, title, year, username, seen_at) VALUES (?, 'movie', ?, '2000', 'Daniel', ?)`).bind(id, `Film ${id}`, `${dag} 20:00:00`)
+		await DB.batch([
+			merk(1, '2026-11-23'), merk(2, '2026-11-23'), merk(5, '2025-01-01'),
+			...Array.from({ length: 21 }, (_, i) => merk(100 + i, '2026-02-01')), // import: telles ikke i 2026
+			DB.prepare(`INSERT INTO ratings (tmdb_id, media_type, title, username, rating) VALUES (1, 'movie', 'Film 1', 'Daniel', 8), (100, 'movie', 'Film 100', 'Daniel', 2)`),
+		])
+		const p = (await api('/api/stats?users=Daniel&from=2026-01-01&to=2026-12-31', { cookie: roy })).data.users[0]
+		expect(p).toMatchObject({ films: 2, viewings: 0, days_with_film: 0, marked: 2, bulk_skipped: 21 })
+		expect(p.time.minutes).toBe(120 + 95) // film 1 fra Roys bibliotek, film 2 fra film_info
+		expect(p.ratings.count).toBe(1) // film 100 er fra importdagen
+		expect(p.decades).toEqual({ '2000': 2 })
+		const a = (await api('/api/stats?users=Daniel', { cookie: roy })).data.users[0]
+		expect(a).toMatchObject({ films: 24, marked: 0 })
+	})
+
 	it('regner ut land, språk og smak mot TMDB (trinn 3)', async () => {
 		const u = (await api('/api/stats?users=Roy', { cookie: roy })).data.users[0]
 		expect(u.world).toEqual({ known: 2, countries: { US: 1, GB: 1, NO: 1 }, languages: { en: 1, no: 1, fr: 1 }, lang_known: 3 })

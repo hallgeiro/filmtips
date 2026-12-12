@@ -136,6 +136,19 @@ function stCoverage(people) {
 	return `Spilletid er kjent for ${parts.join(', ')} av filmene.${low ? ' Resten hentes fra TMDB når filmene vises i listene, eller alt på én gang med «Hent filminfo» i admin-linjen.' : ''}`;
 }
 
+// Forklaring av «Filmer sett» i en periode (punkt 197): visninger med dato, og filmer som bare er krysset av som sett
+function stMarkedNote(people) {
+	if (stState.period === 'all') return '«Filmer sett» er alle filmer i «Sett».';
+	const m = people.filter((u) => u.marked).map((u) => `${esc(u.name)} ${stNum(u.marked)}`);
+	const b = people.filter((u) => u.bulk_skipped).map((u) => `${esc(u.name)} ${stNum(u.bulk_skipped)}`);
+	return (
+		'«Filmer sett» i en periode er filmer med en visning med dato i perioden, og filmer som bare er krysset av som sett, på datoen de ble krysset av' +
+		(m.length ? ` (${m.join(', ')})` : '') +
+		'. Avkrysninger er ikke visninger, så de står ikke i kalenderen, rekkene eller ukedagene.' +
+		(b.length ? ` Dager med mer enn 20 avkrysninger regnes som etterregistrering og telles bare under «Alle år» (${b.join(', ')}).` : '')
+	);
+}
+
 /* ---------- Visning ---------- */
 function renderStats() {
 	const root = $('#stats-root');
@@ -198,7 +211,7 @@ function stOverview(people, per) {
 			'kpi',
 			'Nøkkeltall',
 			per,
-			`${stTiles(tiles, people)}<p class="st-note">«Filmer sett» i en periode er filmer med en visning med dato i perioden. Filmer som bare er krysset av som sett, telles under «Alle år». ${stCoverage(people)}</p>`,
+			`${stTiles(tiles, people)}<p class="st-note">${stMarkedNote(people)} ${stCoverage(people)}</p>`,
 		) +
 		`<p class="st-note" style="margin:4px 2px 12px">Kommer senere: mål for året, milepæler, strømmetjenester og klassikere du ikke har sett.</p>`
 	);
@@ -209,7 +222,9 @@ function stHabits(all, per) {
 	// Personer uten visninger med dato i perioden tas ikke med i diagrammene (de ville bare gitt tomme søyler)
 	const people = all.filter((u) => u.viewings);
 	const none = all.filter((u) => !u.viewings);
-	const noneNote = none.length ? `<p class="st-note" style="margin:0 2px 10px">Ingen visninger med dato ${per === 'alle år' ? '' : `i ${per} `}for ${none.map((u) => esc(u.name)).join(', ')}.</p>` : '';
+	const noneNote = none.length
+		? `<p class="st-note" style="margin:0 2px 10px">Ingen visninger med dato ${per === 'alle år' ? '' : `i ${per} `}for ${none.map((u) => esc(u.name)).join(', ')}.${none.some((u) => u.marked) ? ' Filmer som bare er krysset av som sett, telles under Oversikt og Smak, men ikke her. Legg til en visning i filmvinduet for å få dem med i kalenderen.' : ''}</p>`
+		: '';
 	if (!people.length) return noneNote + stLengths(all, per);
 	// Kalender for én person (velges med knappene når flere er med)
 	const cu = people.find((u) => u.name === stState.calUser) || people[0];
