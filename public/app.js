@@ -4584,6 +4584,7 @@ function renderDirector() {
 			}).join('')}</div>`
 		: '';
 	let lastYear = null;
+	const grid = lib.view !== 'list'; // samme valg (▦/☰) som Søk, Bibliotek og lister
 	$('#modal-body').innerHTML = `
 		${dirState.back ? `<button data-dir-back class="mb-3 text-sm text-slate-400 hover:text-white">← ${esc(dirState.back.title)}</button>` : ''}
 		<div class="flex items-center gap-4 pr-10">
@@ -4597,6 +4598,7 @@ function renderDirector() {
 		${roleChips}
 		<div class="mt-4 flex flex-wrap items-center gap-2">
 			${sortBtn('desc', 'Nyeste først')}${sortBtn('asc', 'Eldste først')}
+			<button data-dir-view type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 text-base leading-7" title="${grid ? 'Vis som liste' : 'Vis som bildegalleri'}">${grid ? '☰' : '▦'}</button>
 			${
 				libOwnersRole.length
 					? `<span class="ml-auto flex flex-wrap justify-end gap-1">${libOwnersRole
@@ -4609,15 +4611,34 @@ function renderDirector() {
 						: ''
 			}
 		</div>
-		<div class="mt-3 overflow-hidden rounded-xl border border-slate-700">
+		<div class="${grid ? 'mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3' : 'mt-3 overflow-hidden rounded-xl border border-slate-700'}">
 			${rows
 				.map((f) => {
-					const head = f.year !== lastYear ? `<div class="bg-slate-900 px-3 py-1 text-sm font-semibold text-amber-300">${esc(f.year ?? 'Uten år')}</div>` : '';
+					// Årsoverskrifter bare i listevisning; i rutenettet står året på kortet (ellers blir det ofte én plakat per rad)
+					const head = !grid && f.year !== lastYear ? `<div class="bg-slate-900 px-3 py-1 text-sm font-semibold text-amber-300">${esc(f.year ?? 'Uten år')}</div>` : '';
 					lastYear = f.year;
+					const attr = `data-movie='${esc(JSON.stringify({ id: f.id, media_type: 'movie', title: f.title, year: f.year, poster_path: f.poster_path }))}'`;
+					// Plakatvisning (punkt 174): samme kort som i lister, med bidrag og rollenavn under
+					if (grid)
+						return (
+							listGridCard({
+								attr,
+								cls: 'dir-film',
+								poster: f.poster_path,
+								title: f.title,
+								year: f.year,
+								rating: f.avg_rating,
+								formats: f.library_formats,
+								runtime: f.runtime,
+								extra:
+									(dirState.role === 'all' ? `<div class="mt-1">${roleBadges(f)}</div>` : '') +
+									(f.as ? `<div class="mt-0.5 text-xs leading-tight text-slate-400">${dirState.role === 'actor' ? 'som ' : ''}${esc(f.as)}</div>` : ''),
+							})
+						);
 					return (
 						head +
 						filmRow({
-							attr: `data-movie='${esc(JSON.stringify({ id: f.id, media_type: 'movie', title: f.title, year: f.year, poster_path: f.poster_path }))}'`,
+							attr,
 							cls: 'dir-film',
 							poster: f.poster_path,
 							title: f.title,
@@ -4709,6 +4730,10 @@ $('#modal-body').addEventListener('click', (e) => {
 	const sort = e.target.closest('[data-dir-sort]');
 	if (sort) {
 		dirState.sort = sort.dataset.dirSort;
+		return renderDirector();
+	}
+	if (e.target.closest('[data-dir-view]')) {
+		toggleView(); // lagrer valget og oppdaterer knappene i de andre fanene
 		return renderDirector();
 	}
 	const only = e.target.closest('[data-dir-only]');
