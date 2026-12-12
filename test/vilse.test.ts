@@ -1,4 +1,4 @@
-// «Vil se» med filmer man har sett: blir stående til en ny visning (punkt 172)
+// «Vil se» med filmer man har sett: blir stående til en ny visning (punkt 173)
 import { beforeAll, describe, expect, it } from 'vitest'
 import { api, DB, lagSkjema, loggInn } from './hjelp'
 
