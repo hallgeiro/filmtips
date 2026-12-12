@@ -1,5 +1,5 @@
 /*
- * Ikoner og fanelinje (punkt 183, variant A «Lucide» + C «faner nederst», valgt av eieren 2026-12-12).
+ * Ikoner og fanelinje (punkt 184, variant A «Lucide» + C «faner nederst», valgt av eieren 2026-12-12).
  * Ikonene ligger i public/ikoner.svg (Lucide, ISC-lisens) og brukes slik:
  *   <svg class="ik" aria-hidden="true"><use href="/ikoner.svg#search"></use></svg>   (i app.js: ik('search'))
  * De tar fargen fra teksten rundt (currentColor), så lyst og mørkt utseende virker av seg selv.
