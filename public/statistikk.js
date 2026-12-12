@@ -1,0 +1,500 @@
+/*
+ * Statistikk-dashboardet (punkt 187, skisse D «Alt samlet, ryddig», valgt av eieren 2026-12-12).
+ * Fanen «Statistikk»: nedtrekk for personer og periode, underfaner og kort som kan legges sammen.
+ * Tallene kommer fra GET /api/stats (src/statistikk.ts). Lastes etter app.js og bruker hjelperne derfra
+ * ($, esc, ik, api, users, me, initials, openMovie, posterSrc, SEEN_HOW).
+ * Valgene (personer, periode, underfane, lukkede kort) huskes i nettleseren under «filmtips_statistikk».
+ */
+const ST_KEY = 'filmtips_statistikk';
+const ST_THIS_YEAR = new Date().getFullYear();
+const ST_COLORS = {
+	dark: ['#fbbf24', '#60a5fa', '#2dd4bf', '#a78bfa', '#f472b6', '#a3e635', '#fb7185', '#38bdf8'],
+	light: ['#ea580c', '#2563eb', '#0d9488', '#7c3aed', '#be185d', '#4d7c0f', '#e11d48', '#0369a1'],
+};
+const ST_SUBS = [
+	['oversikt', 'Oversikt'],
+	['vaner', 'Tid og vaner'],
+	['smak', 'Smak'],
+	['samling', 'Bibliotek og lister'],
+];
+const ST_WEEKDAYS = ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag'];
+const ST_MONTHS = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
+
+const stState = { users: [], period: `year:${ST_THIS_YEAR}`, sub: 'oversikt', closed: {}, calUser: '', yearUser: '' };
+try {
+	Object.assign(stState, JSON.parse(localStorage.getItem(ST_KEY) || '{}'));
+} catch {}
+let stData = null;
+let stSeq = 0;
+let stMenuOpen = false;
+let stYearOpen = false;
+
+const stSave = () =>
+	localStorage.setItem(ST_KEY, JSON.stringify({ users: stState.users, period: stState.period, sub: stState.sub, closed: stState.closed }));
+const stNum = (n) => (n == null ? '–' : Number(n).toLocaleString('nb-NO', { maximumFractionDigits: 1 }));
+const stIni = (name) => initials[name] || name;
+const stColor = (name) => {
+	const set = document.documentElement.classList.contains('lys') ? ST_COLORS.light : ST_COLORS.dark;
+	const i = users.indexOf(name);
+	return set[(i < 0 ? 0 : i) % set.length];
+};
+const stIso = (d) => d.toISOString().slice(0, 10);
+const stDay = (s) => new Date(s + 'T00:00:00Z');
+
+// Perioden som datoer (null = alle år)
+function stRange(p = stState.period) {
+	const today = stIso(new Date());
+	if (p === '12m') {
+		const d = stDay(today);
+		d.setUTCDate(d.getUTCDate() - 364);
+		return { from: stIso(d), to: today };
+	}
+	const y = String(p).match(/^year:(\d{4})$/);
+	return y ? { from: `${y[1]}-01-01`, to: `${y[1]}-12-31` } : null;
+}
+const stPeriodLabel = (p = stState.period) => (p === 'all' ? 'alle år' : p === '12m' ? 'siste 12 måneder' : p.slice(5));
+
+async function loadStats() {
+	const known = stState.users.filter((u) => users.includes(u));
+	stState.users = known.length ? known : [me].filter(Boolean);
+	if (!stState.calUser || !stState.users.includes(stState.calUser)) stState.calUser = stState.users[0] || '';
+	const seq = ++stSeq;
+	if (!stData) $('#stats-root').innerHTML = `<p class="st-loading">Henter statistikk …</p>`;
+	const r = stRange();
+	const qs = new URLSearchParams({ users: stState.users.join(',') });
+	if (r) (qs.set('from', r.from), qs.set('to', r.to));
+	try {
+		const data = await api(`/api/stats?${qs}`);
+		if (seq !== stSeq) return;
+		stData = data;
+		renderStats();
+	} catch (e) {
+		if (seq === stSeq) $('#stats-root').innerHTML = `<p class="st-loading">Kunne ikke hente statistikk: ${esc(e.message)}</p>`;
+	}
+}
+
+/* ---------- Byggeklosser ---------- */
+const stChev = `<svg class="st-chev" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M5 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>`;
+
+function stCard(key, title, sub, body) {
+	const open = !stState.closed[key];
+	return `<section class="st-card">
+		<button type="button" class="st-head" data-st-card="${key}" aria-expanded="${open}">${stChev}<span class="st-title">${esc(title)}</span>${sub ? `<span class="st-subtitle">${esc(sub)}</span>` : ''}</button>
+		${open ? `<div class="st-body">${body}</div>` : ''}
+	</section>`;
+}
+
+// Nøkkeltall: én rute per tall, én linje per person
+const stTiles = (tiles, people) =>
+	`<div class="st-tiles">${tiles
+		.map(
+			([label, fn]) => `<div class="st-tile"><span class="st-tile-label">${esc(label)}</span>${people
+				.map((u) => `<span class="st-tile-row"><span class="st-ini" style="color:${stColor(u.name)}">${esc(stIni(u.name))}</span>${fn(u)}</span>`)
+				.join('')}</div>`,
+		)
+		.join('')}</div>`;
+
+// Liggende søyler: rows = [{ label, values: [{ name, v, txt }] }], skala = største verdi
+function stHBars(rows) {
+	const max = Math.max(1, ...rows.flatMap((r) => r.values.map((x) => x.v)));
+	return rows
+		.map(
+			(r) => `<div class="st-hrow"><span class="st-hlabel">${esc(r.label)}</span><div class="st-hbars">${r.values
+				.map((x) => `<div class="st-hbar"><div style="width:${Math.max(0.5, (x.v / max) * 82)}%;background:${stColor(x.name)}"></div><span>${esc(x.txt)}</span></div>`)
+				.join('')}</div></div>`,
+		)
+		.join('');
+}
+
+// Stående søyler: cols = [{ label, values: [{ name, v, txt }] }]
+function stVBars(cols) {
+	const max = Math.max(1, ...cols.flatMap((c) => c.values.map((x) => x.v)));
+	return `<div class="st-vchart">${cols
+		.map(
+			(c) => `<div class="st-vcol"><div class="st-vbars">${c.values
+				.map((x) => `<div title="${esc(`${x.name}: ${x.txt}`)}" style="height:${(x.v / max) * 100}%;background:${stColor(x.name)}"></div>`)
+				.join('')}</div><span class="st-vlabel">${esc(c.label)}</span></div>`,
+		)
+		.join('')}</div>`;
+}
+
+const stLegend = (people) =>
+	people.length > 1
+		? `<div class="st-legend">${people.map((u) => `<span><i class="st-dot" style="background:${stColor(u.name)}"></i>${esc(u.name)}</span>`).join('')}</div>`
+		: '';
+const stPct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+const stFilm = (f, extra = '') =>
+	`<button type="button" class="st-film" data-st-movie="${esc(JSON.stringify({ id: f.tmdb_id, media_type: f.media_type, title: f.title, poster_path: f.poster_path ?? null }))}">${esc(f.title)}</button>${extra}`;
+const stPoster = (p) => (p ? `<img class="st-poster" src="${posterSrc(p, 'w92')}" alt="" loading="lazy">` : `<span class="st-poster"></span>`);
+
+/* ---------- Visning ---------- */
+function renderStats() {
+	const root = $('#stats-root');
+	if (!root || !stData) return;
+	const people = stData.users;
+	const year = stState.period.startsWith('year:') ? stState.period.slice(5) : String(ST_THIS_YEAR);
+	const years = [];
+	for (let y = ST_THIS_YEAR; y >= ST_THIS_YEAR - 15; y--) years.push(y);
+	const label = stState.users.map(stIni).join(', ');
+	root.innerHTML = `
+		<div class="st-top">
+			<div class="st-menu">
+				<button type="button" class="st-btn" data-st-menu aria-expanded="${stMenuOpen}" aria-haspopup="true"><span class="st-dim">Personer:</span><b>${esc(label || 'ingen')}</b> ▾</button>
+				${
+					stMenuOpen
+						? `<div class="st-pop" role="group" aria-label="Velg personer">${users
+								.map(
+									(u) => `<label><input type="checkbox" data-st-user="${esc(u)}" ${stState.users.includes(u) ? 'checked' : ''}><i class="st-dot" style="background:${stColor(u)}"></i><span style="flex:1">${esc(u)}</span><span class="st-subtitle">${esc(stIni(u))}</span></label>`,
+								)
+								.join('')}</div>`
+						: ''
+				}
+			</div>
+			<select id="st-period" class="st-select" aria-label="Periode">
+				${[['all', 'Alle år'], ['12m', 'Siste 12 måneder'], ...years.map((y) => [`year:${y}`, String(y)])]
+					.map(([v, l]) => `<option value="${v}" ${stState.period === v ? 'selected' : ''}>${l}</option>`)
+					.join('')}
+			</select>
+			<button type="button" class="st-btn st-btn-on" data-st-year>${ik('calendar')} Ditt filmår ${esc(year)}</button>
+		</div>
+		<div class="st-subs" role="tablist">${ST_SUBS.map(([k, l]) => `<button type="button" role="tab" class="st-sub" data-st-sub="${k}" aria-selected="${stState.sub === k}">${l}</button>`).join('')}</div>
+		${people.length ? stSection(stState.sub, people) : `<p class="st-loading">Velg minst én person.</p>`}
+		${stYearOpen ? stYearView(people) : ''}`;
+}
+
+function stSection(sub, people) {
+	const per = stPeriodLabel();
+	if (sub === 'vaner') return stHabits(people, per);
+	if (sub === 'smak') return stTaste(people, per);
+	if (sub === 'samling') return stCollection(people);
+	return stOverview(people, per);
+}
+
+function stOverview(people, per) {
+	const tiles = [
+		['Filmer sett', (u) => stNum(u.films)],
+		['Visninger', (u) => stNum(u.viewings)],
+		['Gjensyn', (u) => stNum(u.rewatches)],
+		['Dager med film', (u) => stNum(u.days_with_film)],
+		['Snittkarakter', (u) => stNum(u.ratings.avg)],
+		['Karakterer gitt', (u) => stNum(u.ratings.count)],
+		['Beste rekke', (u) => `${stNum(u.streak_best)} d`],
+		['På Vil se nå', (u) => stNum(u.watchlist.count)],
+	];
+	return (
+		stCard(
+			'kpi',
+			'Nøkkeltall',
+			per,
+			`${stTiles(tiles, people)}<p class="st-note">«Filmer sett» i en periode er filmer med en visning med dato i perioden. Filmer som bare er krysset av som sett, telles under «Alle år».</p>`,
+		) +
+		`<p class="st-note" style="margin:4px 2px 12px">Kommer i neste trinn: timer sett og lange eller korte filmer, sjangre, land og språk, smak mot TMDB-snittet, mål for året, milepæler, strømmetjenester og klassikere du ikke har sett.</p>`
+	);
+}
+
+function stHabits(all, per) {
+	const range = stRange();
+	// Personer uten visninger med dato i perioden tas ikke med i diagrammene (de ville bare gitt tomme søyler)
+	const people = all.filter((u) => u.viewings);
+	const none = all.filter((u) => !u.viewings);
+	const noneNote = none.length ? `<p class="st-note" style="margin:0 2px 10px">Ingen visninger med dato ${per === 'alle år' ? '' : `i ${per} `}for ${none.map((u) => esc(u.name)).join(', ')}.</p>` : '';
+	if (!people.length) return noneNote;
+	// Kalender for én person (velges med knappene når flere er med)
+	const cu = people.find((u) => u.name === stState.calUser) || people[0];
+	let end = range ? stDay(range.to) : stDay(stIso(new Date()));
+	const todayD = stDay(stIso(new Date()));
+	if (end > todayD && (!range || range.from <= stIso(todayD))) end = todayD;
+	if (range && stState.period.startsWith('year:')) end = stDay(range.to);
+	const start = range && stState.period.startsWith('year:') ? stDay(range.from) : new Date(end.getTime() - 364 * 86400000);
+	const first = new Date(start.getTime() - ((start.getUTCDay() + 6) % 7) * 86400000); // mandagen før
+	const cells = [];
+	for (let d = first; ; d = new Date(d.getTime() + 86400000)) {
+		if (d > end && (d.getUTCDay() + 6) % 7 === 0) break; // ferdig når uken etter siste dag begynner
+		const iso = stIso(d);
+		const n = cu.days[iso] || 0;
+		cells.push(d < start || d > end ? `<i class="st-out"></i>` : `<i title="${iso}: ${n} ${n === 1 ? 'visning' : 'visninger'}" style="background:var(--st-h${Math.min(n, 4)})"></i>`);
+	}
+	const favIdx = cu.weekday.indexOf(Math.max(...cu.weekday));
+	const calPick =
+		people.length > 1
+			? `<div class="st-top" style="margin:0">${people.map((u) => `<button type="button" class="st-btn ${u.name === cu.name ? 'st-btn-on' : ''}" data-st-cal="${esc(u.name)}">${esc(u.name)}</button>`).join('')}</div>`
+			: '';
+	const cal = stCard(
+		'kalender',
+		'Kalender',
+		`${cu.name} · ${per === 'alle år' ? 'siste 12 måneder' : per}`,
+		`${calPick}<div class="st-cal-wrap"><div class="st-cal">${cells.join('')}</div></div>
+		<div class="st-facts"><span>Dager med film: <b>${stNum(Object.keys(cu.days).length)}</b></span><span>Beste rekke: <b>${stNum(cu.streak_best)} dager</b></span><span>Rekke nå: <b>${stNum(cu.streak_now)} dager</b></span>${cu.viewings ? `<span>Favorittdag: <b>${ST_WEEKDAYS[favIdx].toLowerCase()}</b></span>` : ''}</div>
+		<p class="st-note">Fra visninger med dato (dagboken fra Letterboxd og «Legg til visning»).</p>`,
+	);
+
+	// Visninger per måned (ett år eller 12 måneder) eller per år (alle år)
+	let cols;
+	if (stState.period === 'all') {
+		const ys = [...new Set(people.flatMap((u) => Object.keys(u.months).map((m) => m.slice(0, 4))))].sort();
+		cols = ys.map((y) => ({
+			label: y,
+			values: people.map((u) => {
+				const v = Object.entries(u.months).filter(([m]) => m.startsWith(y)).reduce((s, [, n]) => s + n, 0);
+				return { name: u.name, v, txt: `${v} ${y}` };
+			}),
+		}));
+	} else {
+		const s = stDay(range.from);
+		cols = [];
+		for (let i = 0; i < 12; i++) {
+			const d = new Date(Date.UTC(s.getUTCFullYear(), s.getUTCMonth() + i, 1));
+			const key = stIso(d).slice(0, 7);
+			cols.push({ label: ST_MONTHS[d.getUTCMonth()], values: people.map((u) => ({ name: u.name, v: u.months[key] || 0, txt: `${u.months[key] || 0} i ${ST_MONTHS[d.getUTCMonth()]}` })) });
+		}
+	}
+	const perMonth = stCard('maaned', stState.period === 'all' ? 'Visninger per år' : 'Visninger per måned', per, stVBars(cols) + stLegend(people));
+
+	const weekday = stCard(
+		'ukedag',
+		'Ukedag',
+		'andel av visningene',
+		stHBars(ST_WEEKDAYS.map((l, i) => ({ label: l, values: people.map((u) => { const tot = u.weekday.reduce((a, b) => a + b, 0); const p = stPct(u.weekday[i], tot); return { name: u.name, v: p, txt: `${p} %` }; }) }))),
+	);
+
+	const decKeys = [...new Set(people.flatMap((u) => Object.keys(u.decades)))].sort();
+	const age = stCard(
+		'alder',
+		'Hvor gamle er filmene?',
+		per,
+		`<div class="st-facts">${people.map((u) => `<span><i class="st-dot" style="background:${stColor(u.name)}"></i> ${esc(u.name)}: <b>${u.age_avg == null ? '–' : `${stNum(u.age_avg)} år`}</b> i snitt ved visning</span>`).join('')}</div>
+		${decKeys.length ? stHBars(decKeys.map((k) => ({ label: `${k}-tallet`, values: people.map((u) => { const tot = Object.values(u.decades).reduce((a, b) => a + b, 0); const p = stPct(u.decades[k] || 0, tot); return { name: u.name, v: p, txt: `${p} %` }; }) }))) : ''}
+		<p class="st-note">Tiår: andel av filmene ${stState.period === 'all' ? 'i «Sett»' : 'med visning i perioden'}.</p>`,
+	);
+
+	const howKeys = [...new Set(people.flatMap((u) => Object.keys(u.how)))];
+	const howTot = (u) => Object.values(u.how).reduce((a, b) => a + b, 0);
+	const howName = (k) => (typeof SEEN_HOW !== 'undefined' && SEEN_HOW.find(([x]) => x === k)?.[1]) || k;
+	const how = stCard(
+		'hvordan',
+		'Hvordan filmene ses',
+		'kino, strømming, plate …',
+		howKeys.length
+			? stHBars(howKeys.map((k) => ({ label: howName(k), values: people.map((u) => ({ name: u.name, v: u.how[k] || 0, txt: `${u.how[k] || 0}` })) }))) +
+				`<p class="st-note">Bare visninger der «Hvordan?» er fylt inn: ${people.map((u) => `${esc(u.name)} ${howTot(u)} av ${u.viewings}`).join(', ')}.</p>`
+			: `<p class="st-note">Ingen visninger i perioden har «Hvordan?» fylt inn. Velg det når du legger til en visning i filmvinduet.</p>`,
+	);
+	return noneNote + cal + perMonth + weekday + age + how;
+}
+
+function stTaste(people, per) {
+	const dist = stCard(
+		'karakterer',
+		'Karakterene',
+		per === 'alle år' ? 'alle år' : `filmer sett ${per}`,
+		stVBars(
+			Array.from({ length: 10 }, (_, i) => ({
+				label: String(i + 1),
+				values: people.map((u) => { const p = stPct(u.ratings.dist[i], u.ratings.count); return { name: u.name, v: p, txt: `${p} % ga ${i + 1}` }; }),
+			})),
+		) +
+			stLegend(people) +
+			`<div class="st-facts">${people.map((u) => `<span>${esc(u.name)}: snitt <b>${stNum(u.ratings.avg)}</b> av ${stNum(u.ratings.count)}</span>`).join('')}</div>`,
+	);
+	const top = stCard(
+		'topp',
+		'Høyest karakter',
+		per,
+		people
+			.map(
+				(u) => `<div><div class="st-subtitle" style="margin-bottom:2px"><i class="st-dot" style="background:${stColor(u.name)}"></i> ${esc(u.name)}</div><div class="st-list">${
+					u.top.length
+						? u.top.map((f) => `<div class="st-li">${stPoster(f.poster_path)}<span class="st-grow">${stFilm(f)}</span><b>${stNum(f.rating)}</b></div>`).join('')
+						: `<p class="st-note">Ingen karakterer ${per === 'alle år' ? '' : 'på filmer sett i perioden'}.</p>`
+				}</div></div>`,
+			)
+			.join(''),
+	);
+	const need2 = `<p class="st-note">Velg minst to personer i «Personer» for å sammenligne.</p>`;
+	const pairs = stData.pairs;
+	const likhet = stCard(
+		'likhet',
+		'Smakslikhet',
+		'filmer begge har gitt karakter, alle år',
+		people.length < 2
+			? need2
+			: pairs.length
+				? `<div class="st-list">${pairs
+						.map((p) => {
+							const sim = p.mad == null ? 0 : Math.max(0, Math.round(100 - (p.mad / 9) * 100));
+							return `<div class="st-li"><span style="min-width:110px"><b>${esc(stIni(p.a))} + ${esc(stIni(p.b))}</b></span><div class="st-meter"><div style="width:${sim}%"></div></div><b style="min-width:44px;text-align:right">${sim} %</b></div>
+							<p class="st-note" style="margin:-4px 0 4px">${stNum(p.common)} felles filmer · i snitt ${stNum(p.mad)} poeng fra hverandre</p>`;
+						})
+						.join('')}</div>`
+				: `<p class="st-note">Ingen filmer som flere av dere har gitt karakter.</p>`,
+	);
+	const uenig = stCard(
+		'uenig',
+		'Mest uenige om',
+		'alle år',
+		people.length < 2
+			? need2
+			: stData.disagreements.length
+				? `<div class="st-list">${stData.disagreements
+						.map(
+							(f) => `<div class="st-li">${stPoster(f.poster_path)}<span class="st-grow">${stFilm(f)}</span>${people
+								.map((u) =>
+									f.ratings[u.name] != null
+										? `<span class="st-pill" title="${esc(u.name)}" style="border-color:${stColor(u.name)}">${stNum(f.ratings[u.name])}</span>`
+										: `<span class="st-pill" title="${esc(u.name)}: ingen karakter" style="border-color:var(--st-line);color:var(--st-muted)">–</span>`,
+								)
+								.join('')}</div>`,
+						)
+						.join('')}</div>${stLegend(people)}`
+				: `<p class="st-note">Ingen uenighet funnet ennå.</p>`,
+	);
+	return dist + top + likhet + uenig;
+}
+
+function stCollection(people) {
+	const withLib = people.filter((u) => u.library.count);
+	const lib = stCard(
+		'bibliotek',
+		'Bibliotek',
+		'alle år',
+		withLib.length
+			? stTiles(
+					[
+						['Filmer i biblioteket', (u) => stNum(u.library.count)],
+						['Sett av dem', (u) => `${stPct(u.library.seen, u.library.count)} %`],
+						['Aldri sett', (u) => stNum(u.library.count - u.library.seen)],
+						['Samlet spilletid', (u) => `${stNum(Math.round(u.library.minutes / 1440))} døgn`],
+					],
+					withLib,
+				) +
+					stHBars(['4K UHD', 'Blu-ray', 'DVD', 'Digital'].map((f) => ({ label: f, values: withLib.map((u) => ({ name: u.name, v: u.library.formats[f] || 0, txt: stNum(u.library.formats[f] || 0) })) }))) +
+					`<p class="st-note">En film kan ha flere formater. Spilletid er kjent for ${withLib.map((u) => `${stPct(u.library.with_runtime, u.library.count)} % av ${esc(u.name)}s`).join(', ')} filmer.${
+						stState.period.startsWith('year:') ? ` Lagt til i ${stState.period.slice(5)}: ${withLib.map((u) => `${esc(u.name)} ${stNum(u.library.added[stState.period.slice(5)] || 0)}`).join(', ')}.` : ''
+					}</p>`
+			: `<p class="st-note">Ingen av de valgte har filmer i biblioteket.</p>`,
+	);
+	const vil = stCard(
+		'vilse',
+		'Vil se',
+		'nå',
+		`<div class="st-list">${people
+			.map(
+				(u) => `<div class="st-li"><i class="st-dot" style="background:${stColor(u.name)}"></i><span class="st-grow">${esc(u.name)}: <b>${stNum(u.watchlist.count)}</b> filmer${
+					u.watchlist.oldest ? `<br><span class="st-subtitle">Lengst på listen: ${stFilm(u.watchlist.oldest)} (siden ${esc(fmtDate(u.watchlist.oldest.added_at))})</span>` : ''
+				}</span></div>`,
+			)
+			.join('')}</div>`,
+	);
+	const andre = stCard(
+		'lister',
+		'Lister, anbefalinger og filmkveld',
+		'alle år',
+		stTiles(
+			[
+				['Lister laget', (u) => stNum(u.lists.lists)],
+				['Filmer i listene', (u) => stNum(u.lists.items)],
+				['Anbefalinger', (u) => stNum(u.recommendations)],
+				['Filmkvelder (ja)', (u) => stNum(u.nights.attended)],
+				['Egne ønsker som vant', (u) => stNum(u.nights.wins)],
+			],
+			people,
+		),
+	);
+	return lib + vil + andre;
+}
+
+// «Ditt filmår»: oppsummering for én person og ett år
+function stYearView(people) {
+	const u = people.find((p) => p.name === stState.yearUser) || people[0];
+	const y = stState.period.slice(5);
+	const fav = u.viewings ? ST_WEEKDAYS[u.weekday.indexOf(Math.max(...u.weekday))].toLowerCase() : '–';
+	const decs = Object.entries(u.decades).sort((a, b) => b[1] - a[1]);
+	const pick =
+		people.length > 1
+			? `<div class="st-facts">${people.map((p) => `<button type="button" class="st-btn ${p.name === u.name ? 'st-btn-on' : ''}" data-st-yearuser="${esc(p.name)}">${esc(p.name)}</button>`).join('')}</div>`
+			: '';
+	return `<div class="st-year-bg" data-st-yearbg><div class="st-year" role="dialog" aria-modal="true" aria-label="Ditt filmår ${esc(y)}">
+		<div style="display:flex;align-items:center"><span class="st-year-k">${esc(u.name)} · Ditt filmår ${esc(y)}</span><button type="button" class="st-x" data-st-yearclose aria-label="Lukk">×</button></div>
+		${pick}
+		<span class="st-year-big">${stNum(u.films)} filmer</span>
+		<span class="st-year-v">${stNum(u.viewings)} visninger på ${stNum(u.days_with_film)} dager · ${stNum(u.rewatches)} gjensyn</span>
+		<hr>
+		<span class="st-year-k">Beste rekke</span><span class="st-year-v">${stNum(u.streak_best)} dager på rad</span>
+		<span class="st-year-k">Favorittdag</span><span class="st-year-v">${fav}</span>
+		${u.how.kino ? `<span class="st-year-k">Kinobesøk</span><span class="st-year-v">${stNum(u.how.kino)}</span>` : ''}
+		${u.age_avg != null ? `<span class="st-year-k">Filmene var i snitt</span><span class="st-year-v">${stNum(u.age_avg)} år gamle${decs.length ? `, flest fra ${decs[0][0]}-tallet` : ''}</span>` : ''}
+		${u.top.length ? `<span class="st-year-k">Årets beste (din karakter)</span><span class="st-year-v">${u.top.slice(0, 3).map((f, i) => `${i + 1}. ${stFilm(f, ` (${stNum(f.rating)})`)}`).join('<br>')}</span>` : ''}
+		<span class="st-year-k" style="margin-top:6px">Timer sett, mest sette regissør og skuespiller og lengste film kommer når spilletid og medvirkende hentes for sette filmer.</span>
+	</div></div>`;
+}
+
+/* ---------- Hendelser ---------- */
+document.addEventListener('click', (e) => {
+	const root = $('#stats-root');
+	if (!root) return;
+	if (stMenuOpen && !e.target.closest('.st-menu')) {
+		stMenuOpen = false;
+		renderStats();
+		return;
+	}
+	if (!root.contains(e.target)) return;
+	const t = e.target;
+	const film = t.closest('[data-st-movie]');
+	if (film) {
+		stYearOpen = false;
+		renderStats();
+		return openMovie(JSON.parse(film.dataset.stMovie));
+	}
+	if (t.closest('[data-st-menu]')) return ((stMenuOpen = !stMenuOpen), renderStats());
+	const card = t.closest('[data-st-card]');
+	if (card) {
+		const k = card.dataset.stCard;
+		stState.closed[k] = !stState.closed[k];
+		if (!stState.closed[k]) delete stState.closed[k];
+		stSave();
+		return renderStats();
+	}
+	const sub = t.closest('[data-st-sub]');
+	if (sub) return ((stState.sub = sub.dataset.stSub), stSave(), renderStats());
+	const cal = t.closest('[data-st-cal]');
+	if (cal) return ((stState.calUser = cal.dataset.stCal), renderStats());
+	const yu = t.closest('[data-st-yearuser]');
+	if (yu) return ((stState.yearUser = yu.dataset.stYearuser), renderStats());
+	if (t.closest('[data-st-yearclose]') || t.matches('[data-st-yearbg]')) return ((stYearOpen = false), renderStats());
+	if (t.closest('[data-st-year]')) {
+		stYearOpen = true;
+		if (!stState.period.startsWith('year:')) {
+			stState.period = `year:${ST_THIS_YEAR}`;
+			stSave();
+			return loadStats();
+		}
+		return renderStats();
+	}
+});
+
+document.addEventListener('change', (e) => {
+	const t = e.target;
+	if (!$('#stats-root')?.contains(t)) return;
+	if (t.matches('[data-st-user]')) {
+		const name = t.dataset.stUser;
+		const set = new Set(stState.users);
+		if (t.checked) set.add(name);
+		else if (set.size > 1) set.delete(name);
+		stState.users = users.filter((u) => set.has(u)); // samme rekkefølge som i USERS
+		stSave();
+		loadStats();
+	}
+	if (t.id === 'st-period') {
+		stState.period = t.value;
+		stSave();
+		loadStats();
+	}
+});
+
+document.addEventListener('keydown', (e) => {
+	if (e.key === 'Escape' && (stYearOpen || stMenuOpen)) {
+		stYearOpen = false;
+		stMenuOpen = false;
+		renderStats();
+	}
+});

@@ -14,6 +14,7 @@
 	<!-- Tailwind ferdigbygd (npm run css, punkt 158), ikke Play CDN -->
 	<link rel="stylesheet" href="/tailwind.css" />
 	<link rel="stylesheet" href="/lys.css" />
+	<link rel="stylesheet" href="/statistikk.css" />
 	<!-- Ikoner og fanelinje nederst på mobil/iPad (punkt 184) -->
 	<link rel="stylesheet" href="/ikoner.css" />
 	<style>
@@ -80,6 +81,7 @@
 			<button data-tab="library" class="tab flex-1 shrink-0 whitespace-nowrap rounded-lg py-2 px-3 text-xs sm:text-sm font-medium"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#disc-3"></use></svg><span>Bibliotek</span></button>
 			<button data-tab="lists" class="tab flex-1 shrink-0 whitespace-nowrap rounded-lg py-2 px-3 text-xs sm:text-sm font-medium"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#list"></use></svg><span>Lister</span><span id="lists-dot" class="hidden ml-1 text-rose-500" aria-label="Du er lagt til i en ny liste">●</span></button>
 			<button data-tab="nights" class="tab flex-1 shrink-0 whitespace-nowrap rounded-lg py-2 px-3 text-xs sm:text-sm font-medium"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#clapperboard"></use></svg><span>Filmkveld</span><span id="nights-dot" class="hidden ml-1 text-rose-500" aria-label="Du har noe å svare på">●</span></button>
+			<button data-tab="stats" class="tab flex-1 shrink-0 whitespace-nowrap rounded-lg py-2 px-3 text-xs sm:text-sm font-medium"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#chart-column"></use></svg><span>Statistikk</span></button>
 		</nav>
 
 		<section id="tab-search">
@@ -263,6 +265,9 @@
 			</div>
 		</section>
 
+		<!-- Statistikk (punkt 187): bygges av public/statistikk.js -->
+		<section id="tab-stats" class="hidden"><div id="stats-root"></div></section>
+
 		<section id="tab-feed" class="hidden">
 			<p id="feed-status" class="text-slate-400 text-sm"></p>
 			<div id="feed" class="mt-3 empty:hidden rounded-xl overflow-hidden border border-slate-700"></div>
@@ -424,5 +429,6 @@
 	</div>
 
 	<script src="/app.js"></script>
+	<script src="/statistikk.js"></script>
 </body>
 </html>

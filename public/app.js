@@ -2053,12 +2053,14 @@ function setTab(tab) {
 	$('#tab-library').classList.toggle('hidden', tab !== 'library');
 	$('#tab-nights').classList.toggle('hidden', tab !== 'nights');
 	$('#tab-lists').classList.toggle('hidden', tab !== 'lists');
+	$('#tab-stats').classList.toggle('hidden', tab !== 'stats');
 	renderNightBanner();
 	if (tab === 'lists') applyListsSub();
 	if (tab === 'lists') checkListInvites();
 	if (tab === 'nights') loadNights();
 	if (tab === 'feed') loadFeed();
 	if (tab === 'library') loadLibrary(true);
+	if (tab === 'stats') loadStats(); // public/statistikk.js (punkt 187)
 }
 document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
 
