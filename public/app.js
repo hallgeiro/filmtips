@@ -430,7 +430,7 @@ function filmRow(o) {
 	</div>`;
 }
 
-/* ---------- Nedtrekk over listene: sjanger, regissør og karakter (punkt 173) ---------- */
+/* ---------- Nedtrekk over listene: sjanger, regissør og karakter (punkt 180) ---------- */
 // Sjangrene lagres med engelske navn (CLZ og TMDB); her vises de på norsk. Ukjente navn vises som de er.
 const GENRE_NO = {
 	Action: 'Action', Adventure: 'Eventyr', Animation: 'Animasjon', Anime: 'Anime', Biography: 'Biografi', Children: 'Barn', Kids: 'Barn',
@@ -563,7 +563,7 @@ function renderDecades() {
 	sel.value = String(lib.decade);
 }
 
-// Sjanger, regissør (med antall filmer i biblioteket) og karakter (snittet vårt) over Bibliotek (punkt 173). Filtreres på serveren.
+// Sjanger, regissør (med antall filmer i biblioteket) og karakter (snittet vårt) over Bibliotek (punkt 180). Filtreres på serveren.
 function renderLibFacets() {
 	const el = $('#lib-facets');
 	if (!lib.facets) return void (el.innerHTML = '');
@@ -1404,7 +1404,7 @@ $('#fill-people').addEventListener('click', async () => {
 	}
 });
 
-/* ---------- Hent sjangre (admin, punkt 173) ---------- */
+/* ---------- Hent sjangre (admin, punkt 180) ---------- */
 // Sjanger, regissør og spilletid fra TMDB til tabellen film_info, 20 filmer om gangen, for filmer i Sett, Vil se og lister
 // som ikke er i biblioteket. Gjør nedtrekkene over listene komplette. Kan avbrytes og kjøres videre senere.
 $('#fill-info').addEventListener('click', async () => {
@@ -2611,7 +2611,7 @@ async function openList(id) {
 	}
 }
 
-// Filmene i en åpen liste (openList), med nedtrekkene for sjanger, regissør og karakter (punkt 173)
+// Filmene i en åpen liste (openList), med nedtrekkene for sjanger, regissør og karakter (punkt 180)
 let listShown = null; // { id, list, items, can_edit }
 function renderListItems() {
 	const { list, items, can_edit } = listShown;
@@ -4005,7 +4005,7 @@ async function openMovie(movie) {
 		.then((cr) => {
 			const el = $('#credits');
 			if (!el || el.dataset.for !== `${mt}:${movie.id}`) return;
-			// Sjangrene på norsk etter året (punkt 173)
+			// Sjangrene på norsk etter året (punkt 180)
 			const gs = (cr.genres ?? []).map(genreName).join(', ');
 			if (gs) $('#modal-genres').textContent = `${movie.year ? ' · ' : ''}${gs}`;
 			// På mobil står etiketten over navnene (smal skjerm), fra sm og oppover ved siden av

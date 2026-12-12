@@ -422,7 +422,7 @@ const POSTER_RE = /^(?:\/[\w.-]+|\/api\/cover\/\d+\?v=\d+)$/
 
 // ---------- Regissør, spilletid og sjangre ----------
 // Regissør(er), spilletid og sjangre til listevisninger: fra biblioteket når filmen finnes der, ellers fra tabellen `film_info`
-// (punkt 173), og til slutt fra TMDB i ett oppslag (`/movie/:id?append_to_response=credits`, eller `/tv/:id` med `created_by`).
+// (punkt 180), og til slutt fra TMDB i ett oppslag (`/movie/:id?append_to_response=credits`, eller `/tv/:id` med `created_by`).
 // TMDB-svar lagres i `film_info`, så de ikke hentes på nytt. Maks 15 nye TMDB-oppslag per forespørsel; resten fylles ved neste
 // innlasting, eller alt på én gang med «🏷 Hent sjangre» (admin).
 type FilmInfo = { director: string; runtime: number | null; genres: string } // director «A|B», genres «A | B» ('' = ingen funnet)
@@ -987,7 +987,7 @@ async function credits(c: Ctx, kind: 'movie' | 'tv') {
 			writers = crewWith('Screenplay', 'Writer', 'Story', 'Novel')
 			cast = ((d.cast ?? []) as any[]).slice(0, 10).map((p) => ({ name: p.name, character: p.character || null }))
 		}
-		// Sjangre (punkt 173): fra film_info/TMDB (samme oppslag som i listene), «A | B» som liste
+		// Sjangre (punkt 180): fra film_info/TMDB (samme oppslag som i listene), «A | B» som liste
 		const info = await filmInfoFor(c, kind, id)
 		const genres = String(info?.genres ?? '').split('|').map((g) => g.trim()).filter(Boolean)
 		return c.json({ directors, photo, writers, cast, genres })
@@ -1530,7 +1530,7 @@ app.get('/api/watchlist/:username', async (c) => {
 	const { results } = await c.env.DB.prepare(
 		`SELECT w.id, w.tmdb_id, w.media_type, w.title, w.year, w.poster_path, substr(w.added_at, 1, 10) AS added_day,
 		        ${filmInfoCols('w')}
-		        		        (SELECT group_concat(${ownedFormats('l.')}, '|') FROM library l WHERE l.tmdb_id = w.tmdb_id AND l.media_type = w.media_type) AS library_formats,
+		        (SELECT group_concat(${ownedFormats('l.')}, '|') FROM library l WHERE l.tmdb_id = w.tmdb_id AND l.media_type = w.media_type) AS library_formats,
 		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = w.tmdb_id AND r.media_type = w.media_type) AS avg_rating
 		 FROM watchlist w ${filmInfoJoin('w')} WHERE w.username = ? ORDER BY w.added_at DESC, w.id DESC LIMIT 20000`,
 	)
@@ -1908,7 +1908,7 @@ app.get('/api/lists/:id', async (c) => {
 		`SELECT i.id, i.tmdb_id, i.media_type, i.title, i.year, i.poster_path, i.position, substr(i.added_at, 1, 10) AS added_day,
 		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = i.tmdb_id AND r.media_type = i.media_type) AS avg_rating,
 		        ${filmInfoCols('i')}
-		        		        (SELECT group_concat(${ownedFormats('l.')}, '|') FROM library l WHERE l.tmdb_id = i.tmdb_id AND l.media_type = i.media_type) AS library_formats
+		        (SELECT group_concat(${ownedFormats('l.')}, '|') FROM library l WHERE l.tmdb_id = i.tmdb_id AND l.media_type = i.media_type) AS library_formats
 		 FROM film_list_items i ${filmInfoJoin('i')} WHERE i.list_id = ? ORDER BY i.position, i.id`,
 	)
 		.bind(id)
@@ -2582,10 +2582,10 @@ app.get('/api/library', async (c) => {
 		args.push(`%${director}%`, `%${plain}%`)
 	}
 	if (decade > 0) (where.push('(year >= ? AND year < ?)'), args.push(decade, decade + 10))
-	// Sjanger (punkt 173): hele navnet mellom skilletegnene, så «Drama» ikke treffer «Historical Drama»
+	// Sjanger (punkt 180): hele navnet mellom skilletegnene, så «Drama» ikke treffer «Historical Drama»
 	const genre = (c.req.query('genre') ?? '').trim()
 	if (genre) (where.push("(' | ' || genres || ' | ') LIKE ?"), args.push(`% | ${genre} | %`))
-	// Karakter (punkt 173): snittet vårt i [lo, hi), eller «none» for filmer uten karakter
+	// Karakter (punkt 180): snittet vårt i [lo, hi), eller «none» for filmer uten karakter
 	const rating = (c.req.query('rating') ?? '').trim()
 	const avgSql = '(SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = library.tmdb_id AND r.media_type = library.media_type)'
 	const rr = rating.match(/^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/)
@@ -2645,7 +2645,7 @@ const KIND_SQL: Record<string, string> = {
 	files: `formats LIKE '%Digital%'`,
 }
 
-// Tiår, sjangre og regissører (med antall filmer) i valgt bibliotek og type, til nedtrekkene over listen (punkt 173).
+// Tiår, sjangre og regissører (med antall filmer) i valgt bibliotek og type, til nedtrekkene over listen (punkt 180).
 // Sjangre og regissører telles per navn: «A | B» og «A|B» deles opp.
 app.get('/api/library/facets', async (c) => {
 	const kind = KIND_SQL[c.req.query('kind') ?? ''] ?? '1'
@@ -3109,7 +3109,7 @@ app.post('/api/admin/library/people', async (c) => {
 	return c.json({ films: results.length + eps.length, people, failed, left: left?.n ?? 0 })
 })
 
-// Admin: «🏷 Hent sjangre» (punkt 173). Sjanger, regissør og spilletid fra TMDB til film_info for filmer i Sett, Vil se, lister og
+// Admin: «🏷 Hent sjangre» (punkt 180). Sjanger, regissør og spilletid fra TMDB til film_info for filmer i Sett, Vil se, lister og
 // anbefalinger som ikke har alt fra biblioteket. 20 filmer per kall; klienten kaller i løkke til `left` er 0.
 // Filmer TMDB ikke svarer på, får en tom rad, så de ikke hentes igjen og igjen (slett raden for å prøve på nytt).
 const FILM_INFO_TODO = `FROM (SELECT media_type, tmdb_id FROM seen_films UNION SELECT media_type, tmdb_id FROM watchlist

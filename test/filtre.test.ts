@@ -1,4 +1,4 @@
-// Nedtrekk for sjanger, regissør og karakter over listene (punkt 173): Bibliotek filtreres på serveren,
+// Nedtrekk for sjanger, regissør og karakter over listene (punkt 180): Bibliotek filtreres på serveren,
 // Sett, Vil se og lister får sjanger og regissør fra biblioteket eller tabellen film_info.
 import { beforeAll, describe, expect, it } from 'vitest'
 import { api, DB, lagSkjema, loggInn, loggInnAdmin } from './hjelp'
