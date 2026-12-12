@@ -501,7 +501,11 @@ function renderDirChip() {
 
 function groupHeading(m) {
 	let key = null;
-	if (lib.sort === 'year_desc' || lib.sort === 'year_asc') key = m.year ? String(m.year) : 'Ukjent år';
+	const byYear = lib.sort === 'year_desc' || lib.sort === 'year_asc';
+	// Plakatvisning sortert på år: ingen årsoverskrifter (med én film per år ble det én plakat per rad);
+	// årstallet står i stedet som merke på hver plakat (se libItemHtml)
+	if (byYear && lib.view !== 'list') return '';
+	if (byYear) key = m.year ? String(m.year) : 'Ukjent år';
 	else if (lib.sort === 'director') key = firstDirector(m.director) || 'Ukjent regissør';
 	if (key === null || key === lib.lastKey) return '';
 	lib.lastKey = key;
@@ -551,11 +555,16 @@ function libItemHtml(m) {
 			dim: !m.tmdb_id && !m.episode,
 		});
 	}
+	// Årstallsmerke nederst til venstre på plakaten når biblioteket er sortert på år
+	const yearTag =
+		(lib.sort === 'year_desc' || lib.sort === 'year_asc') && m.year
+			? `<span class="absolute bottom-1 left-1 rounded bg-slate-900/90 px-1.5 py-0.5 text-xs font-semibold text-amber-300">${esc(m.year)}</span>`
+			: '';
 	return `
 			<div class="relative">
 			<button ${movieAttr}
 				class="lib-item flex h-full w-full flex-col justify-start text-left bg-slate-800 plakatkort overflow-hidden ${hover}">
-				<div class="aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, shown)}</div>
+				<div class="relative aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, shown)}${yearTag}</div>
 				<div class="p-2">
 					${gridTitle(shown, m.avg_rating)}
 					<div class="text-xs text-slate-400">${meta}</div>
