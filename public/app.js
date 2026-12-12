@@ -3017,8 +3017,12 @@ const howLabel = (v) => SEEN_HOW.find(([k]) => k === v)?.[1] ?? '';
 const fmtDay = (d) => (d ? new Date(d + 'T12:00:00').toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
 /* ---------- Sett og karakterer per bruker ---------- */
-const seenState = { user: '', filter: 'all', how: '', sort: 'recent', q: '', rows: [], limit: 200 }; // limit: antall rader som vises (200 om gangen)
+const seenState = { user: '', filter: 'all', how: '', sort: 'recent', q: '', rows: [], limit: 200, partial: false, total: 0, rated: 0, cache: {}, load: 0 }; // limit: antall rader som vises (200 om gangen)
 
+// Sett-listen hentes i to steg (punkt 182): de 200 nyeste først, så de vises med en gang, og resten etterpå. Filtre og
+// antall i nedtrekkene trenger hele listen og kommer når alt er hentet. Listen huskes per bruker, så neste gang vises
+// den med en gang og oppdateres i bakgrunnen.
+const SEEN_FIRST = 200;
 async function loadSeen() {
 	$('#seen-user').innerHTML = users.map((u) => `<option>${esc(u)}</option>`).join('');
 	if (!users.includes(seenState.user)) seenState.user = users.includes(me) ? me : users[0] || '';
@@ -3027,25 +3031,53 @@ async function loadSeen() {
 	$('#seen-how-filter').innerHTML = '<option value="">Alle visninger</option>' + SEEN_HOW.map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
 	$('#seen-how-filter').value = seenState.how;
 	if (!seenState.user) return;
-	$('#seen-status').textContent = 'Henter…';
-	try {
-		const { results } = await api(`/api/films/${encodeURIComponent(seenState.user)}`);
-		seenState.rows = results;
-		seenState.limit = 200;
+	const user = seenState.user;
+	const load = ++seenState.load;
+	const current = () => load === seenState.load && user === seenState.user;
+	const url = (qs) => `/api/films/${encodeURIComponent(user)}?${qs}`;
+	const show = (rows, partial, data) => {
+		if (!current()) return;
+		seenState.rows = rows;
+		seenState.partial = partial;
+		seenState.total = data.total ?? rows.length;
+		seenState.rated = data.rated ?? 0;
 		renderSeen();
+	};
+	try {
+		const cached = seenState.cache[user];
+		if (cached) {
+			// Vist før: tegn den lagrede listen med en gang, og bytt til ny når den er hentet (plassen i listen beholdes)
+			if (seenState.rows !== cached.rows) ((seenState.limit = SEEN_FIRST), show(cached.rows, false, cached));
+			const data = await api(url('limit=20000'));
+			seenState.cache[user] = { rows: data.results, total: data.total, rated: data.rated };
+			return show(data.results, false, data);
+		}
+		$('#seen-status').textContent = 'Henter…';
+		const first = await api(url(`limit=${SEEN_FIRST}`));
+		if (!current()) return;
+		seenState.limit = SEEN_FIRST;
+		const done = first.results.length >= (first.total ?? 0);
+		show(first.results, !done, first);
+		if (done) return void (seenState.cache[user] = { rows: first.results, total: first.total, rated: first.rated });
+		const rest = await api(url(`offset=${first.results.length}`));
+		const rows = [...first.results, ...rest.results];
+		seenState.cache[user] = { rows, total: rest.total, rated: rest.rated };
+		show(rows, false, rest);
 	} catch (err) {
-		$('#seen-status').textContent = err.message;
+		if (current()) $('#seen-status').textContent = err.message;
 	}
 }
 
 function renderSeen() {
 	const all = seenState.rows;
+	const partial = seenState.partial; // bare de første 200 er hentet; tallene kommer fra serveren
 	const rated = all.filter((r) => r.rating);
-	const unrated = all.length - rated.length;
-	const avg = rated.length ? Math.round((rated.reduce((a, r) => a + r.rating, 0) / rated.length) * 10) / 10 : null;
+	const total = partial ? seenState.total : all.length;
+	const ratedN = partial ? seenState.rated : rated.length;
+	const avg = !partial && rated.length ? Math.round((rated.reduce((a, r) => a + r.rating, 0) / rated.length) * 10) / 10 : null;
 	const chip = (k, label) =>
 		`<button data-seen-filter="${k}" class="rounded-full px-3 py-1 text-xs ${seenState.filter === k ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300'}">${label}</button>`;
-	$('#seen-filters').innerHTML = chip('all', `Alle (${all.length})`) + chip('rated', `Med karakter (${rated.length})`) + chip('unrated', `Uten karakter (${unrated})`);
+	$('#seen-filters').innerHTML = chip('all', `Alle (${total})`) + chip('rated', `Med karakter (${ratedN})`) + chip('unrated', `Uten karakter (${total - ratedN})`);
 
 	const q = seenState.q.toLowerCase();
 	let rows = all.filter(
@@ -3054,14 +3086,20 @@ function renderSeen() {
 			(!seenState.how || r.viewings.some((v) => v.how === seenState.how)) &&
 			(!q || r.title.toLowerCase().includes(q)),
 	);
-	rows = renderFacets($('#seen-facets'), 'seen', rows, (r) => r.rating, 'Alle karakterer (min)');
+	if (partial) {
+		// Nedtrekkene trenger alle filmene for riktige antall; valgte filtre brukes likevel på de som er hentet
+		const f = facetsOf('seen');
+		rows = rows.filter((r) => facetFits(r, f, (x) => x.rating));
+		$('#seen-facets').innerHTML = '<p class="text-xs text-slate-500">Henter resten av filmene før sjanger-, regissør- og karakterfiltrene vises …</p>';
+	} else rows = renderFacets($('#seen-facets'), 'seen', rows, (r) => r.rating, 'Alle karakterer (min)');
 	const byTitle = (a, b) => a.title.localeCompare(b.title, 'nb');
 	if (seenState.sort === 'title') rows = [...rows].sort(byTitle);
 	else if (seenState.sort === 'rating') rows = [...rows].sort((a, b) => (b.rating || 0) - (a.rating || 0) || byTitle(a, b));
 	else if (seenState.sort === 'rating_asc') rows = [...rows].sort((a, b) => (a.rating || 99) - (b.rating || 99) || byTitle(a, b));
 
-	$('#seen-status').textContent = all.length
-		? `${seenState.user}: ${all.length} sette · ${rated.length} med karakter${avg ? ` · snitt ${avg}/10` : ''}${rows.length < all.length ? ` · ${rows.length} vises` : ''}`
+	$('#seen-status').textContent = total
+		? `${seenState.user}: ${total} sette · ${ratedN} med karakter${avg ? ` · snitt ${avg}/10` : ''}` +
+			(partial ? ` · henter resten (${all.length} av ${total} hentet) …` : rows.length < all.length ? ` · ${rows.length} vises` : '')
 		: `${seenState.user} har ikke sett eller gitt karakter på noen filmer ennå.`;
 	const more = rows.length - seenState.limit;
 	const grid = lib.view !== 'list';
