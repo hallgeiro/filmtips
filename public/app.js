@@ -2,9 +2,10 @@ const IMG = 'https://image.tmdb.org/t/p/';
 // Plakatadresse: TMDB-sti («/abc.jpg») eller eget opplastet cover («/api/cover/<id>?v=…», se «Eget cover» i src/index.ts)
 const posterSrc = (path, size = 'w342') => (String(path).startsWith('/api/') ? esc(path) : `${IMG}${size}${esc(path)}`);
 const $ = (s) => document.querySelector(s);
-// Enkelt øye-ikon (strek, arver tekstfargen) i stedet for emoji
-const EYE =
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block h-4 w-4 align-[-2px]" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+// Ikoner (punkt 182): Lucide-ikoner fra public/ikoner.svg, arver tekstfargen. Størrelse og strek står i ikoner.css.
+// ik('eye') gir et linjeikon; ik('star', 'ik-fylt') et fylt.
+const ik = (navn, cls = '') => `<svg class="ik${cls ? ` ${cls}` : ''}" aria-hidden="true"><use href="/ikoner.svg#${navn}"></use></svg>`;
+const EYE = ik('eye');
 const esc = (s) =>
 	String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -48,7 +49,7 @@ async function api(path, opts = {}) {
 
 const fmtDate = (s) =>
 	new Date(s.replace(' ', 'T') + 'Z').toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' });
-const dice = (n) => `⭐ ${String(n).replace('.', ',')}/10`;
+const dice = (n) => `${ik('star', 'ik-fylt')} ${String(n).replace('.', ',')}/10`;
 
 /* ---------- Innlogging ---------- */
 let pinUsers = [];
@@ -282,7 +283,7 @@ function renderOwners() {
 	if (myLibrary && !list.some((o) => o.owner === myLibrary)) list.push({ owner: myLibrary, n: 0 });
 	list.sort((a, b) => (b.owner === myLibrary) - (a.owner === myLibrary)); // ditt eget øverst
 	$('#lib-owner').innerHTML = list
-		.map((o) => `<option value="${esc(o.owner)}" ${o.owner === libOwner ? 'selected' : ''}>📚 ${o.owner === myLibrary ? `Mitt bibliotek (${esc(o.owner)})` : `${esc(genitive(o.owner))} bibliotek`} · ${o.n.toLocaleString('nb-NO')}</option>`)
+		.map((o) => `<option value="${esc(o.owner)}" ${o.owner === libOwner ? 'selected' : ''}>${o.owner === myLibrary ? `Mitt bibliotek (${esc(o.owner)})` : `${esc(genitive(o.owner))} bibliotek`} · ${o.n.toLocaleString('nb-NO')}</option>`)
 		.join('');
 }
 
@@ -331,7 +332,7 @@ function ownerCounts(by) {
 	const list = Object.entries(by || {}).filter(([, n]) => n > 0).sort((a, b) => ownersFirst(a[0], b[0]));
 	if (!list.length) return '';
 	// Hardt mellomrom (&nbsp;) holder «📀 HO 19» samlet på smal skjerm; brytes bare mellom bibliotekene
-	return `📀&nbsp;${list.map(([o, n]) => `<span title="${esc(genitive(o))} bibliotek" class="${o === myLibrary ? 'font-semibold text-amber-300' : ''}">${esc(ownerIni(o))}&nbsp;${n}</span>`).join(' · ')}`;
+	return `${ik('disc-3')}&nbsp;${list.map(([o, n]) => `<span title="${esc(genitive(o))} bibliotek" class="${o === myLibrary ? 'font-semibold text-amber-300' : ''}">${esc(ownerIni(o))}&nbsp;${n}</span>`).join(' · ')}`;
 }
 // Filmer per eier ut fra merkede formater (library_formats «Hallgeir:Blu-ray|Roy:DVD»)
 function filmsByOwner(films) {
@@ -349,7 +350,7 @@ function libBadge(formats) {
 		const cls = mine ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-emerald-900/60 text-emerald-300';
 		const list = fs.sort((a, b) => order(a) - order(b)).map(fmtLabel).map(esc).join(' · ');
 		const who = owner ? `${esc(ownerIni(owner))} ` : '';
-		return `<span title="${owner ? `${esc(genitive(owner))} bibliotek` : 'Biblioteket'}" class="lib-pill${mine ? ' lib-pill-mine' : ''} inline-block rounded-full ${cls} text-xs px-2 py-1">📀 ${who}${list}</span>`;
+		return `<span title="${owner ? `${esc(genitive(owner))} bibliotek` : 'Biblioteket'}" class="lib-pill${mine ? ' lib-pill-mine' : ''} inline-block rounded-full ${cls} text-xs px-2 py-1">${ik('disc-3')} ${who}${list}</span>`;
 	});
 	return `<div class="mt-2 flex flex-wrap gap-1">${pills.join('')}</div>`;
 }
@@ -380,7 +381,7 @@ const fmtAddedDate = (v) => {
 // Regissør(er) rett under tittelen. Navnene kan trykkes og åpner regissørsiden (filmene hans/hennes etter år).
 // Personer kan trykkes og åpner personsiden (filmene etter år) for rollen: regi, skuespill, foto eller manus
 const ROLE_LABEL = { director: 'regissør', actor: 'skuespiller', photo: 'foto', writer: 'manus', all: 'alle bidrag' };
-const ROLE_ICON = { director: '🎬', actor: '🎭', photo: '📷', writer: '✍️', all: '🎞️' };
+const ROLE_ICON = { director: ik('clapperboard'), actor: ik('drama'), photo: ik('camera'), writer: ik('pen-line'), all: ik('film') };
 // Rollemerker på personsiden for «alle roller», i fast rekkefølge
 const ROLE_ORDER = ['director', 'actor', 'writer', 'photo'];
 const ROLE_SHORT = { director: 'Regi', actor: 'Skuespiller', writer: 'Manus', photo: 'Foto' };
@@ -501,7 +502,7 @@ function bindFacets(el, key, onChange) {
 }
 
 function renderKinds() {
-	const kinds = [['physical', '📀 Fysisk bibliotek'], ['files', '💾 Filsamling'], ['', 'Alle']];
+	const kinds = [['physical', `${ik('disc-3')} Fysisk bibliotek`], ['files', `${ik('hard-drive')} Filsamling`], ['', 'Alle']];
 	$('#lib-kinds').innerHTML = kinds
 		.map(([k, label]) => `<button data-k="${k}" class="flex-1 rounded-lg py-2 text-sm ${lib.kind === k ? 'bg-emerald-600 text-white font-semibold' : 'bg-slate-800 text-slate-300'}">${label}</button>`)
 		.join('');
@@ -513,8 +514,8 @@ function renderFormatChips() {
 	const formats = lib.kind === 'files' ? [] : lib.kind === 'physical' ? FORMAT_FILTERS.filter((f) => f !== 'Digital') : FORMAT_FILTERS;
 	$('#lib-formats').innerHTML =
 		[...(formats.length ? [''] : []), ...formats].map((f) => chip(f, f ? fmtLabel(f) : 'Alle', !lib.review && !lib.tv && lib.format === f)).join('') +
-		chip('__tv', '📺 TV', lib.tv) + // TV-serier og titler som har fått TV-treff (media_type = 'tv')
-		(canFixLib() ? chip('__review', '⚠ Å sjekke', lib.review) : '');
+		chip('__tv', `${ik('tv')} TV`, lib.tv) + // TV-serier og titler som har fått TV-treff (media_type = 'tv')
+		(canFixLib() ? chip('__review', `${ik('triangle-alert')} Å sjekke`, lib.review) : '');
 }
 
 function loadLibView() {
@@ -531,7 +532,7 @@ function applyLibView() {
 	$('#list-items').className = list ? 'mt-2 rounded-xl overflow-hidden border border-slate-700' : 'mt-2 grid grid-cols-2 sm:grid-cols-3 gap-3';
 	for (const id of ['#seen-list', '#want-list']) $(id).className = list ? 'mt-3 empty:hidden rounded-xl overflow-hidden border border-slate-700' : 'mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3';
 	for (const id of ['#lib-view', '#search-view', '#list-view', '#seen-view', '#want-view', '#lists-overview-view']) {
-		$(id).textContent = list ? '▦' : '☰';
+		$(id).innerHTML = ik(list ? 'layout-grid' : 'list');
 		$(id).title = list ? 'Vis som bildegalleri' : 'Vis som liste';
 	}
 }
@@ -705,7 +706,7 @@ async function loadLibrary(reset) {
 			: lib.q || lib.person || lib.director || lib.genre || lib.rating || lib.format || lib.decade || lib.review || lib.tv
 				? 'Ingen filmer passer søket og filtrene.'
 				: canEditLib()
-					? 'Ingen filmer i biblioteket ditt ennå. Legg til med ➕ over, eller importer fra CLZ eller Plex under «⬆ Importer ▾» nederst. Andres biblioteker kan velges i menyen.'
+					? 'Ingen filmer i biblioteket ditt ennå. Legg til med «Legg til film» over, eller importer fra CLZ eller Plex under «Importer ▾» nederst. Andres biblioteker kan velges i menyen.'
 					: 'Ingen filmer i biblioteket ennå.';
 		$('#lib-list').insertAdjacentHTML(
 			'beforeend',
@@ -902,7 +903,7 @@ function renderAddResults(results) {
 function renderAddFormats() {
 	$('#add-formats').innerHTML = FORMAT_FILTERS.map(
 		(f) =>
-			`<button data-fmt="${esc(f)}" class="rounded-full px-3 py-2 text-sm ${addFormats.has(f) ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-900 border border-slate-700 text-slate-300'}">${f === 'Digital' ? '💾 Fil (digital)' : f}</button>`,
+			`<button data-fmt="${esc(f)}" class="rounded-full px-3 py-2 text-sm ${addFormats.has(f) ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-900 border border-slate-700 text-slate-300'}">${f === 'Digital' ? `${ik('hard-drive')} Fil (digital)` : f}</button>`,
 	).join('');
 }
 
@@ -1233,7 +1234,7 @@ function shareButton(file) {
 	const b = document.createElement('button');
 	b.id = 'share-file';
 	b.className = 'fixed bottom-5 left-4 right-4 z-50 rounded-full bg-amber-400 px-4 py-3 text-base font-semibold text-slate-900 shadow-lg';
-	b.textContent = `📤 Lagre eller del ${file.name}`;
+	b.innerHTML = `${ik('share')} Lagre eller del ${esc(file.name)}`;
 	b.addEventListener('click', () => {
 		b.remove();
 		navigator.share({ files: [file] }).catch(() => {});
@@ -1314,7 +1315,7 @@ $('#restore-file').addEventListener('change', async (e) => {
 		const now = Object.fromEntries(libOwners.map((o) => [o.owner, o.n]));
 		const fmtBy = (by) => Object.entries(by).sort((a, b) => ownersFirst(a[0], b[0])).map(([o, n]) => `${esc(ownerIni(o))} ${n.toLocaleString('nb-NO')}`).join(' · ') || 'ingen';
 		$('#restore-tables').innerHTML =
-			`<div class="mb-2 rounded-lg bg-red-900/40 p-2 text-sm text-red-200">⚠ Gjenoppretting legger tilbake tabellene for <b>alle brukerne</b>, ikke bare deg. Det andre har lagt inn etter at kopien ble tatt, forsvinner.<br>Bibliotek i kopien: ${fmtBy(inCopy)}<br>Bibliotek nå: ${fmtBy(now)}</div>` +
+			`<div class="mb-2 rounded-lg bg-red-900/40 p-2 text-sm text-red-200">${ik('triangle-alert')} Gjenoppretting legger tilbake tabellene for <b>alle brukerne</b>, ikke bare deg. Det andre har lagt inn etter at kopien ble tatt, forsvinner.<br>Bibliotek i kopien: ${fmtBy(inCopy)}<br>Bibliotek nå: ${fmtBy(now)}</div>` +
 			Object.keys(RESTORE_LABEL)
 				.filter((t) => Array.isArray(data.tables[t]))
 				.map((t) => `<label class="flex items-center gap-2"><input type="checkbox" data-restore-table="${t}" /> ${esc(RESTORE_LABEL[t])} <span class="text-slate-400">(${data.tables[t].length} ${data.tables[t].length === 1 ? 'rad' : 'rader'})</span></label>`)
@@ -1718,7 +1719,7 @@ function renderLbResult() {
 	};
 	$('#lb-result').innerHTML = `
 		<p class="text-sm font-semibold">${ok.length} av ${found.length} funnet</p>
-		${missing.length ? `<p class="mt-3 text-sm text-slate-300">Ikke funnet (${missing.length}). Søk og velg riktig film nå, eller la den stå: de som står igjen, legges i «🛠 Å rette» i Lister, så du kan rette dem senere.</p>${missing.map(fixRow).join('')}` : ''}
+		${missing.length ? `<p class="mt-3 text-sm text-slate-300">Ikke funnet (${missing.length}). Søk og velg riktig film nå, eller la den stå: de som står igjen, legges i «Å rette» i Lister, så du kan rette dem senere.</p>${missing.map(fixRow).join('')}` : ''}
 		${fuzzy.length ? `<details class="mt-3 text-sm"${missing.length ? '' : ' open'}><summary class="cursor-pointer text-slate-300">Usikre treff (${fuzzy.length}) – tas med, kan endres</summary>${fuzzy.map(fixRow).join('')}</details>` : ''}
 		${ok.length ? `<button id="lb-save" class="mt-4 rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900">${lb.mode === 'seen' ? `Lagre som sett (${ok.length} filmer)` : lb.mode === 'want' ? `Lagre på «Vil se» (${ok.length} filmer)` : `Lagre liste (${ok.length} filmer)`}</button>` : ''}`;
 }
@@ -1789,9 +1790,9 @@ function renderLbSeenStart() {
 	openLbModal(`
 		<p class="mt-1 text-sm text-slate-400">Fra ${esc(d.kinds.join(', '))}. Lagres for ${esc(me)}.</p>
 		<ul class="mt-3 space-y-1 text-sm text-slate-300">
-			<li>👁 ${d.films.length} filmer blir merket som sett</li>
-			<li>⭐ ${rated} med karakter (stjerner × 2 = 1–10)</li>
-			<li>📅 ${views} visninger med dato fra dagboken</li>
+			<li>${ik('eye')} ${d.films.length} filmer blir merket som sett</li>
+			<li>${ik('star')} ${rated} med karakter (stjerner × 2 = 1–10)</li>
+			<li>${ik('calendar')} ${views} visninger med dato fra dagboken</li>
 		</ul>
 		<p class="mt-3 text-xs text-slate-400">Karakterer du alt har gitt i Filmtips, endres ikke. Filmer du alt har merket som sett, får bare nye visninger, og samme dato legges ikke inn to ganger. Å finne filmene tar omtrent ${mins} min; la siden stå åpen.</p>
 		<p id="lb-msg" class="mt-3 text-sm text-amber-300"></p>
@@ -1814,7 +1815,7 @@ async function saveLbSeen(btn) {
 		const fixed = missing.length ? await saveLbUnmatched('seen', missing, { source: 'Letterboxd' }).catch(() => 0) : 0;
 		status.textContent = '';
 		closeModal(true);
-		alert(`Ferdig.\n${sum.new_seen} filmer nye som sett, ${sum.new_ratings} nye karakterer og ${sum.new_viewings} nye visninger.\n(Det som fantes fra før, er ikke endret.)${fixed ? `\n${fixed} som ikke ble funnet, er lagt i «🛠 Å rette».` : ''}`);
+		alert(`Ferdig.\n${sum.new_seen} filmer nye som sett, ${sum.new_ratings} nye karakterer og ${sum.new_viewings} nye visninger.\n(Det som fantes fra før, er ikke endret.)${fixed ? `\n${fixed} som ikke ble funnet, er lagt i «Å rette».` : ''}`);
 		setTab('lists');
 		seenState.user = me;
 		listsSub = 'seen';
@@ -1866,7 +1867,7 @@ async function saveLbWant(btn) {
 		const fixed = missing.length ? await saveLbUnmatched('want', missing, { source: 'Letterboxd' }).catch(() => 0) : 0;
 		status.textContent = '';
 		closeModal(true);
-		alert(`Ferdig. ${added} filmer lagt på «Vil se».${items.length - added ? `\n${items.length - added} sto der fra før.` : ''}${fixed ? `\n${fixed} som ikke ble funnet, er lagt i «🛠 Å rette».` : ''}`);
+		alert(`Ferdig. ${added} filmer lagt på «Vil se».${items.length - added ? `\n${items.length - added} sto der fra før.` : ''}${fixed ? `\n${fixed} som ikke ble funnet, er lagt i «Å rette».` : ''}`);
 		setTab('lists');
 		wantState.user = me;
 		listsSub = 'want';
@@ -1973,7 +1974,7 @@ $('#modal-body').addEventListener('click', async (e) => {
 			}
 			const fixed = missing.length ? await saveLbUnmatched('list', missing, { list_id: r.id, source: $('#lb-title').value }).catch(() => 0) : 0;
 			closeModal(true);
-			if (fixed) alert(`${fixed} ${fixed === 1 ? 'film' : 'filmer'} som ikke ble funnet, er lagt i «🛠 Å rette» i Lister.`);
+			if (fixed) alert(`${fixed} ${fixed === 1 ? 'film' : 'filmer'} som ikke ble funnet, er lagt i «Å rette» i Lister.`);
 			setTab('lists');
 			openList(r.id);
 		} catch (err) {
@@ -2030,7 +2031,7 @@ $('#plex-file').addEventListener('change', async (e) => {
 		alert(
 			`Plex-import ferdig.\nNye filmer: ${tot.added} (usikre treff: ${tot.fuzzy}, ikke funnet i TMDB: ${tot.none})\nFil lagt til på eksisterende: ${tot.updated}\nHadde Fil fra før: ${tot.already + p.hasFile.length}` +
 				(failed.length ? `\n\nFeilet (${failed.length}), prøv å importere filen igjen:\n${failed.slice(0, 15).join('\n')}${failed.length > 15 ? '\n…' : ''}` : '') +
-				(tot.fuzzy || tot.none ? '\n\nUsikre treff og titler uten treff finner du under «⚠ Å sjekke» i Bibliotek.' : ''),
+				(tot.fuzzy || tot.none ? '\n\nUsikre treff og titler uten treff finner du under «Å sjekke» i Bibliotek.' : ''),
 		);
 		if (!$('#tab-library').classList.contains('hidden')) loadLibrary(true);
 	} catch (err) {
@@ -2081,7 +2082,7 @@ $('#home').addEventListener('click', (e) => {
 // Utseende: lyst (standard) eller det gamle mørke. Valget huskes i nettleseren. Se public/lys.css.
 function renderTheme() {
 	const light = document.documentElement.classList.contains('lys');
-	$('#theme').textContent = light ? '🌙 Mørkt utseende' : '☀️ Lyst utseende';
+	$('#theme').innerHTML = light ? `${ik('moon')} Mørkt utseende` : `${ik('sun')} Lyst utseende`;
 	$('#theme').title = light ? 'Bytt til mørkt utseende' : 'Bytt til lyst utseende';
 	document.querySelector('meta[name=theme-color]').content = light ? '#f7f7f5' : '#0f172a';
 }
@@ -2163,7 +2164,7 @@ function personCard(p, roles = null) {
 	return `<${tag} data-director="${esc(p.name)}" data-person-id="${p.id}" data-role="${esc(p.role || 'director')}"${roles ? ' role="button" tabindex="0"' : ''} class="flex w-full cursor-pointer items-center gap-3 rounded-xl bg-slate-800 p-2 text-left ring-1 ring-amber-400/40 hover:ring-2 hover:ring-amber-400">
 				<div class="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-slate-700">${p.profile_path ? `<img src="${IMG}w185${esc(p.profile_path)}" alt="" loading="lazy" class="h-full w-full object-cover" />` : ''}</div>
 				<div class="min-w-0 flex-1">
-					<div class="text-sm font-semibold">${ROLE_ICON[p.role] || '🎬'} ${esc(p.name)} <span class="font-normal text-slate-400">· ${ROLE_LABEL[p.role] || 'regissør'}</span></div>
+					<div class="text-sm font-semibold">${ROLE_ICON[p.role] || ROLE_ICON.director} ${esc(p.name)} <span class="font-normal text-slate-400">· ${ROLE_LABEL[p.role] || 'regissør'}</span></div>
 					${p.count ? `<div class="text-xs text-slate-300">${p.count} ${p.count === 1 ? 'film' : 'filmer'}${p.in_library ? ` · ${p.in_library_by ? ownerCounts(p.in_library_by) : `${p.in_library} i biblioteket`}` : ''}</div>` : ''}
 					<div class="truncate text-xs text-slate-400">${esc(p.known_for.join(', '))}</div>
 					${roles ? `<button data-roles-toggle class="mt-1 rounded-full bg-slate-700 px-2 py-0.5 text-xs text-slate-200 hover:text-amber-300"><span>Vis bidrag ▾</span> ${roles.map((r) => ROLE_ICON[r.role]).join(' ')}</button>` : ''}
@@ -2218,7 +2219,7 @@ async function search(q) {
 		.then(({ results }) => {
 			if (seq !== searchPeopleSeq || !results.length) return;
 			const wrap = lib.view === 'list' ? 'space-y-2' : 'grid grid-cols-2 sm:grid-cols-3 gap-3';
-			$('#search-lib').innerHTML = `<h3 class="mb-2 text-sm font-semibold text-amber-300">📀 Bare i biblioteket</h3><div class="${wrap}">${results.map(libItemHtml).join('')}</div>`;
+			$('#search-lib').innerHTML = `<h3 class="mb-2 text-sm font-semibold text-amber-300">${ik('disc-3')} Bare i biblioteket</h3><div class="${wrap}">${results.map(libItemHtml).join('')}</div>`;
 		})
 		.catch(() => {});
 	try {
@@ -2252,7 +2253,7 @@ function commentStrip(r, extra = '') {
 	</div>`;
 }
 
-const commentLabel = (n) => (n ? `💬 ${n} ${n === 1 ? 'kommentar' : 'kommentarer'}` : '💬 Kommenter');
+const commentLabel = (n) => `${ik('message-circle')} ${n ? `${n} ${n === 1 ? 'kommentar' : 'kommentarer'}` : 'Kommenter'}`;
 
 async function loadThread(recId, box) {
 	box.innerHTML = '<div class="text-xs text-slate-500">Henter…</div>';
@@ -2272,7 +2273,7 @@ async function loadThread(recId, box) {
 					class="flex-1 min-w-0 rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
 				<button class="rounded-lg bg-amber-400 text-slate-900 text-sm font-semibold px-3">Send</button>
 			</form>`;
-		for (const t of document.querySelectorAll(`[data-thread-toggle="${recId}"]`)) t.textContent = commentLabel(results.length);
+		for (const t of document.querySelectorAll(`[data-thread-toggle="${recId}"]`)) t.innerHTML = commentLabel(results.length);
 	} catch (err) {
 		box.innerHTML = `<div class="text-xs text-red-400">${esc(err.message)}</div>`;
 	}
@@ -2525,7 +2526,7 @@ async function loadLists() {
 					title: l.title,
 					sub: `av ${esc([l.username, ...members].join(' + '))} · ${filmer(l.item_count)}${l.ranked ? ' · rangert' : ''}`,
 					posters: l.posters,
-					empty: '📋',
+					empty: ik('list'),
 					count: l.item_count,
 					updated: l.updated_at || '',
 					search: `${l.title} ${l.description ?? ''} ${l.username} ${members.join(' ')}`.toLowerCase(),
@@ -2534,11 +2535,11 @@ async function loadLists() {
 			...combined.map((g) => ({
 				attr: `data-combined="${esc(g.key)}"`,
 				groups: ['combined'],
-				icon: '🤝',
+				icon: ik('handshake'),
 				title: `${g.title} – felles`,
 				sub: `${g.list_count} lister fra ${esc(g.contributors.join(', '))} · ${filmer(g.film_count)}`,
 				posters: g.films.filter((f) => f.poster_path).map((f) => f.poster_path),
-				empty: '🤝',
+				empty: ik('handshake'),
 				ring: 'ring-1 ring-amber-400/40',
 				count: g.film_count,
 				updated: '',
@@ -2553,7 +2554,7 @@ async function loadLists() {
 					title: `Sett – ${u}`,
 					sub: `${filmer(sum.count)}${sum.avg ? ` · snitt ${sum.avg}/10` : ''}`,
 					posters: sum.posters,
-					empty: EYE.replace('h-4 w-4', 'h-8 w-8'),
+					empty: EYE,
 					count: sum.count,
 					updated: '',
 					search: `sett ${u}`.toLowerCase(),
@@ -2567,11 +2568,11 @@ async function loadLists() {
 				.map(({ u, sum }) => ({
 					attr: `data-list-want="${esc(u)}"`,
 					groups: u === me ? ['mine', 'want'] : ['others', 'want'],
-					icon: '🎯',
+					icon: ik('target'),
 					title: `Vil se – ${u}`,
 					sub: filmer(sum.count),
 					posters: sum.posters,
-					empty: '🎯',
+					empty: ik('target'),
 					count: sum.count,
 					updated: '',
 					search: `vil se watchlist ${u}`.toLowerCase(),
@@ -2580,7 +2581,7 @@ async function loadLists() {
 		// «Å rette»: egen linje over plakatveggen, synlig uansett filter
 		$('#lists-fix').classList.toggle('hidden', !fixSum.count);
 		$('#lists-fix').innerHTML = fixSum.count
-			? `🛠 <b>${fixSum.count} ${fixSum.count === 1 ? 'film' : 'filmer'} å rette</b> <span class="text-slate-400">– ble ikke funnet ved import</span> <span class="float-right text-amber-300">→</span>`
+			? `${ik('wrench')} <b>${fixSum.count} ${fixSum.count === 1 ? 'film' : 'filmer'} å rette</b> <span class="text-slate-400">– ble ikke funnet ved import</span> <span class="float-right text-amber-300">→</span>`
 			: '';
 		if (!me && listsUi.filter !== 'all' && listsUi.filter !== 'combined') listsUi.filter = 'all';
 		renderLists();
@@ -2677,7 +2678,7 @@ async function openList(id) {
 			<h2 class="text-xl font-bold break-words">${esc(list.title)}</h2>
 			<div class="text-sm text-slate-400">av ${esc(list.username)}${members.length ? ` · delt med ${esc(members.join(', '))}` : ''} · ${items.length} ${items.length === 1 ? 'film' : 'filmer'}${list.ranked ? ' · rangert' : ''}</div>
 			${list.description ? `<p class="text-sm text-slate-300 mt-1 break-words">${esc(list.description)}</p>` : ''}
-			${is_owner ? `<div class="mt-3 flex gap-2 overflow-x-auto"><button data-list-edit class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap">✏️ Rediger</button><button data-list-share class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap">🤝 Samarbeid</button><button data-list-delete class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap text-red-400">🗑 Slett liste</button></div>` : members.includes(me) ? `<div class="mt-3 flex gap-2"><button data-list-leave class="flex-1 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap text-red-400">Forlat listen</button></div>` : ''}
+			${is_owner ? `<div class="mt-3 flex gap-2 overflow-x-auto"><button data-list-edit class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap">${ik('pencil')} Rediger</button><button data-list-share class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap">${ik('handshake')} Samarbeid</button><button data-list-delete class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap text-red-400">${ik('trash-2')} Slett liste</button></div>` : members.includes(me) ? `<div class="mt-3 flex gap-2"><button data-list-leave class="flex-1 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap text-red-400">Forlat listen</button></div>` : ''}
 			<div id="list-share" class="hidden mt-3"></div>`;
 		$('#list-add').classList.toggle('hidden', !can_edit);
 		if (listShown?.id !== id) facetState.list = null; // ny liste: nullstill nedtrekkene
@@ -2781,10 +2782,10 @@ async function openCombined(key) {
 			return loadLists();
 		}
 		$('#list-head').innerHTML = `
-			<h2 class="text-xl font-bold break-words">🤝 ${esc(g.title)} – felles</h2>
+			<h2 class="text-xl font-bold break-words">${ik('handshake')} ${esc(g.title)} – felles</h2>
 			<div class="text-sm text-slate-400">${g.list_count} lister fra ${esc(g.contributors.join(', '))} · ${g.film_count} filmer</div>
 			<p class="text-sm text-slate-300 mt-1">Slått sammen automatisk og oppdateres når listene endres. Plassering teller mest, men filmer som er med på flere lister får bonus.</p>
-			${me ? `<div class="mt-3 flex gap-2"><button data-combined-save class="flex-1 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap">💾 Lagre som min liste</button></div>` : ''}`;
+			${me ? `<div class="mt-3 flex gap-2"><button data-combined-save class="flex-1 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap">${ik('save')} Lagre som min liste</button></div>` : ''}`;
 		const grid = lib.view !== 'list';
 		$('#list-items').innerHTML = g.films
 			.map((m, i) =>
@@ -2975,7 +2976,7 @@ function listResultRow(m, source) {
 		: already
 			? '<span class="shrink-0 text-xs text-emerald-300">✓ I listen</span>'
 			: `<button data-list-add='${data}' class="shrink-0 rounded-full bg-amber-400 text-slate-900 text-sm font-semibold px-3 py-1">＋ Legg til</button>`;
-	const extra = source === 'lib' ? `<div class="text-xs text-emerald-300">📀 ${esc(String(m.formats || '').split('|').map(fmtLabel).join(' · '))}</div>` : libBadge(m.library_formats);
+	const extra = source === 'lib' ? `<div class="text-xs text-emerald-300">${ik('disc-3')} ${esc(String(m.formats || '').split('|').map(fmtLabel).join(' · '))}</div>` : libBadge(m.library_formats);
 	return `<div class="flex items-center gap-3 bg-slate-800 rounded-xl p-2">
 		<div class="w-10 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>
 		<div class="min-w-0 flex-1">
@@ -3006,8 +3007,8 @@ $('#list-q').addEventListener('input', (e) => {
 			`<h4 class="text-xs font-semibold text-slate-400 mt-2">${title}</h4>` +
 			(rows.length ? rows.map((m) => listResultRow(m, source)).join('') : `<p class="text-sm text-slate-500">${empty}</p>`);
 		$('#list-results').innerHTML =
-			section('📀 Fra biblioteket', libRows, 'lib', lib.status === 'fulfilled' ? 'Ingen treff i biblioteket.' : 'Kunne ikke søke i biblioteket.') +
-			section('🌐 Fra TMDB', tmdbRows, 'tmdb', tmdb.status === 'fulfilled' ? 'Ingen treff i TMDB.' : 'Kunne ikke søke i TMDB.');
+			section(`${ik('disc-3')} Fra biblioteket`, libRows, 'lib', lib.status === 'fulfilled' ? 'Ingen treff i biblioteket.' : 'Kunne ikke søke i biblioteket.') +
+			section(`${ik('globe')} Fra TMDB`, tmdbRows, 'tmdb', tmdb.status === 'fulfilled' ? 'Ingen treff i TMDB.' : 'Kunne ikke søke i TMDB.');
 	}, 350);
 });
 
@@ -3130,11 +3131,11 @@ async function loadFix() {
 	}
 }
 function fixGroup(r) {
-	return r.kind === 'list' ? `📋 Liste: ${r.list_title || r.source || 'slettet liste'}` : r.kind === 'seen' ? '👁 Sett og karakterer' : '🎯 Vil se';
+	return r.kind === 'list' ? `Liste: ${r.list_title || r.source || 'slettet liste'}` : r.kind === 'seen' ? 'Sett og karakterer' : 'Vil se';
 }
 function renderFix() {
 	const rows = fixState.rows;
-	$('#fix-status').textContent = rows.length ? `${rows.length} ${rows.length === 1 ? 'film' : 'filmer'} å rette.` : 'Ingenting å rette. 👍';
+	$('#fix-status').textContent = rows.length ? `${rows.length} ${rows.length === 1 ? 'film' : 'filmer'} å rette.` : 'Ingenting å rette.';
 	let last = null;
 	$('#fix-list').innerHTML = rows
 		.map((r) => {
@@ -3144,7 +3145,7 @@ function renderFix() {
 			const dates = r.dates ? JSON.parse(r.dates) : [];
 			const detail = [
 				r.kind === 'list' && r.position ? `plass ${r.position}` : '',
-				r.rating ? `⭐ ${r.rating}` : '',
+				r.rating ? `${ik('star', 'ik-fylt')} ${r.rating}` : '',
 				dates.length ? `${dates.length} ${dates.length === 1 ? 'visning' : 'visninger'}` : '',
 				r.added ? `lagt til ${esc(fmtDay(r.added))}` : '',
 			]
@@ -3241,7 +3242,7 @@ function renderWant() {
 	$('#want-status').textContent = all.length
 		? `${wantState.user} vil se ${all.length} ${all.length === 1 ? 'film' : 'filmer'}${rows.length < all.length ? ` · ${rows.length} treff` : ''}`
 		: own
-			? 'Ingen filmer på «Vil se» ennå. Trykk «🎯 Vil se» i et filmvindu, eller importer watchlist fra Letterboxd.'
+			? 'Ingen filmer på «Vil se» ennå. Trykk «Vil se» i et filmvindu, eller importer watchlist fra Letterboxd.'
 			: `${wantState.user} har ingen filmer på «Vil se».`;
 	const more = rows.length - wantState.limit;
 	const grid = lib.view !== 'list';
@@ -3471,7 +3472,7 @@ async function initModalLists(movie, mt, message = '', keepOpen = false) {
 		</details>`
 				: '<p class="text-slate-400">Du har ingen lister ennå.</p>'
 		}
-		<button id="ml-new-toggle" class="mt-2 w-full rounded-lg bg-slate-900 border border-slate-700 hover:border-amber-400 py-2 text-sm font-semibold">➕ Opprett ny liste med denne filmen</button>
+		<button id="ml-new-toggle" class="mt-2 w-full rounded-lg bg-slate-900 border border-slate-700 hover:border-amber-400 py-2 text-sm font-semibold">${ik('plus')} Opprett ny liste med denne filmen</button>
 		<div id="ml-new" class="hidden mt-2 space-y-2">
 			<input id="ml-title" maxlength="100" autocomplete="off" placeholder="Navn på ny liste, f.eks. Film noir" class="${INPUT_CLS}" />
 			<label class="flex items-center gap-2 text-sm text-slate-300"><input id="ml-ranked" type="checkbox" /> Rangert liste (nummerert)</label>
@@ -3653,7 +3654,7 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 			<input id="seen-cb" type="checkbox" ${iSeen ? 'checked' : ''} ${mine ? 'disabled' : ''} class="h-5 w-5 shrink-0 accent-amber-400" />
 			<span>${EYE} Jeg har sett denne${mine ? ' <span class="text-xs text-slate-500">(har karakter, regnes som sett)</span>' : ''}</span>
 		</label>
-		<button id="want-btn" type="button" aria-pressed="${iWant}" title="${iWant ? `Står på «Vil se». Trykk for å fjerne.${iSeen ? ' Fjernes av seg selv når du legger til en ny visning.' : ''}` : iSeen ? 'Legg på «Vil se» for å se den igjen' : 'Legg på «Vil se»'}" class="mb-3 rounded-full px-3 py-1.5 text-sm ${iWant ? 'bg-amber-400 text-slate-900 font-semibold' : 'border border-slate-700 text-slate-300 hover:text-white'}">🎯 Vil se${iSeen ? ' igjen' : ''}</button>`
+		<button id="want-btn" type="button" aria-pressed="${iWant}" title="${iWant ? `Står på «Vil se». Trykk for å fjerne.${iSeen ? ' Fjernes av seg selv når du legger til en ny visning.' : ''}` : iSeen ? 'Legg på «Vil se» for å se den igjen' : 'Legg på «Vil se»'}" class="mb-3 rounded-full px-3 py-1.5 text-sm ${iWant ? 'bg-amber-400 text-slate-900 font-semibold' : 'border border-slate-700 text-slate-300 hover:text-white'}">${ik('target')} Vil se${iSeen ? ' igjen' : ''}</button>`
 				: ''
 		}
 		${
@@ -3688,14 +3689,14 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 		</div>`
 				: ''
 		}
-		<div class="text-slate-300">${data.count ? `<span class="text-amber-300 font-semibold">⭐ ${data.avg}/10</span> snitt · ${data.count} ${data.count === 1 ? 'karakter' : 'karakterer'}` : 'Ingen har gitt karakter ennå.'}</div>
+		<div class="text-slate-300">${data.count ? `<span class="text-amber-300 font-semibold">${ik('star', 'ik-fylt')} ${data.avg}/10</span> snitt · ${data.count} ${data.count === 1 ? 'karakter' : 'karakterer'}` : 'Ingen har gitt karakter ennå.'}</div>
 		${data.seen.length ? `<div class="mt-1 text-xs text-slate-400">Sett av ${data.seen
 			.map((n) => {
 				const hs = [...new Set(data.viewings.filter((v) => v.username === n && v.how).map((v) => howLabel(v.how)))];
 				return esc(n) + (hs.length ? ` (${hs.map(esc).join(', ')})` : '');
 			})
 			.join(', ')}</div>` : ''}
-		${(data.want || []).length ? `<div class="mt-1 text-xs text-slate-400">🎯 Vil se: ${data.want.map(esc).join(', ')}</div>` : ''}
+		${(data.want || []).length ? `<div class="mt-1 text-xs text-slate-400">${ik('target')} Vil se: ${data.want.map(esc).join(', ')}</div>` : ''}
 		${data.count ? `<div class="flex flex-wrap gap-2 mt-2">${data.results.map((r) => `<span class="rounded-full bg-slate-900 px-2 py-1 text-xs text-slate-300">${esc(r.username)} <b class="text-amber-300">${fmtRating(r.rating)}</b></span>`).join('')}</div>` : ''}
 		${
 			me
@@ -3876,7 +3877,7 @@ function initLibRemove(movie, mt, rows) {
 				</div>
 				<button type="button" data-lib-rm-cancel class="min-h-[40px] text-sm text-slate-400 underline">Avbryt</button>
 			</div>`
-			: `<button type="button" data-lib-rm-open class="mt-1 min-h-[40px] text-sm text-red-300 underline">🗑 Fjern fra biblioteket</button>${message}`;
+			: `<button type="button" data-lib-rm-open class="mt-1 min-h-[40px] text-sm text-red-300 underline">${ik('trash-2')} Fjern fra biblioteket</button>${message}`;
 	};
 	box.onclick = async (e) => {
 		if (e.target.closest('[data-lib-rm-open]')) open = true;
@@ -4054,7 +4055,7 @@ async function openMovie(movie) {
 			<textarea id="comment" rows="3" maxlength="1000" placeholder="Kommentar (valgfritt)"
 				class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
 			<p id="rec-error" class="text-red-400 text-sm hidden"></p>
-			<button id="rec-btn" class="w-full rounded-lg bg-amber-400 text-slate-900 font-semibold py-3 hover:bg-amber-300">⭐ Anbefal denne filmen</button>
+			<button id="rec-btn" class="w-full rounded-lg bg-amber-400 text-slate-900 font-semibold py-3 hover:bg-amber-300">${ik('star')} Anbefal denne filmen</button>
 		</form>`}`;
 	// Beskrivelsen: ti linjer, med «Mer ▾» når teksten er lengre
 	const ov = $('#overview');
@@ -4249,7 +4250,7 @@ function renderNightBanner() {
 		.map(
 			({ n, todo }) => `
 		<div class="rounded-xl bg-amber-400/15 border border-amber-400/40 p-3 text-sm">
-			<div>🎬 <b>Filmkveld: ${esc(n.title)}</b> <span class="text-slate-300">${esc(nightDate(n.date))} · ${nightWhen(n.date)}</span></div>
+			<div>${ik('clapperboard')} <b>Filmkveld: ${esc(n.title)}</b> <span class="text-slate-300">${esc(nightDate(n.date))} · ${nightWhen(n.date)}</span></div>
 			<div class="text-slate-300 mt-1">${todo.map((t) => esc(t.charAt(0).toUpperCase() + t.slice(1))).join('. ')}.</div>
 			<div class="mt-2 flex gap-4"><button data-banner-open="${n.id}" class="rounded-full bg-amber-400 text-slate-900 font-semibold px-4 min-h-[40px]">Åpne</button><button data-banner-hide="${n.id}" class="text-slate-400 underline min-h-[40px]">Skjul</button></div>
 		</div>`,
@@ -4313,7 +4314,7 @@ function renderListBanner() {
 		.map(
 			(l) => `
 		<div class="rounded-xl bg-sky-400/15 border border-sky-400/40 p-3 text-sm">
-			<div>📋 <b>${esc(l.username)}</b> har lagt deg til i listen <b>«${esc(l.title)}»</b></div>
+			<div>${ik('list')} <b>${esc(l.username)}</b> har lagt deg til i listen <b>«${esc(l.title)}»</b></div>
 			<div class="text-slate-300 mt-1">Du kan legge til, fjerne og flytte filmer i den.</div>
 			<div class="mt-2 flex gap-4"><button data-invite-open="${l.id}" class="rounded-full bg-sky-400 text-slate-900 font-semibold px-4 min-h-[40px]">Åpne</button><button data-invite-ok="${l.id}" class="text-slate-400 underline min-h-[40px]">OK</button></div>
 		</div>`,
@@ -4335,9 +4336,9 @@ $('#list-banner').addEventListener('click', (e) => {
 
 /* ---------- Filmkveld ---------- */
 const RSVP_VALG = [
-	['yes', '✅ Kommer'],
-	['maybe', '🤔 Kanskje'],
-	['no', '❌ Kan ikke'],
+	['yes', `${ik('circle-check')} Kommer`],
+	['maybe', `${ik('circle-help')} Kanskje`],
+	['no', `${ik('circle-x')} Kan ikke`],
 ];
 const RSVP_GRUPPER = [
 	['yes', 'Kommer'],
@@ -4395,7 +4396,7 @@ function nightStepsHtml(open, winner, rsvps, wishes, maxWishes) {
 	const steg = [
 		['Svar', mineRsvp, 'Svar om du kommer.'],
 		['Foreslå', mineCount > 0, `Foreslå en film (opptil ${maxWishes}).`],
-		['Stem', stemte, andres.length ? 'Gi 👍 til filmer du vil se.' : 'Venter på at andre foreslår film.'],
+		['Stem', stemte, andres.length ? `Gi ${ik('thumbs-up')} til filmer du vil se.` : 'Venter på at andre foreslår film.'],
 		['Vinner', !!winner, 'Admin velger vinner når avstemningen er ferdig.'],
 	]
 	const na = me ? steg.findIndex((x) => !x[1]) : -1
@@ -4478,7 +4479,7 @@ async function nightAfterHtml(night, wishes, winner) {
 	}
 	return `<div class="mt-3 rounded-xl bg-slate-800 p-3 text-sm space-y-2">
 		<div class="font-semibold">Etter kvelden</div>
-		<div class="flex flex-wrap gap-2"><button data-night-seen='${movie}' class="rounded-lg bg-slate-700 px-3 min-h-[44px]">✔ Jeg har sett den</button><button data-movie='${movie}' class="night-movie rounded-lg bg-slate-700 px-3 min-h-[44px]">⭐ Gi karakter</button></div>
+		<div class="flex flex-wrap gap-2"><button data-night-seen='${movie}' class="rounded-lg bg-slate-700 px-3 min-h-[44px]">${ik('check')} Jeg har sett den</button><button data-movie='${movie}' class="night-movie rounded-lg bg-slate-700 px-3 min-h-[44px]">${ik('star')} Gi karakter</button></div>
 		${carry}
 	</div>`;
 }
@@ -4499,7 +4500,7 @@ function readInvites(root) {
 	const valgt = boxes.filter((b) => b.checked).map((b) => b.value);
 	return valgt.length === boxes.length ? null : valgt;
 }
-const invitedText = (invited) => (invited?.length ? `🔒 Bare for ${invited.join(', ')}` : '');
+const invitedText = (invited) => (invited?.length ? `Bare for ${invited.join(', ')}` : '');
 
 async function loadNights() {
 	$('#night-form').classList.toggle('hidden', !(isAdmin || me));
@@ -4523,10 +4524,10 @@ async function loadNights() {
 				<div class="min-w-0 flex-1">
 					<div class="font-semibold leading-tight break-words">${esc(n.title)}</div>
 					<div class="text-sm text-slate-400">${esc(nightDate(n.date))} · ${nightWhen(n.date)}</div>
-					${n.invited?.length ? `<div class="text-xs text-slate-400">${esc(invitedText(n.invited))}</div>` : ''}
+					${n.invited?.length ? `<div class="text-xs text-slate-400">${ik('lock')} ${esc(invitedText(n.invited))}</div>` : ''}
 					<div class="text-xs mt-1 ${n.status === 'open' ? 'text-emerald-300' : 'text-amber-300'}">
-						${n.status === 'open' ? `Åpen · ${n.wish_count} ønske${n.wish_count === 1 ? '' : 'r'}` : `🏆 ${esc(n.winner_title || 'Avsluttet')}`}
-						${n.yes_count ? ` · ✅ ${n.yes_count} kommer` : ''}
+						${n.status === 'open' ? `Åpen · ${n.wish_count} ønske${n.wish_count === 1 ? '' : 'r'}` : `${ik('trophy')} ${esc(n.winner_title || 'Avsluttet')}`}
+						${n.yes_count ? ` · ${ik('circle-check')} ${n.yes_count} kommer` : ''}
 					</div>
 				</div>
 			</button>`,
@@ -4579,7 +4580,7 @@ async function openNight(id) {
 			<h2 class="text-xl font-bold">${esc(night.title)}</h2>
 			<div class="text-slate-400 text-sm">${esc(nightDate(night.date))} · ${nightWhen(night.date)}</div>
 			${night.note ? `<p class="text-sm text-slate-300 mt-1 break-words">${esc(night.note)}</p>` : ''}
-			<div class="mt-1 text-sm text-slate-400">${invited.length ? esc(invitedText(invited)) : 'Alle er invitert'}${canInvite ? ' · <button data-invite-edit class="underline text-slate-300">Endre</button>' : ''}</div>
+			<div class="mt-1 text-sm text-slate-400">${invited.length ? `${ik('lock')} ${esc(invitedText(invited))}` : 'Alle er invitert'}${canInvite ? ' · <button data-invite-edit class="underline text-slate-300">Endre</button>' : ''}</div>
 			${
 				canInvite
 					? `<div id="night-invite-edit" class="hidden mt-2 rounded-xl bg-slate-800 p-3"><div class="text-xs text-slate-400 mb-2">Hvem inviteres? De som ikke er krysset av, ser ikke kvelden.</div><div class="flex flex-wrap gap-2">${inviteBoxesHtml(invited.length ? invited : users)}</div><button data-invite-save class="mt-2 rounded-lg bg-amber-400 text-slate-900 font-semibold px-4 min-h-[44px]">Lagre</button></div>`
@@ -4589,7 +4590,7 @@ async function openNight(id) {
 				winner
 					? `<div class="mt-3 rounded-xl bg-amber-400/15 p-3 flex gap-3 items-center">
 				<button data-movie='${esc(JSON.stringify({ id: winner.tmdb_id, title: winner.title, year: winner.year, poster_path: winner.poster_path }))}' class="night-movie w-20 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(winner.poster_path, winner.title, 'w185')}</button>
-				<div class="min-w-0 text-amber-300"><div class="text-xs uppercase tracking-wide">🏆 Vi ser</div><div class="text-lg font-bold leading-tight break-words">${esc(winner.title)}</div><div class="text-sm">${winner.year || ''}</div></div>
+				<div class="min-w-0 text-amber-300"><div class="text-xs uppercase tracking-wide">${ik('trophy')} Vi ser</div><div class="text-lg font-bold leading-tight break-words">${esc(winner.title)}</div><div class="text-sm">${winner.year || ''}</div></div>
 			</div>`
 					: ''
 			}
@@ -4597,7 +4598,7 @@ async function openNight(id) {
 			${nightStepsHtml(open, winner, rsvps, wishes, max_wishes)}
 			${rsvpHtml(rsvps, guests)}
 			${afterHtml}
-			<div class="mt-2"><button data-night-copy class="text-sm underline text-slate-300">📋 Kopier oppsummering</button></div>
+			<div class="mt-2"><button data-night-copy class="text-sm underline text-slate-300">${ik('clipboard-copy')} Kopier oppsummering</button></div>
 			${!open && !winner ? '<div class="mt-3 text-sm text-slate-400">Kvelden er avsluttet.</div>' : ''}
 			${isAdmin || (me && night.created_by === me) ? `<div class="mt-2 flex gap-3 text-xs">${isAdmin && !open ? '<button data-night-reopen class="underline text-slate-300">Åpne igjen</button>' : ''}<button data-night-del class="underline text-red-400">Slett kveld</button></div>` : ''}
 			${night.created_by ? `<div class="mt-1 text-xs text-slate-500">Opprettet av ${esc(night.created_by)}</div>` : ''}`;
@@ -4618,11 +4619,11 @@ async function openNight(id) {
 				<button data-movie='${esc(JSON.stringify({ id: w.tmdb_id, title: w.title, year: w.year, poster_path: w.poster_path }))}' class="night-movie w-20 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(w.poster_path, w.title, 'w185')}</button>
 				<div class="min-w-0 flex-1">
 					<div class="font-semibold leading-tight">${esc(w.title)} <span class="text-slate-400 font-normal text-sm">${w.year || ''}</span></div>
-					<div class="text-xs text-slate-400">Ønsket av ${esc(w.username)}${w.voters.length ? ` · 👍 ${w.voters.map(esc).join(', ')}` : ''}</div>
+					<div class="text-xs text-slate-400">Ønsket av ${esc(w.username)}${w.voters.length ? ` · ${ik('thumbs-up')} ${w.voters.map(esc).join(', ')}` : ''}</div>
 					${w.comment ? `<p class="text-sm text-slate-300 mt-1 break-words">${esc(w.comment)}</p>` : ''}
 					${libBadge(w.library_formats)}
 					<div class="mt-2 flex items-center gap-3 text-sm">
-						${open ? `<button data-vote="${w.id}" class="rounded-full px-4 min-h-[40px] ${voted ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-700'}">👍 ${w.voters.length}</button>` : `<span class="text-slate-400">👍 ${w.voters.length}</span>`}
+						${open ? `<button data-vote="${w.id}" class="rounded-full px-4 min-h-[40px] ${voted ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-700'}">${ik('thumbs-up')} ${w.voters.length}</button>` : `<span class="text-slate-400">${ik('thumbs-up')} ${w.voters.length}</span>`}
 						${isAdmin && open ? `<button data-pick-winner="${w.id}" class="text-amber-300 underline text-xs">Velg som vinner</button>` : ''}
 						${open && (isAdmin || w.username === me) ? `<button data-wish-del="${w.id}" class="text-red-400 underline text-xs ml-auto">Slett</button>` : ''}
 					</div>
@@ -4830,16 +4831,16 @@ function renderDirector() {
 		${roleChips}
 		<div class="mt-4 flex flex-wrap items-center gap-2">
 			${sortBtn('desc', 'Nyeste først')}${sortBtn('asc', 'Eldste først')}
-			<button data-dir-view type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 text-base leading-7" title="${grid ? 'Vis som liste' : 'Vis som bildegalleri'}">${grid ? '☰' : '▦'}</button>
+			<button data-dir-view type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 text-base leading-7" title="${grid ? 'Vis som liste' : 'Vis som bildegalleri'}">${ik(grid ? 'list' : 'layout-grid')}</button>
 			${
 				libOwnersRole.length
 					? `<span class="ml-auto flex flex-wrap justify-end gap-1">${libOwnersRole
-							.map((o) => `<button data-dir-lib="${esc(o)}" title="Vis i ${esc(genitive(o))} bibliotek" class="whitespace-nowrap rounded-full px-3 py-1 text-xs ${o === myLibrary ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300 hover:text-white'}">📀 Vis i ${esc(ownerIni(o))} (${libByRole[o].length})</button>`)
+							.map((o) => `<button data-dir-lib="${esc(o)}" title="Vis i ${esc(genitive(o))} bibliotek" class="whitespace-nowrap rounded-full px-3 py-1 text-xs ${o === myLibrary ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300 hover:text-white'}">${ik('disc-3')} Vis i ${esc(ownerIni(o))} (${libByRole[o].length})</button>`)
 							.join('')}</span>`
 					: isAll && dirState.only && libOwnersHere.length
 						? `<span class="ml-auto text-xs text-slate-500">Ingen filmer som ${esc({ director: 'regissør', actor: 'skuespiller', writer: 'manusforfatter', photo: 'fotograf' }[dirState.only] || dirState.only)} i biblioteket</span>`
 					: dirState.role === 'director'
-						? `<button data-dir-lib="${esc(libOwner)}" class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300 hover:text-white">📀 Vis i biblioteket</button>`
+						? `<button data-dir-lib="${esc(libOwner)}" class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300 hover:text-white">${ik('disc-3')} Vis i biblioteket</button>`
 						: ''
 			}
 		</div>
