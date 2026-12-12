@@ -121,4 +121,22 @@ describe('Statistikk', () => {
 		await api('/api/stats/goal', { method: 'PUT', body: { year: 2026, films: 0 }, cookie: roy })
 		expect((await DB.prepare(`SELECT COUNT(*) n FROM stat_goals`).first<{ n: number }>())!.n).toBe(0)
 	})
+
+	it('viser hvor mye de valgte har sett av en liste, og Vil se på strømming (punkt 201)', async () => {
+		const l = (await DB.prepare(`INSERT INTO film_lists (username, title, ranked) VALUES ('Egil', 'Topp 250', 1)`).run()).meta.last_row_id
+		await DB.batch(
+			Array.from({ length: 12 }, (_, i) =>
+				DB.prepare(`INSERT INTO film_list_items (list_id, tmdb_id, media_type, title, position) VALUES (?, ?, 'movie', ?, ?)`).bind(l, i + 1, `Film ${i + 1}`, i + 1),
+			),
+		)
+		const r = (await api(`/api/stats/list?users=Roy,Daniel&id=${l}`, { cookie: roy })).data
+		expect(r.list).toMatchObject({ id: l, title: 'Topp 250', count: 12 })
+		expect(r.users).toEqual([{ name: 'Roy', seen: 3 }, { name: 'Daniel', seen: 3 }]) // Roy 1–3, Daniel 1, 2, 5
+		expect(r.unseen[0]).toMatchObject({ tmdb_id: 3, place: 3, seen_by: ['Roy'], missing: ['Daniel'] })
+		expect(r.unseen.find((f: any) => f.tmdb_id === 1)).toBeUndefined()
+		expect(r.unseen.length).toBe(10)
+		await DB.prepare(`INSERT INTO watchlist (tmdb_id, media_type, title, username) VALUES (55, 'movie', 'Film 55', 'Roy')`).run()
+		const s = (await api('/api/stats/streaming?users=Roy', { cookie: roy })).data
+		expect(s).toMatchObject({ total: 1, checked: 1, services: [] }) // TMDB nås ikke i testene
+	})
 })
