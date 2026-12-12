@@ -1191,7 +1191,7 @@ $('#backup').addEventListener('click', async () => {
 
 /* ---------- Gjenoppretting fra sikkerhetskopi (admin) ---------- */
 const RESTORE_LABEL = {
-	library: 'Bibliotek', covers: 'Egne cover', recommendations: 'Anbefalinger', rec_comments: 'Kommentarer', ratings: 'Karakterer',
+	library: 'Bibliotek', covers: 'Egne cover', recommendations: 'Anbefalinger', rec_comments: 'Kommentarer (anbefalinger)', film_comments: 'Kommentarer (filmer)', ratings: 'Karakterer',
 	seen_films: 'Sett', viewings: 'Visninger', film_lists: 'Lister', film_list_items: 'Filmer i lister', film_list_members: 'Samarbeid om lister',
 	movie_nights: 'Filmkvelder', wishes: 'Ønsker (filmkveld)', wish_votes: 'Stemmer (filmkveld)', night_rsvps: 'Påmeldinger (filmkveld)', night_invites: 'Inviterte (filmkveld)', watchlist: 'Vil se',
 	library_people: 'Medvirkende (bibliotek)',
@@ -2195,6 +2195,66 @@ async function threadSubmit(e) {
 	} catch (err) {
 		alert(err.message);
 	}
+}
+
+/* ---------- Kommentarer på filmen, uten anbefaling (punkt 173) ---------- */
+function initFilmComments(movie, mt) {
+	const box = $('#film-comments');
+	if (!box) return;
+	const key = `${mt}:${movie.id}`;
+	const load = async () => {
+		try {
+			const { results } = await api(`/api/film-comments?tmdb_id=${movie.id}&media_type=${mt}`);
+			if (box.dataset.for !== key || !box.isConnected) return;
+			box.innerHTML =
+				results
+					.map(
+						(cm) => `<div class="bg-slate-900 rounded-lg px-3 py-2">
+							<div class="text-xs text-slate-400">${esc(cm.username)} · ${fmtDate(cm.created_at)}${cm.username === me || isAdmin ? ` <button type="button" data-fc-del="${cm.id}" class="ml-2 text-red-400 hover:underline">Slett</button>` : ''}</div>
+							<p class="text-slate-200 break-words whitespace-pre-line">${esc(cm.body)}</p>
+						</div>`,
+					)
+					.join('') +
+				(me
+					? `<form data-fc-form class="flex gap-2">
+						<textarea rows="2" maxlength="1000" placeholder="Skriv en kommentar…"
+							class="flex-1 min-w-0 rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
+						<button class="self-end rounded-lg bg-amber-400 text-slate-900 text-sm font-semibold px-3 py-2">Send</button>
+					</form>`
+					: '<p class="text-xs text-slate-500">Velg navnet ditt for å skrive en kommentar.</p>');
+		} catch (err) {
+			if (box.dataset.for === key) box.innerHTML = `<div class="text-xs text-red-400">${esc(err.message)}</div>`;
+		}
+	};
+	box.addEventListener('submit', async (e) => {
+		const form = e.target.closest('[data-fc-form]');
+		if (!form) return;
+		e.preventDefault();
+		const input = form.querySelector('textarea');
+		const body = input.value.trim();
+		if (!body) return;
+		const btn = form.querySelector('button');
+		btn.disabled = true;
+		try {
+			await api('/api/film-comments', { method: 'POST', body: JSON.stringify({ tmdb_id: movie.id, media_type: mt, username: me, body }) });
+			await load();
+		} catch (err) {
+			btn.disabled = false;
+			alert(err.message);
+		}
+	});
+	box.addEventListener('click', async (e) => {
+		const del = e.target.closest('[data-fc-del]');
+		if (!del) return;
+		if (!confirm('Slette kommentaren?')) return;
+		try {
+			await api(`/api/film-comments/${del.dataset.fcDel}`, { method: 'DELETE' });
+			await load();
+		} catch (err) {
+			alert(err.message);
+		}
+	});
+	load();
 }
 
 /* ---------- Filmlister ---------- */
@@ -3822,6 +3882,10 @@ async function openMovie(movie) {
 		<h3 class="font-semibold mt-5 mb-2">Mine lister</h3>
 		<div id="modal-lists" class="text-sm text-slate-400">Henter…</div>
 
+		<h3 class="font-semibold mt-5 mb-1">Kommentarer</h3>
+		<p class="text-xs text-slate-500 mb-2">Skriv hva du synes uten å anbefale filmen. Alle ser kommentaren, og bare du kan slette den.</p>
+		<div id="film-comments" data-for="${mt}:${movie.id}" class="space-y-2 text-sm text-slate-400">Henter…</div>
+
 		${
 			isTv
 				? '<p class="text-xs text-slate-500 mt-5">TV-serie: anbefalinger gjelder bare filmer.</p>'
@@ -3851,6 +3915,7 @@ async function openMovie(movie) {
 
 	initModalLists(movie, mt);
 	initLibAdd(movie, mt);
+	initFilmComments(movie, mt);
 
 	// Karakteren settes i «Karakter» over. Anbefalingen bruker den samme karakteren.
 	let rating = 0;
