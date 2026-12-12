@@ -30,6 +30,9 @@
 		.star-empty { fill: #334155; }
 		.star-fill { position: absolute; inset: 0 auto 0 0; width: 0; overflow: hidden; pointer-events: none; }
 		.star-fill svg { fill: #fbbf24; width: auto; aspect-ratio: 1; height: 100%; }
+		/* Delt film i egen chatmelding (punkt 187): litt mørkere enn boblen i mørkt utseende, lysere i lyst (svart boble) */
+		.chat-film-mine { background: rgba(0, 0, 0, 0.12); }
+		html.lys .chat-film-mine { background: rgba(255, 255, 255, 0.14); }
 	</style>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen">
@@ -82,6 +85,7 @@
 			<button data-tab="lists" class="tab flex-1 shrink-0 whitespace-nowrap rounded-lg py-2 px-3 text-xs sm:text-sm font-medium"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#list"></use></svg><span>Lister</span><span id="lists-dot" class="hidden ml-1 text-rose-500" aria-label="Du er lagt til i en ny liste">●</span></button>
 			<button data-tab="nights" class="tab flex-1 shrink-0 whitespace-nowrap rounded-lg py-2 px-3 text-xs sm:text-sm font-medium"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#clapperboard"></use></svg><span>Filmkveld</span><span id="nights-dot" class="hidden ml-1 text-rose-500" aria-label="Du har noe å svare på">●</span></button>
 			<button data-tab="stats" class="tab flex-1 shrink-0 whitespace-nowrap rounded-lg py-2 px-3 text-xs sm:text-sm font-medium"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#chart-column"></use></svg><span>Statistikk</span></button>
+			<button data-tab="chat" class="tab flex-1 shrink-0 whitespace-nowrap rounded-lg py-2 px-3 text-xs sm:text-sm font-medium"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#message-circle"></use></svg><span>Chat</span><span id="chat-dot" class="hidden ml-1 text-rose-500" aria-label="Nye meldinger i chatten">●</span></button>
 		</nav>
 
 		<section id="tab-search">
@@ -265,8 +269,21 @@
 			</div>
 		</section>
 
-		<!-- Statistikk (punkt 187): bygges av public/statistikk.js -->
+		<!-- Statistikk (punkt 188): bygges av public/statistikk.js -->
 		<section id="tab-stats" class="hidden"><div id="stats-root"></div></section>
+		<!-- Chat mellom brukerne (punkt 187), se public/chat.js -->
+		<section id="tab-chat" class="hidden">
+			<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-300 min-h-[1.25rem]"><span id="chat-online" class="flex flex-wrap items-center gap-x-3 gap-y-1"></span><span id="chat-status" class="text-amber-300"></span></div>
+			<div id="chat-list" class="mt-2 overflow-y-auto overscroll-contain rounded-xl border border-slate-700 px-3 pb-2" style="height: 60vh" aria-live="polite"></div>
+			<div id="chat-bottom">
+				<div id="chat-typing" class="h-5 px-1 pt-0.5 text-xs italic text-slate-400"></div>
+				<div id="chat-film"></div>
+				<form id="chat-form" class="flex items-end gap-2">
+					<textarea id="chat-text" rows="1" maxlength="2000" enterkeyhint="send" placeholder="Skriv en melding …" class="min-w-0 flex-1 resize-none rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
+					<button id="chat-send" class="shrink-0 rounded-xl bg-amber-400 px-4 py-2 font-semibold text-slate-900 hover:bg-amber-300 disabled:opacity-50" aria-label="Send">Send</button>
+				</form>
+			</div>
+		</section>
 
 		<section id="tab-feed" class="hidden">
 			<p id="feed-status" class="text-slate-400 text-sm"></p>
@@ -430,5 +447,6 @@
 
 	<script src="/app.js"></script>
 	<script src="/statistikk.js"></script>
+	<script src="/chat.js"></script>
 </body>
 </html>

@@ -1,6 +1,9 @@
 import { Hono, type Context } from 'hono'
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie'
 import { parseStatsQuery, statsFor } from './statistikk'
+import { ChatRoom } from './chat'
+
+export { ChatRoom }
 
 type Bindings = {
 	DB: D1Database
@@ -12,6 +15,7 @@ type Bindings = {
 	USERS: string
 	INITIALS?: string
 	BACKUP?: R2Bucket // R2-bøtta filmtips-backup: nattlige sikkerhetskopier
+	CHAT: DurableObjectNamespace // chatten (punkt 187), se src/chat.ts
 	CF_VERSION_METADATA?: { id: string; tag?: string; timestamp?: string } // versjonen som kjører (punkt 160)
 }
 type Ctx = Context<{ Bindings: Bindings }>
@@ -101,6 +105,21 @@ app.use('/api/*', async (c, next) => {
 	if (!c.env.APP_PASSWORD) return c.json({ error: 'Ikke innlogget' }, 401)
 	if (!(await getIdentity(c)) && !(await isAdmin(c))) return c.json({ error: 'Ikke innlogget' }, 401)
 	await next()
+})
+
+// Chat mellom brukerne (punkt 187): WebSocket til det felles chatrommet (Durable Object `ChatRoom` i src/chat.ts).
+// Krever et navn bekreftet med PIN; admin uten navn kan ikke skrive (meldingene må ha en avsender).
+app.get('/api/chat', async (c) => {
+	const user = await getIdentity(c)
+	if (!user) return c.json({ error: 'Velg navnet ditt øverst for å bruke chatten' }, 403)
+	if (c.req.header('upgrade')?.toLowerCase() !== 'websocket') return c.json({ error: 'Forventer WebSocket' }, 426)
+	const headers = new Headers(c.req.raw.headers)
+	headers.set('x-chat-user', user)
+	headers.set('x-chat-admin', (await isAdmin(c)) ? '1' : '0')
+	const stub = c.env.CHAT.get(c.env.CHAT.idFromName('felles'))
+	const res = await stub.fetch(new Request(c.req.raw.url, { headers }))
+	// Nytt svar, så sikkerhetshodene over kan settes (svar fra stub.fetch har låste headere)
+	return new Response(res.body, { status: res.status, webSocket: res.webSocket })
 })
 
 // Initialer til 📀-merket (vars.INITIALS i wrangler.jsonc: «Hallgeir=HO,Roy=RR»). Mangler et navn, brukes forbokstavene.
@@ -291,7 +310,7 @@ app.get('/api/config', async (c) => {
 	})
 })
 
-// Statistikk-dashboardet (punkt 187): tall for de valgte personene, se src/statistikk.ts. Alle innloggede ser alle.
+// Statistikk-dashboardet (punkt 188): tall for de valgte personene, se src/statistikk.ts. Alle innloggede ser alle.
 app.get('/api/stats', async (c) => {
 	const { users, period } = parseStatsQuery(c.req.query(), getUsers(c.env), await getIdentity(c))
 	const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Oslo' })

@@ -174,6 +174,7 @@ async function refreshConfig() {
 	renderUser();
 	checkNights();
 	checkListInvites();
+	if (typeof chatStart === 'function') chatStart(); // chatten (punkt 187), public/chat.js
 }
 
 function askPin(name) {
@@ -2054,13 +2055,15 @@ function setTab(tab) {
 	$('#tab-nights').classList.toggle('hidden', tab !== 'nights');
 	$('#tab-lists').classList.toggle('hidden', tab !== 'lists');
 	$('#tab-stats').classList.toggle('hidden', tab !== 'stats');
+	$('#tab-chat').classList.toggle('hidden', tab !== 'chat');
+	if (typeof chatTab === 'function') chatTab(tab); // chatten (punkt 187), public/chat.js
 	renderNightBanner();
 	if (tab === 'lists') applyListsSub();
 	if (tab === 'lists') checkListInvites();
 	if (tab === 'nights') loadNights();
 	if (tab === 'feed') loadFeed();
 	if (tab === 'library') loadLibrary(true);
-	if (tab === 'stats') loadStats(); // public/statistikk.js (punkt 187)
+	if (tab === 'stats') loadStats(); // public/statistikk.js (punkt 188)
 }
 document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
 
@@ -4063,6 +4066,7 @@ async function openMovie(movie) {
 				<div id="lib-badge"></div>
 				<div id="lib-add-box"></div>
 				<div id="lib-remove-box"></div>
+				<button type="button" id="share-chat" class="mt-2 inline-flex items-center gap-1 rounded-full border border-slate-700 px-3 py-1 text-sm text-slate-300 hover:text-white">${ik('message-circle')} Del i chat</button>
 				${movie.overview ? `<p id="overview" class="text-sm text-slate-300 mt-2" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:10;overflow:hidden">${esc(movie.overview)}</p><button type="button" id="overview-more" class="hidden mt-1 text-sm text-amber-300 hover:underline">Mer ▾</button>` : ''}
 			</div>
 		</div>

@@ -1,4 +1,4 @@
-// Statistikk-dashboardet (punkt 187): /api/stats regner riktig for perioder, rekker, karakterer og sammenligning
+// Statistikk-dashboardet (punkt 188): /api/stats regner riktig for perioder, rekker, karakterer og sammenligning
 import { beforeAll, describe, expect, it } from 'vitest'
 import { api, DB, lagSkjema, loggInn } from './hjelp'
 
