@@ -14,6 +14,7 @@
 	<!-- Tailwind ferdigbygd (npm run css, punkt 158), ikke Play CDN -->
 	<link rel="stylesheet" href="/tailwind.css" />
 	<link rel="stylesheet" href="/lys.css" />
+	<link rel="stylesheet" href="/statistikk.css" />
 	<!-- Ikoner og fanelinje nederst på mobil/iPad (punkt 184) -->
 	<link rel="stylesheet" href="/ikoner.css" />
 	<style>
@@ -83,6 +84,7 @@
 			<button data-tab="library" class="tab flex-1 shrink-0 whitespace-nowrap rounded-lg py-2 px-3 text-xs sm:text-sm font-medium"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#disc-3"></use></svg><span>Bibliotek</span></button>
 			<button data-tab="lists" class="tab flex-1 shrink-0 whitespace-nowrap rounded-lg py-2 px-3 text-xs sm:text-sm font-medium"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#list"></use></svg><span>Lister</span><span id="lists-dot" class="hidden ml-1 text-rose-500" aria-label="Du er lagt til i en ny liste">●</span></button>
 			<button data-tab="nights" class="tab flex-1 shrink-0 whitespace-nowrap rounded-lg py-2 px-3 text-xs sm:text-sm font-medium"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#clapperboard"></use></svg><span>Filmkveld</span><span id="nights-dot" class="hidden ml-1 text-rose-500" aria-label="Du har noe å svare på">●</span></button>
+			<button data-tab="stats" class="tab flex-1 shrink-0 whitespace-nowrap rounded-lg py-2 px-3 text-xs sm:text-sm font-medium"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#chart-column"></use></svg><span>Statistikk</span></button>
 			<button data-tab="chat" class="tab flex-1 shrink-0 whitespace-nowrap rounded-lg py-2 px-3 text-xs sm:text-sm font-medium"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#message-circle"></use></svg><span>Chat</span><span id="chat-dot" class="hidden ml-1 text-rose-500" aria-label="Nye meldinger i chatten">●</span></button>
 		</nav>
 
@@ -267,6 +269,8 @@
 			</div>
 		</section>
 
+		<!-- Statistikk (punkt 189): bygges av public/statistikk.js -->
+		<section id="tab-stats" class="hidden"><div id="stats-root"></div></section>
 		<!-- Chat mellom brukerne (punkt 187), se public/chat.js -->
 		<section id="tab-chat" class="hidden">
 			<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-300 min-h-[1.25rem]"><span id="chat-online" class="flex flex-wrap items-center gap-x-3 gap-y-1"></span><span id="chat-status" class="text-amber-300"></span></div>
@@ -442,6 +446,7 @@
 	</div>
 
 	<script src="/app.js"></script>
+	<script src="/statistikk.js"></script>
 	<script src="/chat.js"></script>
 </body>
 </html>

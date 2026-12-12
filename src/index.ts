@@ -1,5 +1,6 @@
 import { Hono, type Context } from 'hono'
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie'
+import { parseStatsQuery, statsFor } from './statistikk'
 import { ChatRoom } from './chat'
 
 export { ChatRoom }
@@ -307,6 +308,13 @@ app.get('/api/config', async (c) => {
 		initials: getInitials(c.env),
 		hasPin: results.map((r) => r.username),
 	})
+})
+
+// Statistikk-dashboardet (punkt 189): tall for de valgte personene, se src/statistikk.ts. Alle innloggede ser alle.
+app.get('/api/stats', async (c) => {
+	const { users, period } = parseStatsQuery(c.req.query(), getUsers(c.env), await getIdentity(c))
+	const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Oslo' })
+	return c.json(await statsFor(c.env.DB, users, period, today))
 })
 
 // Sjekker PIN mot lagret hash med sperre ved for mange feil (se reserveAttempt). Returnerer feilsvar, eller null hvis PIN er riktig.

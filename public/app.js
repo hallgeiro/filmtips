@@ -2054,6 +2054,7 @@ function setTab(tab) {
 	$('#tab-library').classList.toggle('hidden', tab !== 'library');
 	$('#tab-nights').classList.toggle('hidden', tab !== 'nights');
 	$('#tab-lists').classList.toggle('hidden', tab !== 'lists');
+	$('#tab-stats').classList.toggle('hidden', tab !== 'stats');
 	$('#tab-chat').classList.toggle('hidden', tab !== 'chat');
 	if (typeof chatTab === 'function') chatTab(tab); // chatten (punkt 187), public/chat.js
 	renderNightBanner();
@@ -2062,6 +2063,7 @@ function setTab(tab) {
 	if (tab === 'nights') loadNights();
 	if (tab === 'feed') loadFeed();
 	if (tab === 'library') loadLibrary(true);
+	if (tab === 'stats') loadStats(); // public/statistikk.js (punkt 189)
 }
 document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
 
