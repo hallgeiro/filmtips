@@ -451,8 +451,9 @@ const POSTER_RE = /^(?:\/[\w.-]+|\/api\/cover\/\d+\?v=\d+)$/
 // Regissør(er), spilletid og sjangre til listevisninger: fra biblioteket når filmen finnes der, ellers fra tabellen `film_info`
 // (punkt 180), og til slutt fra TMDB i ett oppslag (`/movie/:id?append_to_response=credits`, eller `/tv/:id` med `created_by`).
 // TMDB-svar lagres i `film_info`, så de ikke hentes på nytt. Maks 15 nye TMDB-oppslag per forespørsel; resten fylles ved neste
-// innlasting, eller alt på én gang med «🏷 Hent sjangre» (admin).
+// innlasting, eller alt på én gang med «🏷 Hent filminfo» (admin).
 type FilmInfo = { director: string; runtime: number | null; genres: string } // director «A|B», genres «A | B» ('' = ingen funnet)
+// Land, originalspråk og TMDB-snitt (punkt 195) lagres også i film_info, men brukes bare av statistikken (src/statistikk.ts)
 const infoCache = new Map<string, FilmInfo>() // `${kind}:${id}`
 
 // TMDB sine TV-sjangre er sammensatte («Action & Adventure», «Sci-Fi & Fantasy»); de deles, så de passer med filmsjangrene
@@ -477,24 +478,33 @@ async function filmInfoFor(c: Ctx, kind: 'movie' | 'tv', id: number): Promise<Fi
 	const hit = infoCache.get(key)
 	if (hit) return hit
 	try {
-		let names: string[], runtime: number | null
+		let names: string[], runtime: number | null, lands: string[]
 		let d: any
 		if (kind === 'tv') {
 			d = await tmdb(c, `/tv/${id}`, {}, 86400)
 			names = ((d.created_by ?? []) as any[]).map((p) => p.name)
 			runtime = Number(d.episode_run_time?.[0]) || null
+			lands = (d.origin_country ?? []) as string[]
 		} else {
 			d = await tmdb(c, `/movie/${id}`, { append_to_response: 'credits' }, 86400)
 			names = ((d.credits?.crew ?? []) as any[]).filter((p) => p.job === 'Director').map((p) => p.name)
 			runtime = Number(d.runtime) || null
+			lands = ((d.production_countries ?? []) as any[]).map((p) => p?.iso_3166_1)
 		}
 		const value = { director: [...new Set(names.filter(Boolean))].join('|'), runtime, genres: tmdbGenres(d.genres) }
+		// Land som ISO-koder «US|GB» ('' = ingen oppgitt), originalspråk «en», TMDB-snitt 0–10 og antall stemmer
+		const countries = [...new Set(lands.map((x) => String(x ?? '').toUpperCase()).filter((x) => /^[A-Z]{2}$/.test(x)))].join('|')
+		const language = /^[a-z]{2,3}$/.test(String(d.original_language ?? '')) ? String(d.original_language) : ''
+		const votes = Math.max(0, Math.round(Number(d.vote_count) || 0))
+		const vote = votes && Number(d.vote_average) > 0 ? Math.round(Number(d.vote_average) * 100) / 100 : null
 		infoCache.set(key, value)
 		await c.env.DB.prepare(
-			`INSERT INTO film_info (media_type, tmdb_id, genres, director, runtime, fetched_at) VALUES (?, ?, ?, ?, ?, datetime('now'))
-			 ON CONFLICT (media_type, tmdb_id) DO UPDATE SET genres = excluded.genres, director = excluded.director, runtime = excluded.runtime, fetched_at = excluded.fetched_at`,
+			`INSERT INTO film_info (media_type, tmdb_id, genres, director, runtime, countries, language, vote, votes, fetched_at)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+			 ON CONFLICT (media_type, tmdb_id) DO UPDATE SET genres = excluded.genres, director = excluded.director, runtime = excluded.runtime,
+			   countries = excluded.countries, language = excluded.language, vote = excluded.vote, votes = excluded.votes, fetched_at = excluded.fetched_at`,
 		)
-			.bind(kind, id, value.genres, value.director, value.runtime)
+			.bind(kind, id, value.genres, value.director, value.runtime, countries, language, vote, votes)
 			.run()
 			.catch(() => {})
 		return value
@@ -3204,16 +3214,16 @@ app.post('/api/admin/library/people', async (c) => {
 	return c.json({ films: results.length + eps.length, people, failed, left: left?.n ?? 0 })
 })
 
-// Admin: «🏷 Hent sjangre» (punkt 180). Sjanger, regissør og spilletid fra TMDB til film_info for filmer i Sett, Vil se, lister og
-// anbefalinger som ikke har alt fra biblioteket. 20 filmer per kall; klienten kaller i løkke til `left` er 0.
-// Filmer TMDB ikke svarer på, får en tom rad, så de ikke hentes igjen og igjen (slett raden for å prøve på nytt).
+// Admin: «🏷 Hent filminfo» (punkt 180, utvidet i 195). Sjanger, regissør, spilletid, land, språk og TMDB-snitt fra TMDB til
+// film_info for alle filmer i Sett, Vil se, lister og anbefalinger (også dem i biblioteket, som mangler land og språk).
+// En rad uten land (countries IS NULL) er hentet før punkt 195 og hentes på nytt. 40 filmer per kall; klienten kaller i løkke
+// til `left` er 0. Filmer TMDB ikke svarer på, får countries = '', så de ikke hentes igjen og igjen (sett NULL for å prøve på nytt).
 const FILM_INFO_TODO = `FROM (SELECT media_type, tmdb_id FROM seen_films UNION SELECT media_type, tmdb_id FROM watchlist
 	  UNION SELECT media_type, tmdb_id FROM film_list_items UNION SELECT 'movie', tmdb_id FROM recommendations) x
-	WHERE NOT EXISTS (SELECT 1 FROM film_info fi WHERE fi.media_type = x.media_type AND fi.tmdb_id = x.tmdb_id)
-	  AND NOT EXISTS (SELECT 1 FROM library l WHERE l.tmdb_id = x.tmdb_id AND l.media_type = x.media_type AND l.genres <> '' AND l.director <> '' AND l.runtime IS NOT NULL)`
+	WHERE NOT EXISTS (SELECT 1 FROM film_info fi WHERE fi.media_type = x.media_type AND fi.tmdb_id = x.tmdb_id AND fi.countries IS NOT NULL)`
 app.post('/api/admin/film-info', async (c) => {
 	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
-	const { results } = await c.env.DB.prepare(`SELECT x.media_type, x.tmdb_id ${FILM_INFO_TODO} LIMIT 20`).all<{ media_type: string; tmdb_id: number }>()
+	const { results } = await c.env.DB.prepare(`SELECT x.media_type, x.tmdb_id ${FILM_INFO_TODO} LIMIT 40`).all<{ media_type: string; tmdb_id: number }>()
 	let failed = 0
 	await Promise.all(
 		results.map(async (r) => {
@@ -3221,7 +3231,12 @@ app.post('/api/admin/film-info', async (c) => {
 			infoCache.delete(`${kind}:${r.tmdb_id}`)
 			if (await filmInfoFor(c, kind, r.tmdb_id)) return
 			failed++
-			await c.env.DB.prepare(`INSERT OR IGNORE INTO film_info (media_type, tmdb_id, fetched_at) VALUES (?, ?, datetime('now'))`).bind(kind, r.tmdb_id).run()
+			await c.env.DB.prepare(
+				`INSERT INTO film_info (media_type, tmdb_id, countries, fetched_at) VALUES (?, ?, '', datetime('now'))
+				 ON CONFLICT (media_type, tmdb_id) DO UPDATE SET countries = COALESCE(film_info.countries, '')`,
+			)
+				.bind(kind, r.tmdb_id)
+				.run()
 		}),
 	)
 	const left = await c.env.DB.prepare(`SELECT COUNT(*) AS n ${FILM_INFO_TODO}`).first<{ n: number }>()

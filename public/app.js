@@ -1407,11 +1407,11 @@ $('#fill-people').addEventListener('click', async () => {
 	}
 });
 
-/* ---------- Hent sjangre (admin, punkt 180) ---------- */
-// Sjanger, regissør og spilletid fra TMDB til tabellen film_info, 20 filmer om gangen, for filmer i Sett, Vil se og lister
-// som ikke er i biblioteket. Gjør nedtrekkene over listene komplette. Kan avbrytes og kjøres videre senere.
+/* ---------- Hent filminfo (admin, punkt 180 og 195) ---------- */
+// Sjanger, regissør, spilletid, land, språk og TMDB-snitt fra TMDB til tabellen film_info, 40 filmer om gangen, for alle filmer
+// i Sett, Vil se og lister. Gjør nedtrekkene over listene og statistikken komplette. Kan avbrytes og kjøres videre senere.
 $('#fill-info').addEventListener('click', async () => {
-	if (!confirm('Hente sjanger, regissør og spilletid fra TMDB for filmene i Sett, Vil se og lister som ikke er i biblioteket? Første gang tar det noen minutter. Siden må stå åpen; du kan fortsette senere der den slapp.')) return;
+	if (!confirm('Hente sjanger, regissør, spilletid, land, språk og TMDB-snitt fra TMDB for filmene i Sett, Vil se og lister? Første gang tar det 5–15 minutter. Siden må stå åpen; du kan fortsette senere der den slapp.')) return;
 	const status = $('#import-status');
 	let films = 0;
 	let failed = 0;
@@ -1425,14 +1425,14 @@ $('#fill-info').addEventListener('click', async () => {
 			}
 			films += r.films;
 			failed += r.failed;
-			status.textContent = `Henter sjangre… ${films} filmer ferdig, ${r.left} igjen`;
+			status.textContent = `Henter filminfo… ${films} filmer ferdig, ${r.left} igjen`;
 			if (!r.films || !r.left) break;
 		}
 		status.textContent = '';
 		alert(`Ferdig. ${films} filmer hentet.${failed ? `\n${failed} filmer kunne ikke hentes fra TMDB.` : ''}`);
 	} catch (err) {
 		status.textContent = '';
-		alert('Stoppet: ' + err.message + '\nTrykk «Hent sjangre» igjen for å fortsette der den slapp.');
+		alert('Stoppet: ' + err.message + '\nTrykk «Hent filminfo» igjen for å fortsette der den slapp.');
 	}
 });
 
