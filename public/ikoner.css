@@ -1,0 +1,76 @@
+/*
+ * Ikoner og fanelinje (punkt 184, variant A «Lucide» + C «faner nederst», valgt av eieren 2026-12-12).
+ * Ikonene ligger i public/ikoner.svg (Lucide, ISC-lisens) og brukes slik:
+ *   <svg class="ik" aria-hidden="true"><use href="/ikoner.svg#search"></use></svg>   (i app.js: ik('search'))
+ * De tar fargen fra teksten rundt (currentColor), så lyst og mørkt utseende virker av seg selv.
+ */
+.ik {
+	display: inline-block;
+	width: 1.15em;
+	height: 1.15em;
+	vertical-align: -0.2em;
+	flex: none;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.75;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.ik-fylt { fill: currentColor; }
+.ik-tykk { stroke-width: 2.25; }
+.ik-logo { color: #fbbf24; }
+html.lys .ik-logo { color: #ea580c; }
+
+/* Faner øverst (PC): ikon og tekst på én linje */
+.tab { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; }
+
+/* Mobil og iPad: fanene som fast linje nederst, ikon over tekst. Den valgte fanen i aksentfargen.
+   (pointer: coarse) tar med iPad på langs, som er bredere enn 1023 px. */
+@media (max-width: 1023px), (pointer: coarse) {
+	nav[role='tablist'] {
+		position: fixed;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		z-index: 15; /* over innholdet, under vinduene (z-20 og opp) */
+		margin: 0 !important;
+		gap: 0 !important;
+		overflow: visible !important;
+		justify-content: center;
+		padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+		background: rgba(15, 23, 42, 0.96);
+		-webkit-backdrop-filter: blur(10px);
+		backdrop-filter: blur(10px);
+		border-top: 1px solid #334155;
+	}
+	nav[role='tablist'] .tab {
+		position: relative;
+		flex: 1 1 0 !important;
+		max-width: 140px;
+		min-width: 0;
+		flex-direction: column;
+		gap: 3px;
+		padding: 6px 0 4px !important;
+		background: transparent !important;
+		border: 0 !important;
+		border-radius: 10px !important;
+		color: #94a3b8 !important;
+		font-size: 10.5px !important;
+		line-height: 1.2;
+		letter-spacing: -0.01em;
+	}
+	nav[role='tablist'] .tab .ik { width: 24px; height: 24px; vertical-align: 0; }
+	nav[role='tablist'] .tab.bg-amber-400 { color: #fbbf24 !important; font-weight: 700; }
+	nav[role='tablist'] .tab.bg-amber-400 .ik { stroke-width: 2.25; }
+	/* Varselprikken (ny liste / filmkveld å svare på) øverst til høyre for ikonet */
+	#lists-dot, #nights-dot { position: absolute; top: 0; left: calc(50% + 9px); margin: 0 !important; font-size: 12px; }
+
+	html.lys nav[role='tablist'] { background: rgba(255, 255, 255, 0.96); border-top-color: #e4e4e7; }
+	html.lys nav[role='tablist'] .tab { color: #71717a !important; }
+	html.lys nav[role='tablist'] .tab.bg-amber-400 { color: #ea580c !important; }
+
+	/* Plass til fanelinjen nederst, og løft det som ellers ligger fast nederst */
+	#app { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)) !important; }
+	#to-top { bottom: 76px !important; } /* har alt margin-bottom for safe-area */
+	#import-status, #share-file { bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
+}
