@@ -304,6 +304,13 @@ CREATE TABLE IF NOT EXISTS film_info (
   genres     TEXT,
   director   TEXT,
   runtime    INTEGER,
+  countries  TEXT,      -- produksjonsland som ISO-koder «US|GB» ('' = ingen/TMDB svarte ikke, NULL = ikke hentet etter punkt 195)
+  language   TEXT,      -- originalspråk, ISO 639-1 («en»)
+  vote       REAL,      -- TMDB-snitt 0–10 (NULL uten stemmer)
+  votes      INTEGER,   -- antall stemmer på TMDB
   fetched_at TEXT    NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (media_type, tmdb_id)
 );
+-- Lagt til 2026-12-12 (punkt 195, statistikk trinn 3):
+--   ALTER TABLE film_info ADD COLUMN countries TEXT; ALTER TABLE film_info ADD COLUMN language TEXT;
+--   ALTER TABLE film_info ADD COLUMN vote REAL; ALTER TABLE film_info ADD COLUMN votes INTEGER;

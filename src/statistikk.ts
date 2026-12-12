@@ -6,6 +6,7 @@
 // biblioteket (library), Vil se (watchlist), lister, anbefalinger og filmkveld. Spilletid og sjanger for sette filmer,
 // land, språk, TMDB-snitt, mål og topplister kommer i egne trinn (se ARBEIDSLOGG 189).
 // Trinn 2 (punkt 192): timer sett, lange/korte, sjangre og regissører fra biblioteket eller film_info (søk 14).
+// Trinn 3 (punkt 195): land, originalspråk og TMDB-snitt fra film_info (søk 14), og egen karakter mot TMDB-snittet.
 //
 // Periode: en visning hører til perioden etter datoen den ble sett (seen_on, ellers datoen den ble registrert).
 // Filmer som bare er krysset av som sett (uten visning) har ingen dato, og telles bare under «Alle år».
@@ -51,9 +52,43 @@ export type UserStats = {
 	}
 	genres: { known: number; counts: Record<string, number> } // filmer med kjent sjanger; engelske navn som i CLZ/TMDB
 	directors: { name: string; n: number }[] // mest sette regissører (antall filmer), topp 10
+	// Trinn 3 (punkt 195): fra film_info (TMDB). Samme grunnlag som `time` (alle sette filmer, eller filmene sett i perioden)
+	world: {
+		known: number // filmer med kjent land
+		countries: Record<string, number> // ISO-kode → filmer (en film kan ha flere land)
+		languages: Record<string, number> // originalspråk (ISO 639-1) → filmer
+		lang_known: number
+	}
+	tmdb: {
+		known: number // filmer med TMDB-snitt
+		avg: number | null // TMDB-snitt for filmene man har sett
+		fame: number[] // filmer med under 100, 100–999, 1 000–9 999 og 10 000+ stemmer på TMDB
+		rated: number // filmer med både egen karakter og TMDB-snitt (minst MIN_VOTES stemmer)
+		mine: number | null // egen snittkarakter på de filmene
+		theirs: number | null // TMDB-snittet på de samme filmene
+		above: TmdbRef[] // høyest over TMDB-snittet, topp 5
+		below: TmdbRef[] // lavest under, topp 5
+		gems: TmdbRef[] // høyest egen karakter på filmer med under 1 000 stemmer («skjulte perler»), topp 5
+	}
 }
 type FilmRef = { tmdb_id: number; media_type: string; title: string; poster_path: string | null; runtime: number }
-type SeenInfo = { u: string; tmdb_id: number; media_type: string; title: string; poster_path: string | null; rt: number | null; g: string | null; dir: string | null }
+type TmdbRef = { tmdb_id: number; media_type: string; title: string; poster_path: string | null; mine: number; vote: number; votes: number }
+type SeenInfo = {
+	u: string
+	tmdb_id: number
+	media_type: string
+	title: string
+	poster_path: string | null
+	rt: number | null
+	g: string | null
+	dir: string | null
+	c: string | null // land «US|GB»
+	lang: string | null
+	vote: number | null
+	votes: number | null
+	my: number | null // egen karakter
+}
+const MIN_VOTES = 25 // TMDB-snitt med færre stemmer er for tilfeldig til å sammenligne med
 const splitNames = (x: string | null) => [...new Set(String(x ?? '').split('|').map((n) => n.trim()).filter(Boolean))]
 
 export type StatsResult = {
@@ -171,7 +206,9 @@ export async function statsFor(db: D1Database, users: string[], period: Period, 
 			`SELECT s.username u, s.tmdb_id, s.media_type, s.title, s.poster_path,
 			   COALESCE((SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type AND l.runtime > 0), NULLIF(fi.runtime, 0)) rt,
 			   COALESCE((SELECT MAX(l.genres) FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type AND l.genres <> ''), NULLIF(fi.genres, '')) g,
-			   COALESCE((SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type AND l.director <> ''), NULLIF(fi.director, '')) dir
+			   COALESCE((SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type AND l.director <> ''), NULLIF(fi.director, '')) dir,
+			   NULLIF(fi.countries, '') c, NULLIF(fi.language, '') lang, fi.vote, fi.votes,
+			   (SELECT r.rating FROM ratings r WHERE r.username = s.username AND r.tmdb_id = s.tmdb_id AND r.media_type = s.media_type) my
 			 FROM seen_films s LEFT JOIN film_info fi ON fi.media_type = s.media_type AND fi.tmdb_id = s.tmdb_id
 			 WHERE s.username IN (${ph})`,
 			...users,
@@ -232,6 +269,38 @@ export async function statsFor(db: D1Database, users: string[], period: Period, 
 			for (const d of splitNames(f.dir)) dirCounts.set(d, (dirCounts.get(d) ?? 0) + 1)
 		}
 		const directors = [...dirCounts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 10).map(([n, c]) => ({ name: n, n: c }))
+		// Land, språk og TMDB (trinn 3)
+		const countries: Record<string, number> = {}
+		const languages: Record<string, number> = {}
+		let landKnown = 0, langKnown = 0, voteSum = 0, voteN = 0
+		const fame = [0, 0, 0, 0]
+		const rated: TmdbRef[] = []
+		for (const f of base) {
+			const cs = splitNames(f.c)
+			if (cs.length) landKnown++
+			for (const x of cs) countries[x] = (countries[x] ?? 0) + 1
+			if (f.lang) (langKnown++, (languages[f.lang] = (languages[f.lang] ?? 0) + 1))
+			if (f.vote != null && f.votes) {
+				voteSum += f.vote
+				voteN++
+				fame[f.votes < 100 ? 0 : f.votes < 1000 ? 1 : f.votes < 10000 ? 2 : 3]++
+				if (f.my != null && f.votes >= MIN_VOTES)
+					rated.push({ tmdb_id: f.tmdb_id, media_type: f.media_type, title: f.title, poster_path: f.poster_path, mine: f.my, vote: f.vote, votes: f.votes })
+			}
+		}
+		const gap = (r: TmdbRef) => r.mine - r.vote
+		const byGap = [...rated].sort((a, b) => gap(b) - gap(a) || b.votes - a.votes)
+		const tmdbStats = {
+			known: voteN,
+			avg: voteN ? round1(voteSum / voteN) : null,
+			fame,
+			rated: rated.length,
+			mine: rated.length ? round1(rated.reduce((a, r) => a + r.mine, 0) / rated.length) : null,
+			theirs: rated.length ? round1(rated.reduce((a, r) => a + r.vote, 0) / rated.length) : null,
+			above: byGap.filter((r) => gap(r) > 0).slice(0, 5),
+			below: byGap.filter((r) => gap(r) < 0).reverse().slice(0, 5),
+			gems: rated.filter((r) => r.votes < 1000 && r.mine >= 8).sort((a, b) => b.mine - a.mine || a.votes - b.votes).slice(0, 5),
+		}
 		const days: Record<string, number> = {}
 		const months: Record<string, number> = {}
 		const how: Record<string, number> = {}
@@ -310,6 +379,8 @@ export async function statsFor(db: D1Database, users: string[], period: Period, 
 			time: { minutes, films: base.length, known: timed.length, avg: timed.length ? Math.round(timed.reduce((a, f) => a + f.rt!, 0) / timed.length) : null, buckets, longest: ref(movies[0]), shortest: ref(movies[movies.length - 1]) },
 			genres: { known: genreKnown, counts: genreCounts },
 			directors,
+			world: { known: landKnown, countries, languages, lang_known: langKnown },
+			tmdb: tmdbStats,
 		}
 	})
 

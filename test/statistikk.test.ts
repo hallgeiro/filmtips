@@ -1,4 +1,4 @@
-// Statistikk-dashboardet (punkt 189): /api/stats regner riktig for perioder, rekker, karakterer og sammenligning
+// Statistikk-dashboardet (punkt 189, 192 og 195): /api/stats regner riktig for perioder, rekker, karakterer og sammenligning
 import { beforeAll, describe, expect, it } from 'vitest'
 import { api, DB, lagSkjema, loggInn } from './hjelp'
 
@@ -21,7 +21,11 @@ beforeAll(async () => {
 		DB.prepare(`INSERT INTO library (title, year, formats, runtime, tmdb_id, owner) VALUES ('Film 1', 1994, '4K UHD|Blu-ray', 120, 1, 'Roy')`),
 		DB.prepare(`INSERT INTO library (title, year, formats, runtime, tmdb_id, owner) VALUES ('Film 9', 2001, 'DVD', NULL, 9, 'Roy')`),
 		// Spilletid, sjanger og regissør fra film_info (biblioteket vinner for film 1: 120 min)
-		DB.prepare(`INSERT INTO film_info (media_type, tmdb_id, genres, director, runtime) VALUES ('movie', 1, NULL, 'B', 999), ('movie', 2, 'Drama | Crime', 'A|B', 95), ('movie', 3, 'Drama', NULL, 160)`),
+		// Land, språk og TMDB-snitt (trinn 3): film 3 har for få stemmer til å sammenlignes med egen karakter
+		DB.prepare(
+			`INSERT INTO film_info (media_type, tmdb_id, genres, director, runtime, countries, language, vote, votes) VALUES
+			 ('movie', 1, NULL, 'B', 999, 'US|GB', 'en', 7, 5000), ('movie', 2, 'Drama | Crime', 'A|B', 95, 'NO', 'no', 8, 300), ('movie', 3, 'Drama', NULL, 160, '', 'fr', 6, 10)`,
+		),
 	])
 })
 
@@ -78,5 +82,13 @@ describe('Statistikk', () => {
 		expect(u.directors).toEqual([{ name: 'B', n: 2 }, { name: 'A', n: 1 }])
 		const p = (await api('/api/stats?users=Roy&from=2026-01-01&to=2026-12-31', { cookie: roy })).data.users[0]
 		expect(p.time.minutes).toBe(120 + 95 + 160 + 95) // hver visning i 2026
+	})
+
+	it('regner ut land, språk og smak mot TMDB (trinn 3)', async () => {
+		const u = (await api('/api/stats?users=Roy', { cookie: roy })).data.users[0]
+		expect(u.world).toEqual({ known: 2, countries: { US: 1, GB: 1, NO: 1 }, languages: { en: 1, no: 1, fr: 1 }, lang_known: 3 })
+		expect(u.tmdb).toMatchObject({ known: 3, avg: 7, fame: [1, 1, 1, 0], rated: 2, mine: 7.8, theirs: 7.5, gems: [] })
+		expect(u.tmdb.above.map((f: any) => [f.tmdb_id, f.mine, f.vote])).toEqual([[1, 9, 7]])
+		expect(u.tmdb.below.map((f: any) => [f.tmdb_id, f.mine, f.vote])).toEqual([[2, 6.5, 8]])
 	})
 })

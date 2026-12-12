@@ -1,5 +1,5 @@
 /*
- * Statistikk-dashboardet (punkt 189 og 192, skisse D «Alt samlet, ryddig», valgt av eieren 2026-12-12).
+ * Statistikk-dashboardet (punkt 189, 192 og 195, skisse D «Alt samlet, ryddig», valgt av eieren 2026-12-12).
  * Fanen «Statistikk»: nedtrekk for personer og periode, underfaner og kort som kan legges sammen.
  * Tallene kommer fra GET /api/stats (src/statistikk.ts). Lastes etter app.js og bruker hjelperne derfra
  * ($, esc, ik, api, users, me, initials, openMovie, posterSrc, SEEN_HOW).
@@ -15,6 +15,7 @@ const ST_SUBS = [
 	['oversikt', 'Oversikt'],
 	['vaner', 'Tid og vaner'],
 	['smak', 'Smak'],
+	['verden', 'Verden'],
 	['samling', 'Bibliotek og lister'],
 ];
 const ST_WEEKDAYS = ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag'];
@@ -132,7 +133,7 @@ function stCoverage(people) {
 	const parts = people.filter((u) => u.time.films).map((u) => `${esc(u.name)} ${stPct(u.time.known, u.time.films)} %`);
 	if (!parts.length) return '';
 	const low = people.some((u) => u.time.films && u.time.known / u.time.films < 0.9);
-	return `Spilletid er kjent for ${parts.join(', ')} av filmene.${low ? ' Resten hentes fra TMDB når filmene vises i listene, eller alt på én gang med «Hent sjangre» i admin-linjen.' : ''}`;
+	return `Spilletid er kjent for ${parts.join(', ')} av filmene.${low ? ' Resten hentes fra TMDB når filmene vises i listene, eller alt på én gang med «Hent filminfo» i admin-linjen.' : ''}`;
 }
 
 /* ---------- Visning ---------- */
@@ -175,6 +176,7 @@ function stSection(sub, people) {
 	if (sub === 'vaner') return stHabits(people, per);
 	if (sub === 'smak') return stTaste(people, per);
 	if (sub === 'samling') return stCollection(people);
+	if (sub === 'verden') return stWorld(people, per);
 	return stOverview(people, per);
 }
 
@@ -186,6 +188,7 @@ function stOverview(people, per) {
 		['Gjensyn', (u) => stNum(u.rewatches)],
 		['Dager med film', (u) => stNum(u.days_with_film)],
 		['Snittkarakter', (u) => stNum(u.ratings.avg)],
+		['Land', (u) => stNum(Object.keys(u.world.countries).length)],
 		['Karakterer gitt', (u) => stNum(u.ratings.count)],
 		['Beste rekke', (u) => `${stNum(u.streak_best)} d`],
 		['På Vil se nå', (u) => stNum(u.watchlist.count)],
@@ -197,7 +200,7 @@ function stOverview(people, per) {
 			per,
 			`${stTiles(tiles, people)}<p class="st-note">«Filmer sett» i en periode er filmer med en visning med dato i perioden. Filmer som bare er krysset av som sett, telles under «Alle år». ${stCoverage(people)}</p>`,
 		) +
-		`<p class="st-note" style="margin:4px 2px 12px">Kommer senere: land og språk, smak mot TMDB-snittet, mål for året, milepæler, strømmetjenester og klassikere du ikke har sett.</p>`
+		`<p class="st-note" style="margin:4px 2px 12px">Kommer senere: mål for året, milepæler, strømmetjenester og klassikere du ikke har sett.</p>`
 	);
 }
 
@@ -324,7 +327,7 @@ function stTaste(people, per) {
 		topG.length
 			? stHBars(topG.map((g) => ({ label: gname(g), values: gp.map((u) => { const p = stPct(u.genres.counts[g] || 0, u.genres.known); return { name: u.name, v: p, txt: `${p} %` }; }) }))) +
 				`<p class="st-note">En film kan ha flere sjangre. Sjanger er kjent for ${people.filter((u) => u.time.films).map((u) => `${esc(u.name)} ${stPct(u.genres.known, u.time.films)} %`).join(', ')} av filmene.</p>`
-			: `<p class="st-note">Ingen sjangre funnet for filmene ennå. De hentes fra TMDB når filmene vises i listene, eller med «Hent sjangre» i admin-linjen.</p>`,
+			: `<p class="st-note">Ingen sjangre funnet for filmene ennå. De hentes fra TMDB når filmene vises i listene, eller med «Hent filminfo» i admin-linjen.</p>`,
 	);
 	const dirs = stCard(
 		'regissorer',
@@ -405,7 +408,94 @@ function stTaste(people, per) {
 						.join('')}</div>${stLegend(people)}`
 				: `<p class="st-note">Ingen uenighet funnet ennå.</p>`,
 	);
-	return genres + dist + top + dirs + likhet + uenig;
+	return genres + dist + top + dirs + stVsTmdb(people, per) + likhet + uenig;
+}
+
+/* ---------- Verden og TMDB (trinn 3, punkt 195) ---------- */
+// Norske navn på land og språk fra nettleseren (Intl.DisplayNames); ukjente koder vises som de er
+const stNames = {};
+function stIntl(type, code) {
+	try {
+		stNames[type] ||= new Intl.DisplayNames(['nb', 'no', 'en'], { type });
+		const n = stNames[type].of(code);
+		return n ? n.charAt(0).toUpperCase() + n.slice(1) : code;
+	} catch {
+		return code;
+	}
+}
+const stTmdbNote = (people, field, what) => {
+	const parts = people.filter((u) => u.time.films).map((u) => `${esc(u.name)} ${stPct(field(u), u.time.films)} %`);
+	const low = people.some((u) => u.time.films && field(u) / u.time.films < 0.9);
+	return parts.length ? `${what} er kjent for ${parts.join(', ')} av filmene.${low ? ' Kjør «Hent filminfo» i admin-linjen for å hente resten fra TMDB.' : ''}` : '';
+};
+// Andel per nøkkel (land/språk), de største samlet for de valgte
+function stShares(people, get, known, n) {
+	const tot = {};
+	for (const u of people) for (const [k, v] of Object.entries(get(u))) tot[k] = (tot[k] || 0) + v / Math.max(1, known(u));
+	return Object.entries(tot).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k]) => k);
+}
+
+function stWorld(everyone, per) {
+	const lp = everyone.filter((u) => u.world.known);
+	const sp = everyone.filter((u) => u.world.lang_known);
+	const tp = everyone.filter((u) => u.tmdb.known);
+	const topC = stShares(lp, (u) => u.world.countries, (u) => u.world.known, 15);
+	const land = stCard(
+		'land',
+		'Land',
+		per === 'alle år' ? 'andel av filmene, alle år' : `andel av filmene sett ${per}`,
+		topC.length
+			? `<div class="st-facts">${lp.map((u) => `<span><i class="st-dot" style="background:${stColor(u.name)}"></i> ${esc(u.name)}: <b>${stNum(Object.keys(u.world.countries).length)} land</b></span>`).join('')}</div>` +
+				stHBars(topC.map((k) => ({ label: stIntl('region', k), values: lp.map((u) => { const p = stPct(u.world.countries[k] || 0, u.world.known); return { name: u.name, v: p, txt: `${p} %` }; }) }))) +
+				`<p class="st-note">Produksjonsland fra TMDB; en film kan ha flere land. ${stTmdbNote(everyone, (u) => u.world.known, 'Land')}</p>`
+			: `<p class="st-note">Ingen land kjent ennå. Kjør «Hent filminfo» i admin-linjen for å hente land, språk og TMDB-snitt.</p>`,
+	);
+	const topL = stShares(sp, (u) => u.world.languages, (u) => u.world.lang_known, 10);
+	const sprak = stCard(
+		'sprak',
+		'Originalspråk',
+		per,
+		topL.length
+			? stHBars(topL.map((k) => ({ label: stIntl('language', k), values: sp.map((u) => { const p = stPct(u.world.languages[k] || 0, u.world.lang_known); return { name: u.name, v: p, txt: `${p} %` }; }) }))) +
+				`<p class="st-note">${stTmdbNote(everyone, (u) => u.world.lang_known, 'Språk')}</p>`
+			: `<p class="st-note">Ingen språk kjent ennå.</p>`,
+	);
+	const fameLabels = ['Under 100 stemmer', '100–999', '1 000–9 999', '10 000 eller flere'];
+	const kjent = stCard(
+		'kjent',
+		'Hvor kjente er filmene?',
+		'antall stemmer på TMDB',
+		tp.length
+			? stHBars(fameLabels.map((label, i) => ({ label, values: tp.map((u) => { const p = stPct(u.tmdb.fame[i], u.tmdb.known); return { name: u.name, v: p, txt: `${p} %` }; }) }))) +
+				`<div class="st-facts">${tp.map((u) => `<span><i class="st-dot" style="background:${stColor(u.name)}"></i> ${esc(u.name)}: TMDB-snitt <b>${stNum(u.tmdb.avg)}</b> på filmene du har sett</span>`).join('')}</div>
+				<p class="st-note">Få stemmer betyr smalere filmer. ${stTmdbNote(everyone, (u) => u.tmdb.known, 'TMDB-snitt')}</p>`
+			: `<p class="st-note">Ingen TMDB-tall ennå.</p>`,
+	);
+	return land + sprak + kjent;
+}
+
+// Egen karakter mot TMDB-snittet (begge 1–10), på filmer med nok stemmer
+function stVsTmdb(everyone, per) {
+	const people = everyone.filter((u) => u.tmdb.rated);
+	const row = (f) =>
+		`<div class="st-li">${stPoster(f.poster_path)}<span class="st-grow">${stFilm(f)}</span><span class="st-pill">${stNum(f.mine)}</span><span class="st-subtitle" style="min-width:64px;text-align:right">TMDB ${stNum(f.vote)}</span></div>`;
+	// Tre filmer per liste, listene side om side på PC (under hverandre på mobil), så kortet ikke blir for langt
+	const block = (title, list) => (list.length ? `<div><div class="st-subtitle" style="margin:6px 0 2px">${title}</div><div class="st-list">${list.slice(0, 3).map(row).join('')}</div></div>` : '');
+	return stCard(
+		'tmdb',
+		'Smak mot TMDB',
+		per,
+		people.length
+			? people
+					.map((u) => {
+						const d = u.tmdb.mine - u.tmdb.theirs;
+						const word = Math.abs(d) < 0.3 ? 'omtrent som TMDB' : d > 0 ? `${stNum(Math.abs(Math.round(d * 10) / 10))} over TMDB` : `${stNum(Math.abs(Math.round(d * 10) / 10))} under TMDB`;
+						return `<div style="margin-bottom:10px"><div class="st-subtitle" style="margin-bottom:2px"><i class="st-dot" style="background:${stColor(u.name)}"></i> ${esc(u.name)}: snitt <b>${stNum(u.tmdb.mine)}</b> mot TMDB <b>${stNum(u.tmdb.theirs)}</b> (${word}) på ${stNum(u.tmdb.rated)} filmer</div>
+						<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:4px 16px">${block('Liker bedre enn TMDB', u.tmdb.above)}${block('Liker dårligere enn TMDB', u.tmdb.below)}${block('Skjulte perler (8+, under 1 000 stemmer)', u.tmdb.gems)}</div></div>`;
+					})
+					.join('')
+			: `<p class="st-note">Trenger filmer med både egen karakter og TMDB-snitt. Kjør «Hent filminfo» i admin-linjen.</p>`,
+	);
 }
 
 function stCollection(people) {
