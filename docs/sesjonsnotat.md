@@ -2,6 +2,15 @@
 
 Skrevet 2026-12-09, sist oppdatert 2026-12-12 (punkt 172–201), ellers ved slutten av femte økt 2026-12-11 (egne biblioteker, tryggere innlogging, tilbake-knapp og hjemskjerm, automatiske tester, Tailwind som fil, sikkerhetskopier, «Ny versjon», sikkerhetshoder, titler i D1, nordiske originaltitler, «til toppen», inviterte til filmkveld, nedlasting på iPhone). Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Femte økt», «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
 
+## Start her neste sesjon (eieren 2026-12-12: «minn meg på dette i neste sesjon»)
+
+**Claude: si dette til Hallgeir først, før noe annet.**
+
+- Minn Hallgeir på to-do-listen i «Bestemt for neste økt» (punkt 0–14). Den inneholder bl.a. strømmekatalogen «Stream» (punkt 12), som han ba om å legge der 2026-12-12.
+- Anbefal punkt 0 som neste store jobb: dele opp `src/index.ts` og `public/app.js` i mindre filer etter tema, uten å endre oppførsel. Vis plan først og spør før koden endres.
+- Statistikk-dashboardet er ferdig (punkt 189–201). Spør om han har trykket «Hent filminfo» i admin-linjen (land, språk og TMDB-snitt), og om han har importert IMDb Top 250 / Sight and Sound som lister fra Letterboxd (for «Oppdag»). Ingenting i statistikken er bekreftet av ham ennå.
+- Hvis PR #186 (statistikk trinn 4b, «Oppdag») ikke er slått sammen, spør om den skal slås sammen.
+
 ## Hva prosjektet er
 
 «Filmtips» er en ikke-kommersiell filmapp for familie og venner: anbefalinger med karakter 1–10, bibliotek (CLZ-import, fysisk og filsamling), filmlister (også delte), «sett» med visninger, kommentarer og filmkveld med ønsker, avstemning og påmelding. Cloudflare Worker (Hono, TypeScript) + D1 + vanlig JS i `public/` med Tailwind som ferdig CSS-fil (`public/tailwind.css`). Live: <https://filmtips.hallgeirolsen.com>. Språk i appen, kommentarer og dokumentasjon: norsk bokmål. Oppsett: [../README.md](../README.md).
