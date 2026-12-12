@@ -420,12 +420,30 @@ const IMDB_RE = /tt\d{6,10}/i
 // Gyldig plakatsti: fra TMDB («/abc.jpg») eller eget cover («/api/cover/12?v=1700000000000»)
 const POSTER_RE = /^(?:\/[\w.-]+|\/api\/cover\/\d+\?v=\d+)$/
 
-// ---------- Regissør og spilletid ----------
-// Regissør(er) og spilletid til listevisninger: fra biblioteket når filmen finnes der, ellers fra TMDB i ett oppslag
-// (`/movie/:id?append_to_response=credits`, eller `/tv/:id` med `created_by` og `episode_run_time`).
-// Mellomlagres i minnet og i Cloudflares hurtigbuffer (24 t). Maks 15 nye oppslag per forespørsel; resten fylles ved neste innlasting.
-type FilmInfo = { director: string; runtime: number | null } // director «A|B» ('' = ingen funnet)
+// ---------- Regissør, spilletid og sjangre ----------
+// Regissør(er), spilletid og sjangre til listevisninger: fra biblioteket når filmen finnes der, ellers fra tabellen `film_info`
+// (punkt 173), og til slutt fra TMDB i ett oppslag (`/movie/:id?append_to_response=credits`, eller `/tv/:id` med `created_by`).
+// TMDB-svar lagres i `film_info`, så de ikke hentes på nytt. Maks 15 nye TMDB-oppslag per forespørsel; resten fylles ved neste
+// innlasting, eller alt på én gang med «🏷 Hent sjangre» (admin).
+type FilmInfo = { director: string; runtime: number | null; genres: string } // director «A|B», genres «A | B» ('' = ingen funnet)
 const infoCache = new Map<string, FilmInfo>() // `${kind}:${id}`
+
+// TMDB sine TV-sjangre er sammensatte («Action & Adventure», «Sci-Fi & Fantasy»); de deles, så de passer med filmsjangrene
+const GENRE_SPLIT: Record<string, string[]> = {
+	'Action & Adventure': ['Action', 'Adventure'],
+	'Sci-Fi & Fantasy': ['Science Fiction', 'Fantasy'],
+	'War & Politics': ['War', 'Politics'],
+}
+const tmdbGenres = (list: any[] | undefined): string =>
+	[...new Set(((list ?? []) as any[]).flatMap((g) => GENRE_SPLIT[g?.name] ?? [String(g?.name ?? '').trim()]).filter(Boolean))].join(' | ')
+
+// Kolonnene runtime, director, genres og info_at til listespørringer (Sett, Vil se, lister): biblioteket først, så film_info.
+// Tabellaliaset `a` må ha tmdb_id og media_type, og spørringen må ha `filmInfoJoin(a)`.
+const filmInfoCols = (a: string) => `COALESCE((SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = ${a}.tmdb_id AND l.media_type = ${a}.media_type), fi.runtime) AS runtime,
+		        COALESCE((SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = ${a}.tmdb_id AND l.media_type = ${a}.media_type AND l.director <> ''), NULLIF(fi.director, '')) AS director,
+		        COALESCE((SELECT MAX(l.genres) FROM library l WHERE l.tmdb_id = ${a}.tmdb_id AND l.media_type = ${a}.media_type AND l.genres <> ''), NULLIF(fi.genres, '')) AS genres,
+		        fi.fetched_at AS info_at,`
+const filmInfoJoin = (a: string) => `LEFT JOIN film_info fi ON fi.media_type = ${a}.media_type AND fi.tmdb_id = ${a}.tmdb_id`
 
 async function filmInfoFor(c: Ctx, kind: 'movie' | 'tv', id: number): Promise<FilmInfo | null> {
 	const key = `${kind}:${id}`
@@ -433,27 +451,54 @@ async function filmInfoFor(c: Ctx, kind: 'movie' | 'tv', id: number): Promise<Fi
 	if (hit) return hit
 	try {
 		let names: string[], runtime: number | null
+		let d: any
 		if (kind === 'tv') {
-			const d = await tmdb(c, `/tv/${id}`, {}, 86400)
+			d = await tmdb(c, `/tv/${id}`, {}, 86400)
 			names = ((d.created_by ?? []) as any[]).map((p) => p.name)
 			runtime = Number(d.episode_run_time?.[0]) || null
 		} else {
-			const d = await tmdb(c, `/movie/${id}`, { append_to_response: 'credits' }, 86400)
+			d = await tmdb(c, `/movie/${id}`, { append_to_response: 'credits' }, 86400)
 			names = ((d.credits?.crew ?? []) as any[]).filter((p) => p.job === 'Director').map((p) => p.name)
 			runtime = Number(d.runtime) || null
 		}
-		const value = { director: [...new Set(names.filter(Boolean))].join('|'), runtime }
+		const value = { director: [...new Set(names.filter(Boolean))].join('|'), runtime, genres: tmdbGenres(d.genres) }
 		infoCache.set(key, value)
+		await c.env.DB.prepare(
+			`INSERT INTO film_info (media_type, tmdb_id, genres, director, runtime, fetched_at) VALUES (?, ?, ?, ?, ?, datetime('now'))
+			 ON CONFLICT (media_type, tmdb_id) DO UPDATE SET genres = excluded.genres, director = excluded.director, runtime = excluded.runtime, fetched_at = excluded.fetched_at`,
+		)
+			.bind(kind, id, value.genres, value.director, value.runtime)
+			.run()
+			.catch(() => {})
 		return value
 	} catch {
 		return null
 	}
 }
 
-// Setter `director` («A|B») og `runtime` (minutter) på rader som mangler dem. `idKey` er feltet med TMDB-id (`id` i søketreff, ellers `tmdb_id`).
+// Setter `director` («A|B»), `runtime` (minutter) og `genres` («A | B», bare der feltet finnes i raden) på rader som mangler dem.
+// `idKey` er feltet med TMDB-id (`id` i søketreff, ellers `tmdb_id`). Rader med feltet `info_at` er allerede slått sammen med
+// `film_info` i spørringen; har den en verdi, er filmen hentet før og hentes ikke på nytt.
 async function fillDirectors(c: Ctx, rows: any[], idKey: 'id' | 'tmdb_id' = 'tmdb_id') {
 	const kindOf = (r: any): 'movie' | 'tv' => (r.media_type === 'tv' ? 'tv' : 'movie')
-	const lacks = (r: any) => (!r.director || !r.runtime) && typeof r[idKey] === 'number'
+	const lacks = (r: any) => (!r.director || !r.runtime || ('genres' in r && !r.genres)) && typeof r[idKey] === 'number' && !r.info_at
+	const apply = (r: any, v: FilmInfo) => {
+		if (!r.director && v.director) r.director = v.director
+		if (!r.runtime && v.runtime) r.runtime = v.runtime
+		if ('genres' in r && !r.genres && v.genres) r.genres = v.genres
+		if ('info_at' in r) r.info_at = r.info_at || 'cache'
+	}
+	// Først fra film_info for rader som ikke er slått sammen med tabellen i spørringen (søk, personsider, anbefalinger)
+	const unjoined = rows.filter((r) => lacks(r) && !('info_at' in r) && !infoCache.has(`${kindOf(r)}:${r[idKey]}`))
+	for (const kind of ['movie', 'tv'] as const) {
+		const ids = [...new Set(unjoined.filter((r) => kindOf(r) === kind).map((r) => r[idKey] as number))].slice(0, 500)
+		if (!ids.length) continue
+		const { results } = await c.env.DB.prepare(`SELECT tmdb_id, genres, director, runtime FROM film_info WHERE media_type = ? AND tmdb_id IN (SELECT value FROM json_each(?))`)
+			.bind(kind, JSON.stringify(ids))
+			.all<{ tmdb_id: number; genres: string | null; director: string | null; runtime: number | null }>()
+			.catch(() => ({ results: [] as any[] }))
+		for (const f of results) infoCache.set(`${kind}:${f.tmdb_id}`, { director: f.director ?? '', runtime: f.runtime ?? null, genres: f.genres ?? '' })
+	}
 	const todo = new Map<string, any>()
 	for (const r of rows) {
 		if (!lacks(r)) continue
@@ -464,10 +509,9 @@ async function fillDirectors(c: Ctx, rows: any[], idKey: 'id' | 'tmdb_id' = 'tmd
 	for (const r of rows) {
 		if (!lacks(r)) continue
 		const v = infoCache.get(`${kindOf(r)}:${r[idKey]}`)
-		if (!v) continue
-		if (!r.director && v.director) r.director = v.director
-		if (!r.runtime && v.runtime) r.runtime = v.runtime
+		if (v) apply(r, v)
 	}
+	for (const r of rows) delete r.info_at // bare til bruk her
 	return rows
 }
 
@@ -943,7 +987,10 @@ async function credits(c: Ctx, kind: 'movie' | 'tv') {
 			writers = crewWith('Screenplay', 'Writer', 'Story', 'Novel')
 			cast = ((d.cast ?? []) as any[]).slice(0, 10).map((p) => ({ name: p.name, character: p.character || null }))
 		}
-		return c.json({ directors, photo, writers, cast })
+		// Sjangre (punkt 173): fra film_info/TMDB (samme oppslag som i listene), «A | B» som liste
+		const info = await filmInfoFor(c, kind, id)
+		const genres = String(info?.genres ?? '').split('|').map((g) => g.trim()).filter(Boolean)
+		return c.json({ directors, photo, writers, cast, genres })
 	} catch {
 		return c.json({ error: 'Kunne ikke hente medvirkende' }, 502)
 	}
@@ -1232,10 +1279,9 @@ app.get('/api/films/:username', async (c) => {
 	const [films, views] = await Promise.all([
 		c.env.DB.prepare(
 			`SELECT s.id, s.tmdb_id, s.media_type, s.title, s.year, s.poster_path, substr(s.seen_at, 1, 10) AS seen_day, r.rating,
-			        (SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type) AS runtime,
-			        (SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type AND l.director <> '') AS director,
-			        (SELECT group_concat(${ownedFormats('l.')}, '|') FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type) AS library_formats
-			 FROM seen_films s
+			        ${filmInfoCols('s')}
+			        			        (SELECT group_concat(${ownedFormats('l.')}, '|') FROM library l WHERE l.tmdb_id = s.tmdb_id AND l.media_type = s.media_type) AS library_formats
+			 FROM seen_films s ${filmInfoJoin('s')}
 			 LEFT JOIN ratings r ON r.tmdb_id = s.tmdb_id AND r.media_type = s.media_type AND r.username = s.username
 			 WHERE s.username = ? ORDER BY s.seen_at DESC, s.id DESC LIMIT 20000`,
 		)
@@ -1467,11 +1513,10 @@ app.get('/api/watchlist/:username', async (c) => {
 	}
 	const { results } = await c.env.DB.prepare(
 		`SELECT w.id, w.tmdb_id, w.media_type, w.title, w.year, w.poster_path, substr(w.added_at, 1, 10) AS added_day,
-		        (SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = w.tmdb_id AND l.media_type = w.media_type) AS runtime,
-		        (SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = w.tmdb_id AND l.media_type = w.media_type AND l.director <> '') AS director,
-		        (SELECT group_concat(${ownedFormats('l.')}, '|') FROM library l WHERE l.tmdb_id = w.tmdb_id AND l.media_type = w.media_type) AS library_formats,
+		        ${filmInfoCols('w')}
+		        		        (SELECT group_concat(${ownedFormats('l.')}, '|') FROM library l WHERE l.tmdb_id = w.tmdb_id AND l.media_type = w.media_type) AS library_formats,
 		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = w.tmdb_id AND r.media_type = w.media_type) AS avg_rating
-		 FROM watchlist w WHERE w.username = ? ORDER BY w.added_at DESC, w.id DESC LIMIT 20000`,
+		 FROM watchlist w ${filmInfoJoin('w')} WHERE w.username = ? ORDER BY w.added_at DESC, w.id DESC LIMIT 20000`,
 	)
 		.bind(name)
 		.all<any>()
@@ -1768,14 +1813,14 @@ async function combinedLists(c: Ctx) {
 	for (const [key, ls] of groups) {
 		const withItems = ls.filter((l) => (itemsByList.get(l.id)?.length ?? 0) > 0)
 		if (withItems.length < 2) continue
-		type Film = { tmdb_id: number; media_type: string; title: string; year: string | null; poster_path: string | null; score: number; lists: number; places: { user: string; place: number | null }[] }
+		type Film = { tmdb_id: number; media_type: string; title: string; year: string | null; poster_path: string | null; genres: string | null; score: number; lists: number; places: { user: string; place: number | null }[] }
 		const films = new Map<string, Film>()
 		for (const l of withItems) {
 			const items = itemsByList.get(l.id) ?? []
 			const n = items.length
 			items.forEach((it, idx) => {
 				const k = `${it.media_type}:${it.tmdb_id}`
-				const f = films.get(k) ?? { tmdb_id: it.tmdb_id, media_type: it.media_type, title: it.title, year: it.year, poster_path: it.poster_path, score: 0, lists: 0, places: [] }
+				const f = films.get(k) ?? { tmdb_id: it.tmdb_id, media_type: it.media_type, title: it.title, year: it.year, poster_path: it.poster_path, genres: null, score: 0, lists: 0, places: [] }
 				f.score += (l.ranked ? (n - idx) / n : 0.5) + COMBINED_VOTE_BONUS
 				f.lists += 1
 				f.places.push({ user: [l.username, ...(membersByList.get(l.id) ?? [])].join(' + '), place: l.ranked ? idx + 1 : null })
@@ -1848,10 +1893,9 @@ app.get('/api/lists/:id', async (c) => {
 	const { results } = await c.env.DB.prepare(
 		`SELECT i.id, i.tmdb_id, i.media_type, i.title, i.year, i.poster_path, i.position, substr(i.added_at, 1, 10) AS added_day,
 		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = i.tmdb_id AND r.media_type = i.media_type) AS avg_rating,
-		        (SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = i.tmdb_id AND l.media_type = i.media_type) AS runtime,
-		        (SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = i.tmdb_id AND l.media_type = i.media_type AND l.director <> '') AS director,
-		        (SELECT group_concat(${ownedFormats('l.')}, '|') FROM library l WHERE l.tmdb_id = i.tmdb_id AND l.media_type = i.media_type) AS library_formats
-		 FROM film_list_items i WHERE i.list_id = ? ORDER BY i.position, i.id`,
+		        ${filmInfoCols('i')}
+		        		        (SELECT group_concat(${ownedFormats('l.')}, '|') FROM library l WHERE l.tmdb_id = i.tmdb_id AND l.media_type = i.media_type) AS library_formats
+		 FROM film_list_items i ${filmInfoJoin('i')} WHERE i.list_id = ? ORDER BY i.position, i.id`,
 	)
 		.bind(id)
 		.all()
@@ -2524,6 +2568,15 @@ app.get('/api/library', async (c) => {
 		args.push(`%${director}%`, `%${plain}%`)
 	}
 	if (decade > 0) (where.push('(year >= ? AND year < ?)'), args.push(decade, decade + 10))
+	// Sjanger (punkt 173): hele navnet mellom skilletegnene, så «Drama» ikke treffer «Historical Drama»
+	const genre = (c.req.query('genre') ?? '').trim()
+	if (genre) (where.push("(' | ' || genres || ' | ') LIKE ?"), args.push(`% | ${genre} | %`))
+	// Karakter (punkt 173): snittet vårt i [lo, hi), eller «none» for filmer uten karakter
+	const rating = (c.req.query('rating') ?? '').trim()
+	const avgSql = '(SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = library.tmdb_id AND r.media_type = library.media_type)'
+	const rr = rating.match(/^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/)
+	if (rating === 'none') where.push(`${avgSql} IS NULL`)
+	else if (rr) (where.push(`${avgSql} >= ? AND ${avgSql} < ?`), args.push(Number(rr[1]), Number(rr[2])))
 	if (tmdbId) (where.push('tmdb_id = ?'), args.push(tmdbId))
 	// Personfilter fra personsiden: filmene med personen i rollen (library_people), og/eller TMDB-id-ene fra personsiden (ids)
 	const personId = Math.trunc(Number(c.req.query('person'))) || 0
@@ -2560,7 +2613,7 @@ app.get('/api/library', async (c) => {
 	const wantCount = offset === 0 && c.req.query('count') !== '0'
 	const [rows, count] = await Promise.all([
 		c.env.DB.prepare(
-			`SELECT id, owner, title, year, director, formats, runtime, added_date, tmdb_id, tmdb_title, poster_path, media_type, collection, match, episode, manual,
+			`SELECT id, owner, title, year, director, genres, formats, runtime, added_date, tmdb_id, tmdb_title, poster_path, media_type, collection, match, episode, manual,
 		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = library.tmdb_id AND r.media_type = library.media_type) AS avg_rating
 		 FROM library ${w} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
 		)
@@ -2578,14 +2631,27 @@ const KIND_SQL: Record<string, string> = {
 	files: `formats LIKE '%Digital%'`,
 }
 
+// Tiår, sjangre og regissører (med antall filmer) i valgt bibliotek og type, til nedtrekkene over listen (punkt 173).
+// Sjangre og regissører telles per navn: «A | B» og «A|B» deles opp.
 app.get('/api/library/facets', async (c) => {
 	const kind = KIND_SQL[c.req.query('kind') ?? ''] ?? '1'
-	const { results } = await c.env.DB.prepare(
-		`SELECT (year / 10) * 10 AS decade, COUNT(*) AS n FROM library WHERE owner = ? AND year > 0 AND ${kind} GROUP BY decade ORDER BY decade`,
-	)
-		.bind(await viewLib(c))
-		.all()
-	return c.json({ decades: results })
+	const owner = await viewLib(c)
+	const [dec, rows] = await Promise.all([
+		c.env.DB.prepare(`SELECT (year / 10) * 10 AS decade, COUNT(*) AS n FROM library WHERE owner = ? AND year > 0 AND ${kind} GROUP BY decade ORDER BY decade`)
+			.bind(owner)
+			.all(),
+		c.env.DB.prepare(`SELECT genres, director, COUNT(*) AS n FROM library WHERE owner = ? AND ${kind} GROUP BY genres, director`)
+			.bind(owner)
+			.all<{ genres: string | null; director: string | null; n: number }>(),
+	])
+	const genres = new Map<string, number>()
+	const directors = new Map<string, number>()
+	for (const r of rows.results) {
+		for (const g of new Set(String(r.genres ?? '').split('|').map((x) => x.trim()).filter(Boolean))) genres.set(g, (genres.get(g) ?? 0) + r.n)
+		for (const d of new Set(String(r.director ?? '').split('|').map((x) => x.trim()).filter(Boolean))) directors.set(d, (directors.get(d) ?? 0) + r.n)
+	}
+	const sorted = (m: Map<string, number>) => [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'nb')).map(([name, n]) => ({ name, n }))
+	return c.json({ decades: dec.results, genres: sorted(genres), directors: sorted(directors) })
 })
 
 // Last ned ditt eget bibliotek som CSV (punkt 165; hele databasen kan bare admin ta kopi av og gjenopprette).
@@ -3027,6 +3093,30 @@ app.post('/api/admin/library/people', async (c) => {
 		`SELECT (SELECT COUNT(DISTINCT tmdb_id || ':' || media_type) FROM library WHERE tmdb_id IS NOT NULL AND people_at IS NULL) + (SELECT COUNT(*) FROM library WHERE episode IS NOT NULL AND people_at IS NULL) AS n`,
 	).first<{ n: number }>()
 	return c.json({ films: results.length + eps.length, people, failed, left: left?.n ?? 0 })
+})
+
+// Admin: «🏷 Hent sjangre» (punkt 173). Sjanger, regissør og spilletid fra TMDB til film_info for filmer i Sett, Vil se, lister og
+// anbefalinger som ikke har alt fra biblioteket. 20 filmer per kall; klienten kaller i løkke til `left` er 0.
+// Filmer TMDB ikke svarer på, får en tom rad, så de ikke hentes igjen og igjen (slett raden for å prøve på nytt).
+const FILM_INFO_TODO = `FROM (SELECT media_type, tmdb_id FROM seen_films UNION SELECT media_type, tmdb_id FROM watchlist
+	  UNION SELECT media_type, tmdb_id FROM film_list_items UNION SELECT 'movie', tmdb_id FROM recommendations) x
+	WHERE NOT EXISTS (SELECT 1 FROM film_info fi WHERE fi.media_type = x.media_type AND fi.tmdb_id = x.tmdb_id)
+	  AND NOT EXISTS (SELECT 1 FROM library l WHERE l.tmdb_id = x.tmdb_id AND l.media_type = x.media_type AND l.genres <> '' AND l.director <> '' AND l.runtime IS NOT NULL)`
+app.post('/api/admin/film-info', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const { results } = await c.env.DB.prepare(`SELECT x.media_type, x.tmdb_id ${FILM_INFO_TODO} LIMIT 20`).all<{ media_type: string; tmdb_id: number }>()
+	let failed = 0
+	await Promise.all(
+		results.map(async (r) => {
+			const kind = r.media_type === 'tv' ? 'tv' : 'movie'
+			infoCache.delete(`${kind}:${r.tmdb_id}`)
+			if (await filmInfoFor(c, kind, r.tmdb_id)) return
+			failed++
+			await c.env.DB.prepare(`INSERT OR IGNORE INTO film_info (media_type, tmdb_id, fetched_at) VALUES (?, ?, datetime('now'))`).bind(kind, r.tmdb_id).run()
+		}),
+	)
+	const left = await c.env.DB.prepare(`SELECT COUNT(*) AS n ${FILM_INFO_TODO}`).first<{ n: number }>()
+	return c.json({ films: results.length, failed, left: left?.n ?? 0 })
 })
 
 // Admin: søkenøkler for rader som mangler dem (første gang alle ~120 000). Kalles i løkke etter «Hent medvirkende».

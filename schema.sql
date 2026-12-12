@@ -283,3 +283,16 @@ CREATE TABLE IF NOT EXISTS title_en (
   fetched_at TEXT    NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (kind, tmdb_id)
 );
+
+-- Sjanger, regissør og spilletid fra TMDB for filmer som ikke er i biblioteket (punkt 173). Brukes av filtrene over listene
+-- (Sett, Vil se, egne lister). Fylles av seg selv (15 per innlasting) og med «🏷 Hent sjangre» (admin). genres: «Drama | Crime»
+-- (engelske navn som i biblioteket), director: «A|B». En rad med bare fetched_at betyr at TMDB ikke svarte (prøves ikke igjen).
+CREATE TABLE IF NOT EXISTS film_info (
+  media_type TEXT    NOT NULL CHECK (media_type IN ('movie', 'tv')),
+  tmdb_id    INTEGER NOT NULL,
+  genres     TEXT,
+  director   TEXT,
+  runtime    INTEGER,
+  fetched_at TEXT    NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (media_type, tmdb_id)
+);
