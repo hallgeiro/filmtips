@@ -67,6 +67,17 @@ CREATE TABLE IF NOT EXISTS rec_comments (
 );
 CREATE INDEX IF NOT EXISTS idx_rec_comments_rec ON rec_comments (rec_id, created_at);
 
+-- Kommentarer på en film uten anbefaling (punkt 173). Slettes bare av den som skrev (eller admin).
+CREATE TABLE IF NOT EXISTS film_comments (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  tmdb_id    INTEGER NOT NULL,
+  media_type TEXT    NOT NULL DEFAULT 'movie',       -- 'movie' eller 'tv'
+  username   TEXT    NOT NULL,
+  body       TEXT    NOT NULL,
+  created_at TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_film_comments_film ON film_comments (tmdb_id, media_type, created_at);
+
 -- Filmlister: brukerne lager egne lister (f.eks. favoritter, film noir), rangerte eller ikke
 CREATE TABLE IF NOT EXISTS film_lists (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,

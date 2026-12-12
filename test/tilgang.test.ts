@@ -115,3 +115,18 @@ describe('admin-ruter', () => {
 		expect(Object.keys(r.data.tables)).not.toContain('user_pins')
 	})
 })
+
+describe('kommentarer på filmer (punkt 173)', () => {
+	it('alle ser kommentaren, bare den som skrev (eller admin) kan slette', async () => {
+		const ny = await api('/api/film-comments', { body: { tmdb_id: 603, media_type: 'movie', username: 'Roy', body: 'God, men lang' }, cookie: roy })
+		expect(ny.status).toBe(201)
+		expect((await api('/api/film-comments', { body: { tmdb_id: 603, username: 'Roy', body: 'Falsk' }, cookie: eirik })).status).toBe(403)
+		const liste = await api('/api/film-comments?tmdb_id=603&media_type=movie', { cookie: eirik })
+		expect(liste.data.results.map((c: any) => c.body)).toEqual(['God, men lang'])
+		expect((await api('/api/recommendations?tmdb_id=603', { cookie: eirik })).data.results).toEqual([])
+		expect((await api(`/api/film-comments/${ny.data.id}`, { method: 'DELETE', cookie: eirik })).status).toBe(403)
+		expect((await api(`/api/film-comments/${ny.data.id}`, { method: 'DELETE', cookie: roy })).data.deleted).toBe(1)
+		const annen = await api('/api/film-comments', { body: { tmdb_id: 603, username: 'Eirik', body: 'Slettes av admin' }, cookie: eirik })
+		expect((await api(`/api/film-comments/${annen.data.id}`, { method: 'DELETE', cookie: admin })).data.deleted).toBe(1)
+	})
+})
