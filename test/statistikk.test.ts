@@ -20,6 +20,8 @@ beforeAll(async () => {
 		kar('Egil', 1, 3), kar('Egil', 2, 7),
 		DB.prepare(`INSERT INTO library (title, year, formats, runtime, tmdb_id, owner) VALUES ('Film 1', 1994, '4K UHD|Blu-ray', 120, 1, 'Roy')`),
 		DB.prepare(`INSERT INTO library (title, year, formats, runtime, tmdb_id, owner) VALUES ('Film 9', 2001, 'DVD', NULL, 9, 'Roy')`),
+		// Spilletid, sjanger og regissør fra film_info (biblioteket vinner for film 1: 120 min)
+		DB.prepare(`INSERT INTO film_info (media_type, tmdb_id, genres, director, runtime) VALUES ('movie', 1, NULL, 'B', 999), ('movie', 2, 'Drama | Crime', 'A|B', 95), ('movie', 3, 'Drama', NULL, 160)`),
 	])
 })
 
@@ -65,5 +67,16 @@ describe('Statistikk', () => {
 		expect(r.users.map((u: any) => u.name)).toEqual(['Roy', 'Egil'])
 		expect(r.pairs).toEqual([{ a: 'Egil', b: 'Roy', common: 2, mad: 3.25 }])
 		expect(r.disagreements[0]).toMatchObject({ tmdb_id: 1, spread: 6, ratings: { Roy: 9, Egil: 3 } })
+	})
+
+	it('regner ut timer, lengde, sjangre og regissører (trinn 2)', async () => {
+		const u = (await api('/api/stats?users=Roy', { cookie: roy })).data.users[0]
+		expect(u.time).toMatchObject({ minutes: 120 + 95 + 160 + 120 + 95, films: 3, known: 3, avg: 125, buckets: [0, 1, 1, 1] })
+		expect(u.time.longest).toMatchObject({ tmdb_id: 3, runtime: 160 })
+		expect(u.time.shortest).toMatchObject({ tmdb_id: 2, runtime: 95 })
+		expect(u.genres).toEqual({ known: 2, counts: { Drama: 2, Crime: 1 } })
+		expect(u.directors).toEqual([{ name: 'B', n: 2 }, { name: 'A', n: 1 }])
+		const p = (await api('/api/stats?users=Roy&from=2026-01-01&to=2026-12-31', { cookie: roy })).data.users[0]
+		expect(p.time.minutes).toBe(120 + 95 + 160 + 95) // hver visning i 2026
 	})
 })

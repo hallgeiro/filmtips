@@ -1,5 +1,5 @@
 /*
- * Statistikk-dashboardet (punkt 189, skisse D «Alt samlet, ryddig», valgt av eieren 2026-12-12).
+ * Statistikk-dashboardet (punkt 189 og 192, skisse D «Alt samlet, ryddig», valgt av eieren 2026-12-12).
  * Fanen «Statistikk»: nedtrekk for personer og periode, underfaner og kort som kan legges sammen.
  * Tallene kommer fra GET /api/stats (src/statistikk.ts). Lastes etter app.js og bruker hjelperne derfra
  * ($, esc, ik, api, users, me, initials, openMovie, posterSrc, SEEN_HOW).
@@ -127,6 +127,14 @@ const stFilm = (f, extra = '') =>
 	`<button type="button" class="st-film" data-st-movie="${esc(JSON.stringify({ id: f.tmdb_id, media_type: f.media_type, title: f.title, poster_path: f.poster_path ?? null }))}">${esc(f.title)}</button>${extra}`;
 const stPoster = (p) => (p ? `<img class="st-poster" src="${posterSrc(p, 'w92')}" alt="" loading="lazy">` : `<span class="st-poster"></span>`);
 
+// Hvor stor del av filmene som har kjent spilletid (timer, lengde, sjangre og regissører bygger på dette)
+function stCoverage(people) {
+	const parts = people.filter((u) => u.time.films).map((u) => `${esc(u.name)} ${stPct(u.time.known, u.time.films)} %`);
+	if (!parts.length) return '';
+	const low = people.some((u) => u.time.films && u.time.known / u.time.films < 0.9);
+	return `Spilletid er kjent for ${parts.join(', ')} av filmene.${low ? ' Resten hentes fra TMDB når filmene vises i listene, eller alt på én gang med «Hent sjangre» i admin-linjen.' : ''}`;
+}
+
 /* ---------- Visning ---------- */
 function renderStats() {
 	const root = $('#stats-root');
@@ -174,6 +182,7 @@ function stOverview(people, per) {
 	const tiles = [
 		['Filmer sett', (u) => stNum(u.films)],
 		['Visninger', (u) => stNum(u.viewings)],
+		['Timer sett', (u) => `${stNum(Math.round(u.time.minutes / 60))} t`],
 		['Gjensyn', (u) => stNum(u.rewatches)],
 		['Dager med film', (u) => stNum(u.days_with_film)],
 		['Snittkarakter', (u) => stNum(u.ratings.avg)],
@@ -186,9 +195,9 @@ function stOverview(people, per) {
 			'kpi',
 			'Nøkkeltall',
 			per,
-			`${stTiles(tiles, people)}<p class="st-note">«Filmer sett» i en periode er filmer med en visning med dato i perioden. Filmer som bare er krysset av som sett, telles under «Alle år».</p>`,
+			`${stTiles(tiles, people)}<p class="st-note">«Filmer sett» i en periode er filmer med en visning med dato i perioden. Filmer som bare er krysset av som sett, telles under «Alle år». ${stCoverage(people)}</p>`,
 		) +
-		`<p class="st-note" style="margin:4px 2px 12px">Kommer i neste trinn: timer sett og lange eller korte filmer, sjangre, land og språk, smak mot TMDB-snittet, mål for året, milepæler, strømmetjenester og klassikere du ikke har sett.</p>`
+		`<p class="st-note" style="margin:4px 2px 12px">Kommer senere: land og språk, smak mot TMDB-snittet, mål for året, milepæler, strømmetjenester og klassikere du ikke har sett.</p>`
 	);
 }
 
@@ -198,7 +207,7 @@ function stHabits(all, per) {
 	const people = all.filter((u) => u.viewings);
 	const none = all.filter((u) => !u.viewings);
 	const noneNote = none.length ? `<p class="st-note" style="margin:0 2px 10px">Ingen visninger med dato ${per === 'alle år' ? '' : `i ${per} `}for ${none.map((u) => esc(u.name)).join(', ')}.</p>` : '';
-	if (!people.length) return noneNote;
+	if (!people.length) return noneNote + stLengths(all, per);
 	// Kalender for én person (velges med knappene når flere er med)
 	const cu = people.find((u) => u.name === stState.calUser) || people[0];
 	let end = range ? stDay(range.to) : stDay(stIso(new Date()));
@@ -279,10 +288,58 @@ function stHabits(all, per) {
 				`<p class="st-note">Bare visninger der «Hvordan?» er fylt inn: ${people.map((u) => `${esc(u.name)} ${howTot(u)} av ${u.viewings}`).join(', ')}.</p>`
 			: `<p class="st-note">Ingen visninger i perioden har «Hvordan?» fylt inn. Velg det når du legger til en visning i filmvinduet.</p>`,
 	);
-	return noneNote + cal + perMonth + weekday + age + how;
+	const lengths = stLengths(all, per);
+	return noneNote + cal + perMonth + weekday + lengths + age + how;
+}
+
+function stLengths(everyone, per) {
+	const all = everyone.filter((u) => u.time.known);
+	if (!all.length) return stCard('lengde', 'Lange eller korte filmer?', per, `<p class="st-note">Spilletid er ikke kjent for filmene ennå. ${stCoverage(everyone)}</p>`);
+	const lengthLabels = ['Under 90 min', '90–120 min', '120–150 min', 'Over 150 min'];
+	return stCard(
+		'lengde',
+		'Lange eller korte filmer?',
+		per,
+		stHBars(lengthLabels.map((label, i) => ({ label, values: all.map((u) => { const p = stPct(u.time.buckets[i], u.time.known); return { name: u.name, v: p, txt: `${p} %` }; }) }))) +
+			`<div class="st-facts">${all
+				.filter((u) => u.time.known)
+				.map((u) => {
+					return `<span><i class="st-dot" style="background:${stColor(u.name)}"></i> ${esc(u.name)}: snitt <b>${stNum(u.time.avg)} min</b>${u.time.longest ? ` · lengst ${stFilm(u.time.longest, ` (${u.time.longest.runtime} min)`)}` : ''}${u.time.shortest ? ` · kortest ${stFilm(u.time.shortest, ` (${u.time.shortest.runtime} min)`)}` : ''}</span>`;
+				})
+				.join('')}</div><p class="st-note">${stCoverage(all)}</p>`,
+	);
 }
 
 function stTaste(people, per) {
+	// Sjangre: andel av filmene med kjent sjanger. De ti største samlet for de valgte.
+	const gp = people.filter((u) => u.genres.known);
+	const tot = {};
+	for (const u of gp) for (const [g, n] of Object.entries(u.genres.counts)) tot[g] = (tot[g] || 0) + n / Math.max(1, u.genres.known);
+	const topG = Object.entries(tot).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([g]) => g);
+	const gname = (g) => (typeof genreName === 'function' ? genreName(g) : g);
+	const genres = stCard(
+		'sjangre',
+		'Sjangre',
+		per === 'alle år' ? 'andel av filmene, alle år' : `andel av filmene sett ${per}`,
+		topG.length
+			? stHBars(topG.map((g) => ({ label: gname(g), values: gp.map((u) => { const p = stPct(u.genres.counts[g] || 0, u.genres.known); return { name: u.name, v: p, txt: `${p} %` }; }) }))) +
+				`<p class="st-note">En film kan ha flere sjangre. Sjanger er kjent for ${people.filter((u) => u.time.films).map((u) => `${esc(u.name)} ${stPct(u.genres.known, u.time.films)} %`).join(', ')} av filmene.</p>`
+			: `<p class="st-note">Ingen sjangre funnet for filmene ennå. De hentes fra TMDB når filmene vises i listene, eller med «Hent sjangre» i admin-linjen.</p>`,
+	);
+	const dirs = stCard(
+		'regissorer',
+		'Mest sette regissører',
+		per,
+		people
+			.map(
+				(u) => `<div><div class="st-subtitle" style="margin-bottom:2px"><i class="st-dot" style="background:${stColor(u.name)}"></i> ${esc(u.name)}</div><div class="st-list">${
+					u.directors.length
+						? u.directors.map((d, i) => `<div class="st-li"><span class="st-subtitle" style="min-width:18px">${i + 1}</span><span class="st-grow">${esc(d.name)}</span><b>${stNum(d.n)} filmer</b></div>`).join('')
+						: `<p class="st-note">Ingen regissører kjent ennå.</p>`
+				}</div></div>`,
+			)
+			.join(''),
+	);
 	const dist = stCard(
 		'karakterer',
 		'Karakterene',
@@ -348,7 +405,7 @@ function stTaste(people, per) {
 						.join('')}</div>${stLegend(people)}`
 				: `<p class="st-note">Ingen uenighet funnet ennå.</p>`,
 	);
-	return dist + top + likhet + uenig;
+	return genres + dist + top + dirs + likhet + uenig;
 }
 
 function stCollection(people) {
@@ -417,6 +474,7 @@ function stYearView(people) {
 		<div style="display:flex;align-items:center"><span class="st-year-k">${esc(u.name)} · Ditt filmår ${esc(y)}</span><button type="button" class="st-x" data-st-yearclose aria-label="Lukk">×</button></div>
 		${pick}
 		<span class="st-year-big">${stNum(u.films)} filmer</span>
+		${u.time.minutes ? `<span class="st-year-v">${stNum(Math.round(u.time.minutes / 60))} timer, eller ${stNum(Math.round((u.time.minutes / 1440) * 10) / 10)} døgn${u.time.known < u.time.films ? ` (spilletid kjent for ${stPct(u.time.known, u.time.films)} %)` : ''}</span>` : ''}
 		<span class="st-year-v">${stNum(u.viewings)} visninger på ${stNum(u.days_with_film)} dager · ${stNum(u.rewatches)} gjensyn</span>
 		<hr>
 		<span class="st-year-k">Beste rekke</span><span class="st-year-v">${stNum(u.streak_best)} dager på rad</span>
@@ -424,7 +482,8 @@ function stYearView(people) {
 		${u.how.kino ? `<span class="st-year-k">Kinobesøk</span><span class="st-year-v">${stNum(u.how.kino)}</span>` : ''}
 		${u.age_avg != null ? `<span class="st-year-k">Filmene var i snitt</span><span class="st-year-v">${stNum(u.age_avg)} år gamle${decs.length ? `, flest fra ${decs[0][0]}-tallet` : ''}</span>` : ''}
 		${u.top.length ? `<span class="st-year-k">Årets beste (din karakter)</span><span class="st-year-v">${u.top.slice(0, 3).map((f, i) => `${i + 1}. ${stFilm(f, ` (${stNum(f.rating)})`)}`).join('<br>')}</span>` : ''}
-		<span class="st-year-k" style="margin-top:6px">Timer sett, mest sette regissør og skuespiller og lengste film kommer når spilletid og medvirkende hentes for sette filmer.</span>
+		${u.directors.length ? `<span class="st-year-k">Mest sette regissør</span><span class="st-year-v">${esc(u.directors[0].name)} (${stNum(u.directors[0].n)} filmer)</span>` : ''}
+		${u.time.longest ? `<span class="st-year-k">Lengst og kortest</span><span class="st-year-v">${stFilm(u.time.longest, `, ${u.time.longest.runtime} min`)}${u.time.shortest && u.time.shortest.tmdb_id !== u.time.longest.tmdb_id ? `<br>${stFilm(u.time.shortest, `, ${u.time.shortest.runtime} min`)}` : ''}</span>` : ''}
 	</div></div>`;
 }
 
