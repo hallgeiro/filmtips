@@ -3,7 +3,7 @@
 // hvis filen ikke er oppdatert.
 /** @type {import('tailwindcss').Config} */
 export default {
-	content: ['./public/index.html', './public/app.js'],
+	content: ['./public/index.html', './public/app.js', './public/chat.js'],
 	theme: { extend: {} },
 	plugins: [],
 }
