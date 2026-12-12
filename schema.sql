@@ -314,3 +314,14 @@ CREATE TABLE IF NOT EXISTS film_info (
 -- Lagt til 2026-12-12 (punkt 195, statistikk trinn 3):
 --   ALTER TABLE film_info ADD COLUMN countries TEXT; ALTER TABLE film_info ADD COLUMN language TEXT;
 --   ALTER TABLE film_info ADD COLUMN vote REAL; ALTER TABLE film_info ADD COLUMN votes INTEGER;
+
+-- Mål for året i statistikken (punkt 199): hver person sitt mål for antall filmer og/eller timer i et år.
+-- Lagt til 2026-12-12 (SQL i docs/migreringer/2026-12-12-stat-goals.sql).
+CREATE TABLE IF NOT EXISTS stat_goals (
+  username   TEXT    NOT NULL,
+  year       INTEGER NOT NULL,
+  films      INTEGER,            -- mål for antall filmer (NULL = ikke satt)
+  hours      INTEGER,            -- mål for antall timer (NULL = ikke satt)
+  updated_at TEXT    NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (username, year)
+);

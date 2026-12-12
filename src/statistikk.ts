@@ -6,6 +6,7 @@
 // biblioteket (library), Vil se (watchlist), lister, anbefalinger og filmkveld. Spilletid og sjanger for sette filmer,
 // land, språk, TMDB-snitt, mål og topplister kommer i egne trinn (se ARBEIDSLOGG 189).
 // Trinn 2 (punkt 192): timer sett, lange/korte, sjangre og regissører fra biblioteket eller film_info (søk 14).
+// Trinn 4a (punkt 199): mål for året (tabellen stat_goals, søk 15) og milepæler (antall filmer i «Sett», med dato).
 // Trinn 3 (punkt 195): land, originalspråk og TMDB-snitt fra film_info (søk 14), og egen karakter mot TMDB-snittet.
 //
 // Periode: en visning hører til perioden etter datoen den ble sett (seen_on, ellers datoen den ble registrert).
@@ -55,6 +56,8 @@ export type UserStats = {
 	}
 	genres: { known: number; counts: Record<string, number> } // filmer med kjent sjanger; engelske navn som i CLZ/TMDB
 	directors: { name: string; n: number }[] // mest sette regissører (antall filmer), topp 10
+	goal: { year: number; films: number | null; hours: number | null } | null // mål for året i perioden (eller i år)
+	milestones: { reached: { n: number; date: string; tmdb_id: number; media_type: string; title: string; poster_path: string | null }[]; next: number | null }
 	marked: number // filmer i perioden som bare er krysset av som sett (uten visning), talt etter avkrysningsdatoen (punkt 197)
 	bulk_skipped: number // avkrysninger i perioden som ikke telles fordi de ble gjort på en dag med mer enn BULK avkrysninger
 	// Trinn 3 (punkt 195): fra film_info (TMDB). Samme grunnlag som `time` (alle sette filmer, eller filmene sett i perioden)
@@ -94,6 +97,7 @@ type SeenInfo = {
 	my: number | null // egen karakter
 	sd: string // dato filmen ble krysset av som sett (YYYY-MM-DD)
 	hv: number // 1 = har minst én visning
+	first: string | null // første visning (YYYY-MM-DD)
 	year: string | null
 }
 const MIN_VOTES = 25 // TMDB-snitt med færre stemmer er for tilfeldig til å sammenligne med
@@ -125,6 +129,19 @@ const yearOf = (y: unknown) => {
 }
 const round1 = (x: number) => Math.round(x * 10) / 10
 
+// Milepæler: film nr. 1, 100, 250, 500, 1 000, 1 500, 2 000, 2 500 og så hver tusende, etter datoen filmen ble krysset av
+// (eller første visning, om den er tidligere). Etterregistrerte filmer får importdatoen.
+const MILESTONES = [1, 100, 250, 500, 1000, 1500, 2000, 2500, ...Array.from({ length: 47 }, (_, i) => 3000 + i * 1000)]
+function milestonesOf(films: SeenInfo[]) {
+	const when = (f: SeenInfo) => (f.first && f.first < f.sd ? f.first : f.sd)
+	const sorted = [...films].sort((a, b) => when(a).localeCompare(when(b)) || a.tmdb_id - b.tmdb_id)
+	const reached = MILESTONES.filter((n) => n <= sorted.length).map((n) => {
+		const f = sorted[n - 1]
+		return { n, date: when(f), tmdb_id: f.tmdb_id, media_type: f.media_type, title: f.title, poster_path: f.poster_path }
+	})
+	return { reached: reached.reverse(), next: MILESTONES.find((n) => n > sorted.length) ?? null }
+}
+
 export async function statsFor(db: D1Database, users: string[], period: Period, today: string): Promise<StatsResult> {
 	if (!users.length) return { period, users: [], pairs: [], disagreements: [] }
 	const ph = users.map(() => '?').join(',')
@@ -142,6 +159,8 @@ export async function statsFor(db: D1Database, users: string[], period: Period, 
 		: ''
 	const pArgs = period ? [period.from, period.to, period.from, period.to] : []
 	const q = (sql: string, ...args: unknown[]) => db.prepare(sql).bind(...args)
+	// Året målet gjelder: perioden når den er ett helt år, ellers inneværende år
+	const goalYear = period && period.from.slice(0, 4) === period.to.slice(0, 4) && period.from.endsWith('-01-01') && period.to.endsWith('-12-31') ? Number(period.from.slice(0, 4)) : Number(today.slice(0, 4))
 	const res = await db.batch([
 		/* 0 */ q(`SELECT username u, COUNT(*) n FROM seen_films WHERE username IN (${ph}) GROUP BY username`, ...users),
 		/* 1 */ q(
@@ -225,12 +244,18 @@ export async function statsFor(db: D1Database, users: string[], period: Period, 
 			   NULLIF(fi.countries, '') c, NULLIF(fi.language, '') lang, fi.vote, fi.votes,
 			   (SELECT r.rating FROM ratings r WHERE r.username = s.username AND r.tmdb_id = s.tmdb_id AND r.media_type = s.media_type) my,
 			   substr(s.seen_at, 1, 10) sd,
+			   (SELECT MIN(COALESCE(v.seen_on, substr(v.created_at, 1, 10))) FROM viewings v WHERE v.username = s.username AND v.tmdb_id = s.tmdb_id AND v.media_type = s.media_type) first,
 			   EXISTS (SELECT 1 FROM viewings v WHERE v.username = s.username AND v.tmdb_id = s.tmdb_id AND v.media_type = s.media_type) hv
 			 FROM seen_films s LEFT JOIN film_info fi ON fi.media_type = s.media_type AND fi.tmdb_id = s.tmdb_id
 			 WHERE s.username IN (${ph})`,
 			...users,
 		),
 	])
+	res.push(
+		await q(`SELECT username u, year, films, hours FROM stat_goals WHERE year = ? AND username IN (${ph})`, goalYear, ...users)
+			.all()
+			.catch(() => ({ results: [] }) as any), // /* 15 */ tåler at tabellen mangler
+	)
 	const rows = (i: number) => (res[i].results ?? []) as any[]
 	const byUser = (i: number) => {
 		const m = new Map<string, any[]>()
@@ -252,6 +277,7 @@ export async function statsFor(db: D1Database, users: string[], period: Period, 
 	const attended = one(12)
 	const wins = one(13)
 	const info = byUser(14) as Map<string, SeenInfo[]>
+	const goals = one(15)
 
 	const out: UserStats[] = users.map((name) => {
 		const all = views.get(name) ?? []
@@ -407,6 +433,8 @@ export async function statsFor(db: D1Database, users: string[], period: Period, 
 			time: { minutes, films: base.length, known: timed.length, avg: timed.length ? Math.round(timed.reduce((a, f) => a + f.rt!, 0) / timed.length) : null, buckets, longest: ref(movies[0]), shortest: ref(movies[movies.length - 1]) },
 			genres: { known: genreKnown, counts: genreCounts },
 			directors,
+			goal: goals.get(name) ? { year: goalYear, films: goals.get(name).films ?? null, hours: goals.get(name).hours ?? null } : { year: goalYear, films: null, hours: null },
+			milestones: milestonesOf(info.get(name) ?? []),
 			marked: marks.length,
 			bulk_skipped: markedAll.length - marks.length,
 			world: { known: landKnown, countries, languages, lang_known: langKnown },

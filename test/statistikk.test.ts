@@ -108,4 +108,17 @@ describe('Statistikk', () => {
 		expect(u.tmdb.above.map((f: any) => [f.tmdb_id, f.mine, f.vote])).toEqual([[1, 9, 7]])
 		expect(u.tmdb.below.map((f: any) => [f.tmdb_id, f.mine, f.vote])).toEqual([[2, 6.5, 8]])
 	})
+
+	it('lagrer mål for året og viser milepæler (punkt 199)', async () => {
+		expect((await api('/api/stats/goal', { method: 'PUT', body: { year: 2026, films: 100 } })).status).toBe(401)
+		expect((await api('/api/stats/goal', { method: 'PUT', body: { year: 1990, films: 100 }, cookie: roy })).status).toBe(400)
+		expect((await api('/api/stats/goal', { method: 'PUT', body: { year: 2026, films: 100, hours: 200 }, cookie: roy })).status).toBe(200)
+		const u = (await api('/api/stats?users=Roy&from=2026-01-01&to=2026-12-31', { cookie: roy })).data.users[0]
+		expect(u.goal).toEqual({ year: 2026, films: 100, hours: 200 })
+		expect(u.milestones).toMatchObject({ next: 100, reached: [{ n: 1, tmdb_id: 1, date: '2025-06-01' }] })
+		const f = (await api('/api/stats?users=Roy&from=2025-01-01&to=2025-12-31', { cookie: roy })).data.users[0]
+		expect(f.goal).toEqual({ year: 2025, films: null, hours: null })
+		await api('/api/stats/goal', { method: 'PUT', body: { year: 2026, films: 0 }, cookie: roy })
+		expect((await DB.prepare(`SELECT COUNT(*) n FROM stat_goals`).first<{ n: number }>())!.n).toBe(0)
+	})
 })

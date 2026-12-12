@@ -1,5 +1,5 @@
 /*
- * Statistikk-dashboardet (punkt 189, 192 og 195, skisse D «Alt samlet, ryddig», valgt av eieren 2026-12-12).
+ * Statistikk-dashboardet (punkt 189, 192, 195 og 199, skisse D «Alt samlet, ryddig», valgt av eieren 2026-12-12).
  * Fanen «Statistikk»: nedtrekk for personer og periode, underfaner og kort som kan legges sammen.
  * Tallene kommer fra GET /api/stats (src/statistikk.ts). Lastes etter app.js og bruker hjelperne derfra
  * ($, esc, ik, api, users, me, initials, openMovie, posterSrc, SEEN_HOW).
@@ -213,7 +213,9 @@ function stOverview(people, per) {
 			per,
 			`${stTiles(tiles, people)}<p class="st-note">${stMarkedNote(people)} ${stCoverage(people)}</p>`,
 		) +
-		`<p class="st-note" style="margin:4px 2px 12px">Kommer senere: mål for året, milepæler, strømmetjenester og klassikere du ikke har sett.</p>`
+		stGoals(people) +
+		stMilestones(people) +
+		`<p class="st-note" style="margin:4px 2px 12px">Kommer senere: strømmetjenester og klassikere du ikke har sett.</p>`
 	);
 }
 
@@ -426,6 +428,62 @@ function stTaste(people, per) {
 	return genres + dist + top + dirs + stVsTmdb(people, per) + likhet + uenig;
 }
 
+/* ---------- Mål for året og milepæler (trinn 4a, punkt 199) ---------- */
+function stGoals(people) {
+	const y = people[0]?.goal?.year || ST_THIS_YEAR;
+	const isYear = stState.period === `year:${y}`;
+	// Hvor langt i året vi er (1 for tidligere år, 0 for kommende)
+	const now = new Date();
+	const start = Date.UTC(y, 0, 1), end = Date.UTC(y + 1, 0, 1);
+	const part = Math.min(1, Math.max(0, (Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) + 86400000 - start) / (end - start)));
+	const bar = (have, goal, unit) => {
+		const p = Math.min(100, stPct(have, goal));
+		const exp = Math.round(goal * part);
+		const pace =
+			part >= 1
+				? have >= goal ? 'nådd' : `${stNum(goal - have)} ${unit} unna`
+				: have >= goal ? 'nådd!' : have >= exp ? `i rute (${stNum(have - exp)} foran)` : `${stNum(exp - have)} ${unit} bak skjema`;
+		return `<div class="st-li"><span style="min-width:120px">${stNum(have)} av ${stNum(goal)} ${unit}</span><div class="st-meter"><div style="width:${p}%"></div></div><b style="min-width:44px;text-align:right">${p} %</b></div>
+			<p class="st-note" style="margin:-4px 0 6px">${pace}${part > 0 && part < 1 && have ? ` · i dette tempoet ${stNum(Math.round(have / part))} ${unit} ved nyttår` : ''}</p>`;
+	};
+	const mine = people.find((u) => u.name === me);
+	const form = mine
+		? `<div class="st-facts" style="align-items:center"><span>Ditt mål for ${y}:</span>
+			<label><input id="st-goal-films" class="st-select" style="width:90px" type="number" min="0" max="5000" inputmode="numeric" value="${mine.goal?.films ?? ''}" placeholder="filmer"> filmer</label>
+			<label><input id="st-goal-hours" class="st-select" style="width:90px" type="number" min="0" max="10000" inputmode="numeric" value="${mine.goal?.hours ?? ''}" placeholder="timer"> timer</label>
+			<button type="button" class="st-btn st-btn-on" data-st-goalsave>Lagre</button></div>`
+		: '';
+	const body = isYear
+		? people
+				.map((u) => {
+					const g = u.goal || {};
+					const rows = [g.films ? bar(u.films, g.films, 'filmer') : '', g.hours ? bar(Math.round(u.time.minutes / 60), g.hours, 'timer') : ''].join('');
+					return `<div><div class="st-subtitle" style="margin-bottom:2px"><i class="st-dot" style="background:${stColor(u.name)}"></i> ${esc(u.name)}</div>${rows || `<p class="st-note">Ikke satt noe mål for ${y}.</p>`}</div>`;
+				})
+				.join('')
+		: `<p class="st-note">Velg ${y} i nedtrekket for å se hvor langt dere har kommet.</p>`;
+	return stCard('maal', `Mål for ${y}`, 'filmer og timer', body + form + `<p class="st-note">Hver person setter sitt eget mål. Tomt felt eller 0 fjerner det.</p>`);
+}
+
+function stMilestones(people) {
+	const fmt = (d) => stDay(d).toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+	return stCard(
+		'milepaeler',
+		'Milepæler',
+		'filmer i «Sett», alle år',
+		people
+			.map((u) => {
+				const m = u.milestones || { reached: [], next: null };
+				const next = m.next ? `<p class="st-note" style="margin:0 0 4px">Neste: film nr. ${stNum(m.next)}, ${stNum(m.next - u.seen_total)} igjen.</p>` : '';
+				return `<div><div class="st-subtitle" style="margin-bottom:2px"><i class="st-dot" style="background:${stColor(u.name)}"></i> ${esc(u.name)}: <b>${stNum(u.seen_total)}</b> filmer</div>${next}<div class="st-list">${m.reached
+					.slice(0, 3)
+					.map((r) => `<div class="st-li">${stPoster(r.poster_path)}<span style="min-width:70px"><b>Nr. ${stNum(r.n)}</b></span><span class="st-grow">${stFilm(r)}</span><span class="st-subtitle">${esc(fmt(r.date))}</span></div>`)
+					.join('')}</div></div>`;
+			})
+			.join('') + `<p class="st-note">Datoen er første visning, ellers dagen filmen ble krysset av som sett. Filmer som ble lagt inn i etterkant (f.eks. fra Letterboxd), får datoen de ble lagt inn.</p>`,
+	);
+}
+
 /* ---------- Verden og TMDB (trinn 3, punkt 195) ---------- */
 // Norske navn på land og språk fra nettleseren (Intl.DisplayNames); ukjente koder vises som de er
 const stNames = {};
@@ -610,6 +668,14 @@ document.addEventListener('click', (e) => {
 		return openMovie(JSON.parse(film.dataset.stMovie));
 	}
 	if (t.closest('[data-st-menu]')) return ((stMenuOpen = !stMenuOpen), renderStats());
+	if (t.closest('[data-st-goalsave]')) {
+		const y = stData?.users?.[0]?.goal?.year || ST_THIS_YEAR;
+		const body = JSON.stringify({ year: y, films: Number($('#st-goal-films')?.value) || 0, hours: Number($('#st-goal-hours')?.value) || 0 });
+		api('/api/stats/goal', { method: 'PUT', body })
+			.then(() => loadStats())
+			.catch((err) => alert('Kunne ikke lagre målet: ' + err.message));
+		return;
+	}
 	const card = t.closest('[data-st-card]');
 	if (card) {
 		const k = card.dataset.stCard;
