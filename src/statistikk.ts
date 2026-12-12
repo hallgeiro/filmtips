@@ -1,4 +1,4 @@
-// Statistikk-dashboardet (punkt 188, skisse D valgt av eieren 2026-12-12).
+// Statistikk-dashboardet (punkt 189, skisse D valgt av eieren 2026-12-12).
 // GET /api/stats?users=Hallgeir,Roy&from=2026-01-01&to=2026-12-31 gir tall for hver valgt person, regnet ut her i
 // Workeren med noen få spørringer mot D1. Uten from/to gjelder tallene alle år.
 //

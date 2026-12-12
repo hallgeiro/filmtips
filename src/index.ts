@@ -310,7 +310,7 @@ app.get('/api/config', async (c) => {
 	})
 })
 
-// Statistikk-dashboardet (punkt 188): tall for de valgte personene, se src/statistikk.ts. Alle innloggede ser alle.
+// Statistikk-dashboardet (punkt 189): tall for de valgte personene, se src/statistikk.ts. Alle innloggede ser alle.
 app.get('/api/stats', async (c) => {
 	const { users, period } = parseStatsQuery(c.req.query(), getUsers(c.env), await getIdentity(c))
 	const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Oslo' })

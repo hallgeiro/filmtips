@@ -1,5 +1,5 @@
 /*
- * Statistikk-dashboardet (punkt 188, skisse D). Egne klasser med prefiks «st-», så Tailwind ikke må bygges på nytt.
+ * Statistikk-dashboardet (punkt 189, skisse D). Egne klasser med prefiks «st-», så Tailwind ikke må bygges på nytt.
  * Mørkt er standard (som resten av appen); html.lys gir det lyse utseendet.
  */
 #tab-stats {

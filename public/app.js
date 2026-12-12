@@ -2063,7 +2063,7 @@ function setTab(tab) {
 	if (tab === 'nights') loadNights();
 	if (tab === 'feed') loadFeed();
 	if (tab === 'library') loadLibrary(true);
-	if (tab === 'stats') loadStats(); // public/statistikk.js (punkt 188)
+	if (tab === 'stats') loadStats(); // public/statistikk.js (punkt 189)
 }
 document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
 
