@@ -317,6 +317,27 @@ app.get('/api/stats', async (c) => {
 	return c.json(await statsFor(c.env.DB, users, period, today))
 })
 
+// Mål for året (punkt 199): hver person setter sitt eget mål for antall filmer (og ev. timer) i et år. 0 eller tomt fjerner målet.
+app.put('/api/stats/goal', async (c) => {
+	const me = await getIdentity(c)
+	if (!me) return c.json({ error: 'Ikke innlogget' }, 401)
+	const b = await c.req.json<{ year?: unknown; films?: unknown; hours?: unknown }>().catch(() => ({}) as { year?: unknown; films?: unknown; hours?: unknown })
+	const year = Number(b.year)
+	const films = Math.round(Number(b.films) || 0)
+	const hours = Math.round(Number(b.hours) || 0)
+	if (!Number.isInteger(year) || year < 2000 || year > 2100) return c.json({ error: 'Ugyldig år' }, 400)
+	if (films < 0 || films > 5000 || hours < 0 || hours > 10000) return c.json({ error: 'Ugyldig mål' }, 400)
+	if (!films && !hours) await c.env.DB.prepare(`DELETE FROM stat_goals WHERE username = ? AND year = ?`).bind(me, year).run()
+	else
+		await c.env.DB.prepare(
+			`INSERT INTO stat_goals (username, year, films, hours) VALUES (?, ?, ?, ?)
+			 ON CONFLICT (username, year) DO UPDATE SET films = excluded.films, hours = excluded.hours, updated_at = datetime('now')`,
+		)
+			.bind(me, year, films || null, hours || null)
+			.run()
+	return c.json({ ok: true })
+})
+
 // Sjekker PIN mot lagret hash med sperre ved for mange feil (se reserveAttempt). Returnerer feilsvar, eller null hvis PIN er riktig.
 async function checkPin(c: Ctx, name: string, row: PinRow, pin: string): Promise<Response | null> {
 	const keys = pinKeys(c, name)
