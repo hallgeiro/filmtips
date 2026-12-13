@@ -254,7 +254,7 @@ function applyLibView() {
 	$('#results').className = cls;
 	$('#list-items').className = list ? 'mt-2 rounded-xl overflow-hidden border border-slate-700' : 'mt-2 grid grid-cols-2 sm:grid-cols-3 gap-3';
 	for (const id of ['#seen-list', '#want-list']) $(id).className = list ? 'mt-3 empty:hidden rounded-xl overflow-hidden border border-slate-700' : 'mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3';
-	for (const id of ['#lib-view', '#search-view', '#list-view', '#seen-view', '#want-view', '#lists-overview-view']) {
+	for (const id of ['#lib-view', '#search-view', '#list-view', '#seen-view', '#want-view', '#lists-overview-view', '#stream-view']) {
 		$(id).innerHTML = ik(list ? 'layout-grid' : 'list');
 		$(id).title = list ? 'Vis som bildegalleri' : 'Vis som liste';
 	}
@@ -274,8 +274,9 @@ function toggleView() {
 	if (!$('#tab-seen').classList.contains('hidden')) renderSeen();
 	if (!$('#tab-want').classList.contains('hidden')) renderWant();
 	if (!$('#lists-view').classList.contains('hidden')) renderLists();
+	if (!$('#tab-stream').classList.contains('hidden')) renderStream();
 }
-for (const id of ['#list-view', '#seen-view', '#want-view', '#lists-overview-view']) $(id).addEventListener('click', toggleView);
+for (const id of ['#list-view', '#seen-view', '#want-view', '#lists-overview-view', '#stream-view']) $(id).addEventListener('click', toggleView);
 
 function renderDecades() {
 	const sel = $('#lib-decades');

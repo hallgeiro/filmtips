@@ -1,6 +1,6 @@
 import type { Bindings } from '../felles/typer'
 import { Hono } from 'hono'
-import { ownedFormats } from '../felles/bibliotek'
+import { withLibrary } from '../felles/bibliotek'
 import { fillDirectors } from '../felles/filminfo'
 import { norm } from '../felles/matching'
 import { asRole, credits, DEPT_ROLE, IMDB_RE, peopleInRole, providers, ROLE_DEPT, ROLES, searchTmdb, shownTitle, tmdb } from '../felles/tmdb'
@@ -8,34 +8,6 @@ import type { Hit, PersonHit, Role } from '../felles/tmdb'
 import type { Ctx } from '../felles/typer'
 
 const app = new Hono<{ Bindings: Bindings }>()
-
-// Legger `library_formats` på treff som finnes i biblioteket (samme TMDB-id og type), slik at klienten kan merke dem
-export async function withLibrary(c: Ctx, hits: Hit[]): Promise<(Hit & { library_formats: string | null; avg_rating: number | null; director: string | null; runtime: number | null })[]> {
-	const ids = [...new Set(hits.map((h) => h.id))]
-	if (!ids.length) return []
-	// D1 tillater høyst 100 bundne parametere per spørring, så lange lister (f.eks. en regissør med over 100 filmer)
-	// deles i bolker og kjøres som ett batch-kall.
-	const chunks: number[][] = []
-	for (let i = 0; i < ids.length; i += 90) chunks.push(ids.slice(i, i + 90))
-	const marks = (n: number[]) => n.map(() => '?').join(',')
-	const stmts = [
-		...chunks.map((n) =>
-			c.env.DB.prepare(`SELECT tmdb_id, media_type, group_concat(${ownedFormats()}, '|') AS formats, MAX(director) AS director, MAX(runtime) AS runtime FROM library WHERE tmdb_id IN (${marks(n)}) GROUP BY tmdb_id, media_type`).bind(...n),
-		),
-		// Snittkarakter fra brukerne i appen (1–10), for filmer noen har gitt karakter
-		...chunks.map((n) =>
-			c.env.DB.prepare(`SELECT tmdb_id, media_type, ROUND(AVG(rating), 1) AS avg FROM ratings WHERE tmdb_id IN (${marks(n)}) GROUP BY tmdb_id, media_type`).bind(...n),
-		),
-	]
-	const out = await c.env.DB.batch(stmts)
-	const libRows = out.slice(0, chunks.length).flatMap((r) => r.results as { tmdb_id: number; media_type: string; formats: string; director: string | null; runtime: number | null }[])
-	const avgRows = out.slice(chunks.length).flatMap((r) => r.results as { tmdb_id: number; media_type: string; avg: number }[])
-	const byKey = new Map(libRows.map((r) => [`${r.media_type}:${r.tmdb_id}`, r.formats]))
-	const dirByKey = new Map(libRows.map((r) => [`${r.media_type}:${r.tmdb_id}`, r.director]))
-	const rtByKey = new Map(libRows.map((r) => [`${r.media_type}:${r.tmdb_id}`, r.runtime]))
-	const avgByKey = new Map(avgRows.map((r) => [`${r.media_type}:${r.tmdb_id}`, r.avg]))
-	return hits.map((h) => ({ ...h, library_formats: byKey.get(`${h.media_type}:${h.id}`) ?? null, avg_rating: avgByKey.get(`${h.media_type}:${h.id}`) ?? null, director: dirByKey.get(`${h.media_type}:${h.id}`) || null, runtime: rtByKey.get(`${h.media_type}:${h.id}`) || null }))
-}
 
 app.get('/api/search', async (c) => {
 	const q = (c.req.query('q') ?? '').trim()

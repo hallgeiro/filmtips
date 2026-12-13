@@ -11,6 +11,7 @@ function closeModal(force = false) {
 	filmFromDirector = false;
 	$('#modal').classList.add('hidden');
 	document.body.classList.remove('overflow-hidden');
+	if (!$('#tab-stream').classList.contains('hidden')) refreshStreamMarks(); // Sett / Vil se kan være endret i vinduet
 }
 $('#modal-close').addEventListener('click', closeModal);
 $('#modal').addEventListener('click', (e) => e.target.id === 'modal' && closeModal());
