@@ -10,7 +10,7 @@ beforeAll(async () => {
 
 const filmer = (n: number) => Array.from({ length: n }, (_, i) => ({ tmdb_id: 1000 + i, media_type: 'movie', title: `Film ${i + 1}`, year: '2000', poster_path: null }))
 
-describe('Listeimport', () => {
+describe('Listeimport', { timeout: 30000 }, () => {
 	it('tar med alle 250 filmene i riktig rekkefølge, og hopper over dubletter', async () => {
 		const items = [...filmer(250), { tmdb_id: 1000, media_type: 'movie', title: 'Film 1', year: '2000' }]
 		const r = await api('/api/lists/import', { body: { username: 'Daniel', title: 'imdb 250', ranked: true, items }, cookie: daniel })
@@ -20,12 +20,15 @@ describe('Listeimport', () => {
 		expect(l.data.items).toHaveLength(250)
 		expect((l.data.items as any[]).map((m) => m.position)).toEqual(Array.from({ length: 250 }, (_, i) => i + 1))
 		expect(l.data.items[249].title).toBe('Film 250')
-		expect(l.data.max_items).toBe(1000)
+		expect(l.data.max_items).toBe(10000)
 	})
 
-	it('kutter ved 1000 filmer', async () => {
-		const r = await api('/api/lists/import', { body: { username: 'Daniel', title: 'stor', items: filmer(1100) }, cookie: daniel })
-		expect(r.data.count).toBe(1000)
+	it('lagrer 1 500 filmer i bolker med sammenhengende plasser', async () => {
+		const r = await api('/api/lists/import', { body: { username: 'Daniel', title: 'stor', ranked: true, items: filmer(1500) }, cookie: daniel })
+		expect(r.data.count).toBe(1500)
+		const l = await api(`/api/lists/${r.data.id}`, { cookie: daniel })
+		expect(l.data.items).toHaveLength(1500)
+		expect((l.data.items as any[]).every((m, i) => m.position === i + 1 && m.title === `Film ${i + 1}`)).toBe(true)
 	})
 
 	it('flytter en film i en stor liste', async () => {

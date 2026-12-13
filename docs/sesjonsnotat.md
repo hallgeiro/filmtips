@@ -278,7 +278,7 @@ Alt under er bekreftet live av eieren, med ARBEIDSLOGG-punkt i parentes.
 
 ## Etter sjuende økt 2026-12-13: listeimport over 200 (punkt 217)
 
-Eieren importerte IMDb Top 250 fra Letterboxd, men bare 200 kom inn (lagret som «imdb 200»). Årsak: fast grense på 200 filmer per liste. Grensen er nå 1 000, og filmene lagres og flyttes med én D1-spørring uansett antall. Filmer som ikke får treff i TMDB, vises fortsatt i importvinduet og legges i «Å rette». For å få de 50 manglende inn: slett «imdb 200» og importer filen på nytt. Ikke prøvd mot ekte D1 eller i nettleser; ikke bekreftet live.
+Eieren importerte IMDb Top 250 fra Letterboxd, men bare 200 kom inn (lagret som «imdb 200»). Årsak: fast grense på 200 filmer per liste. Grensen er nå 10 000 (eieren mente 1 000 kunne være for lavt); filmene lagres 1 000 per spørring i én batch, flytting er én spørring, og listen vises 500 om gangen med «Vis flere». Filmer som ikke får treff i TMDB, vises fortsatt i importvinduet og legges i «Å rette». For å få de 50 manglende inn: slett «imdb 200» og importer filen på nytt. Ikke prøvd mot ekte D1 eller i nettleser; ikke bekreftet live.
 
 ## Sjuende økt 2026-12-13 (kort)
 

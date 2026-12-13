@@ -62,7 +62,7 @@ function openLbModal(html, title = 'Letterboxd-liste') {
 	document.body.classList.add('overflow-hidden');
 	$('#modal-body').innerHTML = `<div class="pr-10"><h2 class="text-xl font-bold">${title}</h2>${html}</div>`;
 }
-const LB_MAX_LIST = 1000; // samme som MAX_LIST_ITEMS i Workeren
+const LB_MAX_LIST = 10000; // samme som MAX_LIST_ITEMS i Workeren
 function renderLbStart() {
 	const d = lb.data;
 	const over = d.films.length > LB_MAX_LIST;

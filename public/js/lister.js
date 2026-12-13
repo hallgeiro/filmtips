@@ -315,7 +315,10 @@ async function openList(id) {
 			${is_owner ? `<div class="mt-3 flex gap-2 overflow-x-auto"><button data-list-edit class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap">${ik('pencil')} Rediger</button><button data-list-share class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap">${ik('handshake')} Samarbeid</button><button data-list-delete class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap text-red-400">${ik('trash-2')} Slett liste</button></div>` : members.includes(me) ? `<div class="mt-3 flex gap-2"><button data-list-leave class="flex-1 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap text-red-400">Forlat listen</button></div>` : ''}
 			<div id="list-share" class="hidden mt-3"></div>`;
 		$('#list-add').classList.toggle('hidden', !can_edit);
-		if (listShown?.id !== id) facetState.list = null; // ny liste: nullstill nedtrekkene
+		if (listShown?.id !== id) {
+			facetState.list = null; // ny liste: nullstill nedtrekkene
+			listLimit = LIST_PAGE;
+		}
 		listShown = { id, list, items, can_edit };
 		renderListItems();
 	} catch (err) {
@@ -327,6 +330,9 @@ async function openList(id) {
 
 // Filmene i en åpen liste (openList), med nedtrekkene for sjanger, regissør og karakter (punkt 180)
 let listShown = null; // { id, list, items, can_edit }
+// Store lister (opptil 10 000 filmer, punkt 217) vises 500 om gangen, så telefonen ikke må tegne alt på en gang
+const LIST_PAGE = 500;
+let listLimit = LIST_PAGE;
 function renderListItems() {
 	const { list, items, can_edit } = listShown;
 	const grid = lib.view !== 'list';
@@ -335,8 +341,10 @@ function renderListItems() {
 	const shown = renderFacets($('#list-facets'), 'list', items, (r) => r.avg_rating, 'Alle karakterer (snitt)');
 	const filtered = facetsActive('list');
 	const pos = new Map(items.map((m, i) => [m, i]));
+	const more = shown.length - listLimit;
 	$('#list-items').innerHTML = shown.length
 		? shown
+				.slice(0, listLimit)
 				.map((m) => [m, pos.get(m)])
 				.map(([m, i]) =>
 					grid
@@ -377,12 +385,23 @@ function renderListItems() {
 							: '',
 					}),
 				)
-				.join('')
+				.join('') +
+			(more > 0
+				? `<div class="col-span-full p-3 text-center"><button data-list-more class="rounded-full bg-slate-800 hover:bg-slate-700 px-4 py-2 text-sm">Vis flere (${Math.min(more, LIST_PAGE)} av ${more} til)</button></div>`
+				: '')
 		: items.length
 			? '<p class="p-3 text-sm text-slate-400">Ingen filmer i listen passer filtrene.</p>'
 			: `<p class="p-3 text-sm text-slate-400">${can_edit ? 'Ingen filmer ennå. Søk over for å legge til.' : 'Ingen filmer i listen ennå.'}</p>`;
 }
-bindFacets($('#list-facets'), 'list', () => listShown && renderListItems());
+bindFacets($('#list-facets'), 'list', () => {
+	listLimit = LIST_PAGE;
+	if (listShown) renderListItems();
+});
+$('#list-items').addEventListener('click', (e) => {
+	if (!e.target.closest('[data-list-more]') || !listShown) return;
+	listLimit += LIST_PAGE;
+	renderListItems();
+});
 
 // Samarbeid: eieren legger til og fjerner medlemmer direkte
 function renderShare() {
