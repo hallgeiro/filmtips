@@ -1,0 +1,273 @@
+import type { Bindings } from '../felles/typer'
+import { Hono } from 'hono'
+import { libRowDenied, myLib, peopleSoon } from '../felles/bibliotek'
+import { directorSortKey, matchTitle } from '../felles/matching'
+import type { Match } from '../felles/matching'
+import { IMDB_RE, searchTmdb, tmdb } from '../felles/tmdb'
+import type { Hit } from '../felles/tmdb'
+
+const app = new Hono<{ Bindings: Bindings }>()
+
+// ---------- Strekkode: legg til enkeltfilmer ----------
+export const FORMATS = ['4K UHD', 'Blu-ray', 'DVD', 'Digital']
+
+// Rydd produkttittel fra butikkdatabasen ("Heat (Blu-ray) [1995]" -> "Heat")
+export function cleanProductTitle(t: string): string {
+	return t
+		.replace(/[\[(][^\])]*(blu-?ray|dvd|4k|uhd|ultra hd|digital|edition|widescreen|steelbook|region|disc|\b(?:19|20)\d{2}\b)[^\])]*[\])]/gi, ' ')
+		.replace(/\b(blu-?ray|dvd|4k ultra hd|4k uhd|4k|uhd|ultra hd|steelbook|widescreen|collector'?s edition|special edition|combo pack|bluray)\b/gi, ' ')
+		.replace(/\s+[-–|:,+]+\s*$/, '')
+		.replace(/\s{2,}/g, ' ')
+		.trim()
+}
+
+// Admin: slå opp strekkode. Sjekker eget bibliotek først, deretter UPCitemdb (gratis: 100/dag), og foreslår TMDB-treff (film og TV).
+app.get('/api/admin/barcode/:code', async (c) => {
+	const owner = await myLib(c)
+	if (!owner) return c.json({ error: 'Logg inn med navn og PIN for å endre biblioteket ditt' }, 403)
+	const code = c.req.param('code').replace(/\D/g, '')
+	if (code.length < 8 || code.length > 14) return c.json({ error: 'Ugyldig strekkode' }, 400)
+
+	const own = await c.env.DB.prepare(`SELECT id, title, year, formats, tmdb_id, poster_path FROM library WHERE barcode = ? AND owner = ?`).bind(code, owner).first()
+	if (own) return c.json({ code, own, product_title: null, results: [] })
+
+	let productTitle: string | null = null
+	let note: string | null = null
+	try {
+		const res = await fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`, {
+			headers: { accept: 'application/json' },
+			cf: { cacheTtlByStatus: { '200-299': 2592000, '400-599': 0 } },
+		})
+		if (res.status === 429) note = 'Oppslagstjenesten er opptatt eller dagskvoten (100) er brukt opp. Søk på tittel i stedet.'
+		else if (res.ok) productTitle = ((await res.json<any>())?.items?.[0]?.title as string | undefined) ?? null
+		if (!productTitle && !note) note = 'Strekkoden finnes ikke i oppslagstjenesten. Søk på tittel i stedet.'
+	} catch {
+		note = 'Kunne ikke nå oppslagstjenesten. Søk på tittel i stedet.'
+	}
+
+	let results: Hit[] = []
+	if (productTitle) {
+		try {
+			results = (await searchTmdb(c, cleanProductTitle(productTitle), 'multi')).slice(0, 8)
+		} catch {
+			note = 'TMDB-søket feilet.'
+		}
+	}
+	return c.json({ code, own: null, product_title: productTitle, clean_title: productTitle ? cleanProductTitle(productTitle) : null, results, note })
+})
+
+// Admin: legg til én film eller serie (valgt i TMDB) i biblioteket med ett eller flere formater
+// Fjern en film (eller bare ett format) fra biblioteket. Enten `id` (bibliotekrad) eller `tmdb_id` + `media_type`.
+// Med `format` fjernes bare det formatet; er det siste formatet, slettes hele raden. Uten `format` slettes raden(e).
+app.post('/api/admin/library/remove', async (c) => {
+	const b = await c.req.json<{ id?: number; tmdb_id?: number; media_type?: string; format?: string }>().catch(() => null)
+	if (!b) return c.json({ error: 'Ugyldig JSON' }, 400)
+	const id = Math.trunc(Number(b.id)) || 0
+	const tmdbId = Math.trunc(Number(b.tmdb_id)) || 0
+	const mt: 'movie' | 'tv' = b.media_type === 'tv' ? 'tv' : 'movie'
+	const format = b.format && FORMATS.includes(b.format) ? b.format : null
+	if (!id && !tmdbId) return c.json({ error: 'Ugyldig forespørsel' }, 400)
+	// Med id: raden (eierens eller admin). Med TMDB-id: filmen i ditt eget bibliotek.
+	if (id) {
+		const denied = await libRowDenied(c, id)
+		if (denied) return denied
+	}
+	const owner = await myLib(c)
+	if (!id && !owner) return c.json({ error: 'Logg inn med navn og PIN for å endre biblioteket ditt' }, 403)
+	const { results: rows } = id
+		? await c.env.DB.prepare(`SELECT id, formats FROM library WHERE id = ?`).bind(id).all<{ id: number; formats: string }>()
+		: await c.env.DB.prepare(`SELECT id, formats FROM library WHERE tmdb_id = ? AND media_type = ? AND owner = ?`).bind(tmdbId, mt, owner).all<{ id: number; formats: string }>()
+	if (!rows.length) return c.json({ ok: true, formats: '', removed: 0 })
+	const remaining = new Set<string>()
+	const stmts: D1PreparedStatement[] = []
+	for (const r of rows) {
+		const left = format ? r.formats.split('|').filter((f) => f && f !== format) : []
+		if (left.length) {
+			left.forEach((f) => remaining.add(f))
+			stmts.push(c.env.DB.prepare(`UPDATE library SET formats = ? WHERE id = ?`).bind(left.sort().join('|'), r.id))
+		} else stmts.push(c.env.DB.prepare(`DELETE FROM library WHERE id = ?`).bind(r.id), c.env.DB.prepare(`DELETE FROM covers WHERE library_id = ?`).bind(r.id), c.env.DB.prepare(`DELETE FROM library_people WHERE media_type = 'episode' AND tmdb_id = ?`).bind(r.id))
+	}
+	await c.env.DB.batch(stmts)
+	return c.json({ ok: true, formats: [...remaining].sort().join('|'), removed: rows.length })
+})
+
+app.post('/api/admin/library/add', async (c) => {
+	const owner = await myLib(c)
+	if (!owner) return c.json({ error: 'Logg inn med navn og PIN for å endre biblioteket ditt' }, 403)
+	const b = await c.req.json<{ tmdb_id?: number; media_type?: string; formats?: string[]; barcode?: string }>().catch(() => null)
+	const tmdbId = Number(b?.tmdb_id)
+	const mt: 'movie' | 'tv' = b?.media_type === 'tv' ? 'tv' : 'movie'
+	const formats = [...new Set((b?.formats ?? []).filter((f) => FORMATS.includes(f)))]
+	const barcode = String(b?.barcode ?? '').replace(/\D/g, '')
+	if (!Number.isInteger(tmdbId) || tmdbId <= 0) return c.json({ error: 'Ugyldig tittel' }, 400)
+	if (!formats.length) return c.json({ error: 'Velg minst ett format' }, 400)
+
+	let m: any
+	try {
+		m = await tmdb(c, `/${mt}/${tmdbId}`, { language: 'en-US', ...(mt === 'movie' ? { append_to_response: 'credits' } : {}) })
+	} catch {
+		return c.json({ error: 'Fant ikke tittelen i TMDB' }, 404)
+	}
+	const title = String((mt === 'tv' ? m.name : m.title) ?? '').slice(0, 200)
+	const year = Number(String((mt === 'tv' ? m.first_air_date : m.release_date) ?? '').slice(0, 4)) || 0
+	const director =
+		(mt === 'tv'
+			? ((m.created_by ?? []) as any[]).map((p) => p.name)
+			: ((m.credits?.crew ?? []) as any[]).filter((p) => p.job === 'Director').map((p) => p.name)
+		).join(' | ') || null
+	const runtime = mt === 'tv' ? Number(m.episode_run_time?.[0]) || null : Number(m.runtime) || null
+	const code = barcode.length >= 8 && barcode.length <= 14 ? barcode : null
+
+	const row = await c.env.DB.prepare(
+		`SELECT id, formats FROM library WHERE ((tmdb_id = ? AND media_type = ?) OR (title = ? AND year = ?)) AND owner = ? ORDER BY (tmdb_id = ? AND media_type = ?) DESC LIMIT 1`,
+	)
+		.bind(tmdbId, mt, title, year, owner, tmdbId, mt)
+		.first<{ id: number; formats: string }>()
+
+	if (row) {
+		const merged = [...new Set([...row.formats.split('|'), ...formats])].filter(Boolean).sort().join('|')
+		await c.env.DB.prepare(
+			`UPDATE library SET formats = ?, barcode = COALESCE(?, barcode), tmdb_id = ?, tmdb_title = ?, poster_path = COALESCE(?, poster_path), media_type = ?, director = COALESCE(NULLIF(director, ''), ?), director_sort = COALESCE(NULLIF(director_sort, ''), ?), match = 'exact' WHERE id = ?`,
+		)
+			.bind(merged, code, tmdbId, title, m.poster_path ?? null, mt, director, directorSortKey(director), row.id)
+			.run()
+		peopleSoon(c, tmdbId, mt)
+		return c.json({ ok: true, title, year, formats: merged, existed: true })
+	}
+	const merged = formats.sort().join('|')
+	await c.env.DB.prepare(
+		`INSERT INTO library (title, year, formats, genres, runtime, director, director_sort, tmdb_id, tmdb_title, poster_path, barcode, media_type, match, owner)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'exact', ?)`,
+	)
+		.bind(title, year, merged, (m.genres ?? []).map((g: any) => g.name).join(' | ') || null, runtime, director, directorSortKey(director), tmdbId, title, m.poster_path ?? null, code, mt, owner)
+		.run()
+	peopleSoon(c, tmdbId, mt)
+	return c.json({ ok: true, title, year, formats: merged, existed: false })
+})
+
+// ---------- Plex-import (admin) ----------
+// Eieren lagrer Plex-listen som XML (`/library/sections/<nr>/all?includeGuids=1`) og velger filen under Admin.
+// Nettleseren leser XML-en og sender filmene i små bolker. Filmer som finnes fra før (TMDB-id, ellers tittel + år),
+// får formatet «Digital» (vises som «Fil»). Nye filmer hentes fra TMDB (tittel, plakat, regissør, spilletid).
+// Plex-id lagres ikke (bestemt 2026-12-09).
+
+// Oversikt til forhåndsvisningen: alt i biblioteket, kort form
+app.get('/api/admin/library/plex-index', async (c) => {
+	const owner = await myLib(c)
+	if (!owner) return c.json({ error: 'Logg inn med navn og PIN for å endre biblioteket ditt' }, 403)
+	const { results } = await c.env.DB.prepare(`SELECT tmdb_id, media_type, title, tmdb_title, year, formats FROM library WHERE owner = ?`).bind(owner).all()
+	return c.json({ results })
+})
+
+app.post('/api/admin/library/plex', async (c) => {
+	const owner = await myLib(c)
+	if (!owner) return c.json({ error: 'Logg inn med navn og PIN for å endre biblioteket ditt' }, 403)
+	const body = await c.req.json<{ items?: any[] }>().catch(() => ({ items: undefined }))
+	// Maks 8 per kall: D1 tillater et begrenset antall spørringer per forespørsel (inntil 4 per film her)
+	const items = (Array.isArray(body.items) ? body.items.slice(0, 8) : [])
+		.map((i) => ({
+			title: String(i?.title ?? '').trim().slice(0, 200),
+			year: Math.min(Math.max(Math.trunc(Number(i?.year)) || 0, 0), 2100),
+			tmdb_id: Math.trunc(Number(i?.tmdb_id)) || 0,
+			imdb: IMDB_RE.test(String(i?.imdb ?? '')) ? String(i.imdb).match(IMDB_RE)![0] : '',
+			runtime: Math.trunc(Number(i?.runtime)) || null,
+			director: String(i?.director ?? '').slice(0, 200) || null,
+			added_date: /^\d{4}-\d{2}-\d{2}$/.test(String(i?.added_date ?? '')) ? String(i.added_date) : null,
+		}))
+		.filter((i) => i.title)
+
+	const out = { added: 0, updated: 0, already: 0, fuzzy: 0, none: 0, failed: [] as string[] }
+	for (const i of items) {
+		try {
+			// 1) TMDB-id: fra Plex, ellers via IMDb-id, ellers tittelsøk (som CLZ-importen)
+			let tmdbId = i.tmdb_id
+			let match: 'exact' | 'fuzzy' | 'none' = tmdbId ? 'exact' : 'none'
+			if (!tmdbId && i.imdb) {
+				const f = await tmdb(c, `/find/${i.imdb}`, { external_source: 'imdb_id' }, 86400).catch(() => null)
+				const hit = f?.movie_results?.[0]
+				if (hit?.id) {
+					tmdbId = hit.id
+					match = 'exact'
+				}
+			}
+			let m: Match | null = null
+			if (!tmdbId) {
+				m = await matchTitle(c, i.title, i.year)
+				if (m.media_type === 'movie' && m.tmdb_id) {
+					tmdbId = m.tmdb_id
+					match = m.match
+				}
+			}
+			// 2) Finnes filmen fra før? Legg til «Digital»
+			const row = await c.env.DB.prepare(
+				`SELECT id, formats FROM library WHERE ((? > 0 AND tmdb_id = ? AND media_type = 'movie') OR (title = ? AND year = ?) OR source_title = ?) AND owner = ? ORDER BY (tmdb_id = ?) DESC LIMIT 1`,
+			)
+				.bind(tmdbId, tmdbId, i.title, i.year, i.title, owner, tmdbId)
+				.first<{ id: number; formats: string }>()
+			if (row) {
+				const fm = row.formats.split('|').filter(Boolean)
+				if (fm.includes('Digital')) out.already++
+				else {
+					await c.env.DB.prepare(`UPDATE library SET formats = ? WHERE id = ?`).bind([...fm, 'Digital'].sort().join('|'), row.id).run()
+					out.updated++
+				}
+				continue
+			}
+			// 3) Ny film
+			if (!tmdbId) {
+				await c.env.DB.prepare(
+					`INSERT INTO library (title, source_title, year, formats, runtime, director, director_sort, added_date, media_type, match, owner) VALUES (?, ?, ?, 'Digital', ?, ?, ?, ?, 'movie', 'none', ?)`,
+				)
+					.bind(i.title, i.title, i.year, i.runtime, i.director, directorSortKey(i.director), i.added_date, owner)
+					.run()
+				out.none++
+				out.added++
+				continue
+			}
+			const d = await tmdb(c, `/movie/${tmdbId}`, { language: 'en-US', append_to_response: 'credits' }, 86400)
+			const title = String(d.title ?? i.title).slice(0, 200)
+			const year = Number(String(d.release_date ?? '').slice(0, 4)) || i.year
+			const director = ((d.credits?.crew ?? []) as any[]).filter((p) => p.job === 'Director').map((p) => p.name).join(' | ') || i.director
+			// Tittel + år kan finnes fra før med en annen TMDB-id (sjeldent): da legges «Digital» til der i stedet
+			const twin = await c.env.DB.prepare(`SELECT id, formats FROM library WHERE title = ? AND year = ? AND owner = ?`).bind(title, year, owner).first<{ id: number; formats: string }>()
+			if (twin) {
+				const fm = twin.formats.split('|').filter(Boolean)
+				if (fm.includes('Digital')) out.already++
+				else {
+					await c.env.DB.prepare(`UPDATE library SET formats = ? WHERE id = ?`).bind([...fm, 'Digital'].sort().join('|'), twin.id).run()
+					out.updated++
+				}
+				continue
+			}
+			await c.env.DB.prepare(
+				`INSERT INTO library (title, source_title, year, formats, genres, runtime, director, director_sort, added_date, tmdb_id, tmdb_title, poster_path, media_type, match, owner)
+				 VALUES (?, ?, ?, 'Digital', ?, ?, ?, ?, ?, ?, ?, ?, 'movie', ?, ?)`,
+			)
+				.bind(
+					title,
+					i.title,
+					year,
+					((d.genres ?? []) as any[]).map((g) => g.name).join(' | ') || null,
+					Number(d.runtime) || i.runtime,
+					director,
+					directorSortKey(director),
+					i.added_date,
+					tmdbId,
+					title,
+					d.poster_path ?? null,
+					match,
+					owner,
+				)
+				.run()
+			peopleSoon(c, tmdbId, 'movie')
+			out.added++
+			if (match === 'fuzzy') out.fuzzy++
+		} catch {
+			out.failed.push(i.year ? `${i.title} (${i.year})` : i.title)
+		}
+	}
+	return c.json(out)
+})
+
+
+export default app

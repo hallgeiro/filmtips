@@ -20,13 +20,49 @@ Sammendrag av oppsett, arkitektur og utviklingsarbeid. Filmtips er en ikke-komme
 | `wrangler.jsonc` | Worker-konfig, D1-binding, assets (`run_worker_first: ["/api/*"]`), custom domain, `USERS` |
 | `schema.sql` | Tabellene `recommendations`, `ratings`, `seen_films`, `rec_comments`, `film_comments`, `film_lists`, `film_list_items`, `user_pins`, `library` (inkl. `media_type`, `collection`), `movie_nights`, `wishes`, `wish_votes`, `night_rsvps` + indekser |
 | `ARBEIDSLOGG.md` | Denne filen: struktur, arbeidsmåte og status |
-| `src/index.ts` | Hele backend (Hono): auth, TMDB-søk, anbefalinger, bibliotek, admin |
+| `src/index.ts` | Setter sammen backend (Hono): mellomvare og ruter i riktig rekkefølge. Selve koden ligger i `src/felles/` og `src/ruter/` (punkt 207, se «Hvor ligger koden» under) |
 | `public/index.html` | UI: login, faner (Søk / Anbefalinger / Bibliotek), modaler |
 | `public/app.js` | Frontend-logikk |
 | `src/chat.ts`, `public/chat.js` | Chatten (punkt 187): Durable Object `ChatRoom` med WebSocket og egen SQLite-lagring, og chat-fanen i appen |
 | `public/ikoner.svg`, `public/ikoner.css` | Lucide-ikonene (SVG-sprite, ISC-lisens) og stil for ikoner og fanelinjen nederst på mobil/iPad (punkt 184) |
 | `README.md` | Oppsett og API-oversikt |
 | `.dev.vars.example` | Mal for lokale secrets |
+
+### Hvor ligger koden (backend, punkt 207)
+
+`src/index.ts` var én fil på 3 847 linjer. Den er delt opp etter tema, med koden flyttet uendret. `src/index.ts` legger
+inn mellomvare og ruter i fast rekkefølge (kommentaren øverst i filen forklarer hvorfor rekkefølgen betyr noe).
+
+| Fil | Innhold |
+| --- | --- |
+| `src/felles/typer.ts` | `Bindings` (miljøet) og `Ctx` |
+| `src/felles/tilgang.ts` | Økt-token, admin, PIN, sperre ved feil innlogging, `getIdentity`, `isAdmin`, `actAs`, `getUsers`, initialer og mellomvaren `kreverInnlogging` |
+| `src/felles/bibliotek.ts` | Egne biblioteker (`viewLib`, `myLib`, `libRowDenied`), TMDB-opplysninger til biblioteket, søkenøkler, medvirkende (`fillPeople`, `peopleSoon`) og film koblet til TV-episode |
+| `src/felles/tmdb.ts` | `tmdb()`, treff (`Hit`), TMDB-søk (`searchTmdb`), strømmetjenester, roller og medvirkende (`credits`) |
+| `src/felles/filminfo.ts` | Regissør, spilletid og sjangre (`film_info`, `fillDirectors`) |
+| `src/felles/titler.ts` | Engelske titler og mellomvaren `engelskeTitler` |
+| `src/felles/sett.ts` | `markSeen`, `unwantStmt`, `validRating`, `yearOf`, `SEEN_HOW` |
+| `src/felles/lister.ts` | Tilgang og hjelpere for filmlister |
+| `src/felles/matching.ts` | Finne riktig TMDB-treff ut fra tittel og år (CLZ, Letterboxd, Plex, kryssjekk) |
+| `src/ruter/apne.ts` | Ruter uten innlogging: logg ut, PIN-innlogging, navn med PIN, versjon |
+| `src/ruter/innlogging.ts` | `/api/config`, velg navn, nullstill PIN, admin inn/ut |
+| `src/ruter/chat.ts` | `GET /api/chat` (selve chatrommet er `src/chat.ts`) |
+| `src/ruter/statistikk.ts` | `/api/stats*` (tallene regnes ut i `src/statistikk.ts`) |
+| `src/ruter/sok.ts` | Søk, personsøk, regissør-/personside, medvirkende og strømming for én film |
+| `src/ruter/anbefalinger.ts` | Anbefalinger |
+| `src/ruter/sett.ts` | Karakterer, sett, visninger, `/api/films/:username` |
+| `src/ruter/kommentarer.ts` | Kommentarer på anbefalinger og på filmer |
+| `src/ruter/lister.ts` | Filmlister, fellesliste og samarbeid |
+| `src/ruter/import.ts` | Letterboxd (liste, sett/karakterer/dagbok, watchlist), «Å rette» og `/api/lists/import` |
+| `src/ruter/vilse.ts` | «Vil se» |
+| `src/ruter/filmkveld.ts` | Filmkveld, invitasjoner, påmelding, ønsker og stemmer |
+| `src/ruter/bibliotek.ts` | Bibliotek: liste, nedtrekk, eksport, eiere |
+| `src/ruter/admin-bibliotek.ts` | CLZ-import, Rett match, eget cover, episodekobling, Hent medvirkende/filminfo, søkenøkler, Fyll inn, kryssjekk |
+| `src/ruter/legg-til.ts` | Strekkode, legg til og fjern enkeltfilmer, Plex-import |
+| `src/ruter/sikkerhetskopi.ts` | Sikkerhetskopi, nattlig kopi (`nightlyBackup`) og gjenoppretting |
+
+Nye ruter legges i riktig fil under `src/ruter/`, og hjelpere som brukes av flere ruter-filer i `src/felles/`.
+Ruter-filer importerer aldri fra hverandre.
 
 ## Autentisering
 
@@ -338,3 +374,4 @@ Sammendrag av oppsett, arkitektur og utviklingsarbeid. Filmtips er en ikke-komme
 204. Anbefalinger flyttet fra fanelinjen inn under Lister (eieren 2026-12-13: «Teksten på Anbefalinger kommer utenfor knappen, men jeg ønsker også å flytte den under valget Lister (den trenger ikke være på forsiden)»). Fanen «Anbefalinger»/«Anbefalt» er fjernet, så fanelinjen har seks faner og ingen tekst som går utenfor. I Lister ligger en linje «⭐ Anbefalinger – filmer vi anbefaler hverandre →» over plakatveggen (alltid synlig); den åpner anbefalingene som en undervisning (`listsSub = 'feed'`, `#tab-feed` inne i `#tab-lists`) med «← Alle lister». `setTab('feed')` sender nå dit, så «Anbefal» i filmvinduet havner fortsatt i anbefalingene. Bare `public/index.html` og `public/app.js`. Prøvd i Chromium mot lokal `wrangler dev` (390 px, lyst): seks faner, linjen vises, åpner og går tilbake, `setTab('feed')` virker, ingen JS-feil. Ikke prøvd live.
 205. Punkt 204 (Anbefalinger under Lister) slått sammen (PR #190) 2026-12-13 etter eierens ja («Ja, slå sammen alt du foreslår»). «Tester» og «Workers Builds» grønne, og ny `index.html` og `app.js` er ute på live-siden (sjekket med `?sjekk=`). Ikke bekreftet av eieren. Bare dokumentasjon.
 206. Roller på linje på personsiden (eieren 2026-12-13: «filmrollene bør ligge på linje», med skjermbilde). I plakatvisningen sto «som …»-merkene på ulik høyde fordi titler brytes over ulikt antall linjer og noen kort mangler karakter eller HO-merke. `listGridCard()` har fått valget `bottom`, som legges nederst i kortet (`margin-top:auto` i en flex-kolonne); personsiden bruker det for rollemerkene og «som …»-linjen. Kortene i en rad er like høye fra før, så rollene står nå på linje nederst. Andre bruk av `listGridCard()` er uendret. Prøvd: `node --check` og en kopi av kortene i Chromium (to rader med ulike titler og merker). Ikke prøvd mot ekte data eller live.
+207. Backend delt opp i mindre filer (punkt 0 på to-do-listen, eieren 2026-12-13: «start med punkt 1», valgte to pull requests: server først, så app). `src/index.ts` (3 847 linjer) er delt i 9 filer i `src/felles/` og 16 i `src/ruter/` (største 400 linjer), se «Hvor ligger koden». Koden er flyttet uendret: et skript sjekket at alle kodelinjer finnes igjen, og at de eneste endrede linjene er import/export, de to mellomvarene som fikk navn (`kreverInnlogging`, `engelskeTitler`) og `app.route(...)` i `src/index.ts`. Rutelisten (metode, sti og mellomvare) er sammenlignet før og etter: de samme 102 oppføringene, mellomvaren på samme plass. To grupper ruter står i annen rekkefølge enn før (statistikk før navnevalg/admin-innlogging, og «Vil se» etter Letterboxd-importen), men ingen av stiene kan forveksles, så det endrer ikke noe. `npm run typecheck` og `npm test` (52 tester) grønne, og `wrangler deploy --dry-run` bygger. Ingen D1-endring. `public/app.js` deles i en egen pull request etterpå.
