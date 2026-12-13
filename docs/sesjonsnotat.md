@@ -304,6 +304,8 @@ Alt er slått sammen og bygget grønt («Workers Builds» og «Tester»). Ingen 
 
 ## Bestemt for neste økt, i rekkefølge
 
+**Navnebytte og nytt domene (punkt 213, 2026-12-13):** appen heter «Filmtip» for brukerne, og `filmtip.fun` + `www.filmtip.fun` er lagt inn som egne domener i `wrangler.jsonc` ved siden av `filmtips.hallgeirolsen.com`. Interne navn (repo, Worker, D1, R2, informasjonskapsler) heter fortsatt `filmtips`. Ikke bekreftet live før eieren har åpnet https://filmtip.fun. Hvis domenet ikke kommer opp etter utrullingen: Workers & Pages → filmtips → Settings → Domains & Routes → «+ Add» → Custom domain → `filmtip.fun`.
+
 Ingen pull requests står åpne ved slutten av sjette økt 2026-12-12 (siste: PR #186 og dokumentasjons-PR-en etter den). Alt fra fjerde økt er bekreftet live. 2026-12-11: PR #105, #106, #109, #110, #113 og #117 slått sammen (punkt 132–138a). Small Axe-koblingen (136, 137, 138a) virker live; 132, 133 og 135a er ikke bekreftet hver for seg.
 
 
@@ -384,10 +386,10 @@ Ingen pull requests står åpne ved slutten av sjette økt 2026-12-12 (siste: PR
 Skrevet ved slutten av femte økt 2026-12-11, oppdatert ved slutten av sjette økt 2026-12-12. Kopier blokken under inn som første melding i en ny økt.
 
 ```
-Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtips.hallgeirolsen.com.
+Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtip.fun (appen heter «Filmtip» for brukerne, punkt 213; gammel adresse https://filmtips.hallgeirolsen.com virker fortsatt).
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–212). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–213). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
 2. Sjekk at ingen pull requests står åpne (gh api repos/hallgeiro/filmtips/pulls).
 3. Følg «Start her neste sesjon» øverst i sesjonsnotatet først. Fjerde økts endringer (95–130) er bekreftet live. Femte økt 2026-12-11 (132–169) og sjette økt 2026-12-12 (171–203, bl.a. chat og statistikk-dashboard) står oppsummert i sesjonsnotatet; mye er ikke bekreftet av meg ennå, så spør meg om det. Høyst to oppgaver (tråder) samtidig. Neste oppgave er å dele opp src/index.ts og public/app.js (punkt 0 i «Bestemt for neste økt»): vis meg en plan først. Lag deretter en oppgaveliste fra «Bestemt for neste økt» og spør hva som er viktigst (bl.a. «Stream»-knapp for strømming i Norge, anmeldelser fra Letterboxd, test av filmkveld, enkel bruksanvisning, TV-visning for Google TV og Node 20-varselet i «Tester»). Feile TMDB-treff retter jeg selv (punkt 6).
 

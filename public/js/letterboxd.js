@@ -169,7 +169,7 @@ function renderLbSeenStart() {
 			<li>${ik('star')} ${rated} med karakter (stjerner × 2 = 1–10)</li>
 			<li>${ik('calendar')} ${views} visninger med dato fra dagboken</li>
 		</ul>
-		<p class="mt-3 text-xs text-slate-400">Karakterer du alt har gitt i Filmtips, endres ikke. Filmer du alt har merket som sett, får bare nye visninger, og samme dato legges ikke inn to ganger. Å finne filmene tar omtrent ${mins} min; la siden stå åpen.</p>
+		<p class="mt-3 text-xs text-slate-400">Karakterer du alt har gitt i Filmtip, endres ikke. Filmer du alt har merket som sett, får bare nye visninger, og samme dato legges ikke inn to ganger. Å finne filmene tar omtrent ${mins} min; la siden stå åpen.</p>
 		<p id="lb-msg" class="mt-3 text-sm text-amber-300"></p>
 		<button id="lb-find" class="mt-3 rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900">Finn filmene</button>`, 'Letterboxd: sett, karakterer og dagbok');
 }

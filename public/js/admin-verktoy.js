@@ -48,7 +48,7 @@ $('#lib-export').addEventListener('click', async (e) => {
 		a.textContent = 'Henter …';
 		const res = await fetch('/api/library/export');
 		if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Noe gikk galt');
-		const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1] || 'filmtips-bibliotek.csv';
+		const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1] || 'filmtip-bibliotek.csv';
 		await saveFile(await res.blob(), name);
 	} catch (err) {
 		alert(err.message);
@@ -66,7 +66,7 @@ $('#backup').addEventListener('click', async () => {
 		const res = await fetch('/api/admin/backup');
 		if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Noe gikk galt');
 		const blob = await res.blob();
-		await saveFile(blob, `filmtips-sikkerhetskopi-${new Date().toLocaleDateString('sv-SE')}.json`);
+		await saveFile(blob, `filmtip-sikkerhetskopi-${new Date().toLocaleDateString('sv-SE')}.json`);
 		status.textContent = '';
 		const { results } = await api('/api/admin/backups').catch(() => ({ results: [] }));
 		alert(
@@ -100,7 +100,7 @@ $('#restore-file').addEventListener('change', async (e) => {
 	if (!file) return;
 	try {
 		const data = JSON.parse(await file.text());
-		if (data?.app !== 'filmtips' || !data.tables) throw new Error('Dette er ikke en sikkerhetskopi fra Filmtips.');
+		if (data?.app !== 'filmtips' || !data.tables) throw new Error('Dette er ikke en sikkerhetskopi fra Filmtip.');
 		restoreData = data;
 		const when = data.created ? new Date(data.created).toLocaleString('nb-NO') : 'ukjent tidspunkt';
 		$('#restore-info').textContent = `${file.name} · tatt ${when}`;
