@@ -274,11 +274,12 @@ app.post('/api/admin/library/people', async (c) => {
 })
 
 // Admin: «🏷 Hent filminfo» (punkt 180, utvidet i 195). Sjanger, regissør, spilletid, land, språk og TMDB-snitt fra TMDB til
-// film_info for alle filmer i Sett, Vil se, lister og anbefalinger (også dem i biblioteket, som mangler land og språk).
+// film_info for alle filmer i Sett, Vil se, lister, anbefalinger og biblioteket (biblioteket tatt med i punkt 219, for språknedtrekket).
 // En rad uten land (countries IS NULL) er hentet før punkt 195 og hentes på nytt. 40 filmer per kall; klienten kaller i løkke
 // til `left` er 0. Filmer TMDB ikke svarer på, får countries = '', så de ikke hentes igjen og igjen (sett NULL for å prøve på nytt).
 export const FILM_INFO_TODO = `FROM (SELECT media_type, tmdb_id FROM seen_films UNION SELECT media_type, tmdb_id FROM watchlist
-	  UNION SELECT media_type, tmdb_id FROM film_list_items UNION SELECT 'movie', tmdb_id FROM recommendations) x
+	  UNION SELECT media_type, tmdb_id FROM film_list_items UNION SELECT 'movie', tmdb_id FROM recommendations
+	  UNION SELECT media_type, tmdb_id FROM library WHERE tmdb_id IS NOT NULL) x
 	WHERE NOT EXISTS (SELECT 1 FROM film_info fi WHERE fi.media_type = x.media_type AND fi.tmdb_id = x.tmdb_id AND fi.countries IS NOT NULL)`
 app.post('/api/admin/film-info', async (c) => {
 	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
