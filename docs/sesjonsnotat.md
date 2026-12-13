@@ -211,6 +211,7 @@ Samme tekst står i appen under «Slik henter du filene fra Letterboxd» i Liste
 
 ## Hva som ikke er testet mot virkeligheten
 
+- Lister over 200 filmer (punkt 217): bare prøvd i vitest med lokal D1, ikke importert ekte Letterboxd-fil live.
 - Anbefalinger under Lister (punkt 204): bare prøvd i Chromium mot lokal `wrangler dev` uten anbefalinger i databasen, ikke på mobil eller live.
 - Nedlasting i hjemskjerm-appen på iPhone (punkt 168): delingsarket og reserveknappen er bare prøvd i Chromium med falsk `navigator.share`, ikke på iPhone.
 - Listevisning i CLZ-stil (punkt 52): `filmRow()` er bare kjørt i Node mot en stubb, ikke sett i nettleser. Plakathøyde (min. 7,5 rem), tekstbryting på smal skjerm og rader uten plakat er ikke kontrollert visuelt.
@@ -277,6 +278,10 @@ Alt under er bekreftet live av eieren, med ARBEIDSLOGG-punkt i parentes.
 - **Lister og visning:** plakatvisning i lister, Sett og Vil se (116, 127), Lister som plakatvegg med filter, søk og sortering (120), «Sett» tåler over 8 000 filmer (123), film+TV-søk med egne søk for film og TV (129).
 - **Database:** to nye tabeller opprettet i D1 av Claude etter ja: `watchlist` og `import_fix`.
 - **TV-titler:** Painted Skin rettet til film; seks andre TV-titler ser eieren over senere (0d under).
+
+## Etter sjuende økt 2026-12-13: listeimport over 200 (punkt 217)
+
+Eieren importerte IMDb Top 250 fra Letterboxd, men bare 200 kom inn (lagret som «imdb 200»). Årsak: fast grense på 200 filmer per liste. Grensen er nå 10 000 (eieren mente 1 000 kunne være for lavt); filmene lagres 1 000 per spørring i én batch, flytting er én spørring, og listen vises 500 om gangen med «Vis flere». Filmer som ikke får treff i TMDB, vises fortsatt i importvinduet og legges i «Å rette». For å få de 50 manglende inn: slett «imdb 200» og importer filen på nytt. Ikke prøvd mot ekte D1 eller i nettleser; ikke bekreftet live.
 
 ## Sjuende økt 2026-12-13 (kort)
 
