@@ -1,7 +1,7 @@
 /*
  * Statistikk-dashboardet (punkt 189, 192, 195, 199 og 201, skisse D «Alt samlet, ryddig», valgt av eieren 2026-12-12).
  * Fanen «Statistikk»: nedtrekk for personer og periode, underfaner og kort som kan legges sammen.
- * Tallene kommer fra GET /api/stats (src/statistikk.ts). Lastes etter app.js og bruker hjelperne derfra
+ * Tallene kommer fra GET /api/stats (src/statistikk.ts). Lastes etter public/js/*.js og bruker hjelperne derfra
  * ($, esc, ik, api, users, me, initials, openMovie, posterSrc, SEEN_HOW).
  * Valgene (personer, periode, underfane, lukkede kort) huskes i nettleseren under «filmtips_statistikk».
  */

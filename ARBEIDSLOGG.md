@@ -22,7 +22,7 @@ Sammendrag av oppsett, arkitektur og utviklingsarbeid. Filmtips er en ikke-komme
 | `ARBEIDSLOGG.md` | Denne filen: struktur, arbeidsmåte og status |
 | `src/index.ts` | Setter sammen backend (Hono): mellomvare og ruter i riktig rekkefølge. Selve koden ligger i `src/felles/` og `src/ruter/` (punkt 207, se «Hvor ligger koden» under) |
 | `public/index.html` | UI: login, faner (Søk / Anbefalinger / Bibliotek), modaler |
-| `public/app.js` | Frontend-logikk |
+| `public/js/*.js` | Frontend-logikk, delt i 14 filer etter tema (punkt 210, se «Hvor ligger koden (app)» under). Het før `public/app.js` |
 | `src/chat.ts`, `public/chat.js` | Chatten (punkt 187): Durable Object `ChatRoom` med WebSocket og egen SQLite-lagring, og chat-fanen i appen |
 | `public/ikoner.svg`, `public/ikoner.css` | Lucide-ikonene (SVG-sprite, ISC-lisens) og stil for ikoner og fanelinjen nederst på mobil/iPad (punkt 184) |
 | `README.md` | Oppsett og API-oversikt |
@@ -63,6 +63,34 @@ inn mellomvare og ruter i fast rekkefølge (kommentaren øverst i filen forklare
 
 Nye ruter legges i riktig fil under `src/ruter/`, og hjelpere som brukes av flere ruter-filer i `src/felles/`.
 Ruter-filer importerer aldri fra hverandre.
+
+### Hvor ligger koden (app, punkt 210)
+
+`public/app.js` var én fil på 5 249 linjer. Den er delt i 14 vanlige skriptfiler i `public/js/`, uten byggetrinn. De
+lastes i rekkefølge fra `public/index.html` og deler globale navn som før (funksjoner, `let` og `const` på toppnivå).
+`statistikk.js` og `chat.js` lastes etter dem.
+
+| Fil | Innhold |
+| --- | --- |
+| `felles.js` | Lastes først: `$`, `esc`, `ik`, `posterSrc`, `api()` og felles tilstand (bruker, admin, valgt bibliotek) |
+| `innlogging.js` | Innlogging, admin, navn og PIN, `start()` og bibliotekmenyen |
+| `bibliotek.js` | Bibliotek, `filmRow()` og nedtrekkene for sjanger, regissør og karakter |
+| `admin-bibliotek.js` | Strekkode (legg til film) og Rett match |
+| `admin-verktoy.js` | `saveFile()`, sikkerhetskopi, gjenoppretting, Hent medvirkende/filminfo, Fyll inn, kryssjekk, CLZ- og Plex-import |
+| `letterboxd.js` | Letterboxd-import: én liste, og sett, karakterer og dagbok |
+| `sok.js` | Faner (`setTab`), logo, lyst/mørkt utseende, Søk og `posterTag` |
+| `kommentarer.js` | Kommentarer på anbefalinger og på filmer |
+| `lister.js` | Filmlister, fellesliste og samarbeid |
+| `sett.js` | Sett og karakterer, «Å rette», «Vil se» og anbefalingene (feed) |
+| `filmvindu.js` | Filmvinduet (`openMovie`, `closeModal`) og stjernevelgeren |
+| `filmkveld.js` | Varsel om filmkveld og nye lister, og Filmkveld |
+| `personside.js` | Personsider (regissør, skuespill, foto, manus) |
+| `navigasjon.js` | Lastes sist: tøm-knapp i søkefelt, tilbake-knappen, ny versjon, «til toppen», og kallet `start()` |
+
+**Regel for nye filer og endringer:** kode som kjører mens siden lastes (f.eks. `$('#x').addEventListener(...)` eller
+et funksjonskall på toppnivå) kan bare bruke navn fra samme fil eller en fil som lastes før. Funksjoner som kalles
+senere (ved klikk, etter `await`) kan bruke navn fra alle filene. Ny fil: legg den inn i `public/index.html` på riktig
+plass. Tailwind leser `public/js/*.js` (`tailwind.config.js`).
 
 ## Autentisering
 
@@ -376,3 +404,5 @@ Ruter-filer importerer aldri fra hverandre.
 206. Roller på linje på personsiden (eieren 2026-12-13: «filmrollene bør ligge på linje», med skjermbilde). I plakatvisningen sto «som …»-merkene på ulik høyde fordi titler brytes over ulikt antall linjer og noen kort mangler karakter eller HO-merke. `listGridCard()` har fått valget `bottom`, som legges nederst i kortet (`margin-top:auto` i en flex-kolonne); personsiden bruker det for rollemerkene og «som …»-linjen. Kortene i en rad er like høye fra før, så rollene står nå på linje nederst. Andre bruk av `listGridCard()` er uendret. Prøvd: `node --check` og en kopi av kortene i Chromium (to rader med ulike titler og merker). Ikke prøvd mot ekte data eller live.
 207. Backend delt opp i mindre filer (punkt 0 på to-do-listen, eieren 2026-12-13: «start med punkt 1», valgte to pull requests: server først, så app). `src/index.ts` (3 847 linjer) er delt i 9 filer i `src/felles/` og 16 i `src/ruter/` (største 400 linjer), se «Hvor ligger koden». Koden er flyttet uendret: et skript sjekket at alle kodelinjer finnes igjen, og at de eneste endrede linjene er import/export, de to mellomvarene som fikk navn (`kreverInnlogging`, `engelskeTitler`) og `app.route(...)` i `src/index.ts`. Rutelisten (metode, sti og mellomvare) er sammenlignet før og etter: de samme 102 oppføringene, mellomvaren på samme plass. To grupper ruter står i annen rekkefølge enn før (statistikk før navnevalg/admin-innlogging, og «Vil se» etter Letterboxd-importen), men ingen av stiene kan forveksles, så det endrer ikke noe. `npm run typecheck` og `npm test` (52 tester) grønne, og `wrangler deploy --dry-run` bygger. Ingen D1-endring. `public/app.js` deles i en egen pull request etterpå.
 208. Punkt 206 (roller på linje på personsiden) slått sammen (PR #188) 2026-12-13 etter eierens ja («Ja»), etter to sammenslåinger av `main` for å løse konflikter i dokumentasjonen. «Tester» og «Workers Builds» grønne, og ny `app.js` er ute på live-siden (sjekket med `?sjekk=`). Ikke bekreftet av eieren. Bare dokumentasjon.
+209. Punkt 207 (backend delt opp) slått sammen (PR #189) 2026-12-13 etter eierens ja («Ja, slå sammen alt du foreslår»). Punktnummeret ble 207 fordi andre tråder tok 204–206. «Tester» og «Workers Builds» grønne; på live-siden svarer `/api/login-info` og `/api/version`, og `/api/config` gir 401 uten innlogging (sjekket i nettleser). Ikke bekreftet av eieren i appen.
+210. Appen delt opp i mindre filer (andre del av punkt 0 på to-do-listen, eieren 2026-12-13). `public/app.js` (5 249 linjer) er delt i 14 filer i `public/js/` (største 810 linjer), se «Hvor ligger koden (app)». Koden er flyttet uendret, i samme rekkefølge, med to unntak: kallet `start()` er flyttet fra midt i filen til slutten av `navigasjon.js` (så alle filene er lastet før appen starter), og «Tøm-knapp i søkefelt» står nå etter personsidene (i `navigasjon.js`). Hver fil har to kommentarlinjer øverst. Sjekket slik: (1) et skript (TypeScript-parseren) fant ingen kode som kjører ved lasting og bruker navn fra en senere fil; (2) `npm run css` gir en `public/tailwind.css` som er helt lik den gamle; (3) gammel og ny app kjørt side om side i Chromium mot lokal `wrangler dev` med testdata, på PC og iPhone 13, som vanlig bruker og som admin: alle sju faner, søk, filmvindu, liste og filmkveld ga nøyaktig samme HTML (eneste forskjell var en kommentar i `index.html`) og ingen feil i konsollen. Kommentarer som pekte på `app.js` (index.html, statistikk.js, chat.js, README, tailwind.config.js, src/ruter/admin-bibliotek.ts) er oppdatert. Ingen D1-endring.

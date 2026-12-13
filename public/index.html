@@ -165,7 +165,7 @@
 					<div class="mb-3">
 						<div class="flex gap-2">
 							<button id="list-new" class="flex-1 rounded-lg bg-emerald-600 py-3 text-sm font-semibold hover:bg-emerald-500"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#plus"></use></svg> Ny liste</button>
-							<!-- Letterboxd-import for alle: velg én liste-fil fra Letterboxd-eksporten (se «Letterboxd-liste» i app.js) -->
+							<!-- Letterboxd-import for alle: velg én liste-fil fra Letterboxd-eksporten (se «Letterboxd-liste» i public/js/letterboxd.js) -->
 							<details id="lb-menu" class="foot-menu relative flex-1">
 								<summary class="cursor-pointer list-none rounded-lg border border-slate-700 py-3 text-center text-sm text-slate-300 hover:text-white"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#upload"></use></svg> Fra Letterboxd ▾</summary>
 								<div class="absolute right-0 top-full z-20 mt-1 flex min-w-full flex-col whitespace-nowrap rounded-xl bg-slate-800 p-1 text-sm shadow-lg ring-1 ring-slate-700">
@@ -448,7 +448,21 @@
 		</div>
 	</div>
 
-	<script src="/app.js"></script>
+	<!-- Appen ligger i public/js/ (punkt 210). Rekkefølgen betyr noe: felles.js først, navigasjon.js sist (den starter appen). -->
+	<script src="/js/felles.js"></script>
+	<script src="/js/innlogging.js"></script>
+	<script src="/js/bibliotek.js"></script>
+	<script src="/js/admin-bibliotek.js"></script>
+	<script src="/js/admin-verktoy.js"></script>
+	<script src="/js/letterboxd.js"></script>
+	<script src="/js/sok.js"></script>
+	<script src="/js/kommentarer.js"></script>
+	<script src="/js/lister.js"></script>
+	<script src="/js/sett.js"></script>
+	<script src="/js/filmvindu.js"></script>
+	<script src="/js/filmkveld.js"></script>
+	<script src="/js/personside.js"></script>
+	<script src="/js/navigasjon.js"></script>
 	<script src="/statistikk.js"></script>
 	<script src="/chat.js"></script>
 </body>

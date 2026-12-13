@@ -95,7 +95,7 @@ Alle `/api/*`-ruter krever innloggingscookie (PIN-identitet eller admin), unntat
 
 ## Stil (Tailwind)
 
-Tailwind-klassene i `public/index.html` og `public/app.js` bygges til `public/tailwind.css` med `npm run css` (Tailwind 3, `tailwind.config.js`). Filen sjekkes inn. Kjør kommandoen etter endringer i klasser; sjekken «Tester» feiler ellers. Lyst utseende ligger i `public/lys.css`.
+Tailwind-klassene i `public/index.html` og `public/js/*.js` bygges til `public/tailwind.css` med `npm run css` (Tailwind 3, `tailwind.config.js`). Filen sjekkes inn. Kjør kommandoen etter endringer i klasser; sjekken «Tester» feiler ellers. Lyst utseende ligger i `public/lys.css`.
 ## Ny versjon
 
 Appen sier selv fra når en ny versjon er lagt ut: `GET /api/version` gir id-en til utrullingen (`version_metadata`-bindingen `CF_VERSION_METADATA`), og appen viser «🔄 Ny versjon – trykk for å oppdatere» når den endres.

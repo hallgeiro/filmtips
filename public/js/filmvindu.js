@@ -1,0 +1,810 @@
+// Filmvinduet (detaljark) og stjernevelgeren.
+// Del av appen (punkt 210): vanlige skriptfiler som lastes i rekkefølge fra index.html og deler globale navn.
+
+/* ---------- Detaljark ---------- */
+// Filmvinduet åpnet fra en regissørside: × (og Esc/bakgrunn) går tilbake til regissørlisten i stedet for å lukke alt.
+// Kall closeModal(true) når vinduet skal lukkes uansett (f.eks. når man går til en annen fane).
+let filmFromDirector = false;
+let dirScroll = 0;
+function closeModal(force = false) {
+	if (force !== true && filmFromDirector && currentModalMovie && dirState.data) return returnToDirector();
+	filmFromDirector = false;
+	$('#modal').classList.add('hidden');
+	document.body.classList.remove('overflow-hidden');
+}
+$('#modal-close').addEventListener('click', closeModal);
+$('#modal').addEventListener('click', (e) => e.target.id === 'modal' && closeModal());
+document.addEventListener('keydown', (e) => e.key === 'Escape' && closeModal());
+
+function providerRow(label, list) {
+	if (!list?.length) return '';
+	return `
+		<div class="mb-2">
+			<div class="text-xs uppercase tracking-wide text-slate-400 mb-1">${label}</div>
+			<div class="flex flex-wrap gap-2">
+				${list
+					.map(
+						(p) => `<img src="${IMG}w92${esc(p.logo_path)}" alt="${esc(p.name)}" title="${esc(p.name)}" class="w-10 h-10 rounded-lg" />`,
+					)
+					.join('')}
+			</div>
+		</div>`;
+}
+
+// «Mine lister» i filmvinduet: nedtrekksmeny med alle egne lister. Kryss av for å legge filmen til, fjern krysset for å ta den bort.
+async function initModalLists(movie, mt, message = '', keepOpen = false) {
+	const box = $('#modal-lists');
+	if (!box) return;
+	if (!me) {
+		box.textContent = 'Velg navnet ditt først for å bruke lister.';
+		return;
+	}
+	let mine = [];
+	let allLists = [];
+	try {
+		const { results } = await api(`/api/lists?tmdb_id=${movie.id}&media_type=${mt}`);
+		allLists = results;
+		mine = results.filter((l) => l.username === me || (l.members ?? []).includes(me));
+	} catch (err) {
+		box.textContent = err.message;
+		return;
+	}
+	const others = allLists.filter((l) => l.username !== me && !(l.members ?? []).includes(me) && l.has_item);
+	const picked = mine.filter((l) => l.has_item);
+	const summary = mine.length ? (picked.length ? picked.map((l) => esc(l.title)).join(', ') : 'Ingen valgt') : 'Du har ingen lister ennå';
+	box.innerHTML = `
+		${
+			mine.length
+				? `<details id="ml-details" ${keepOpen ? 'open' : ''} class="rounded-lg bg-slate-900 border border-slate-700">
+			<summary class="flex items-center justify-between gap-3 px-3 py-2 text-sm cursor-pointer select-none">
+				<span class="min-w-0 truncate"><span class="text-slate-400">Velg lister:</span> <span class="text-slate-100">${summary}</span></span>
+				<span class="shrink-0 text-xs text-slate-400">${picked.length} av ${mine.length}</span>
+			</summary>
+			<div class="border-t border-slate-700 divide-y divide-slate-800">
+				${mine
+					.map(
+						(l) => `<div class="flex items-center">
+					<label class="flex min-w-0 flex-1 items-center gap-3 px-3 py-3 text-sm cursor-pointer">
+						<input type="checkbox" data-ml="${l.id}" data-item="${l.item_id ?? ''}" ${l.has_item ? 'checked' : ''} class="h-5 w-5 shrink-0 accent-amber-400" />
+						<span class="min-w-0 flex-1 break-words text-slate-100">${esc(l.title)}</span>
+						<span class="shrink-0 text-xs text-slate-500">${l.item_count}</span>
+					</label>
+					<button type="button" data-ml-open="${l.id}" class="shrink-0 px-3 py-3 text-sm font-semibold text-amber-300 hover:text-amber-200" aria-label="Åpne listen ${esc(l.title)}">Åpne →</button>
+				</div>`,
+					)
+					.join('')}
+			</div>
+		</details>`
+				: '<p class="text-slate-400">Du har ingen lister ennå.</p>'
+		}
+		<button id="ml-new-toggle" class="mt-2 w-full rounded-lg bg-slate-900 border border-slate-700 hover:border-amber-400 py-2 text-sm font-semibold">${ik('plus')} Opprett ny liste med denne filmen</button>
+		<div id="ml-new" class="hidden mt-2 space-y-2">
+			<input id="ml-title" maxlength="100" autocomplete="off" placeholder="Navn på ny liste, f.eks. Film noir" class="${INPUT_CLS}" />
+			<label class="flex items-center gap-2 text-sm text-slate-300"><input id="ml-ranked" type="checkbox" /> Rangert liste (nummerert)</label>
+			<button id="ml-create" class="w-full rounded-lg bg-amber-400 text-slate-900 font-semibold py-2 text-sm">Opprett og legg til</button>
+		</div>
+		<p id="ml-msg" class="text-sm mt-2 ${message ? 'text-emerald-300' : 'hidden'}">${esc(message)}</p>
+		${
+			others.length
+				? `<h4 class="mt-4 mb-1 text-xs font-semibold text-slate-400">På andres lister</h4>
+		<div class="space-y-1">${others
+			.map(
+				(l) => `<button type="button" data-ml-open="${l.id}" class="flex w-full items-center justify-between gap-3 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-left text-sm hover:border-amber-400">
+			<span class="min-w-0 break-words"><span class="text-slate-100">${esc(l.title)}</span> <span class="text-slate-400">· ${esc(l.username)}${l.ranked ? ` · nr. ${l.item_rank}` : ''}</span></span>
+			<span class="shrink-0 font-semibold text-amber-300">Åpne →</span>
+		</button>`,
+			)
+			.join('')}</div>`
+				: ''
+		}`;
+
+	const item = { tmdb_id: movie.id, media_type: mt, title: movie.title, year: movie.year || null, poster_path: movie.poster_path || null };
+	const fail = (t) => {
+		const msg = $('#ml-msg');
+		msg.textContent = t;
+		msg.className = 'text-sm mt-2 text-red-400';
+	};
+	const refresh = (text) => {
+		initModalLists(movie, mt, text, true);
+		if (!$('#tab-lists').classList.contains('hidden')) loadLists();
+	};
+
+	// «Åpne →»: gå rett til listen i Lister-fanen
+	box.onclick = (e) => {
+		const open = e.target.closest('[data-ml-open]');
+		if (!open) return;
+		listId = Number(open.dataset.mlOpen);
+		listsSub = 'lists';
+		closeModal(true);
+		setTab('lists');
+	};
+
+	// Kryss av/på: legg til eller fjern filmen med en gang
+	$('#ml-details')?.addEventListener('change', async (e) => {
+		const cb = e.target.closest('[data-ml]');
+		if (!cb) return;
+		const id = Number(cb.dataset.ml);
+		const name = mine.find((l) => l.id === id)?.title ?? '';
+		cb.disabled = true;
+		try {
+			if (cb.checked) {
+				await api(`/api/lists/${id}/items`, { method: 'POST', body: JSON.stringify(item) });
+				refresh(`✓ Lagt til i «${name}»`);
+			} else {
+				await api(`/api/lists/${id}/items/${cb.dataset.item}`, { method: 'DELETE' });
+				refresh(`Fjernet fra «${name}»`);
+			}
+		} catch (err) {
+			cb.checked = !cb.checked;
+			cb.disabled = false;
+			fail(err.message);
+		}
+	});
+
+	$('#ml-new-toggle').addEventListener('click', () => {
+		$('#ml-new').classList.toggle('hidden');
+		if (!$('#ml-new').classList.contains('hidden')) $('#ml-title').focus();
+	});
+
+	$('#ml-create').addEventListener('click', async () => {
+		const name = $('#ml-title').value.trim();
+		if (!name) return fail('Gi den nye listen et navn.');
+		$('#ml-create').disabled = true;
+		try {
+			const r = await api('/api/lists', { method: 'POST', body: JSON.stringify({ username: me, title: name, ranked: $('#ml-ranked').checked }) });
+			await api(`/api/lists/${r.id}/items`, { method: 'POST', body: JSON.stringify(item) });
+			refresh(`✓ Lagt til i «${name}»`);
+		} catch (err) {
+			$('#ml-create').disabled = false;
+			fail(err.message);
+		}
+	});
+}
+
+/* ---------- Stjernevelger: 10 stjerner med halve steg = karakter 1–10 (1, 1,5 … 10) ---------- */
+const STAR_PATH = 'M12 2.5l2.94 6.1 6.56.8-4.84 4.6 1.23 6.6L12 17.4l-5.89 3.2 1.23-6.6L2.5 9.4l6.56-.8z';
+const STARS = 10;
+const fmtRating = (n) => String(n).replace('.', ',');
+const starText = (n) => (n ? `${fmtRating(n)} av 10` : 'Ingen karakter');
+function starPicker(value) {
+	const star = (i) => `<span class="star-cell" data-i="${i}">
+		<svg viewBox="0 0 24 24" class="star-empty" aria-hidden="true"><path d="${STAR_PATH}"/></svg>
+		<span class="star-fill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR_PATH}"/></svg></span>
+	</span>`;
+	return `<div id="rate-stars" class="star-row mt-1" role="slider" tabindex="0" aria-label="Din karakter" aria-valuemin="1" aria-valuemax="10" aria-valuenow="${value || 0}" aria-valuetext="${starText(value)}">${Array.from({ length: STARS }, (_, i) => star(i)).join('')}</div>
+		<div id="rate-value" class="text-sm font-semibold ${value ? 'text-amber-300' : 'text-slate-400'}">${starText(value)}</div>`;
+}
+// Tegner verdien og lytter på trykk/dra (pointer), og piltaster. onPick(n) kalles når man slipper.
+function initStarPicker(row, value, onPick) {
+	if (!row) return;
+	const cells = [...row.querySelectorAll('.star-cell')];
+	const label = $('#rate-value');
+	const paint = (n) => {
+		cells.forEach((c, i) => (c.querySelector('.star-fill').style.width = `${Math.max(0, Math.min(1, n - i)) * 100}%`));
+		row.setAttribute('aria-valuenow', n || 0);
+		row.setAttribute('aria-valuetext', starText(n));
+		if (label) {
+			label.textContent = starText(n);
+			label.className = `text-sm font-semibold ${n ? 'text-amber-300' : 'text-slate-400'}`;
+		}
+	};
+	// Fra x-posisjon til 1–10: venstre halvdel av en stjerne = halv, høyre = hel. Laveste er 1 (én stjerne).
+	const fromX = (x) => {
+		for (let i = 0; i < cells.length; i++) {
+			const r = cells[i].getBoundingClientRect();
+			if (x < r.right + (i < cells.length - 1 ? (cells[i + 1].getBoundingClientRect().left - r.right) / 2 : Infinity))
+				return Math.max(1, i + (x < r.left + r.width / 2 ? 0.5 : 1));
+		}
+		return STARS;
+	};
+	let cur = value || 0;
+	let drag = null;
+	paint(cur);
+	row.onpointerdown = (e) => {
+		if (e.button > 0) return;
+		drag = e.pointerId;
+		row.setPointerCapture?.(e.pointerId);
+		row.classList.add('star-active');
+		paint((cur = fromX(e.clientX)));
+		e.preventDefault();
+	};
+	row.onpointermove = (e) => {
+		if (drag !== e.pointerId) return;
+		const n = fromX(e.clientX);
+		if (n !== cur) paint((cur = n));
+	};
+	row.onpointerup = (e) => {
+		if (drag !== e.pointerId) return;
+		drag = null;
+		row.classList.remove('star-active');
+		onPick(cur);
+	};
+	row.onpointercancel = () => {
+		drag = null;
+		row.classList.remove('star-active');
+		paint((cur = value || 0));
+	};
+	let keyTimer;
+	row.onkeydown = (e) => {
+		const step = { ArrowRight: 0.5, ArrowUp: 0.5, ArrowLeft: -0.5, ArrowDown: -0.5 }[e.key];
+		const to = e.key === 'Home' ? 1 : e.key === 'End' ? 10 : step ? Math.max(1, Math.min(10, (cur || 0) + step)) : null;
+		if (to == null) return;
+		e.preventDefault();
+		paint((cur = to));
+		clearTimeout(keyTimer);
+		keyTimer = setTimeout(() => onPick(cur), 700);
+	};
+}
+
+// «Karakter» i filmvinduet: snitt, hvem som har gitt hva, og din egen karakter (1–10) som lagres med ett trykk
+async function initRatings(movie, mt, onMine, askHow = false) {
+	const box = $('#ratings');
+	if (!box) return;
+	let data;
+	try {
+		data = await api(`/api/ratings?tmdb_id=${movie.id}&media_type=${mt}`);
+	} catch (err) {
+		box.textContent = err.message;
+		return;
+	}
+	const mine = data.results.find((r) => r.username === me)?.rating ?? 0;
+	const iSeen = !!mine || data.seen.includes(me);
+	const iWant = (data.want || []).includes(me);
+	const myViews = data.viewings.filter((v) => v.username === me);
+	if (onMine) onMine(mine);
+	box.innerHTML = `
+		${
+			me
+				? `<label class="mb-3 flex items-center gap-3 text-sm text-slate-200 ${mine ? '' : 'cursor-pointer'}">
+			<input id="seen-cb" type="checkbox" ${iSeen ? 'checked' : ''} ${mine ? 'disabled' : ''} class="h-5 w-5 shrink-0 accent-amber-400" />
+			<span>${EYE} Jeg har sett denne${mine ? ' <span class="text-xs text-slate-500">(har karakter, regnes som sett)</span>' : ''}</span>
+		</label>
+		<button id="want-btn" type="button" aria-pressed="${iWant}" title="${iWant ? `Står på «Vil se». Trykk for å fjerne.${iSeen ? ' Fjernes av seg selv når du legger til en ny visning.' : ''}` : iSeen ? 'Legg på «Vil se» for å se den igjen' : 'Legg på «Vil se»'}" class="mb-3 rounded-full px-3 py-1.5 text-sm ${iWant ? 'bg-amber-400 text-slate-900 font-semibold' : 'border border-slate-700 text-slate-300 hover:text-white'}">${ik('target')} Vil se${iSeen ? ' igjen' : ''}</button>`
+				: ''
+		}
+		${
+			me && iSeen
+				? `<div id="viewings" class="mb-3 -mt-1 space-y-2">
+			${
+				askHow && !myViews.length
+					? `<div class="rounded-lg border border-slate-700 bg-slate-900 p-3">
+				<div class="text-sm text-slate-200">Hvordan så du den? <span class="text-xs text-slate-500">(valgfritt)</span></div>
+				<div class="mt-2 flex flex-wrap gap-2">${SEEN_HOW.map(([k, l]) => `<button type="button" data-ask-how="${k}" class="rounded-full border border-slate-700 px-3 py-1 text-sm hover:border-amber-400">${l}</button>`).join('')}</div>
+				<button type="button" data-ask-skip class="mt-2 text-xs text-slate-400 underline">Hopp over</button>
+			</div>`
+					: ''
+			}
+			<div class="text-xs font-semibold text-slate-400">Visninger</div>
+			${myViews
+				.map(
+					(v) => `<div data-view="${v.id}" class="flex flex-wrap items-center gap-2">
+				<select data-view-how class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm" title="Hvordan så du den?">
+					<option value="">Hvordan?</option>${SEEN_HOW.map(([k, l]) => `<option value="${k}" ${v.how === k ? 'selected' : ''}>${l}</option>`).join('')}
+				</select>
+				<input data-view-on type="date" min="1900-01-01" max="${new Date().getFullYear() + 1}-12-31" value="${esc(v.seen_on ?? '')}" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm" title="Dato (valgfritt)" />
+				<button type="button" data-view-date class="text-xs text-slate-300 underline">${v.seen_on ? 'Tøm dato' : 'I dag'}</button>
+				<button type="button" data-view-del class="px-2 py-1 text-red-400" aria-label="Fjern visning">✕</button>
+			</div>`,
+				)
+				.join('')}
+			<div class="flex items-center gap-3">
+				<button id="view-add" type="button" class="text-sm text-amber-300 underline">＋ Legg til visning</button>
+				<span id="seen-saved" class="text-xs"></span>
+			</div>
+		</div>`
+				: ''
+		}
+		<div class="text-slate-300">${data.count ? `<span class="text-amber-300 font-semibold">${ik('star', 'ik-fylt')} ${data.avg}/10</span> snitt · ${data.count} ${data.count === 1 ? 'karakter' : 'karakterer'}` : 'Ingen har gitt karakter ennå.'}</div>
+		${data.seen.length ? `<div class="mt-1 text-xs text-slate-400">Sett av ${data.seen
+			.map((n) => {
+				const hs = [...new Set(data.viewings.filter((v) => v.username === n && v.how).map((v) => howLabel(v.how)))];
+				return esc(n) + (hs.length ? ` (${hs.map(esc).join(', ')})` : '');
+			})
+			.join(', ')}</div>` : ''}
+		${(data.want || []).length ? `<div class="mt-1 text-xs text-slate-400">${ik('target')} Vil se: ${data.want.map(esc).join(', ')}</div>` : ''}
+		${data.count ? `<div class="flex flex-wrap gap-2 mt-2">${data.results.map((r) => `<span class="rounded-full bg-slate-900 px-2 py-1 text-xs text-slate-300">${esc(r.username)} <b class="text-amber-300">${fmtRating(r.rating)}</b></span>`).join('')}</div>` : ''}
+		${
+			me
+				? `<div class="mt-3 text-slate-400">Din karakter <span class="text-xs text-slate-500">(trykk eller dra, halve stjerner går an)</span></div>
+		${starPicker(mine)}
+		<p id="rate-msg" class="text-xs text-red-400 mt-1 hidden"></p>
+		${mine ? '<button id="rate-clear" type="button" class="mt-1 text-xs text-slate-400 underline">Fjern karakteren min</button>' : ''}`
+				: '<p class="mt-2 text-xs text-slate-500">Velg navnet ditt for å gi karakter.</p>'
+		}`;
+	// Stjernene: trykk eller dra (halve stjerner), lagres når du slipper. «Fjern karakteren min» sletter den.
+	const saveRating = async (n) => {
+		try {
+			await api('/api/ratings', {
+				method: 'POST',
+				body: JSON.stringify({ tmdb_id: movie.id, media_type: mt, title: movie.title, year: movie.year || null, poster_path: movie.poster_path || null, username: me, rating: n }),
+			});
+			initRatings(movie, mt, onMine, !!n); // etter første karakter: spør (valgfritt) om hvordan du så den
+			if (seenVisible()) loadSeen();
+		} catch (err) {
+			const m = $('#rate-msg');
+			m.textContent = err.message;
+			m.classList.remove('hidden');
+			initStarPicker($('#rate-stars'), mine, pick); // tilbake til lagret verdi
+		}
+	};
+	const pick = (n) => n !== mine && saveRating(n);
+	initStarPicker($('#rate-stars'), mine, pick);
+	$('#rate-clear')?.addEventListener('click', () => saveRating(null));
+
+	// «🎯 Vil se»: legg til eller fjern. Filmen fjernes av seg selv når den blir sett første gang, eller ved en ny visning.
+	$('#want-btn')?.addEventListener('click', async (e) => {
+		e.currentTarget.disabled = true;
+		try {
+			await api('/api/watchlist', {
+				method: 'POST',
+				body: JSON.stringify({ tmdb_id: movie.id, media_type: mt, title: movie.title, year: movie.year || null, poster_path: movie.poster_path || null, username: me, want: !iWant }),
+			});
+			initRatings(movie, mt, onMine);
+			if (wantVisible()) loadWant();
+		} catch (err) {
+			const m = $('#rate-msg');
+			m.textContent = err.message;
+			m.classList.remove('hidden');
+		}
+	});
+
+	// «Jeg har sett denne»: lagres med en gang, uten karakter
+	$('#seen-cb')?.addEventListener('change', async (e) => {
+		const cb = e.target;
+		cb.disabled = true;
+		try {
+			await api('/api/seen', {
+				method: 'POST',
+				body: JSON.stringify({ tmdb_id: movie.id, media_type: mt, title: movie.title, year: movie.year || null, poster_path: movie.poster_path || null, username: me, seen: cb.checked }),
+			});
+			initRatings(movie, mt, onMine);
+			if (seenVisible()) loadSeen();
+		} catch (err) {
+			cb.checked = !cb.checked;
+			cb.disabled = false;
+			const m = $('#rate-msg');
+			m.textContent = err.message;
+			m.classList.remove('hidden');
+		}
+	});
+
+	// Visninger: hver med egen måte og dato. Endringer lagres med en gang.
+	const viewingBase = { tmdb_id: movie.id, media_type: mt, title: movie.title, year: movie.year || null, poster_path: movie.poster_path || null, username: me };
+	const refreshAfter = () => {
+		initRatings(movie, mt, onMine);
+		if (seenVisible()) loadSeen();
+		if (wantVisible()) loadWant(); // en ny visning fjerner filmen fra «Vil se»
+	};
+	const saved = (text, ok = true) => {
+		const el = $('#seen-saved');
+		if (!el) return;
+		el.className = `text-xs ${ok ? 'text-emerald-300' : 'text-red-400'}`;
+		el.textContent = text;
+	};
+	$('#viewings')?.addEventListener('change', async (e) => {
+		const row = e.target.closest('[data-view]');
+		if (!row) return;
+		// Datofeltet sender «change» for hvert siffer i årstallet (0002, 0020, 0202, 2026). Lagre først når året er helt,
+		// og tegn ikke feltet på nytt mens man skriver (det ga år som 0026).
+		const dateIn = e.target.matches('[data-view-on]') ? e.target : null;
+		if (dateIn && dateIn.value && Number(dateIn.value.slice(0, 4)) < 1900) return;
+		try {
+			await api(`/api/viewings/${row.dataset.view}`, {
+				method: 'PATCH',
+				body: JSON.stringify({ how: row.querySelector('[data-view-how]').value || null, seen_on: row.querySelector('[data-view-on]').value || null }),
+			});
+			saved('✓ Lagret');
+			if (seenVisible()) loadSeen();
+			if (dateIn) row.querySelector('[data-view-date]').textContent = dateIn.value ? 'Tøm dato' : 'I dag';
+		} catch (err) {
+			saved(err.message, false);
+		}
+	});
+	$('#viewings')?.addEventListener('click', async (e) => {
+		const ask = e.target.closest('[data-ask-how]');
+		if (ask) {
+			try {
+				await api('/api/viewings', { method: 'POST', body: JSON.stringify({ ...viewingBase, how: ask.dataset.askHow }) });
+				refreshAfter();
+			} catch (err) {
+				saved(err.message, false);
+			}
+			return;
+		}
+		if (e.target.closest('[data-ask-skip]')) return initRatings(movie, mt, onMine);
+		const dateBtn = e.target.closest('[data-view-date]');
+		if (dateBtn) {
+			const row = dateBtn.closest('[data-view]');
+			const input = row.querySelector('[data-view-on]');
+			input.value = input.value ? '' : new Date().toLocaleDateString('sv-SE'); // i dag (YYYY-MM-DD, lokal tid) eller tom
+			try {
+				await api(`/api/viewings/${row.dataset.view}`, {
+					method: 'PATCH',
+					body: JSON.stringify({ how: row.querySelector('[data-view-how]').value || null, seen_on: input.value || null }),
+				});
+				refreshAfter();
+			} catch (err) {
+				saved(err.message, false);
+			}
+			return;
+		}
+		const del = e.target.closest('[data-view-del]');
+		if (del) {
+			try {
+				await api(`/api/viewings/${del.closest('[data-view]').dataset.view}`, { method: 'DELETE' });
+				refreshAfter();
+			} catch (err) {
+				saved(err.message, false);
+			}
+			return;
+		}
+		if (e.target.closest('#view-add')) {
+			try {
+				await api('/api/viewings', { method: 'POST', body: JSON.stringify(viewingBase) }); // tom visning: måte og dato er valgfrie
+				refreshAfter();
+			} catch (err) {
+				saved(err.message, false);
+			}
+		}
+	});
+}
+
+// Admin: legg filmen eller serien i biblioteket direkte fra filmvinduet (samme rute som «Legg til film»).
+// Er den allerede i biblioteket, legges formatet til. Søketreffet og bibliotekslista oppdateres etterpå.
+// Merket i filmvinduet: radene fra alle bibliotekene, med initialer. «Fjern» gjelder bare ditt eget.
+function refreshLibBadge(movie, mt) {
+	return api(`/api/library?tmdb_id=${movie.id}&media_type=${mt}&all=1`)
+		.then(({ results }) => {
+			const el = $('#lib-badge');
+			if (el) el.innerHTML = libBadge(results.map((r) => ownedTag(r.owner, r.formats)).join('|'));
+			initLibRemove(movie, mt, results.filter((r) => r.owner === myLibrary));
+		})
+		.catch(() => {});
+}
+
+// Fjern filmen (eller ett format) fra ditt eget bibliotek, fra filmvinduet
+function initLibRemove(movie, mt, rows) {
+	const box = $('#lib-remove-box');
+	if (!box || !myLibrary) return;
+	let formats = [...new Set(rows.flatMap((r) => String(r.formats ?? '').split('|')).filter(Boolean))];
+	let open = false;
+	const draw = (message = '') => {
+		if (!formats.length) {
+			box.innerHTML = message;
+			return;
+		}
+		box.innerHTML = open
+			? `<div class="mt-2 space-y-2 rounded-xl bg-slate-900 p-3">
+				<div class="text-sm font-semibold">Fjern fra biblioteket</div>
+				<div class="flex flex-wrap gap-2">
+					${formats.map((f) => `<button type="button" data-lib-rm="${esc(f)}" class="min-h-[40px] rounded-full border border-red-400/50 bg-slate-800 px-3 text-sm text-red-300">Fjern ${esc(fmtLabel(f))}</button>`).join('')}
+					${formats.length > 1 ? '<button type="button" data-lib-rm="" class="min-h-[40px] rounded-full bg-red-600 px-3 text-sm font-semibold text-white">Fjern hele filmen</button>' : ''}
+				</div>
+				<button type="button" data-lib-rm-cancel class="min-h-[40px] text-sm text-slate-400 underline">Avbryt</button>
+			</div>`
+			: `<button type="button" data-lib-rm-open class="mt-1 min-h-[40px] text-sm text-red-300 underline">${ik('trash-2')} Fjern fra biblioteket</button>${message}`;
+	};
+	box.onclick = async (e) => {
+		if (e.target.closest('[data-lib-rm-open]')) open = true;
+		else if (e.target.closest('[data-lib-rm-cancel]')) open = false;
+		else {
+			const b = e.target.closest('[data-lib-rm]');
+			if (!b) return;
+			const fmt = b.dataset.libRm;
+			const what = fmt ? `${fmtLabel(fmt)} av «${movie.title}»` : `«${movie.title}»`;
+			if (!confirm(`Fjerne ${what} fra biblioteket?`)) return;
+			try {
+				const r = await api('/api/admin/library/remove', { method: 'POST', body: JSON.stringify({ tmdb_id: movie.id, media_type: mt, format: fmt || undefined }) });
+				formats = r.formats ? r.formats.split('|') : [];
+				open = false;
+				refreshLibBadge(movie, mt);
+				const dirFilm = dirState.data?.films.find((f) => f.id === movie.id);
+				if (dirFilm && mt === 'movie') dirFilm.library_formats = retagOwn(dirFilm.library_formats, r.formats);
+				const hit = lastSearchResults.find((m) => m.id === movie.id && m.media_type === mt);
+				if (hit) {
+					hit.library_formats = retagOwn(hit.library_formats, r.formats);
+					renderSearchResults();
+				}
+				if (!$('#tab-library').classList.contains('hidden')) loadLibrary(true);
+				return draw(`<p class="mt-2 text-sm text-emerald-300">✓ ${r.removed ? (formats.length ? 'Format fjernet' : 'Fjernet fra biblioteket') : 'Fantes ikke i biblioteket'}</p>`);
+			} catch (err) {
+				return alert(err.message);
+			}
+		}
+		draw();
+	};
+	draw();
+}
+
+function initLibAdd(movie, mt) {
+	const box = $('#lib-add-box');
+	if (!box || !myLibrary) return; // legger alltid til i ditt eget bibliotek
+	let open = false;
+	const valgt = new Set();
+	const draw = (message = '') => {
+		box.innerHTML = open
+			? `<div class="mt-2 rounded-xl bg-slate-900 p-3 space-y-2">
+				<div class="text-sm font-semibold">Velg format</div>
+				<div class="flex flex-wrap gap-2">${FORMAT_FILTERS.map(
+					(f) => `<button type="button" data-lib-fmt="${esc(f)}" aria-pressed="${valgt.has(f)}" class="rounded-full px-3 min-h-[40px] text-sm ${valgt.has(f) ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-800 border border-slate-700 text-slate-300'}">${f === 'Digital' ? '💾 Fil (digital)' : esc(f)}</button>`,
+				).join('')}</div>
+				<div class="flex items-center gap-4"><button type="button" data-lib-save class="rounded-lg bg-emerald-600 font-semibold px-4 min-h-[40px]">Legg til</button><button type="button" data-lib-cancel class="text-slate-400 underline min-h-[40px]">Avbryt</button></div>
+				<p id="lib-add-error" class="text-red-400 text-sm hidden"></p>
+			</div>`
+			: `<button type="button" data-lib-open class="mt-2 rounded-full bg-emerald-700 text-white text-sm px-4 min-h-[40px]">＋ Legg til i mitt bibliotek</button>${message}`;
+	};
+	box.addEventListener('click', async (e) => {
+		const fmt = e.target.closest('[data-lib-fmt]');
+		if (e.target.closest('[data-lib-open]')) open = true;
+		else if (e.target.closest('[data-lib-cancel]')) open = false;
+		else if (fmt) valgt.has(fmt.dataset.libFmt) ? valgt.delete(fmt.dataset.libFmt) : valgt.add(fmt.dataset.libFmt);
+		else if (e.target.closest('[data-lib-save]')) {
+			if (!valgt.size) {
+				$('#lib-add-error').textContent = 'Velg minst ett format.';
+				return $('#lib-add-error').classList.remove('hidden');
+			}
+			try {
+				const r = await api('/api/admin/library/add', { method: 'POST', body: JSON.stringify({ tmdb_id: movie.id, media_type: mt, formats: [...valgt] }) });
+				open = false;
+				valgt.clear();
+				refreshLibBadge(movie, mt); // merket med initialer og «Fjern fra biblioteket» med en gang
+				const dirFilm = dirState.data?.films.find((f) => f.id === movie.id);
+				if (dirFilm && mt === 'movie') dirFilm.library_formats = retagOwn(dirFilm.library_formats, r.formats);
+				const hit = lastSearchResults.find((m) => m.id === movie.id && m.media_type === mt);
+				if (hit) {
+					hit.library_formats = retagOwn(hit.library_formats, r.formats);
+					renderSearchResults();
+				}
+				if (!$('#tab-library').classList.contains('hidden')) loadLibrary(true);
+				return draw(`<p class="text-sm text-emerald-300 mt-2">✓ ${r.existed ? 'Oppdatert' : 'Lagt til'} i ${canEditLib() ? 'biblioteket' : 'ditt bibliotek'}: ${esc(r.formats.split('|').map(fmtLabel).join(' · '))}</p>`);
+			} catch (err) {
+				$('#lib-add-error').textContent = err.message;
+				return $('#lib-add-error').classList.remove('hidden');
+			}
+		} else return;
+		draw();
+	});
+	draw();
+}
+
+let currentModalMovie = null; // filmen i det åpne filmvinduet (for «Tilbake» fra regissørsiden)
+
+// Film som hos TMDB bare finnes som en episode i en serie (f.eks. Small Axe): tittel, år, regissør og cover fra
+// biblioteket, beskrivelse og medvirkende fra episoden. Karakter, lister og anbefalinger krever en TMDB-film og vises ikke.
+async function openEpisode(m) {
+	currentModalMovie = null;
+	filmFromDirector = false;
+	$('#modal').classList.remove('hidden');
+	document.body.classList.add('overflow-hidden');
+	$('#modal-body').parentElement.scrollTop = 0;
+	const [tv, se, ep] = String(m.episode).split('/');
+	const meta = [m.year || '', m.runtime ? `${esc(m.runtime)} min` : '', esc(String(m.formats || '').split('|').filter(Boolean).map(fmtLabel).join(' · '))].filter(Boolean).join(' · ');
+	$('#modal-body').innerHTML = `
+		<div class="flex gap-4 pr-6">
+			<div class="w-28 shrink-0 self-start aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(m.poster_path, m.title, 'w342')}</div>
+			<div class="min-w-0">
+				<h2 class="text-xl font-bold leading-tight pr-10">${esc(m.title)}</h2>
+				<div class="text-slate-400 text-sm">${meta}</div>
+				${m.director ? dirNames(m.director) : ''}
+				<div id="ep-info" class="text-xs text-slate-500 mt-1"></div>
+				<p id="ep-overview" class="text-sm text-slate-300 mt-2"></p>
+			</div>
+		</div>
+		<div id="credits" data-for="episode:${esc(m.episode)}" class="mt-4 text-sm text-slate-400">Henter medvirkende…</div>
+		<p class="text-xs text-slate-500 mt-5">Finnes hos TMDB bare som episode ${esc(ep)} i sesong ${esc(se)} av en serie (<a class="underline" target="_blank" rel="noopener" href="https://www.themoviedb.org/tv/${encodeURIComponent(tv)}/season/${encodeURIComponent(se)}/episode/${encodeURIComponent(ep)}">TMDB</a>). Karakter, lister og anbefalinger gjelder bare filmer hos TMDB.</p>`;
+	try {
+		const d = await api(`/api/episode/${encodeURIComponent(tv)}/${encodeURIComponent(se)}/${encodeURIComponent(ep)}`);
+		const el = $('#credits');
+		if (!el || el.dataset.for !== `episode:${m.episode}`) return;
+		$('#ep-info').textContent = d.name ? `Episode hos TMDB: «${d.name}»${d.air_date ? `, ${d.air_date}` : ''}` : '';
+		$('#ep-overview').textContent = d.overview || '';
+		const LBL = 'text-[11px] uppercase tracking-wide text-slate-500 sm:w-24 sm:shrink-0 sm:pt-0.5';
+		const row = (label, names, role) => (names.length ? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">${label}</div><div class="min-w-0 text-slate-200">${names.map((n) => personSpan(n, role)).join(', ')}</div></div>` : '');
+		const cast = d.cast.length
+			? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">Skuespillere</div><div class="min-w-0 text-slate-200">${d.cast.map((p) => `<div>${personSpan(p.name, 'actor')}${p.character ? ` <span class="text-slate-500">som ${esc(p.character)}</span>` : ''}</div>`).join('')}</div></div>`
+			: '';
+		el.className = 'mt-4 space-y-2 text-sm';
+		el.innerHTML = [row('Regi', d.directors, 'director'), row('Foto', d.photo, 'photo'), row('Manus', d.writers, 'writer'), cast].filter(Boolean).join('') || '<span class="text-slate-500">Ingen medvirkende hos TMDB.</span>';
+	} catch (err) {
+		const el = $('#credits');
+		if (el) el.textContent = err.message;
+	}
+}
+
+async function openMovie(movie) {
+	currentModalMovie = movie;
+	const mt = movie.media_type === 'tv' ? 'tv' : 'movie';
+	const isTv = mt === 'tv';
+	$('#modal').classList.remove('hidden');
+	document.body.classList.add('overflow-hidden');
+	$('#modal-body').parentElement.scrollTop = 0; // alltid start øverst, ikke der forrige film ble scrollet til
+	$('#modal-body').innerHTML = `
+		${filmFromDirector && dirState.data ? `<button data-film-back class="mb-3 text-sm text-slate-400 hover:text-white">← ${esc(dirState.data.person.name)}</button>` : ''}
+		<div class="flex gap-4 pr-6">
+			<div class="w-28 shrink-0 self-start aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(movie.poster_path, movie.title, 'w342')}</div>
+			<div class="min-w-0">
+				<h2 class="text-xl font-bold leading-tight pr-10">${esc(movie.title)}</h2>
+				<div class="text-slate-400 text-sm">${esc(movie.year ?? '')}<span id="modal-genres"></span></div>
+				<div id="lib-badge"></div>
+				<div id="lib-add-box"></div>
+				<div id="lib-remove-box"></div>
+				<button type="button" id="share-chat" class="mt-2 inline-flex items-center gap-1 rounded-full border border-slate-700 px-3 py-1 text-sm text-slate-300 hover:text-white">${ik('message-circle')} Del i chat</button>
+				${movie.overview ? `<p id="overview" class="text-sm text-slate-300 mt-2" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:10;overflow:hidden">${esc(movie.overview)}</p><button type="button" id="overview-more" class="hidden mt-1 text-sm text-amber-300 hover:underline">Mer ▾</button>` : ''}
+			</div>
+		</div>
+
+		<div id="credits" data-for="${mt}:${movie.id}" class="mt-4 text-sm text-slate-400">Henter medvirkende…</div>
+
+		<h3 class="font-semibold mt-5 mb-2">Hvor kan du se den i Norge?</h3>
+		<div id="providers" class="text-sm text-slate-400">Henter…</div>
+
+		<h3 class="font-semibold mt-5 mb-2">Karakter</h3>
+		<div id="ratings" class="text-sm text-slate-400">Henter…</div>
+
+		<h3 class="font-semibold mt-5 mb-2">Mine lister</h3>
+		<div id="modal-lists" class="text-sm text-slate-400">Henter…</div>
+
+		<h3 class="font-semibold mt-5 mb-1">Kommentarer</h3>
+		<p class="text-xs text-slate-500 mb-2">Skriv hva du synes uten å anbefale filmen. Alle ser kommentaren, og bare du kan slette den.</p>
+		<div id="film-comments" data-for="${mt}:${movie.id}" class="space-y-2 text-sm text-slate-400">Henter…</div>
+
+		${
+			isTv
+				? '<p class="text-xs text-slate-500 mt-5">TV-serie: anbefalinger gjelder bare filmer.</p>'
+				: '<h3 class="font-semibold mt-5 mb-2">Anbefalinger</h3><div id="recs" class="space-y-2 text-sm text-slate-400">Henter…</div>'
+		}
+
+		${isTv ? '' : `<form id="rec-form" class="mt-5 border-t border-slate-700 pt-4 space-y-3">
+			<h3 id="rec-title" class="font-semibold">Anbefal denne filmen</h3>
+			<p id="rec-help" class="text-xs text-slate-500">Anbefalingen vises under «Anbefalinger» for de andre. Karakteren din følger med, og kommentar er valgfritt.</p>
+			<p id="rec-rating" class="text-sm text-slate-400"></p>
+			<textarea id="comment" rows="3" maxlength="1000" placeholder="Kommentar (valgfritt)"
+				class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
+			<p id="rec-error" class="text-red-400 text-sm hidden"></p>
+			<button id="rec-btn" class="w-full rounded-lg bg-amber-400 text-slate-900 font-semibold py-3 hover:bg-amber-300">${ik('star')} Anbefal denne filmen</button>
+		</form>`}`;
+	// Beskrivelsen: ti linjer, med «Mer ▾» når teksten er lengre
+	const ov = $('#overview');
+	if (ov && ov.scrollHeight > ov.clientHeight + 2) {
+		const more = $('#overview-more');
+		more.classList.remove('hidden');
+		more.addEventListener('click', () => {
+			const open = ov.style.webkitLineClamp !== 'unset';
+			ov.style.webkitLineClamp = open ? 'unset' : '10';
+			more.textContent = open ? 'Færre ▴' : 'Mer ▾';
+		});
+	}
+
+	initModalLists(movie, mt);
+	initLibAdd(movie, mt);
+	initFilmComments(movie, mt);
+
+	// Karakteren settes i «Karakter» over. Anbefalingen bruker den samme karakteren.
+	let rating = 0;
+	const showRecRating = () => {
+		const el = $('#rec-rating');
+		if (el) el.innerHTML = rating ? `Din karakter: <b class="text-amber-300">${dice(rating)}</b> (endres under «Karakter» over)` : 'Gi en karakter under «Karakter» over først.';
+	};
+	showRecRating();
+	initRatings(movie, mt, (r) => {
+		rating = r;
+		showRecRating();
+	});
+
+	// Medvirkende (regissør, foto, manus, skuespillere)
+	api(`/api/${mt}/${movie.id}/credits`)
+		.then((cr) => {
+			const el = $('#credits');
+			if (!el || el.dataset.for !== `${mt}:${movie.id}`) return;
+			// Sjangrene på norsk etter året (punkt 180)
+			const gs = (cr.genres ?? []).map(genreName).join(', ');
+			if (gs) $('#modal-genres').textContent = `${movie.year ? ' · ' : ''}${gs}`;
+			// På mobil står etiketten over navnene (smal skjerm), fra sm og oppover ved siden av
+			const LBL = 'text-[11px] uppercase tracking-wide text-slate-500 sm:w-24 sm:shrink-0 sm:pt-0.5';
+			const row = (label, names, role) => (names.length ? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">${label}</div><div class="min-w-0 text-slate-200">${names.map((n) => (mt === 'tv' && role !== 'director' ? esc(n) : personSpan(n, role))).join(', ')}</div></div>` : '');
+			const actor = (p, hidden) => `<div${hidden ? ' data-more-cast class="hidden"' : ''}>${mt === 'tv' ? esc(p.name) : personSpan(p.name, 'actor')}${p.character ? ` <span class="text-slate-500">som ${esc(p.character)}</span>` : ''}</div>`;
+			const cast = cr.cast.length
+				? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">Skuespillere</div><div class="min-w-0 text-slate-200">${cr.cast.map((p, i) => actor(p, i >= 5)).join('')}${cr.cast.length > 5 ? '<button type="button" data-cast-more class="mt-1 text-sm text-amber-300 hover:underline">Mer ▾</button>' : ''}</div></div>`
+				: '';
+			const html = [row('Regi', cr.directors, 'director'), row('Foto', cr.photo, 'photo'), row('Manus', cr.writers, 'writer'), cast].filter(Boolean).join('');
+			el.className = 'mt-4 space-y-2 text-sm';
+			el.innerHTML = html || '';
+			el.querySelector('[data-cast-more]')?.addEventListener('click', (e) => {
+				const open = e.currentTarget.dataset.open !== '1';
+				el.querySelectorAll('[data-more-cast]').forEach((n) => n.classList.toggle('hidden', !open));
+				e.currentTarget.dataset.open = open ? '1' : '0';
+				e.currentTarget.textContent = open ? 'Færre ▴' : 'Mer ▾';
+			});
+		})
+		.catch(() => {
+			const el = $('#credits');
+			if (el && el.dataset.for === `${mt}:${movie.id}`) el.textContent = '';
+		});
+	// Strømmetjenester + eksisterende anbefalinger + bibliotek parallelt
+	refreshLibBadge(movie, mt);
+	const [prov, recs] = await Promise.allSettled([
+		api(`/api/${mt}/${movie.id}/providers`),
+		isTv ? Promise.resolve({ results: [] }) : api(`/api/recommendations?tmdb_id=${movie.id}`),
+	]);
+
+	if (prov.status === 'fulfilled') {
+		const p = prov.value;
+		const html =
+			providerRow('Strøm', p.flatrate) +
+			providerRow('Gratis', p.free) +
+			providerRow('Med reklame', p.ads) +
+			providerRow('Leie', p.rent) +
+			providerRow('Kjøp', p.buy);
+		$('#providers').innerHTML = html
+			? html + (p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener" class="text-xs underline text-slate-400">Se på JustWatch</a>` : '')
+			: 'Ikke tilgjengelig hos norske tjenester akkurat nå.';
+	} else {
+		$('#providers').textContent = 'Kunne ikke hente strømmetjenester.';
+	}
+
+	if (!isTv && recs.status === 'fulfilled') {
+		const list = recs.value.results;
+		$('#recs').innerHTML = list.length
+			? list
+					.map(
+						(r) => `<div class="bg-slate-900 rounded-lg p-3">
+							<div class="text-amber-300">${dice(r.rating)} <span class="text-slate-400">· ${esc(r.username)} · ${fmtDate(r.created_at)}</span>
+								${r.username === me || isAdmin ? `<button data-del="${r.id}" class="float-right text-xs text-red-400 hover:underline">Slett</button>` : ''}</div>
+							${r.comment ? `<p class="text-slate-300 mt-1 break-words">${esc(r.comment)}</p>` : ''}
+							${commentStrip(r)}
+						</div>`,
+					)
+					.join('')
+			: 'Ingen har anbefalt denne ennå.';
+		const mine = list.find((r) => r.username === me);
+		if (mine) {
+			rating = mine.rating;
+			$('#comment').value = mine.comment ?? '';
+			showRecRating();
+			$('#rec-title').textContent = 'Din anbefaling ✓';
+			$('#rec-btn').textContent = 'Oppdater anbefalingen';
+		}
+	} else if (!isTv) {
+		$('#recs').textContent = 'Kunne ikke hente anbefalinger.';
+	}
+
+	$('#recs')?.addEventListener('submit', threadSubmit);
+	$('#recs')?.addEventListener('click', async (e) => {
+		if (await threadClick(e)) return;
+		const id = e.target.dataset.del;
+		if (!id || !confirm('Slette denne anbefalingen?')) return;
+		await api(`/api/recommendations/${id}?username=${encodeURIComponent(me)}`, { method: 'DELETE' });
+		openMovie(movie);
+		if (feedVisible()) loadFeed();
+		if (!$('#tab-nights').classList.contains('hidden')) loadNights();
+	});
+
+	$('#rec-form')?.addEventListener('submit', async (e) => {
+		e.preventDefault();
+		const err = $('#rec-error');
+		err.classList.add('hidden');
+		if (!me) return showErr('Velg navnet ditt øverst først.');
+		if (!rating) return showErr('Gi filmen en karakter først, under «Karakter» lenger opp.');
+		try {
+			await api('/api/recommendations', {
+				method: 'POST',
+				body: JSON.stringify({
+					tmdb_id: movie.id,
+					title: movie.title,
+					poster_path: movie.poster_path,
+					username: me,
+					rating,
+					comment: $('#comment').value,
+				}),
+			});
+			closeModal(true);
+			setTab('feed');
+		} catch (ex) {
+			showErr(ex.message);
+		}
+		function showErr(msg) {
+			err.textContent = msg;
+			err.classList.remove('hidden');
+		}
+	});
+}

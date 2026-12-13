@@ -1,0 +1,212 @@
+// Faner, logo, lyst/mørkt utseende og Søk.
+// Del av appen (punkt 210): vanlige skriptfiler som lastes i rekkefølge fra index.html og deler globale navn.
+
+/* ---------- Faner ---------- */
+function setTab(tab) {
+	// Anbefalinger ligger under Lister (punkt 204), ikke som egen fane
+	if (tab === 'feed') {
+		listsSub = 'feed';
+		tab = 'lists';
+	}
+	document.querySelectorAll('.tab').forEach((b) => {
+		const on = b.dataset.tab === tab;
+		b.classList.toggle('bg-amber-400', on);
+		b.classList.toggle('text-slate-900', on);
+		b.classList.toggle('bg-slate-800', !on);
+	});
+	$('#tab-search').classList.toggle('hidden', tab !== 'search');
+	$('#tab-library').classList.toggle('hidden', tab !== 'library');
+	$('#tab-nights').classList.toggle('hidden', tab !== 'nights');
+	$('#tab-lists').classList.toggle('hidden', tab !== 'lists');
+	$('#tab-stats').classList.toggle('hidden', tab !== 'stats');
+	$('#tab-chat').classList.toggle('hidden', tab !== 'chat');
+	if (typeof chatTab === 'function') chatTab(tab); // chatten (punkt 187), public/chat.js
+	renderNightBanner();
+	if (tab === 'lists') applyListsSub();
+	if (tab === 'lists') checkListInvites();
+	if (tab === 'nights') loadNights();
+	if (tab === 'library') loadLibrary(true);
+	if (tab === 'stats') loadStats(); // public/statistikk.js (punkt 189)
+}
+document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+// Logoen øverst går til start (Søk-fanen, som når appen åpnes): lukker vinduer, går ut av åpne lister og kvelder, tømmer søket
+$('#home').addEventListener('click', (e) => {
+	e.preventDefault();
+	closeModal(true);
+	listId = null;
+	combinedKey = null;
+	listsSub = 'lists';
+	nightId = null;
+	const q = $('#q');
+	if (q.value) {
+		q.value = '';
+		q.dispatchEvent(new Event('input', { bubbles: true }));
+	}
+	setTab('search');
+	window.scrollTo({ top: 0 });
+});
+
+// Utseende: lyst (standard) eller det gamle mørke. Valget huskes i nettleseren. Se public/lys.css.
+function renderTheme() {
+	const light = document.documentElement.classList.contains('lys');
+	$('#theme').innerHTML = light ? `${ik('moon')} Mørkt utseende` : `${ik('sun')} Lyst utseende`;
+	$('#theme').title = light ? 'Bytt til mørkt utseende' : 'Bytt til lyst utseende';
+	document.querySelector('meta[name=theme-color]').content = light ? '#f7f7f5' : '#0f172a';
+}
+$('#theme').addEventListener('click', () => {
+	const light = document.documentElement.classList.toggle('lys');
+	try {
+		localStorage.setItem('filmtips_utseende', light ? 'lys' : 'mork');
+	} catch {}
+	renderTheme();
+});
+renderTheme();
+
+/* ---------- Søk ---------- */
+$('#q').addEventListener('input', (e) => {
+	clearTimeout(searchTimer);
+	const q = e.target.value.trim();
+	if (q.length < 2) {
+		lastSearchResults = [];
+		searchPeopleSeq++;
+		$('#results').innerHTML = '';
+		$('#search-people').innerHTML = '';
+		$('#search-lib').innerHTML = '';
+		$('#search-status').textContent = '';
+		return;
+	}
+	searchTimer = setTimeout(() => search(q), 350);
+});
+
+function posterTag(path, title, size = 'w342') {
+	return path
+		? `<img src="${posterSrc(path, size)}" alt="${esc(title)}" loading="lazy" class="w-full h-full object-cover" />`
+		: `<div class="w-full h-full flex items-center justify-center text-slate-500 text-xs p-2 text-center">${esc(title)}</div>`;
+}
+
+let lastSearchResults = [];
+
+function searchItemHtml(m) {
+	const data = esc(JSON.stringify({ id: m.id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path, overview: m.overview }));
+	const meta = `${esc(m.year ?? '')}${m.media_type === 'tv' ? ' · TV' : ''}`;
+	if (lib.view === 'list') {
+		return filmRow({
+			attr: `data-movie='${data}'`,
+			cls: 'movie',
+			poster: m.poster_path,
+			title: m.title,
+			directors: m.director,
+			year: m.year,
+			tv: m.media_type === 'tv',
+			rating: m.avg_rating,
+			formats: m.library_formats,
+			runtime: m.runtime,
+					genres: m.genres,
+			notes: m.original_title && m.original_title !== m.title ? `<div class="text-xs text-slate-500">${esc(m.original_title)}</div>` : '',
+		});
+	}
+	return `
+			<button data-movie='${data}'
+				class="movie flex flex-col justify-start text-left bg-slate-800 plakatkort overflow-hidden hover:ring-2 hover:ring-amber-400">
+				<div class="aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, m.title)}</div>
+				<div class="p-2">
+					${gridTitle(m.title, m.avg_rating)}
+					<div class="text-xs text-slate-400">${withRuntime(meta, m.runtime)}</div>
+					${libBadge(m.library_formats)}
+				</div>
+			</button>`;
+}
+
+function renderSearchResults() {
+	$('#search-legend').classList.toggle('hidden', !lastSearchResults.some((m) => m.library_formats));
+	$('#results').innerHTML = lastSearchResults.map(searchItemHtml).join('');
+}
+
+let searchPeopleSeq = 0;
+// Personkort (bilde, navn, rolle, «Vis filmer →») i Søk og Bibliotek. Trykk åpner personsiden.
+// roles: rollene til en person med flere roller; gir knappen «Vis bidrag ▾» inne i raden.
+// Raden er da en <div> (en knapp kan ikke ligge inne i en knapp); klikk fanges av [data-director]-lytteren lenger ned.
+function personCard(p, roles = null) {
+	const tag = roles ? 'div' : 'button';
+	return `<${tag} data-director="${esc(p.name)}" data-person-id="${p.id}" data-role="${esc(p.role || 'director')}"${roles ? ' role="button" tabindex="0"' : ''} class="flex w-full cursor-pointer items-center gap-3 rounded-xl bg-slate-800 p-2 text-left ring-1 ring-amber-400/40 hover:ring-2 hover:ring-amber-400">
+				<div class="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-slate-700">${p.profile_path ? `<img src="${IMG}w185${esc(p.profile_path)}" alt="" loading="lazy" class="h-full w-full object-cover" />` : ''}</div>
+				<div class="min-w-0 flex-1">
+					<div class="text-sm font-semibold">${ROLE_ICON[p.role] || ROLE_ICON.director} ${esc(p.name)} <span class="font-normal text-slate-400">· ${ROLE_LABEL[p.role] || 'regissør'}</span></div>
+					${p.count ? `<div class="text-xs text-slate-300">${p.count} ${p.count === 1 ? 'film' : 'filmer'}${p.in_library ? ` · ${p.in_library_by ? ownerCounts(p.in_library_by) : `${p.in_library} i biblioteket`}` : ''}</div>` : ''}
+					<div class="truncate text-xs text-slate-400">${esc(p.known_for.join(', '))}</div>
+					${roles ? `<button data-roles-toggle class="mt-1 rounded-full bg-slate-700 px-2 py-0.5 text-xs text-slate-200 hover:text-amber-300"><span>Vis bidrag ▾</span> ${roles.map((r) => ROLE_ICON[r.role]).join(' ')}</button>` : ''}
+				</div>
+				<div class="shrink-0 text-sm text-amber-300">Vis filmer →</div>
+			</${tag}>`;
+}
+
+// Personer med flere roller vises som én rad («alle bidrag»); rollene hver for seg foldes ut med «Vis bidrag ▾» i raden
+function renderSearchPeople(people, target = '#search-people') {
+	const groups = [];
+	for (const p of people) {
+		const g = groups.at(-1);
+		if (g && g.all && g.all.id === p.id && p.role !== 'all') g.roles.push(p);
+		else groups.push(p.role === 'all' ? { all: p, roles: [] } : { single: p });
+	}
+	$(target).innerHTML = groups
+		.map((g) =>
+			g.single
+				? personCard(g.single)
+				: `<div data-person-group>
+				${personCard(g.all, g.roles)}
+				<div data-roles class="mt-2 ml-6 hidden space-y-2">${g.roles.map((r) => personCard(r)).join('')}</div>
+			</div>`,
+		)
+		.join('');
+}
+// «Vis bidrag ▾» / «Skjul bidrag ▴» i Søk og Bibliotek
+for (const sel of ['#search-people', '#lib-people']) {
+	$(sel).addEventListener('click', (e) => {
+		const t = e.target.closest('[data-roles-toggle]');
+		if (!t) return;
+		const box = t.closest('[data-person-group]').querySelector('[data-roles]');
+		const open = box.classList.toggle('hidden') === false;
+		t.firstElementChild.textContent = open ? 'Skjul bidrag ▴' : 'Vis bidrag ▾';
+	});
+	// Raden med «alle roller» er en <div>: Enter åpner personsiden som for de andre radene
+	$(sel).addEventListener('keydown', (e) => {
+		if (e.key === 'Enter' && e.target.matches('div[data-director]')) e.target.click();
+	});
+}
+
+async function search(q) {
+	$('#search-status').textContent = 'Søker…';
+	const seq = ++searchPeopleSeq;
+	api('/api/search/people?q=' + encodeURIComponent(q))
+		.then(({ results }) => seq === searchPeopleSeq && renderSearchPeople(results))
+		.catch(() => {});
+	// Filmer i biblioteket som ikke finnes som film hos TMDB (f.eks. Small Axe-filmene), på tittel, regissør eller medvirkende
+	$('#search-lib').innerHTML = '';
+	api('/api/library?notmdb=1&count=0&limit=12&q=' + encodeURIComponent(q))
+		.then(({ results }) => {
+			if (seq !== searchPeopleSeq || !results.length) return;
+			const wrap = lib.view === 'list' ? 'space-y-2' : 'grid grid-cols-2 sm:grid-cols-3 gap-3';
+			$('#search-lib').innerHTML = `<h3 class="mb-2 text-sm font-semibold text-amber-300">${ik('disc-3')} Bare i biblioteket</h3><div class="${wrap}">${results.map(libItemHtml).join('')}</div>`;
+		})
+		.catch(() => {});
+	try {
+		const { results } = await api('/api/search?q=' + encodeURIComponent(q));
+		$('#search-status').textContent = results.length || $('#search-lib').innerHTML ? '' : 'Ingen treff.';
+		lastSearchResults = results;
+		renderSearchResults();
+	} catch (err) {
+		$('#search-status').textContent = err.message;
+	}
+}
+
+$('#search-lib').addEventListener('click', (e) => {
+	const fix = e.target.closest('.fix-btn');
+	if (fix) return openFix(JSON.parse(fix.dataset.fix));
+	const ep = e.target.closest('.lib-item[data-episode]');
+	if (ep) openEpisode(JSON.parse(ep.dataset.episode));
+});
+$('#results').addEventListener('click', (e) => {
+	const btn = e.target.closest('.movie');
+	if (btn) openMovie(JSON.parse(btn.dataset.movie));
+});

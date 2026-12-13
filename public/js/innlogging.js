@@ -1,0 +1,249 @@
+// Innlogging, admin, navn og PIN, oppstart (start) og bibliotekmenyen.
+// Del av appen (punkt 210): vanlige skriptfiler som lastes i rekkefølge fra index.html og deler globale navn.
+
+/* ---------- Innlogging ---------- */
+let pinUsers = [];
+const selectedLoginUser = () => $('#login-user').value;
+
+function updateLoginMode() {
+	const creating = !pinUsers.includes(selectedLoginUser());
+	$('#login-pin2').classList.toggle('hidden', !creating);
+	$('#login-btn').textContent = creating ? 'Lag PIN og logg inn' : 'Logg inn';
+	$('#login-help').textContent = creating
+		? 'Dette navnet har ingen PIN ennå. Velg 6 siffer og skriv dem to ganger. Glemmer du den, kan admin nullstille den.'
+		: 'Skriv inn PIN-en din (6 siffer).';
+	$('#login-pin').value = '';
+	$('#login-pin2').value = '';
+	$('#pin-login-error').classList.add('hidden');
+	$('#login-pin').focus();
+}
+
+async function showLogin() {
+	$('#app').classList.add('hidden');
+	$('#login').classList.remove('hidden');
+	let loginUsers = [];
+	try {
+		({ users: loginUsers, pinUsers } = await (await fetch('/api/login-info')).json());
+	} catch {
+		pinUsers = [];
+	}
+	let last = '';
+	try {
+		last = localStorage.getItem('filmtips_login_user') || '';
+	} catch {}
+	$('#login-user').innerHTML = loginUsers.map((u) => `<option ${u === last ? 'selected' : ''}>${esc(u)}</option>`).join('');
+	updateLoginMode();
+}
+
+$('#login-user').addEventListener('change', () => {
+	try {
+		localStorage.setItem('filmtips_login_user', selectedLoginUser());
+	} catch {}
+	updateLoginMode();
+});
+
+$('#pin-login-form').addEventListener('submit', async (e) => {
+	e.preventDefault();
+	const showErr = (msg) => {
+		$('#pin-login-error').textContent = msg;
+		$('#pin-login-error').classList.remove('hidden');
+	};
+	$('#pin-login-error').classList.add('hidden');
+	const name = selectedLoginUser();
+	const pin = $('#login-pin').value.trim();
+	const creating = !pinUsers.includes(name);
+	if (!/^\d{6}$/.test(pin)) return showErr('PIN må være 6 siffer.');
+	if (creating && pin !== $('#login-pin2').value.trim()) return showErr('PIN-ene er ikke like.');
+	try {
+		await api('/api/pin-login', { method: 'POST', body: JSON.stringify({ username: name, pin, create: creating }) });
+		$('#login-pin').value = '';
+		$('#login-pin2').value = '';
+		await start();
+	} catch (err) {
+		showErr(err.message);
+	}
+});
+
+$('#logout').addEventListener('click', async () => {
+	await fetch('/api/logout', { method: 'POST' });
+	showLogin();
+});
+
+/* ---------- Admin ---------- */
+function renderAdmin() {
+	$('#admin').textContent = isAdmin ? 'Admin ✓' : 'Admin';
+	$('#admin').title = isAdmin ? 'Logg ut som admin' : 'Logg inn som admin';
+}
+
+$('#admin').addEventListener('click', async () => {
+	try {
+		if (isAdmin) {
+			await api('/api/admin/logout', { method: 'POST' });
+		} else {
+			const password = prompt('Admin-passord:');
+			if (!password) return;
+			await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ password }) });
+		}
+		await refreshConfig();
+		if (feedVisible()) loadFeed();
+		if (!$('#tab-nights').classList.contains('hidden')) loadNights();
+		if (!$('#tab-library').classList.contains('hidden')) loadLibrary(true);
+	} catch (err) {
+		alert(err.message);
+	}
+});
+
+/* ---------- Navn og PIN ---------- */
+function renderUser() {
+	$('#user').innerHTML =
+		`<option value="">Velg navn…</option>` + users.map((u) => `<option ${u === me ? 'selected' : ''}>${esc(u)}</option>`).join('');
+	$('#admin-bar').classList.toggle('hidden', !isAdmin);
+	document.querySelectorAll('.admin-only').forEach((el) => el.classList.toggle('hidden', !isAdmin));
+}
+
+// Menyene nederst (sikkerhetskopi, import): lukkes når et valg er gjort, når den andre åpnes, eller ved klikk utenfor
+document.addEventListener('click', (e) => {
+	const menu = e.target.closest('.foot-menu');
+	document.querySelectorAll('.foot-menu[open]').forEach((d) => {
+		if (d !== menu || e.target.closest('.foot-menu button')) d.open = false;
+	});
+});
+
+async function refreshConfig() {
+	let my_library, ini;
+	({ users, admin: isAdmin, identity, hasPin, my_library, initials: ini } = await api('/api/config'));
+	initials = ini || {};
+	myLibrary = my_library ?? null;
+	document.querySelectorAll('.lib-owner-only').forEach((el) => el.classList.toggle('hidden', !myLibrary));
+	if (isAdmin) {
+		if (!users.includes(me)) me = identity || '';
+	} else {
+		me = identity || '';
+	}
+	renderAdmin();
+	renderUser();
+	checkNights();
+	checkListInvites();
+	if (typeof chatStart === 'function') chatStart(); // chatten (punkt 187), public/chat.js
+}
+
+function askPin(name) {
+	return new Promise((resolve) => {
+		const creating = !hasPin.includes(name);
+		$('#pin-title').textContent = creating ? `Lag en PIN for ${name}` : `PIN for ${name}`;
+		$('#pin-help').textContent = creating
+			? 'Velg 6 siffer. Du bruker den når du velger dette navnet. Glemmer du den, kan admin nullstille den.'
+			: 'Skriv inn PIN-en din.';
+		$('#pin2-wrap').classList.toggle('hidden', !creating);
+		$('#pin').value = '';
+		$('#pin2').value = '';
+		$('#pin-error').classList.add('hidden');
+		$('#pin-modal').classList.remove('hidden');
+		$('#pin').focus();
+
+		const showErr = (msg) => {
+			$('#pin-error').textContent = msg;
+			$('#pin-error').classList.remove('hidden');
+		};
+		const done = (ok) => {
+			$('#pin-modal').classList.add('hidden');
+			$('#pin-form').onsubmit = null;
+			$('#pin-cancel').onclick = null;
+			resolve(ok);
+		};
+		$('#pin-cancel').onclick = () => done(false);
+		$('#pin-form').onsubmit = async (e) => {
+			e.preventDefault();
+			const pin = $('#pin').value.trim();
+			if (!/^\d{6}$/.test(pin)) return showErr('PIN må være 6 siffer.');
+			if (creating && pin !== $('#pin2').value.trim()) return showErr('PIN-ene er ikke like.');
+			try {
+				await api('/api/identity', { method: 'POST', body: JSON.stringify({ username: name, pin }) });
+				done(true);
+			} catch (err) {
+				showErr(err.message);
+			}
+		};
+	});
+}
+
+$('#user').addEventListener('change', async (e) => {
+	const wanted = e.target.value;
+	if (isAdmin) {
+		me = wanted; // admin kan velge fritt uten PIN
+		// Mangler navnet PIN, kan admin velge å lage den nå (trengs for å logge inn med navn + PIN)
+		if (wanted && !hasPin.includes(wanted) && confirm(`${wanted} har ingen PIN. Lage en PIN nå? (Avbryt = fortsett som admin uten PIN)`)) {
+			if (await askPin(wanted)) await refreshConfig();
+		}
+		return;
+	}
+	if (wanted && (await askPin(wanted))) {
+		await refreshConfig();
+		return;
+	}
+	renderUser(); // avbrutt eller feil: tilbake til forrige navn
+});
+
+$('#reset-pin').addEventListener('click', async () => {
+	if (!me) return alert('Velg et navn først.');
+	if (!confirm(`Nullstille PIN for ${me}? Personen må lage en ny PIN og blir logget ut av navnet.`)) return;
+	try {
+		const name = me;
+		await api('/api/admin/reset-pin', { method: 'POST', body: JSON.stringify({ username: name }) });
+		me = ''; // velg navnet på nytt for å lage ny PIN
+		await refreshConfig();
+		alert(`PIN for ${name} er nullstilt. Velg navnet i listen på nytt for å lage en ny PIN (6 siffer).`);
+	} catch (err) {
+		alert(err.message);
+	}
+});
+
+/* ---------- Oppstart ---------- */
+async function start() {
+	try {
+		await refreshConfig();
+	} catch {
+		return; // showLogin() er allerede kalt ved 401
+	}
+	$('#login').classList.add('hidden');
+	$('#app').classList.remove('hidden');
+	await loadOwners().catch(() => {});
+	setTab('search');
+}
+
+// Bibliotekene som finnes. Valget huskes i nettleseren; ellers ditt eget hvis det har filmer, ellers det største.
+async function loadOwners() {
+	const { owners } = await api('/api/library/owners');
+	libOwners = owners;
+	let saved = libOwner; // et valg som alt er gjort i økta, beholdes
+	if (!saved) {
+		try {
+			saved = localStorage.getItem(LIB_OWNER_KEY) || '';
+		} catch {}
+	}
+	const has = (n) => libOwners.some((o) => o.owner === n);
+	if (!saved || !(has(saved) || saved === myLibrary)) saved = myLibrary && has(myLibrary) ? myLibrary : libOwners[0]?.owner || myLibrary || '';
+	libOwner = saved;
+	renderOwners();
+}
+
+const genitive = (n) => (/[sxz]$/i.test(n) ? `${n}'` : `${n}s`);
+
+function renderOwners() {
+	const list = [...libOwners];
+	if (myLibrary && !list.some((o) => o.owner === myLibrary)) list.push({ owner: myLibrary, n: 0 });
+	list.sort((a, b) => (b.owner === myLibrary) - (a.owner === myLibrary)); // ditt eget øverst
+	$('#lib-owner').innerHTML = list
+		.map((o) => `<option value="${esc(o.owner)}" ${o.owner === libOwner ? 'selected' : ''}>${o.owner === myLibrary ? `Mitt bibliotek (${esc(o.owner)})` : `${esc(genitive(o.owner))} bibliotek`} · ${o.n.toLocaleString('nb-NO')}</option>`)
+		.join('');
+}
+
+$('#lib-owner').addEventListener('change', (e) => {
+	libOwner = e.target.value;
+	try {
+		localStorage.setItem(LIB_OWNER_KEY, libOwner);
+	} catch {}
+	lib.facets = null;
+	lib.review = false;
+	loadLibrary(true);
+});
