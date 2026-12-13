@@ -1,21 +1,19 @@
 # Sesjonsnotat
 
-Skrevet 2026-12-09, sist oppdatert ved slutten av sjuende økt 2026-12-13 (punkt 204–216: kodefilene delt opp, Anbefalinger under Lister, rollene på linje, kalenderforklaring i Statistikk, kontrast og etiketter, navnet «Filmtip» og domenet filmtip.fun). Eieren tar pause etter denne økta. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Sjuende økt», «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
+Skrevet 2026-12-09, sist oppdatert ved slutten av sjuende økt 2026-12-13, ettermiddag (punkt 204–225: kodefilene delt opp, Anbefalinger under Lister, navnet «Filmtip» og filmtip.fun, lister opptil 10 000 filmer, språkmeny, chathøyde og strømmekatalogen «Stream»). Eieren avslutter økta her. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Etter sjuende økt», «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
 
-## Start her neste sesjon (oppdatert 2026-12-13 etter sjuende økt: PR #200 live, filmtip.fun virker)
+## Start her neste sesjon (oppdatert 2026-12-13 ved slutten av økta, etter PR #208)
 
 **Claude: si dette til Hallgeir først, før noe annet.** Hold det kort.
 
-1. **Lister opptil 10 000 filmer (punkt 217, PR #200) er slått sammen og live 2026-12-13** (eieren sa ja; «Tester» og «Workers Builds» grønne; ny `letterboxd.js` sjekket på filmtip.fun i den innebygde nettleseren). Eieren skulle slette «imdb 200» og importere IMDb Top 250 på nytt: spør om alle 250 kom inn. Ikke bekreftet av eieren ennå. **Sjangeren «Foreign» heter nå «Ikke-engelskspråklig»** (punkt 218): spør om sammenslåing hvis PR-en fortsatt står åpen.
-2. **Gjort etter PR #199 (bekreftet av eieren 2026-12-13):** filmtip.fun virker, og eieren har lagt appen til på hjemskjermen via ☰ → Del i Safari. Spør om resten av familien har logget inn igjen fra den nye adressen.
-3. **Spør hva han har merket** etter sjuende økt: Anbefalinger under Lister, rollene på linje på personsiden, fargeforklaringen i kalenderen i Statistikk, sterkere kontrast, navnet «Filmtip».
-4. **Vis to-do-listen** i «Bestemt for neste økt» (punkt 1–15) og spør hva som er viktigst. Forslag til rekkefølge: rest av UI-gjennomgangen (0b, små rettelser), «Stream» (12), test av filmkveld med ekte data (2), bruksanvisning (3), TV-visning (4).
-5. Sjekk hvilke pull requests som står åpne (`gh api repos/hallgeiro/filmtips/pulls`). PR #200 ble slått sammen 2026-12-13; PR-en for punkt 218 (sjangernavn) kan stå åpen. PR #203 (punkt 219–220, språknedtrekk og Bibliotek på «Alle») er slått sammen; spør om «Hent filminfo» er kjørt.
-6. Fra sjette økt, fortsatt ubesvart: har han trykket «Hent filminfo» i admin-linjen (land, språk og TMDB-snitt, 5–15 minutter første gang), og importert Sight and Sound som liste fra Letterboxd (for «Oppdag»)?
+1. **Strømmekatalogen «Stream» er live** (punkt 222 og 225, PR #206 og #208, eieren sa ja til begge): knappen «Stream» ligger rett under søkefeltet på forsiden (Søk). Velg tjeneste, se alle filmene i Norge med sjanger, språk, sortering, «Skjul sette» og merkene Sett/Vil se. **Ikke prøvd mot ekte TMDB** (Claudes nettleser er ikke logget inn i appen). Spør om Filmoteket og NRK TV står blant tjenestene og har filmer, og om filmene ser riktige ut.
+2. **Chatten holder full høyde** (punkt 221, PR #204): spør om chatten på iPad (og iPhone) ikke lenger blir lav og høyt oppe etter en ny melding. Ikke bekreftet av eieren.
+3. **Bekreftet av eieren 2026-12-13 (trenger ikke spørres om igjen):** lister opptil 10 000 filmer (217, PR #200, IMDb Top 250 kom inn), «Ikke-engelskspråklig» i stedet for «Foreign» (218, PR #202), språkmenyen og «Alle» som standard i Bibliotek (219–220, PR #203, etter at «Hent filminfo» er kjørt), filmtip.fun på hjemskjermen.
+4. **Vis to-do-listen** i «Bestemt for neste økt» og spør hva som er viktigst. Forslag: resten av UI-gjennomgangen (0b: større ✕-knapper, større tekst i fanelinjen på mobil, ekte ikoner i stedet for emoji), import av IMDb-lister (16), test av filmkveld med ekte data (2), bruksanvisning (3), TV-visning (4).
+5. Sjekk at ingen pull requests står åpne (`gh api repos/hallgeiro/filmtips/pulls`). Ved slutten av økta var alle slått sammen (siste: PR #208 og dokumentasjons-PR-en etter den).
+6. Fortsatt ubesvart fra sjette økt: er Sight and Sound importert som liste fra Letterboxd (for «Oppdag» i Statistikk)? Har resten av familien logget inn igjen fra filmtip.fun?
 
-7. **Chatten holder full høyde** (punkt 221): etter sendt eller mottatt melding ble meldingslisten lav og høyt oppe på iPad. Spør om det er borte på iPad og iPhone (ikke prøvd med ekte tastatur).
-
-Samler (repo `hallgeiro/cd-samling`) har eget sesjonsnotat i `docs/sesjonsnotat.md` der, oppdatert i cd-samling PR #5.
+Samler (repo `hallgeiro/cd-samling`) har eget sesjonsnotat i `docs/sesjonsnotat.md` der.
 
 ## Hva prosjektet er
 
@@ -115,7 +113,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Plakatvisning på personsider (174) | ▦/☰ ved sorteringsknappene på personsiden, samme valg (`lib.view`) som resten av appen; plakatkort som i lister, med bidrag og rollenavn; årsoverskrifter bare i listevisning | Slått sammen (PR #154) 2026-12-12, «Workers Builds» grønn og ny `app.js` ute på siden (sjekket). **Ikke bekreftet av eieren** |
 | Rette hjørner på alle plakater | Også filmvinduet, radvisning, søketreff, filmkveld og ønskeliste har rette hjørner (175) | Slått sammen (PR #156) 2026-12-12, bygget grønt og ny `app.js` ute. **Ikke bekreftet av eieren** |
 | Hele plakaten i filmvinduet | Plakaten strekkes ikke lenger til tekstens høyde og beskjæres ikke; 2:3 med `self-start` (186) | Slått sammen (PR #170) 2026-12-12, bygget grønt og ny kode ute. **Ikke bekreftet av eieren** |
-| Strømmekatalog «Stream» (222, 225) | Knappen «Stream» under søkefeltet i Søk (flyttet fra Lister i 225): velg norsk strømmetjeneste og se alle filmene der (TMDB discover, JustWatch), med sjanger, språk, sortering, «Skjul sette» og merkene Sett/Vil se | Slått sammen (PR #206) 2026-12-13 etter eierens ja; «Tester» og «Workers Builds» grønne, `js/strom.js` ute på filmtip.fun (sjekket). **Ikke prøvd mot ekte TMDB** (Claudes nettleser er ikke logget inn); eieren bedt om å sjekke Filmoteket og NRK TV |
+| Strømmekatalog «Stream» (222, 225) | Knappen «Stream» under søkefeltet i Søk (flyttet fra Lister i 225): velg norsk strømmetjeneste og se alle filmene der (TMDB discover, JustWatch), med sjanger, språk, sortering, «Skjul sette» og merkene Sett/Vil se | Slått sammen (PR #206 og #208) 2026-12-13 etter eierens ja; «Tester» og «Workers Builds» grønne, koden ute på filmtip.fun. **Ikke prøvd mot ekte TMDB** (Claudes nettleser er ikke logget inn); eieren bedt om å sjekke Filmoteket og NRK TV |
 | Backend delt opp (207) | `src/index.ts` delt i `src/felles/` og `src/ruter/`, koden flyttet uendret; se «Hvor ligger koden» i ARBEIDSLOGG | Slått sammen (PR #189) 2026-12-13 etter eierens ja; «Tester» og «Workers Builds» grønne, API-et svarer live (209). **Ikke bekreftet av eieren** i appen |
 | Appen delt opp (210) | `public/app.js` delt i 14 filer i `public/js/`, koden flyttet uendret; se «Hvor ligger koden (app)» i ARBEIDSLOGG | Slått sammen (PR #193) 2026-12-13 etter eierens ja; «Tester» og «Workers Builds» grønne, `js/navigasjon.js` ute på live-siden (212). Gammel og ny app gir lik HTML i Chromium. **Ikke bekreftet av eieren** |
 | Kalenderen i Statistikk (211) | Forklaring på fargene (visninger per dag) og «Dager med film»/«Beste rekke» for dagene kalenderen viser (ikke alle år) | Slått sammen (PR #194) 2026-12-13 etter eierens ja; «Tester» og «Workers Builds» grønne, ny `statistikk.js` ute på live-siden (sjekket). **Ikke bekreftet av eieren** |
@@ -282,6 +280,17 @@ Alt under er bekreftet live av eieren, med ARBEIDSLOGG-punkt i parentes.
 - **Database:** to nye tabeller opprettet i D1 av Claude etter ja: `watchlist` og `import_fix`.
 - **TV-titler:** Painted Skin rettet til film; seks andre TV-titler ser eieren over senere (0d under).
 
+## Etter sjuende økt 2026-12-13, ettermiddag (punkt 217–225, kort)
+
+Eieren sa ja før hver kodesammenslåing. Ingen D1-endringer. «Tester» og «Workers Builds» grønne for alle.
+
+- **Lister opptil 10 000 filmer** (217, PR #200): **virker live** (eieren: IMDb Top 250 kom inn).
+- **«Ikke-engelskspråklig»** i stedet for «Foreign»/«Utenlandsk» (218, PR #202): **virker live** (eieren).
+- **Språkmeny og «Alle» som standard i Bibliotek** (219–220, PR #203): **virker live** etter at eieren kjørte «Hent filminfo».
+- **Chatten holder full høyde på iPad** (221, PR #204): live, **ikke bekreftet av eieren**.
+- **Strømmekatalogen «Stream»** (222, PR #206) med knappen flyttet til forsiden under søkefeltet (225, PR #208): live, **ikke prøvd mot ekte TMDB** og ikke bekreftet av eieren. Filmoteket finnes i JustWatch sin tjenesteliste for Norge; om TMDB har den, er ikke sjekket.
+- **Nytt på to-do-listen:** import av lister eksportert fra IMDb (punkt 16).
+
 ## Etter sjuende økt 2026-12-13: listeimport over 200 (punkt 217)
 
 Eieren importerte IMDb Top 250 fra Letterboxd, men bare 200 kom inn (lagret som «imdb 200»). Årsak: fast grense på 200 filmer per liste. Grensen er nå 10 000 (eieren mente 1 000 kunne være for lavt); filmene lagres 1 000 per spørring i én batch, flytting er én spørring, og listen vises 500 om gangen med «Vis flere». Filmer som ikke får treff i TMDB, vises fortsatt i importvinduet og legges i «Å rette». For å få de 50 manglende inn: slett «imdb 200» og importer filen på nytt. Slått sammen (PR #200) og publisert 2026-12-13; ikke bekreftet live av eieren.
@@ -358,7 +367,7 @@ Ingen pull requests står åpne ved slutten av sjette økt 2026-12-12 (siste: PR
 9. Ikke bekreftet av eieren: varsel om ny liste (68), datofeltet i «Ny filmkveld» på mobil (80a), beskrivelsen med «Mer ▾» (79). «Å rette» er bare prøvd live for «Vil se»; retting til en liste (plass) og til «Sett» (karakter, datoer) er bare prøvd i SQLite/Chromium.
 10. Gjøremål for eieren står under «Gjøremål for eieren» (ADMIN_PASSWORD, automatisk sletting av grener, gamle grener, gamle PIN-er, sikkerhetskopi i Google Drive). Grenbygg er slått av og de gamle kopitabellene er slettet.
 11. Flytting til egen server er utredet i [flytting.md](flytting.md); ikke bestemt. Ta det bare opp hvis eieren spør.
-12. **Stream (punkt 222, laget 2026-12-13):** strømmekatalogen åpnes fra knappen «Stream» rett under søkefeltet i Søk (flyttet fra Lister i punkt 225; ikke egen hovedfane). Velg tjeneste, se alle filmene i Norge som plakater med sjanger, språk, sortering, «Skjul sette» og merkene Sett/Vil se. Slått sammen (PR #206) 2026-12-13, koden er live; **ikke prøvd mot ekte TMDB**. Sjekk etter sammenslåing at Filmoteket og NRK TV finnes blant tjenestene (TMDB/JustWatch). Senere: TV-serier, flere tjenester samtidig, egen knapp øverst hvis eieren vil.
+12. **Stream (punkt 222, laget 2026-12-13):** strømmekatalogen åpnes fra knappen «Stream» rett under søkefeltet i Søk (flyttet fra Lister i punkt 225, PR #208 slått sammen 2026-12-13; ikke egen hovedfane). Velg tjeneste, se alle filmene i Norge som plakater med sjanger, språk, sortering, «Skjul sette» og merkene Sett/Vil se. Slått sammen (PR #206) 2026-12-13, koden er live; **ikke prøvd mot ekte TMDB**. Sjekk etter sammenslåing at Filmoteket og NRK TV finnes blant tjenestene (TMDB/JustWatch). Senere (ikke bestemt): TV-serier og flere tjenester samtidig.
 13. **Node 20-varselet i «Tester»:** bytt til `actions/checkout@v5` og `actions/setup-node@v5` i `.github/workflows/tester.yml` (sjekk siste versjon først). Kodeendring, så spør før sammenslåing.
 14. Arbeidsflyt som virket: plan først, gren, test (Chromium med falsk API og Tailwind bygget lokalt, SQL i SQLite), pull request, eieren svarer ja, Claude slår sammen og venter på grønt bygg, eieren bekrefter, dokumentasjon i egen liten PR.
 15. **Forslag (ikke bestemt): interne navn til «filmtip».** Repo, Worker, D1, R2 og informasjonskapsler heter fortsatt `filmtips`. Det virker, og brukerne ser det ikke, så Claude anbefaler å la det stå. Vil eieren endre det senere: reponavnet kan byttes i GitHub (Settings → General, gamle lenker sendes videre), men Workers Builds må kobles til på nytt. Nytt Worker-navn gir en ny Worker (domener, hemmeligheter, cron, Durable Object for chatten og R2-binding må flyttes, og chatmeldingene følger ikke med). D1- og R2-navn kan ikke byttes uten å lage nye og kopiere data. Nytt navn på informasjonskapsler logger alle ut igjen. Gjør det eventuelt i én samlet økt, med plan først.
@@ -414,19 +423,20 @@ Ingen pull requests står åpne ved slutten av sjette økt 2026-12-12 (siste: PR
 
 ## Oppstartsprompt til neste økt
 
-Skrevet ved slutten av femte økt 2026-12-11, oppdatert ved slutten av sjuende økt 2026-12-13. Kopier blokken under inn som første melding i en ny økt.
+Skrevet ved slutten av femte økt 2026-12-11, oppdatert ved slutten av sjuende økt 2026-12-13 (ettermiddag, etter PR #208). Kopier blokken under inn som første melding i en ny økt.
 
 ```
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtip.fun (appen heter «Filmtip» for brukerne, punkt 214; gammel adresse https://filmtips.hallgeirolsen.com virker fortsatt).
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–220). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
-2. Sjekk hvilke pull requests som står åpne (gh api repos/hallgeiro/filmtips/pulls). PR #200 (lister opptil 10 000 filmer) er slått sammen; sjekk PR-ene for punkt 218 (sjangernavn) og 219 (språknedtrekk; «Hent filminfo» må kjøres etterpå).
-3. Følg «Start her neste sesjon» øverst i sesjonsnotatet først («imdb 200» importert på nytt?, spør hva jeg har merket). Sjuende økt 2026-12-13 (204–216: kodefilene delt opp, Anbefalinger under Lister, kontrast, navnet «Filmtip» og filmtip.fun) står oppsummert i sesjonsnotatet; ingenting fra den er bekreftet av meg ennå. Høyst to oppgaver (tråder) samtidig. Lag deretter en oppgaveliste fra «Bestemt for neste økt» og spør hva som er viktigst (bl.a. resten av UI-gjennomgangen, strømmekatalogen «Stream» (punkt 222, live fra PR #206 2026-12-13: spør om Filmoteket og NRK TV har filmer), import av IMDb-lister (punkt 16), test av filmkveld, enkel bruksanvisning, TV-visning for Google TV, Node 20-varselet i «Tester»). Feile TMDB-treff og TV-titlene retter jeg selv (punkt 5–6).
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–226). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+2. Sjekk hvilke pull requests som står åpne (gh api repos/hallgeiro/filmtips/pulls). Ved slutten av forrige økt var alle slått sammen (siste PR #208).
+3. Følg «Start her neste sesjon» øverst i sesjonsnotatet først (spør om strømmekatalogen «Stream» virker med ekte data, særlig Filmoteket og NRK TV, og om chatten på iPad holder høyden). Ettermiddagen 2026-12-13 (217–225) står oppsummert i «Etter sjuende økt». Høyst to oppgaver (tråder) samtidig. Lag deretter en oppgaveliste fra «Bestemt for neste økt» og spør hva som er viktigst (bl.a. resten av UI-gjennomgangen, import av IMDb-lister (punkt 16), test av filmkveld, enkel bruksanvisning, TV-visning for Google TV, Node 20-varselet i «Tester»). Feile TMDB-treff og TV-titlene retter jeg selv (punkt 5–6).
 
 SLIK ER DET SATT OPP
 - Kode: src/index.ts (setter sammen backend; koden ligger i src/felles/ og src/ruter/, se «Hvor ligger koden» i ARBEIDSLOGG), public/js/*.js (appen i 14 filer som lastes i rekkefølge; kode som kjører ved lasting kan bare bruke navn fra samme eller tidligere fil, se «Hvor ligger koden (app)» i ARBEIDSLOGG), public/index.html, public/lys.css (lyst utseende, standard; det gamle mørke skal ikke endres), public/ikoner.svg + public/ikoner.css (Lucide-ikoner, ik('navn') i public/js/; bruk ikoner, ikke emoji, i nye knapper), public/tailwind.css (bygget), public/tema.js, public/_headers (CSP), public/manifest.webmanifest, schema.sql, wrangler.jsonc (D1, R2-binding BACKUP, version_metadata, nattlig cron), test/ (Vitest), docs/migreringer/ (SQL kjørt i D1).
 - Chat (punkt 187): src/chat.ts (Durable Object ChatRoom, WebSocket, meldinger i objektets egen SQLite, ikke D1) og public/chat.js (fanen Chat, «Del i chat» i filmvinduet). Ruten er GET /api/chat; navnet kommer fra Workeren. Chatmeldinger er ikke med i sikkerhetskopien.
+- Strømmekatalog «Stream» (punkt 222, 225): knappen under søkefeltet i Søk åpner <section id="tab-stream"> (setTab('stream')); public/js/strom.js og src/ruter/strom.ts (GET /api/stream/providers, /api/stream, /api/stream/marks), hjelpere i src/felles/strom.ts. TMDB discover med watch_region=NO.
 - Statistikk (punkt 189–202): src/statistikk.ts (GET /api/stats, /api/stats/list, /api/stats/streaming, PUT /api/stats/goal) og public/statistikk.js + statistikk.css. Land, språk og TMDB-snitt fra film_info (fylles med «Hent filminfo» i admin-linjen); mål i stat_goals.
 - Kommentarer: på anbefalinger i rec_comments (tråd under anbefalingen), på filmen alene i film_comments (filmvinduet, punkt 179). Bare den som skrev (og admin) sletter.
 - Filmkveld: inviterte i tabellen night_invites (punkt 167); ingen rader = alle invitert. Nedlastinger går alltid via saveFile() i public/js/ (delingsark i iPhone-appen, punkt 168).
