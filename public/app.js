@@ -135,7 +135,7 @@ $('#admin').addEventListener('click', async () => {
 			await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ password }) });
 		}
 		await refreshConfig();
-		if (!$('#tab-feed').classList.contains('hidden')) loadFeed();
+		if (feedVisible()) loadFeed();
 		if (!$('#tab-nights').classList.contains('hidden')) loadNights();
 		if (!$('#tab-library').classList.contains('hidden')) loadLibrary(true);
 	} catch (err) {
@@ -2043,6 +2043,11 @@ $('#plex-file').addEventListener('change', async (e) => {
 
 /* ---------- Faner ---------- */
 function setTab(tab) {
+	// Anbefalinger ligger under Lister (punkt 205), ikke som egen fane
+	if (tab === 'feed') {
+		listsSub = 'feed';
+		tab = 'lists';
+	}
 	document.querySelectorAll('.tab').forEach((b) => {
 		const on = b.dataset.tab === tab;
 		b.classList.toggle('bg-amber-400', on);
@@ -2050,7 +2055,6 @@ function setTab(tab) {
 		b.classList.toggle('bg-slate-800', !on);
 	});
 	$('#tab-search').classList.toggle('hidden', tab !== 'search');
-	$('#tab-feed').classList.toggle('hidden', tab !== 'feed');
 	$('#tab-library').classList.toggle('hidden', tab !== 'library');
 	$('#tab-nights').classList.toggle('hidden', tab !== 'nights');
 	$('#tab-lists').classList.toggle('hidden', tab !== 'lists');
@@ -2061,7 +2065,6 @@ function setTab(tab) {
 	if (tab === 'lists') applyListsSub();
 	if (tab === 'lists') checkListInvites();
 	if (tab === 'nights') loadNights();
-	if (tab === 'feed') loadFeed();
 	if (tab === 'library') loadLibrary(true);
 	if (tab === 'stats') loadStats(); // public/statistikk.js (punkt 189)
 }
@@ -2396,15 +2399,27 @@ function applyListsSub() {
 	const seen = listsSub === 'seen';
 	const want = listsSub === 'want';
 	const fix = listsSub === 'fix';
-	$('#lists-main').classList.toggle('hidden', seen || want || fix);
+	const feed = listsSub === 'feed';
+	$('#lists-main').classList.toggle('hidden', seen || want || fix || feed);
 	$('#tab-seen').classList.toggle('hidden', !seen);
 	$('#tab-want').classList.toggle('hidden', !want);
 	$('#tab-fix').classList.toggle('hidden', !fix);
+	$('#tab-feed').classList.toggle('hidden', !feed);
 	if (seen) loadSeen();
 	else if (want) loadWant();
 	else if (fix) loadFix();
+	else if (feed) loadFeed();
 	else loadLists();
 }
+const feedVisible = () => !$('#tab-lists').classList.contains('hidden') && !$('#tab-feed').classList.contains('hidden');
+$('#lists-feed').addEventListener('click', () => {
+	listsSub = 'feed';
+	applyListsSub();
+});
+$('#feed-back').addEventListener('click', () => {
+	listsSub = 'lists';
+	applyListsSub();
+});
 $('#want-back').addEventListener('click', () => {
 	listsSub = 'lists';
 	applyListsSub();
@@ -4215,7 +4230,7 @@ async function openMovie(movie) {
 		if (!id || !confirm('Slette denne anbefalingen?')) return;
 		await api(`/api/recommendations/${id}?username=${encodeURIComponent(me)}`, { method: 'DELETE' });
 		openMovie(movie);
-		if (!$('#tab-feed').classList.contains('hidden')) loadFeed();
+		if (feedVisible()) loadFeed();
 		if (!$('#tab-nights').classList.contains('hidden')) loadNights();
 	});
 

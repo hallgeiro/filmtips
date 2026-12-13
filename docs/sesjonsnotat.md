@@ -142,7 +142,8 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Inviterte til filmkveld (167) | Den som oppretter en kveld krysser av hvem som inviteres; andre ser verken kvelden, varselet eller ønskene (sjekket på serveren). «Endre» i kvelden. Eldre kvelder er for alle. Ny tabell `night_invites` | Slått sammen (PR #145) 2026-12-11, bygget grønt. Tabellen `night_invites` laget i D1 2026-12-11 etter eierens ja. Admin ser alle kvelder. **Ikke bekreftet live** Prøvd med tester og i Chromium mot lokal D1, ikke live |
 | Nedlasting på iPhone (168) | «⬇ Last ned mitt bibliotek» og andre nedlastinger åpner delingsarket i hjemskjerm-appen (felles `saveFile()`), i stedet for en forhåndsvisning uten lukkeknapp | Slått sammen (PR #146) 2026-12-11. Prøvd i Chromium, **ikke på iPhone** |
 | «📀 HO 19» samlet (169) | Hardt mellomrom i bibliotekmerket på personsiden og personkort, så «HO» og «19» ikke deles over to linjer | Slått sammen (PR #148) 2026-12-11. **Ikke bekreftet på mobil** |
-| Roller på linje på personsiden (204) | I plakatvisningen står rollemerkene («som …», Regi, Manus) nederst i kortet, så de ligger på linje i hver rad selv om titler brytes ulikt og noen kort mangler karakter eller HO-merke | PR åpnet 2026-12-13, **ikke slått sammen**. Prøvd i Chromium med en kopi av kortene, ikke mot ekte data |
+| Anbefalinger under Lister (204) | Egen fane fjernet (teksten gikk utenfor knappen); «Anbefalinger» er en linje øverst i Lister og åpnes der, med «← Alle lister». Fanelinjen har seks faner | PR åpnet 2026-12-13, **ikke slått sammen** |
+| Roller på linje på personsiden (205) | I plakatvisningen står rollemerkene («som …», Regi, Manus) nederst i kortet, så de ligger på linje i hver rad selv om titler brytes ulikt og noen kort mangler karakter eller HO-merke | PR åpnet 2026-12-13, **ikke slått sammen**. Prøvd i Chromium med en kopi av kortene, ikke mot ekte data |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
@@ -202,6 +203,7 @@ Samme tekst står i appen under «Slik henter du filene fra Letterboxd» i Liste
 
 ## Hva som ikke er testet mot virkeligheten
 
+- Anbefalinger under Lister (punkt 204): bare prøvd i Chromium mot lokal `wrangler dev` uten anbefalinger i databasen, ikke på mobil eller live.
 - Nedlasting i hjemskjerm-appen på iPhone (punkt 168): delingsarket og reserveknappen er bare prøvd i Chromium med falsk `navigator.share`, ikke på iPhone.
 - Listevisning i CLZ-stil (punkt 52): `filmRow()` er bare kjørt i Node mot en stubb, ikke sett i nettleser. Plakathøyde (min. 7,5 rem), tekstbryting på smal skjerm og rader uten plakat er ikke kontrollert visuelt.
 - Filmkveld C–F (punkt 65): prøvd i Chromium på 390 px med falsk API (skjema for vanlig bruker, etter-kvelden-boksen, kopiert tekst, `seen`- og `carry`-kall, presist banner), men aldri mot ekte data. Rutene `POST /api/nights` og `POST /api/nights/:id/carry` er bare syntakssjekket og SQL-semantikken (`id IS NOT ?`) prøvd i SQLite, ikke kjørt i Workers/D1. «Kopier» bruker utklippstavlen; på telefon uten HTTPS-tillatelse brukes en reserve (`execCommand`), ikke prøvd der.
