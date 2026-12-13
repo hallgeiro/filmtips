@@ -243,7 +243,6 @@ $('#lib-owner').addEventListener('change', (e) => {
 	try {
 		localStorage.setItem(LIB_OWNER_KEY, libOwner);
 	} catch {}
-	lib.facets = null;
-	lib.review = false;
+	resetLibFilters(); // nytt bibliotek: alle filtre på «Alle» (punkt 220)
 	loadLibrary(true);
 });

@@ -80,7 +80,7 @@ function renderSeen() {
 		// Nedtrekkene trenger alle filmene for riktige antall; valgte filtre brukes likevel på de som er hentet
 		const f = facetsOf('seen');
 		rows = rows.filter((r) => facetFits(r, f, (x) => x.rating));
-		$('#seen-facets').innerHTML = '<p class="text-xs text-slate-500">Henter resten av filmene før sjanger-, regissør- og karakterfiltrene vises …</p>';
+		$('#seen-facets').innerHTML = '<p class="col-span-full text-xs text-slate-500">Henter resten av filmene før sjanger-, regissør-, karakter- og språkfiltrene vises …</p>';
 	} else rows = renderFacets($('#seen-facets'), 'seen', rows, (r) => r.rating, 'Alle karakterer (min)');
 	const byTitle = (a, b) => a.title.localeCompare(b.title, 'nb');
 	if (seenState.sort === 'title') rows = [...rows].sort(byTitle);

@@ -204,9 +204,9 @@ $('#fill-people').addEventListener('click', async () => {
 
 /* ---------- Hent filminfo (admin, punkt 180 og 195) ---------- */
 // Sjanger, regissør, spilletid, land, språk og TMDB-snitt fra TMDB til tabellen film_info, 40 filmer om gangen, for alle filmer
-// i Sett, Vil se og lister. Gjør nedtrekkene over listene og statistikken komplette. Kan avbrytes og kjøres videre senere.
+// i Sett, Vil se, lister og biblioteket (fra punkt 219). Gjør nedtrekkene over listene og statistikken komplette. Kan avbrytes og kjøres videre senere.
 $('#fill-info').addEventListener('click', async () => {
-	if (!confirm('Hente sjanger, regissør, spilletid, land, språk og TMDB-snitt fra TMDB for filmene i Sett, Vil se og lister? Første gang tar det 5–15 minutter. Siden må stå åpen; du kan fortsette senere der den slapp.')) return;
+	if (!confirm('Hente sjanger, regissør, spilletid, land, språk og TMDB-snitt fra TMDB for filmene i Sett, Vil se, lister og biblioteket? Første gang etter at biblioteket ble tatt med kan det ta 10–30 minutter. Siden må stå åpen; du kan fortsette senere der den slapp.')) return;
 	const status = $('#import-status');
 	let films = 0;
 	let failed = 0;
