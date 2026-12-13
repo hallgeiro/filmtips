@@ -67,7 +67,7 @@ html.lys .ik-logo { color: #ea580c; }
 		letter-spacing: -0.01em;
 	}
 	nav[role='tablist'] .tab .ik { width: 22px; height: 22px; vertical-align: 0; }
-	/* Sju faner (punkt 191): kort navn, litt mindre tekst, og et navn som likevel er for langt kuttes med … i stedet for å gå i hverandre */
+	/* Faner (punkt 191, seks etter punkt 204): kort navn, litt mindre tekst, og et navn som likevel er for langt kuttes med … i stedet for å gå i hverandre */
 	nav[role='tablist'] .tab .tab-lang { display: none; }
 	nav[role='tablist'] .tab .tab-kort { display: inline; }
 	nav[role='tablist'] .tab > span:not([id]) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

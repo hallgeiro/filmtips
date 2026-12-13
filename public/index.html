@@ -80,7 +80,6 @@
 
 	<nav class="flex gap-2 mb-4 overflow-x-auto" role="tablist">
 			<button data-tab="search" class="tab flex-1 shrink-0 whitespace-nowrap rounded-lg py-2 px-3 text-xs sm:text-sm font-medium"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#search"></use></svg><span>Søk</span></button>
-			<button data-tab="feed" class="tab flex-1 shrink-0 whitespace-nowrap rounded-lg py-2 px-3 text-xs sm:text-sm font-medium"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#star"></use></svg><span class="tab-lang">Anbefalinger</span><span class="tab-kort">Anbefalt</span></button>
 			<button data-tab="library" class="tab flex-1 shrink-0 whitespace-nowrap rounded-lg py-2 px-3 text-xs sm:text-sm font-medium"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#disc-3"></use></svg><span>Bibliotek</span></button>
 			<button data-tab="lists" class="tab flex-1 shrink-0 whitespace-nowrap rounded-lg py-2 px-3 text-xs sm:text-sm font-medium"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#list"></use></svg><span>Lister</span><span id="lists-dot" class="hidden ml-1 text-rose-500" aria-label="Du er lagt til i en ny liste">●</span></button>
 			<button data-tab="nights" class="tab flex-1 shrink-0 whitespace-nowrap rounded-lg py-2 px-3 text-xs sm:text-sm font-medium"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#clapperboard"></use></svg><span>Filmkveld</span><span id="nights-dot" class="hidden ml-1 text-rose-500" aria-label="Du har noe å svare på">●</span></button>
@@ -203,6 +202,8 @@
 						<div id="lists-filter" class="mt-2 flex flex-wrap gap-2"></div>
 					</div>
 					<!-- «Å rette» vises over plakatveggen uansett filter, når det finnes noe -->
+					<!-- Anbefalinger: egen linje over plakatveggen, alltid synlig (punkt 204) -->
+					<button id="lists-feed" class="mb-3 w-full rounded-lg border border-amber-400/40 bg-slate-800 px-3 py-2 text-left text-sm text-slate-200 hover:ring-2 hover:ring-amber-400"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#star"></use></svg> <b>Anbefalinger</b> <span class="text-slate-400">– filmer vi anbefaler hverandre</span> <span class="float-right text-amber-300">→</span></button>
 					<button id="lists-fix" class="hidden mb-3 w-full rounded-lg border border-rose-400/50 bg-slate-800 px-3 py-2 text-left text-sm text-slate-200 hover:ring-2 hover:ring-amber-400"></button>
 					<p id="lists-status" class="text-slate-400 text-sm"></p>
 					<div id="lists-list" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div><!-- klassen settes av renderLists() etter ▦/☰-valget -->
@@ -267,6 +268,13 @@
 				<p id="want-status" class="mt-3 text-sm text-slate-400"></p>
 				<div id="want-list" class="mt-3 empty:hidden rounded-xl overflow-hidden border border-slate-700"></div>
 			</div>
+			<!-- Anbefalinger (flyttet fra fanelinjen inn under Lister, punkt 204) -->
+			<div id="tab-feed" class="hidden">
+				<button id="feed-back" class="mb-3 text-sm text-slate-400 hover:text-white">← Alle lister</button>
+				<h2 class="text-xl font-bold"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#star"></use></svg> Anbefalinger</h2>
+				<p id="feed-status" class="mt-3 text-slate-400 text-sm"></p>
+				<div id="feed" class="mt-3 empty:hidden rounded-xl overflow-hidden border border-slate-700"></div>
+			</div>
 		</section>
 
 		<!-- Statistikk (punkt 189): bygges av public/statistikk.js -->
@@ -283,11 +291,6 @@
 					<button id="chat-send" class="shrink-0 rounded-xl bg-amber-400 px-4 py-2 font-semibold text-slate-900 hover:bg-amber-300 disabled:opacity-50" aria-label="Send">Send</button>
 				</form>
 			</div>
-		</section>
-
-		<section id="tab-feed" class="hidden">
-			<p id="feed-status" class="text-slate-400 text-sm"></p>
-			<div id="feed" class="mt-3 empty:hidden rounded-xl overflow-hidden border border-slate-700"></div>
 		</section>
 
 		<footer class="mt-10 text-xs text-slate-500 space-y-1">
