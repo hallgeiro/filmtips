@@ -1,4 +1,4 @@
-// Strømmekatalog «Stream» (punkt 222): velg en strømmetjeneste i Norge og se alle filmene der, under Lister.
+// Strømmekatalog «Stream» (punkt 222): velg en strømmetjeneste i Norge og se alle filmene der, åpnes fra knappen under søkefeltet i Søk.
 // Del av appen (punkt 210): vanlige skriptfiler som lastes i rekkefølge fra index.html og deler globale navn.
 
 const STREAM_GENRES = [
@@ -18,14 +18,9 @@ const saveStreamUi = () => {
 	} catch {}
 };
 
-$('#lists-stream').addEventListener('click', () => {
-	listsSub = 'stream';
-	applyListsSub();
-});
-$('#stream-back').addEventListener('click', () => {
-	listsSub = 'lists';
-	applyListsSub();
-});
+// Knappen under søkefeltet i Søk åpner Stream (punkt 225; lå under Lister i punkt 222)
+$('#search-stream').addEventListener('click', () => setTab('stream'));
+$('#stream-back').addEventListener('click', () => setTab('search'));
 
 function streamProviderBtn(p) {
 	const on = p.id === streamUi.provider;
