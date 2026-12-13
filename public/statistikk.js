@@ -239,12 +239,24 @@ function stHabits(all, per) {
 	const start = range && stState.period.startsWith('year:') ? stDay(range.from) : new Date(end.getTime() - 364 * 86400000);
 	const first = new Date(start.getTime() - ((start.getUTCDay() + 6) % 7) * 86400000); // mandagen før
 	const cells = [];
+	// «Dager med film» og «Beste rekke» telles for dagene kalenderen viser (punkt 211). Før ble de tatt fra hele
+	// perioden, så «alle år» ga f.eks. 1 093 dager under en kalender for de siste 12 månedene.
+	let calDays = 0;
+	let calBest = 0;
+	let calRun = 0;
 	for (let d = first; ; d = new Date(d.getTime() + 86400000)) {
 		if (d > end && (d.getUTCDay() + 6) % 7 === 0) break; // ferdig når uken etter siste dag begynner
 		const iso = stIso(d);
 		const n = cu.days[iso] || 0;
+		if (d >= start && d <= end) {
+			calRun = n ? calRun + 1 : 0;
+			if (n) calDays++;
+			calBest = Math.max(calBest, calRun);
+		}
 		cells.push(d < start || d > end ? `<i class="st-out"></i>` : `<i title="${iso}: ${n} ${n === 1 ? 'visning' : 'visninger'}" style="background:var(--st-h${Math.min(n, 4)})"></i>`);
 	}
+	// Forklaring på fargene: antall visninger per dag (punkt 211)
+	const calKey = `<div class="st-cal-key">Visninger per dag:${[0, 1, 2, 3, 4].map((n) => `<span><i style="background:var(--st-h${n})"></i>${n === 4 ? '4+' : n}</span>`).join('')}</div>`;
 	const favIdx = cu.weekday.indexOf(Math.max(...cu.weekday));
 	const calPick =
 		people.length > 1
@@ -254,8 +266,8 @@ function stHabits(all, per) {
 		'kalender',
 		'Kalender',
 		`${cu.name} · ${per === 'alle år' ? 'siste 12 måneder' : per}`,
-		`${calPick}<div class="st-cal-wrap"><div class="st-cal">${cells.join('')}</div></div>
-		<div class="st-facts"><span>Dager med film: <b>${stNum(Object.keys(cu.days).length)}</b></span><span>Beste rekke: <b>${stNum(cu.streak_best)} dager</b></span><span>Rekke nå: <b>${stNum(cu.streak_now)} dager</b></span>${cu.viewings ? `<span>Favorittdag: <b>${ST_WEEKDAYS[favIdx].toLowerCase()}</b></span>` : ''}</div>
+		`${calPick}<div class="st-cal-wrap"><div class="st-cal">${cells.join('')}</div></div>${calKey}
+		<div class="st-facts"><span>Dager med film: <b>${stNum(calDays)}</b></span><span>Beste rekke: <b>${stNum(calBest)} dager</b></span><span>Rekke nå: <b>${stNum(cu.streak_now)} dager</b></span>${cu.viewings ? `<span>Favorittdag: <b>${ST_WEEKDAYS[favIdx].toLowerCase()}</b></span>` : ''}</div>
 		<p class="st-note">Fra visninger med dato (dagboken fra Letterboxd og «Legg til visning»).</p>`,
 	);
 
