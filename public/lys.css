@@ -39,7 +39,7 @@ html.lys .text-slate-100 { color: #18181b; }
 html.lys .text-slate-200 { color: #27272a; }
 html.lys .text-slate-300 { color: #52525b; }
 html.lys .text-slate-400 { color: #71717a; }
-html.lys .text-slate-500 { color: #71717a; } /* punkt 212: #a1a1aa ga 2,4–2,6 i kontrast */
+html.lys .text-slate-500 { color: #71717a; } /* punkt 213: #a1a1aa ga 2,4–2,6 i kontrast */
 html.lys .hover\:text-white:hover,
 html.lys .hover\:text-slate-200:hover { color: #000000; }
 html.lys .text-red-400, html.lys .text-red-300 { color: #dc2626; }
@@ -47,7 +47,7 @@ html.lys .text-emerald-300 { color: #15803d; }
 html.lys .text-sky-400 { color: #0369a1; }
 
 /* Aksent: oransje tekst, sorte hovedknapper */
-html.lys .text-amber-300, html.lys .text-amber-400 { color: #c2410c; } /* punkt 212: #ea580c ga 3,3–3,6 i kontrast, #c2410c gir 4,9 */
+html.lys .text-amber-300, html.lys .text-amber-400 { color: #c2410c; } /* punkt 213: #ea580c ga 3,3–3,6 i kontrast, #c2410c gir 4,9 */
 html.lys .hover\:text-amber-300:hover, html.lys .hover\:text-amber-200:hover { color: #9a3412; }
 html.lys .bg-amber-400 { background-color: #18181b; color: #ffffff; }
 html.lys .hover\:bg-amber-300:hover, html.lys .hover\:bg-amber-400:hover { background-color: #3f3f46; color: #ffffff; }
@@ -89,7 +89,7 @@ html.lys .owner-chip { background-color: #dcfce7; color: #166534; }
 html.lys .owner-chip.owner-chip-mine, html.lys .lib-pill.lib-pill-mine { background-color: #c2410c; color: #ffffff; }
 
 /*
- * Kontrast i mørkt utseende (punkt 212, UI-gjennomgang 2026-12-13). Gjelder bare uten «lys»; reglene over vinner i lyst.
+ * Kontrast i mørkt utseende (punkt 213, UI-gjennomgang 2026-12-13). Gjelder bare uten «lys»; reglene over vinner i lyst.
  * text-slate-500 (#64748b) ga 3,1–3,8 mot mørk bakgrunn, under kravet 4,5 for vanlig tekst. #94a3b8 gir 5,7–7,0.
  */
 html:not(.lys) .text-slate-500 { color: #94a3b8; }
