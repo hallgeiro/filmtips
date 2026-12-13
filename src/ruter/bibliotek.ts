@@ -74,6 +74,10 @@ app.get('/api/library', async (c) => {
 	// Sjanger (punkt 180): hele navnet mellom skilletegnene, så «Drama» ikke treffer «Historical Drama»
 	const genre = (c.req.query('genre') ?? '').trim()
 	if (genre) (where.push("(' | ' || genres || ' | ') LIKE ?"), args.push(`% | ${genre} | %`))
+	// Originalspråk (punkt 219): ISO 639-1 fra film_info («Hent filminfo»)
+	const lang = (c.req.query('lang') ?? '').trim()
+	if (/^[a-z]{2,3}$/.test(lang))
+		(where.push('EXISTS (SELECT 1 FROM film_info fi WHERE fi.media_type = library.media_type AND fi.tmdb_id = library.tmdb_id AND fi.language = ?)'), args.push(lang))
 	// Karakter (punkt 180): snittet vårt i [lo, hi), eller «none» for filmer uten karakter
 	const rating = (c.req.query('rating') ?? '').trim()
 	const avgSql = '(SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = library.tmdb_id AND r.media_type = library.media_type)'
@@ -134,18 +138,25 @@ export const KIND_SQL: Record<string, string> = {
 	files: `formats LIKE '%Digital%'`,
 }
 
-// Tiår, sjangre og regissører (med antall filmer) i valgt bibliotek og type, til nedtrekkene over listen (punkt 180).
+// Tiår, sjangre, regissører og originalspråk (med antall filmer) i valgt bibliotek og type, til nedtrekkene over listen (punkt 180).
 // Sjangre og regissører telles per navn: «A | B» og «A|B» deles opp.
 app.get('/api/library/facets', async (c) => {
 	const kind = KIND_SQL[c.req.query('kind') ?? ''] ?? '1'
 	const owner = await viewLib(c)
-	const [dec, rows] = await Promise.all([
+	const [dec, rows, langs] = await Promise.all([
 		c.env.DB.prepare(`SELECT (year / 10) * 10 AS decade, COUNT(*) AS n FROM library WHERE owner = ? AND year > 0 AND ${kind} GROUP BY decade ORDER BY decade`)
 			.bind(owner)
 			.all(),
 		c.env.DB.prepare(`SELECT genres, director, COUNT(*) AS n FROM library WHERE owner = ? AND ${kind} GROUP BY genres, director`)
 			.bind(owner)
 			.all<{ genres: string | null; director: string | null; n: number }>(),
+		// Originalspråk (punkt 219) fra film_info; filmer uten treff eller uten hentet filminfo telles ikke
+		c.env.DB.prepare(
+			`SELECT fi.language AS name, COUNT(*) AS n FROM library JOIN film_info fi ON fi.media_type = library.media_type AND fi.tmdb_id = library.tmdb_id
+			 WHERE owner = ? AND ${kind} AND fi.language <> '' GROUP BY fi.language ORDER BY n DESC, name`,
+		)
+			.bind(owner)
+			.all<{ name: string; n: number }>(),
 	])
 	const genres = new Map<string, number>()
 	const directors = new Map<string, number>()
@@ -154,7 +165,7 @@ app.get('/api/library/facets', async (c) => {
 		for (const d of new Set(String(r.director ?? '').split('|').map((x) => x.trim()).filter(Boolean))) directors.set(d, (directors.get(d) ?? 0) + r.n)
 	}
 	const sorted = (m: Map<string, number>) => [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'nb')).map(([name, n]) => ({ name, n }))
-	return c.json({ decades: dec.results, genres: sorted(genres), directors: sorted(directors) })
+	return c.json({ decades: dec.results, genres: sorted(genres), directors: sorted(directors), languages: langs.results })
 })
 
 // Last ned ditt eget bibliotek som CSV (punkt 165; hele databasen kan bare admin ta kopi av og gjenopprette).

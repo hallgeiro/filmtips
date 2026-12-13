@@ -206,6 +206,7 @@ $('#modal-body').addEventListener('click', (e) => {
 		lib.director = '';
 		lib.genre = '';
 		lib.rating = '';
+		lib.lang = '';
 		clearLibQuery(); // søketeksten ville ellers også måtte passe («detoth» + André de Toth ga ingen filmer)
 		// Regi blant bidragene: ta også med bibliotekfilmer med navnet i regissørfeltet som TMDB ikke har regi for
 		const directs = role === 'director' || (role === 'all' && present.includes('director'));

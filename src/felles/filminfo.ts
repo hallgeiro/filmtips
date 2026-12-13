@@ -7,7 +7,8 @@ import type { Ctx } from './typer'
 // TMDB-svar lagres i `film_info`, så de ikke hentes på nytt. Maks 15 nye TMDB-oppslag per forespørsel; resten fylles ved neste
 // innlasting, eller alt på én gang med «🏷 Hent filminfo» (admin).
 export type FilmInfo = { director: string; runtime: number | null; genres: string } // director «A|B», genres «A | B» ('' = ingen funnet)
-// Land, originalspråk og TMDB-snitt (punkt 195) lagres også i film_info, men brukes bare av statistikken (src/statistikk.ts)
+// Land, originalspråk og TMDB-snitt (punkt 195) lagres også i film_info. Land og snitt brukes av statistikken (src/statistikk.ts);
+// originalspråket også av språknedtrekket over listene og Bibliotek (punkt 219)
 export const infoCache = new Map<string, FilmInfo>() // `${kind}:${id}`
 
 // TMDB sine TV-sjangre er sammensatte («Action & Adventure», «Sci-Fi & Fantasy»); de deles, så de passer med filmsjangrene
@@ -19,11 +20,12 @@ export const GENRE_SPLIT: Record<string, string[]> = {
 export const tmdbGenres = (list: any[] | undefined): string =>
 	[...new Set(((list ?? []) as any[]).flatMap((g) => GENRE_SPLIT[g?.name] ?? [String(g?.name ?? '').trim()]).filter(Boolean))].join(' | ')
 
-// Kolonnene runtime, director, genres og info_at til listespørringer (Sett, Vil se, lister): biblioteket først, så film_info.
+// Kolonnene runtime, director, genres, language (originalspråk fra film_info, punkt 219) og info_at til listespørringer (Sett, Vil se, lister): biblioteket først, så film_info.
 // Tabellaliaset `a` må ha tmdb_id og media_type, og spørringen må ha `filmInfoJoin(a)`.
 export const filmInfoCols = (a: string) => `COALESCE((SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = ${a}.tmdb_id AND l.media_type = ${a}.media_type), fi.runtime) AS runtime,
 		        COALESCE((SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = ${a}.tmdb_id AND l.media_type = ${a}.media_type AND l.director <> ''), NULLIF(fi.director, '')) AS director,
 		        COALESCE((SELECT MAX(l.genres) FROM library l WHERE l.tmdb_id = ${a}.tmdb_id AND l.media_type = ${a}.media_type AND l.genres <> ''), NULLIF(fi.genres, '')) AS genres,
+		        NULLIF(fi.language, '') AS language,
 		        fi.fetched_at AS info_at,`
 export const filmInfoJoin = (a: string) => `LEFT JOIN film_info fi ON fi.media_type = ${a}.media_type AND fi.tmdb_id = ${a}.tmdb_id`
 

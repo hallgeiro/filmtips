@@ -1,6 +1,6 @@
 // Nedtrekk for sjanger, regissør og karakter over listene (punkt 180): Bibliotek filtreres på serveren,
 // Sett, Vil se og lister får sjanger og regissør fra biblioteket eller tabellen film_info.
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { api, DB, lagSkjema, loggInn, loggInnAdmin } from './hjelp'
 
 let roy = ''
@@ -36,6 +36,30 @@ describe('Bibliotek: sjangre, regissører og karakter', () => {
 		expect(await titler('7-9')).toEqual(['C'])
 		expect(await titler('9-10')).toEqual(['A'])
 		expect(await titler('none')).toEqual(['B'])
+	})
+})
+
+describe('Originalspråk (punkt 219)', () => {
+	beforeAll(async () => {
+		await DB.batch([
+			DB.prepare(`INSERT INTO film_info (media_type, tmdb_id, language, countries) VALUES ('movie', 1, 'en', 'US'), ('movie', 3, 'en', 'US'), ('movie', 2, 'ja', 'JP')`),
+			DB.prepare(`UPDATE film_info SET language = 'it' WHERE media_type = 'movie' AND tmdb_id = 500`),
+		])
+	})
+	afterAll(async () => {
+		await DB.prepare(`DELETE FROM film_info WHERE tmdb_id IN (1, 2, 3)`).run()
+		await DB.prepare(`UPDATE film_info SET language = NULL WHERE tmdb_id = 500`).run()
+	})
+	it('Bibliotek: facets teller språk, og lang filtrerer', async () => {
+		const f = await api('/api/library/facets?owner=Roy', { cookie: roy })
+		expect(f.data.languages).toEqual([{ name: 'en', n: 2 }, { name: 'ja', n: 1 }])
+		const r = await api('/api/library?owner=Roy&lang=ja', { cookie: roy })
+		expect(r.data.results.map((m: any) => m.title)).toEqual(['B'])
+	})
+	it('Sett: hver film har originalspråket fra film_info', async () => {
+		const r = await api('/api/films/Roy', { cookie: roy })
+		expect(r.data.results.find((m: any) => m.tmdb_id === 500).language).toBe('it')
+		expect(r.data.results.find((m: any) => m.tmdb_id === 1).language).toBe('en')
 	})
 })
 
