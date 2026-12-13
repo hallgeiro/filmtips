@@ -2654,15 +2654,17 @@ $('#list-back').addEventListener('click', () => {
 });
 
 // Plakatvisning i lister (samme valg som Søk og Bibliotek): nummer i hjørnet, ◀ ▶ ✕ under kortet for dem som kan endre
-function listGridCard({ attr, cls = 'list-movie', poster, title, year, tv, rating, formats, runtime, genres, rank, controls = '', extra = '' }) {
+// bottom: legges nederst i kortet, så det står på linje på tvers av kortene i samme rad (f.eks. rollene på personsiden)
+function listGridCard({ attr, cls = 'list-movie', poster, title, year, tv, rating, formats, runtime, genres, rank, controls = '', extra = '', bottom = '' }) {
 	const meta = `${esc(year ?? '')}${tv ? ' · TV' : ''}`;
 	return `<div class="flex flex-col">
 		<button ${attr} class="${cls} flex w-full flex-1 flex-col justify-start text-left bg-slate-800 plakatkort overflow-hidden hover:ring-2 hover:ring-amber-400">
 			<div class="relative aspect-[2/3] bg-slate-700">${posterTag(poster, title)}${rank ? `<span class="absolute left-1 top-1 rounded-full bg-slate-900/85 px-2 py-0.5 text-sm font-bold text-amber-300">${rank}</span>` : ''}</div>
-			<div class="p-2">
+			<div class="${bottom ? 'flex flex-1 flex-col ' : ''}p-2">
 				${gridTitle(title, rating)}
 				<div class="text-xs text-slate-400">${withRuntime(meta, runtime)}</div>
 				${genreLine(genres)}${libBadge(formats)}${extra}
+				${bottom ? `<div class="pt-1" style="margin-top:auto">${bottom}</div>` : ''}
 			</div>
 		</button>
 		${controls ? `<div class="mt-1 flex justify-center gap-1">${controls}</div>` : ''}
@@ -4907,8 +4909,9 @@ function renderDirector() {
 								rating: f.avg_rating,
 								formats: f.library_formats,
 								runtime: f.runtime,
-								extra:
-									(dirState.role === 'all' ? `<div class="mt-1">${roleBadges(f)}</div>` : '') +
+								// Rollene nederst i kortet, så de står på linje i raden selv om titler og merker tar ulik høyde
+								bottom:
+									(dirState.role === 'all' ? `<div>${roleBadges(f)}</div>` : '') +
 									(f.as ? `<div class="mt-0.5 text-xs leading-tight text-slate-400">${dirState.role === 'actor' ? 'som ' : ''}${esc(f.as)}</div>` : ''),
 							})
 						);
