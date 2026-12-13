@@ -13,6 +13,8 @@ Skrevet 2026-12-09, sist oppdatert ved slutten av sjuende økt 2026-12-13 (punkt
 5. Sjekk hvilke pull requests som står åpne (`gh api repos/hallgeiro/filmtips/pulls`). PR #200 ble slått sammen 2026-12-13; PR-en for punkt 218 (sjangernavn) kan stå åpen.
 6. Fra sjette økt, fortsatt ubesvart: har han trykket «Hent filminfo» i admin-linjen (land, språk og TMDB-snitt, 5–15 minutter første gang), og importert Sight and Sound som liste fra Letterboxd (for «Oppdag»)?
 
+7. **Chatten holder full høyde** (punkt 220): etter sendt eller mottatt melding ble meldingslisten lav og høyt oppe på iPad. Spør om det er borte på iPad og iPhone (ikke prøvd med ekte tastatur).
+
 Samler (repo `hallgeiro/cd-samling`) har eget sesjonsnotat i `docs/sesjonsnotat.md` der, oppdatert i cd-samling PR #5.
 
 ## Hva prosjektet er

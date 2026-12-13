@@ -94,6 +94,7 @@ function chatEvent(m) {
 		chat.more = m.more;
 		chat.online = m.online;
 		renderChat(true);
+		fitChat();
 	} else if (m.type === 'msg') {
 		if (chat.msgs.some((x) => x.id === m.m.id)) return;
 		chat.msgs.push(m.m);
@@ -101,6 +102,7 @@ function chatEvent(m) {
 		const atBottom = chatAtBottom();
 		renderChatList();
 		if (atBottom || m.m.user === chat.user) chatScrollBottom();
+		fitChat();
 		if (chatOpen() && !document.hidden) chatMarkSeen();
 		renderChatDot();
 	} else if (m.type === 'older') {
@@ -121,6 +123,7 @@ function chatEvent(m) {
 	} else if (m.type === 'deleted') {
 		chat.msgs = chat.msgs.filter((x) => x.id !== m.id);
 		renderChatList();
+		fitChat();
 	} else if (m.type === 'error') {
 		alert(m.error);
 	}
@@ -257,23 +260,48 @@ const chatScrollBottom = () => {
 	b.scrollTop = b.scrollHeight;
 };
 
-// Meldingslisten fyller skjermen ned til skrivefeltet (og fanelinjen nederst på mobil)
+// Meldingslisten fyller skjermen ned til skrivefeltet (og fanelinjen nederst på mobil).
+// Punkt 219: Når skrivefeltet ikke har fokus, er tastaturet nede, og da brukes hele vinduet (innerHeight).
+// visualViewport brukes bare mens man skriver (mindre når tastaturet er oppe). iOS gir ofte
+// mellomverdier mens tastaturet glir eller appen hentes fram igjen, så fitChat() måler på nytt
+// litt senere, og etter hver ny melding, slik at en feil høyde aldri blir stående.
 function sizeChat() {
 	if (!chatOpen()) return;
 	const box = $('#chat-list');
 	const nav = document.querySelector('nav[role="tablist"]');
 	const navH = getComputedStyle(nav).position === 'fixed' ? nav.offsetHeight : 0;
 	const below = $('#chat-bottom').offsetHeight + navH + 12;
-	const vh = window.visualViewport?.height ?? window.innerHeight; // mindre når tastaturet er oppe på iPhone
-	const h = Math.max(160, vh - box.getBoundingClientRect().top - below);
-	box.style.height = `${h}px`;
+	const vv = window.visualViewport;
+	const typing = vv && document.activeElement === $('#chat-text');
+	const viewBottom = typing ? vv.offsetTop + vv.height : window.innerHeight || document.documentElement.clientHeight;
+	const h = Math.max(160, Math.round(viewBottom - box.getBoundingClientRect().top - below));
+	if (box.style.height !== `${h}px`) box.style.height = `${h}px`;
 }
-window.addEventListener('resize', () => {
-	const bottom = chatAtBottom();
-	sizeChat();
-	if (bottom) chatScrollBottom();
-});
-window.visualViewport?.addEventListener('resize', () => chatOpen() && sizeChat());
+// Mål nå, i neste bilde og etter at iOS er ferdig med animasjonen. Står man nederst, blir man der.
+let chatFitTimer = 0;
+function fitChat(now = true) {
+	if (!chatOpen()) return;
+	const run = () => {
+		if (!chatOpen()) return;
+		const bottom = chatAtBottom();
+		sizeChat();
+		if (bottom) chatScrollBottom();
+	};
+	if (now) {
+		run();
+		requestAnimationFrame(run);
+	}
+	clearTimeout(chatFitTimer);
+	chatFitTimer = setTimeout(run, 400);
+}
+window.addEventListener('resize', () => fitChat());
+window.addEventListener('scroll', () => fitChat(false), { passive: true });
+window.addEventListener('pageshow', () => fitChat());
+document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && fitChat());
+window.visualViewport?.addEventListener('resize', () => fitChat());
+window.visualViewport?.addEventListener('scroll', () => fitChat(false));
+$('#chat-text').addEventListener('focus', () => fitChat());
+$('#chat-text').addEventListener('blur', () => fitChat());
 
 // Kalles fra setTab() i public/js/sok.js
 function chatTab(tab) {
@@ -284,6 +312,7 @@ function chatTab(tab) {
 	requestAnimationFrame(() => {
 		sizeChat();
 		chatScrollBottom();
+		fitChat(false);
 	});
 	chatMarkSeen();
 }
