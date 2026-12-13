@@ -136,10 +136,12 @@
 			<div id="nights-list-view">
 				<form id="night-form" class="hidden bg-slate-800 rounded-xl p-3 mb-4 space-y-2">
 					<div class="text-sm font-semibold">Ny filmkveld</div>
-					<input id="night-title" maxlength="100" placeholder="Tittel, f.eks. Fredagskveld" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-base" />
+					<label for="night-title" class="block text-xs text-slate-400">Tittel</label>
+					<input id="night-title" maxlength="100" placeholder="f.eks. Fredagskveld" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-base" />
 					<label for="night-date" class="block text-xs text-slate-400">Dato (trykk for å velge i kalenderen)</label>
 					<input id="night-date" type="date" class="block w-full min-h-[44px] rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-base" />
-					<input id="night-note" maxlength="500" placeholder="Notat (valgfritt), f.eks. tid og sted" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-base" />
+					<label for="night-note" class="block text-xs text-slate-400">Notat (valgfritt)</label>
+					<input id="night-note" maxlength="500" placeholder="f.eks. tid og sted" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-base" />
 					<div class="text-xs text-slate-400">Hvem inviteres? De som ikke er krysset av, ser ikke kvelden.</div>
 					<div id="night-invite" class="flex flex-wrap gap-2"></div>
 					<button class="w-full rounded-lg bg-amber-400 text-slate-900 font-semibold py-2">Opprett filmkveld</button>
@@ -373,10 +375,11 @@
 			<form id="fix-info" class="space-y-2 rounded-lg border border-slate-700 p-2">
 				<div class="text-sm font-semibold">Tittel, år og regissør</div>
 				<p class="text-xs text-slate-400">Rett for hånd, f.eks. når filnavnet fra Plex er blitt tittel.</p>
+				<label for="fix-info-title" class="block text-xs text-slate-400">Tittel</label>
 				<input id="fix-info-title" maxlength="200" placeholder="Tittel" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm" />
 				<div class="flex gap-2">
-					<input id="fix-info-year" type="number" inputmode="numeric" min="1880" max="2100" placeholder="År" class="w-24 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm" />
-					<input id="fix-info-director" maxlength="200" placeholder="Regissør (flere: A | B)" class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm" />
+					<div class="w-24"><label for="fix-info-year" class="block text-xs text-slate-400">År</label><input id="fix-info-year" type="number" inputmode="numeric" min="1880" max="2100" placeholder="År" class="w-24 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm" /></div>
+					<div class="min-w-0 flex-1"><label for="fix-info-director" class="block text-xs text-slate-400">Regissør (flere: A | B)</label><input id="fix-info-director" maxlength="200" placeholder="f.eks. A | B" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm" /></div>
 				</div>
 				<div class="flex items-center gap-3"><button class="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900">Lagre</button><span id="fix-info-msg" class="text-xs"></span></div>
 			</form>

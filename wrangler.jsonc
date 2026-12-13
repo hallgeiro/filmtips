@@ -4,7 +4,7 @@
 	"main": "src/index.ts",
 	"compatibility_date": "2026-11-20",
 	// Egne domener (begge sonene ligger i Cloudflare). Opprettes ved deploy.
-	// filmtip.fun (kjøpt 2026-12-13, punkt 213) er hovedadressen; den gamle adressen virker fortsatt.
+	// filmtip.fun (kjøpt 2026-12-13, punkt 214) er hovedadressen; den gamle adressen virker fortsatt.
 	"routes": [
 		{ "pattern": "filmtips.hallgeirolsen.com", "custom_domain": true },
 		{ "pattern": "filmtip.fun", "custom_domain": true },

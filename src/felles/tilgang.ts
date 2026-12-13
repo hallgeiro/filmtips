@@ -4,7 +4,7 @@ import type { Bindings, Ctx } from './typer'
 
 export const ADMIN_COOKIE = 'filmtips_admin'
 export const IDENTITY_COOKIE = 'filmtips_user'
-// Ny versjon i signaturene logger alle ut (punkt 213: v2 → v3 for brukere, v1 → v2 for admin, ved bytte til filmtip.fun).
+// Ny versjon i signaturene logger alle ut (punkt 214: v2 → v3 for brukere, v1 → v2 for admin, ved bytte til filmtip.fun).
 export const ADMIN_LABEL = 'filmtips-admin-v2'
 export const COOKIE_MAX_AGE = 60 * 60 * 24 * 90 // 90 dager
 export const enc = new TextEncoder()

@@ -7,7 +7,7 @@ endringer, og legg nye punkter i kronologien når noe endres. Oppsett: [README.m
 Status, arbeidsregler, lærdom og oppstartsprompt: [docs/sesjonsnotat.md](docs/sesjonsnotat.md). **Les først.**
 Plan for eventuell flytting til egen server: [docs/flytting.md](docs/flytting.md).
 
-Live: <https://filmtip.fun> (fra punkt 213; appen heter «Filmtip» for brukerne) og <https://filmtips.hallgeirolsen.com>. Språk i appen, kommentarer og dokumentasjon: norsk bokmål.
+Live: <https://filmtip.fun> (fra punkt 214; appen heter «Filmtip» for brukerne) og <https://filmtips.hallgeirolsen.com>. Språk i appen, kommentarer og dokumentasjon: norsk bokmål.
 
 ## Dokumentasjon (gjelder alltid i dette repoet)
 
