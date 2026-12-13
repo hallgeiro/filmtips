@@ -2,15 +2,18 @@
 
 Skrevet 2026-12-09, sist oppdatert ved slutten av sjuende økt 2026-12-13 (punkt 204–216: kodefilene delt opp, Anbefalinger under Lister, rollene på linje, kalenderforklaring i Statistikk, kontrast og etiketter, navnet «Filmtip» og domenet filmtip.fun). Eieren tar pause etter denne økta. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Sjuende økt», «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
 
-## Start her neste sesjon (oppdatert ved slutten av sjuende økt 2026-12-13, før eierens pause)
+## Start her neste sesjon (oppdatert 2026-12-13 etter sjuende økt: PR #200 åpen, filmtip.fun virker)
 
-**Claude: si dette til Hallgeir først, før noe annet.** Han har hatt pause en stund, så hold det kort.
+**Claude: si dette til Hallgeir først, før noe annet.** Hold det kort.
 
-1. **Sjekk det nye domenet.** Ved slutten av økta (ca. kl. 10:10 norsk tid 2026-12-13) svarte `https://www.filmtip.fun` med innloggingssiden «Filmtip», men `https://filmtip.fun` (uten www) svarte ikke. Trolig DNS eller sertifikat som ikke var ferdig. Sjekk begge i den innebygde nettleseren (skallet i skyøkta når ikke live-siden). Svarer `filmtip.fun` fortsatt ikke: be eieren se i Cloudflare → Workers & Pages → filmtips → Settings → Domains & Routes om `filmtip.fun` står som «Active», og ellers legge det til med «+ Add» → Custom domain. Spør også om alle i familien har logget inn igjen (alle ble logget ut, punkt 214) og lagt appen til på hjemskjermen fra den nye adressen.
-2. **Spør hva han har merket** etter dagens endringer (ingenting er bekreftet av ham ennå): kodefilene delt opp (skal ikke merkes), Anbefalinger under Lister, rollene på linje på personsiden, fargeforklaringen i kalenderen i Statistikk, sterkere kontrast, navnet «Filmtip».
-3. **Vis to-do-listen** i «Bestemt for neste økt» (punkt 1–15) og spør hva som er viktigst. Forslag til rekkefølge: rest av UI-gjennomgangen (0b, små rettelser), «Stream» (12), test av filmkveld med ekte data (2), bruksanvisning (3), TV-visning (4).
-4. Sjekk at ingen pull requests står åpne (`gh api repos/hallgeiro/filmtips/pulls`). Ved slutten av sjuende økt stod bare dokumentasjons-PR-en for denne oppsummeringen, og den ble slått sammen.
-5. Fra sjette økt, fortsatt ubesvart: har han trykket «Hent filminfo» i admin-linjen (land, språk og TMDB-snitt, 5–15 minutter første gang), og importert IMDb Top 250 / Sight and Sound som lister fra Letterboxd (for «Oppdag»)?
+1. **PR #200 (lister over 200 filmer) står åpen og venter på ja fra eieren.** Eieren importerte IMDb Top 250 fra Letterboxd 2026-12-13, men bare 200 kom inn (lagret som «imdb 200»). Årsak: fast grense `MAX_LIST_ITEMS = 200`. PR #200 ([lenke](https://github.com/hallgeiro/filmtips/pull/200)) hever grensen til 10 000 (eieren mente 1 000 kunne være for lavt), lagrer filmene 1 000 per spørring og viser listen 500 om gangen. Ingen D1-endring. Sjekk at «Tester» er grønn, spør «Skal jeg slå sammen?». **Når den er ute:** be eieren slette «imdb 200» og importere CSV-filen på nytt, så alle 250 kommer inn i riktig rekkefølge. Detaljer i punkt 217 i ARBEIDSLOGG (på grenen til PR #200).
+2. **Gjort etter PR #199 (bekreftet av eieren 2026-12-13):** filmtip.fun virker, og eieren har lagt appen til på hjemskjermen via ☰ → Del i Safari. Spør om resten av familien har logget inn igjen fra den nye adressen.
+3. **Spør hva han har merket** etter sjuende økt: Anbefalinger under Lister, rollene på linje på personsiden, fargeforklaringen i kalenderen i Statistikk, sterkere kontrast, navnet «Filmtip».
+4. **Vis to-do-listen** i «Bestemt for neste økt» (punkt 1–15) og spør hva som er viktigst. Forslag til rekkefølge: rest av UI-gjennomgangen (0b, små rettelser), «Stream» (12), test av filmkveld med ekte data (2), bruksanvisning (3), TV-visning (4).
+5. Sjekk hvilke pull requests som står åpne (`gh api repos/hallgeiro/filmtips/pulls`). Ved slutten av økta 2026-12-13 sto bare PR #200 åpen.
+6. Fra sjette økt, fortsatt ubesvart: har han trykket «Hent filminfo» i admin-linjen (land, språk og TMDB-snitt, 5–15 minutter første gang), og importert Sight and Sound som liste fra Letterboxd (for «Oppdag»)?
+
+Samler (repo `hallgeiro/cd-samling`) har eget sesjonsnotat i `docs/sesjonsnotat.md` der, oppdatert i cd-samling PR #5.
 
 ## Hva prosjektet er
 
@@ -405,8 +408,8 @@ Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloud
 
 START
 1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–216). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
-2. Sjekk at ingen pull requests står åpne (gh api repos/hallgeiro/filmtips/pulls).
-3. Følg «Start her neste sesjon» øverst i sesjonsnotatet først (sjekk filmtip.fun, spør hva jeg har merket). Sjuende økt 2026-12-13 (204–216: kodefilene delt opp, Anbefalinger under Lister, kontrast, navnet «Filmtip» og filmtip.fun) står oppsummert i sesjonsnotatet; ingenting fra den er bekreftet av meg ennå. Høyst to oppgaver (tråder) samtidig. Lag deretter en oppgaveliste fra «Bestemt for neste økt» og spør hva som er viktigst (bl.a. resten av UI-gjennomgangen, «Stream»-knapp for strømming i Norge, test av filmkveld, enkel bruksanvisning, TV-visning for Google TV, Node 20-varselet i «Tester»). Feile TMDB-treff og TV-titlene retter jeg selv (punkt 5–6).
+2. Sjekk hvilke pull requests som står åpne (gh api repos/hallgeiro/filmtips/pulls). PR #200 (lister opptil 10 000 filmer) sto åpen 2026-12-13 og venter på ja.
+3. Følg «Start her neste sesjon» øverst i sesjonsnotatet først (PR #200 og «imdb 200», spør hva jeg har merket). Sjuende økt 2026-12-13 (204–216: kodefilene delt opp, Anbefalinger under Lister, kontrast, navnet «Filmtip» og filmtip.fun) står oppsummert i sesjonsnotatet; ingenting fra den er bekreftet av meg ennå. Høyst to oppgaver (tråder) samtidig. Lag deretter en oppgaveliste fra «Bestemt for neste økt» og spør hva som er viktigst (bl.a. resten av UI-gjennomgangen, «Stream»-knapp for strømming i Norge, test av filmkveld, enkel bruksanvisning, TV-visning for Google TV, Node 20-varselet i «Tester»). Feile TMDB-treff og TV-titlene retter jeg selv (punkt 5–6).
 
 SLIK ER DET SATT OPP
 - Kode: src/index.ts (setter sammen backend; koden ligger i src/felles/ og src/ruter/, se «Hvor ligger koden» i ARBEIDSLOGG), public/js/*.js (appen i 14 filer som lastes i rekkefølge; kode som kjører ved lasting kan bare bruke navn fra samme eller tidligere fil, se «Hvor ligger koden (app)» i ARBEIDSLOGG), public/index.html, public/lys.css (lyst utseende, standard; det gamle mørke skal ikke endres), public/ikoner.svg + public/ikoner.css (Lucide-ikoner, ik('navn') i public/js/; bruk ikoner, ikke emoji, i nye knapper), public/tailwind.css (bygget), public/tema.js, public/_headers (CSP), public/manifest.webmanifest, schema.sql, wrangler.jsonc (D1, R2-binding BACKUP, version_metadata, nattlig cron), test/ (Vitest), docs/migreringer/ (SQL kjørt i D1).
