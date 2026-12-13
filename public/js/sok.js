@@ -8,13 +8,17 @@ function setTab(tab) {
 		listsSub = 'feed';
 		tab = 'lists';
 	}
+	// Stream (punkt 225) åpnes fra Søk og er en egen visning, med Søk markert i fanelinjen
+	const stream = tab === 'stream';
+	if (stream) tab = 'search';
 	document.querySelectorAll('.tab').forEach((b) => {
 		const on = b.dataset.tab === tab;
 		b.classList.toggle('bg-amber-400', on);
 		b.classList.toggle('text-slate-900', on);
 		b.classList.toggle('bg-slate-800', !on);
 	});
-	$('#tab-search').classList.toggle('hidden', tab !== 'search');
+	$('#tab-search').classList.toggle('hidden', tab !== 'search' || stream);
+	$('#tab-stream').classList.toggle('hidden', !stream);
 	$('#tab-library').classList.toggle('hidden', tab !== 'library');
 	$('#tab-nights').classList.toggle('hidden', tab !== 'nights');
 	$('#tab-lists').classList.toggle('hidden', tab !== 'lists');
@@ -27,6 +31,7 @@ function setTab(tab) {
 	if (tab === 'nights') loadNights();
 	if (tab === 'library') loadLibrary(true);
 	if (tab === 'stats') loadStats(); // public/statistikk.js (punkt 189)
+	if (stream) loadStream(); // public/js/strom.js (punkt 222)
 }
 document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
 

@@ -12,18 +12,15 @@ function applyListsSub() {
 	const want = listsSub === 'want';
 	const fix = listsSub === 'fix';
 	const feed = listsSub === 'feed';
-	const stream = listsSub === 'stream';
-	$('#lists-main').classList.toggle('hidden', seen || want || fix || feed || stream);
+	$('#lists-main').classList.toggle('hidden', seen || want || fix || feed);
 	$('#tab-seen').classList.toggle('hidden', !seen);
 	$('#tab-want').classList.toggle('hidden', !want);
 	$('#tab-fix').classList.toggle('hidden', !fix);
 	$('#tab-feed').classList.toggle('hidden', !feed);
-	$('#tab-stream').classList.toggle('hidden', !stream);
 	if (seen) loadSeen();
 	else if (want) loadWant();
 	else if (fix) loadFix();
 	else if (feed) loadFeed();
-	else if (stream) loadStream();
 	else loadLists();
 }
 const feedVisible = () => !$('#tab-lists').classList.contains('hidden') && !$('#tab-feed').classList.contains('hidden');
