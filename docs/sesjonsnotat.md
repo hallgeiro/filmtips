@@ -10,7 +10,7 @@ Skrevet 2026-12-09, sist oppdatert ved slutten av sjuende økt 2026-12-13 (punkt
 2. **Gjort etter PR #199 (bekreftet av eieren 2026-12-13):** filmtip.fun virker, og eieren har lagt appen til på hjemskjermen via ☰ → Del i Safari. Spør om resten av familien har logget inn igjen fra den nye adressen.
 3. **Spør hva han har merket** etter sjuende økt: Anbefalinger under Lister, rollene på linje på personsiden, fargeforklaringen i kalenderen i Statistikk, sterkere kontrast, navnet «Filmtip».
 4. **Vis to-do-listen** i «Bestemt for neste økt» (punkt 1–15) og spør hva som er viktigst. Forslag til rekkefølge: rest av UI-gjennomgangen (0b, små rettelser), «Stream» (12), test av filmkveld med ekte data (2), bruksanvisning (3), TV-visning (4).
-5. Sjekk hvilke pull requests som står åpne (`gh api repos/hallgeiro/filmtips/pulls`). PR #200 ble slått sammen 2026-12-13; PR-en for punkt 218 (sjangernavn) kan stå åpen. PR-en for punkt 219 (språknedtrekk) kan stå åpen; etter sammenslåing må «Hent filminfo» kjøres.
+5. Sjekk hvilke pull requests som står åpne (`gh api repos/hallgeiro/filmtips/pulls`). PR #200 ble slått sammen 2026-12-13; PR-en for punkt 218 (sjangernavn) kan stå åpen. PR #203 (punkt 219–220, språknedtrekk og Bibliotek på «Alle») er slått sammen; spør om «Hent filminfo» er kjørt.
 6. Fra sjette økt, fortsatt ubesvart: har han trykket «Hent filminfo» i admin-linjen (land, språk og TMDB-snitt, 5–15 minutter første gang), og importert Sight and Sound som liste fra Letterboxd (for «Oppdag»)?
 
 Samler (repo `hallgeiro/cd-samling`) har eget sesjonsnotat i `docs/sesjonsnotat.md` der, oppdatert i cd-samling PR #5.
@@ -285,7 +285,7 @@ Eieren importerte IMDb Top 250 fra Letterboxd, men bare 200 kom inn (lagret som 
 
 Samme dag: sjangeren «Foreign» (fra CLZ) vises som «Ikke-engelskspråklig» i stedet for «Utenlandsk», som ikke er en sjanger (punkt 218).
 
-Samme dag: nedtrekk for originalspråk over lister, Sett, Vil se og Bibliotek, med norske språknavn og antall filmer (punkt 219). Språket kommer fra «Hent filminfo», som nå også henter for hele biblioteket. **Eieren må trykke «Hent filminfo» i admin-linjen én gang** etter sammenslåing, ellers mangler språk for de fleste bibliotekfilmene (menyen viser bare filmer med kjent språk). Ikke testet mot ekte data. I samme PR: Bibliotek starter på «Alle» i stedet for «Fysisk bibliotek», og alle filtre nullstilles når man bytter bibliotek (punkt 220).
+Samme dag: nedtrekk for originalspråk over lister, Sett, Vil se og Bibliotek, med norske språknavn og antall filmer (punkt 219). Språket kommer fra «Hent filminfo», som nå også henter for hele biblioteket. **Eieren må trykke «Hent filminfo» i admin-linjen én gang** etter sammenslåing, ellers mangler språk for de fleste bibliotekfilmene (menyen viser bare filmer med kjent språk). Ikke testet mot ekte data. I samme PR: Bibliotek starter på «Alle» i stedet for «Fysisk bibliotek», og alle filtre nullstilles når man bytter bibliotek (punkt 220). Slått sammen (PR #203) 2026-12-13 etter ja fra eieren; «Tester» og «Workers Builds» grønne. Ikke bekreftet live av eieren, og «Hent filminfo» er ikke kjørt ennå.
 
 ## Sjuende økt 2026-12-13 (kort)
 
