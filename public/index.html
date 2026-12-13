@@ -4,12 +4,12 @@
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<meta name="theme-color" content="#0f172a" />
-	<title>Filmtips</title>
+	<title>Filmtip</title>
 	<!-- «Legg til på startskjermen» (punkt 154): ikon og navn når appen legges på telefonens hjemskjerm -->
 	<link rel="manifest" href="/manifest.webmanifest" />
 	<link rel="icon" type="image/png" sizes="192x192" href="/ikon/ikon-192.png" />
 	<link rel="apple-touch-icon" href="/ikon/apple-touch-icon.png" />
-	<meta name="apple-mobile-web-app-title" content="Filmtips" />
+	<meta name="apple-mobile-web-app-title" content="Filmtip" />
 	<script src="/tema.js"></script>
 	<!-- Tailwind ferdigbygd (npm run css, punkt 158), ikke Play CDN -->
 	<link rel="stylesheet" href="/tailwind.css" />
@@ -40,7 +40,7 @@
 	<!-- Innlogging -->
 	<section id="login" class="hidden min-h-screen flex items-center justify-center p-6">
 		<form id="pin-login-form" class="w-full max-w-sm bg-slate-800 rounded-2xl p-6 space-y-4 shadow-xl">
-			<h1 class="text-2xl font-bold"><svg class="ik ik-logo" aria-hidden="true"><use href="/ikoner.svg#clapperboard"></use></svg> Filmtips</h1>
+			<h1 class="text-2xl font-bold"><svg class="ik ik-logo" aria-hidden="true"><use href="/ikoner.svg#clapperboard"></use></svg> Filmtip</h1>
 			<select id="login-user" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-4 py-3"></select>
 			<p id="login-help" class="text-slate-400 text-sm"></p>
 			<input id="login-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="PIN (6 siffer)"
@@ -55,7 +55,7 @@
 	<!-- Hovedapp -->
 	<div id="app" class="hidden max-w-3xl mx-auto px-4 pb-16">
 		<header class="sticky top-0 z-10 bg-slate-900/95 backdrop-blur py-3 flex items-center gap-3">
-			<h1 class="text-xl font-bold shrink-0"><a id="home" href="/" title="Til start"><svg class="ik ik-logo" aria-hidden="true"><use href="/ikoner.svg#clapperboard"></use></svg> Filmtips</a></h1>
+			<h1 class="text-xl font-bold shrink-0"><a id="home" href="/" title="Til start"><svg class="ik ik-logo" aria-hidden="true"><use href="/ikoner.svg#clapperboard"></use></svg> Filmtip</a></h1>
 			<select id="user" class="ml-auto min-w-0 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm">
 			</select>
 			<button id="admin" class="text-slate-400 hover:text-slate-200 text-sm" title="Admin"></button>

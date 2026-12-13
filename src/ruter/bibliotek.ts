@@ -170,7 +170,7 @@ app.get('/api/library/export', async (c) => {
 	}
 	const csv = '\ufeff' + [cols.join(';'), ...results.map((r) => cols.map((k) => cell(r[k])).join(';'))].join('\r\n') + '\r\n'
 	const day = new Date().toISOString().slice(0, 10)
-	const file = `filmtips-bibliotek-${owner.normalize('NFD').replace(/[^A-Za-z0-9]+/g, '-')}-${day}.csv`
+	const file = `filmtip-bibliotek-${owner.normalize('NFD').replace(/[^A-Za-z0-9]+/g, '-')}-${day}.csv`
 	return new Response(csv, { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${file}"` } })
 })
 

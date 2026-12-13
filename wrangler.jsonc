@@ -3,8 +3,13 @@
 	"name": "filmtips",
 	"main": "src/index.ts",
 	"compatibility_date": "2026-11-20",
-	// Eget domene (hallgeirolsen.com ligger i Cloudflare). Opprettes ved deploy.
-	"routes": [{ "pattern": "filmtips.hallgeirolsen.com", "custom_domain": true }],
+	// Egne domener (begge sonene ligger i Cloudflare). Opprettes ved deploy.
+	// filmtip.fun (kjøpt 2026-12-13, punkt 214) er hovedadressen; den gamle adressen virker fortsatt.
+	"routes": [
+		{ "pattern": "filmtips.hallgeirolsen.com", "custom_domain": true },
+		{ "pattern": "filmtip.fun", "custom_domain": true },
+		{ "pattern": "www.filmtip.fun", "custom_domain": true }
+	],
 	"observability": {
 		"enabled": true
 	},

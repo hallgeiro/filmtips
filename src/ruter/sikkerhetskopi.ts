@@ -47,7 +47,7 @@ app.get('/api/admin/backup', async (c) => {
 	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
 	const day = new Date().toISOString().slice(0, 10)
 	return new Response(await makeBackup(c.env), {
-		headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="filmtips-sikkerhetskopi-${day}.json"` },
+		headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="filmtip-sikkerhetskopi-${day}.json"` },
 	})
 })
 
@@ -65,7 +65,7 @@ app.get('/api/admin/backups/:name', async (c) => {
 	if (!c.env.BACKUP || !/^[\w.-]+\.json$/.test(name)) return c.json({ error: 'Ikke funnet' }, 404)
 	const obj = await c.env.BACKUP.get(`natt/${name}`)
 	if (!obj) return c.json({ error: 'Ikke funnet' }, 404)
-	return new Response(obj.body, { headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="filmtips-${name}"` } })
+	return new Response(obj.body, { headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="filmtip-${name}"` } })
 })
 
 // ---------- Gjenoppretting fra sikkerhetskopi (admin) ----------

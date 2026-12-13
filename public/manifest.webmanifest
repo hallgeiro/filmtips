@@ -1,7 +1,7 @@
 {
-	"name": "Filmtips",
-	"short_name": "Filmtips",
-	"description": "Filmtips for familie og venner",
+	"name": "Filmtip",
+	"short_name": "Filmtip",
+	"description": "Filmtip for familie og venner",
 	"lang": "nb",
 	"start_url": "/",
 	"scope": "/",
