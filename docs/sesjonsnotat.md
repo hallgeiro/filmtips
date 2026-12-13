@@ -142,7 +142,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Inviterte til filmkveld (167) | Den som oppretter en kveld krysser av hvem som inviteres; andre ser verken kvelden, varselet eller ønskene (sjekket på serveren). «Endre» i kvelden. Eldre kvelder er for alle. Ny tabell `night_invites` | Slått sammen (PR #145) 2026-12-11, bygget grønt. Tabellen `night_invites` laget i D1 2026-12-11 etter eierens ja. Admin ser alle kvelder. **Ikke bekreftet live** Prøvd med tester og i Chromium mot lokal D1, ikke live |
 | Nedlasting på iPhone (168) | «⬇ Last ned mitt bibliotek» og andre nedlastinger åpner delingsarket i hjemskjerm-appen (felles `saveFile()`), i stedet for en forhåndsvisning uten lukkeknapp | Slått sammen (PR #146) 2026-12-11. Prøvd i Chromium, **ikke på iPhone** |
 | «📀 HO 19» samlet (169) | Hardt mellomrom i bibliotekmerket på personsiden og personkort, så «HO» og «19» ikke deles over to linjer | Slått sammen (PR #148) 2026-12-11. **Ikke bekreftet på mobil** |
-| Anbefalinger under Lister (204) | Egen fane fjernet (teksten gikk utenfor knappen); «Anbefalinger» er en linje øverst i Lister og åpnes der, med «← Alle lister». Fanelinjen har seks faner | PR åpnet 2026-12-13, **ikke slått sammen** |
+| Anbefalinger under Lister (204) | Egen fane fjernet (teksten gikk utenfor knappen); «Anbefalinger» er en linje øverst i Lister og åpnes der, med «← Alle lister». Fanelinjen har seks faner | Slått sammen (PR #190) 2026-12-13, ute på live-siden. **Ikke bekreftet** av eieren |
 | Alt eldre | Se [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md) punkt 1–44 | Live |
 
 - **Databasen:** tabellen `film_list_members` ble opprettet i remote D1 2026-12-09 (etter at brukeren ba om det) før PR #9. Uten PR #9 i `main` brukes den ikke.
