@@ -1,6 +1,6 @@
 // Filmtips: Cloudflare Worker (Hono) med D1. Denne filen setter bare sammen appen; selve koden ligger i
 // src/felles/ (hjelpere som brukes av flere deler) og src/ruter/ (API-rutene, én fil per tema). Se «Hvor ligger
-// koden» i ARBEIDSLOGG.md. Oppdelt fra én stor fil i punkt 206, uten å endre oppførsel.
+// koden» i ARBEIDSLOGG.md. Oppdelt fra én stor fil i punkt 207, uten å endre oppførsel.
 //
 // REKKEFØLGEN UNDER BETYR NOE. Hono kjører mellomvare og ruter i den rekkefølgen de legges inn, og en mellomvare
 // gjelder bare rutene som kommer etter den. Derfor:
