@@ -144,7 +144,7 @@ app.patch('/api/admin/library/:id', async (c) => {
 // ---------- Eget cover (admin) ----------
 // For titler uten plakat hos TMDB. Nettleseren gjør bildet lite (ca. 342 px bredt, JPEG) og sender det som data-URL.
 // Bildet lagres i tabellen `covers` (D1), og `library.poster_path` settes til `/api/cover/<id>?v=<tid>`.
-// posterTag i app.js bruker slike stier direkte i stedet for TMDB-adressen. En senere TMDB-match beholder eget cover.
+// posterTag i public/js/sok.js bruker slike stier direkte i stedet for TMDB-adressen. En senere TMDB-match beholder eget cover.
 export const COVER_RE = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/
 app.post('/api/admin/library/:id/cover', async (c) => {
 	const id = Number(c.req.param('id'))

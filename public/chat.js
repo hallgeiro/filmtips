@@ -2,7 +2,7 @@
  * Ett felles chatrom i sanntid via WebSocket (/api/chat → Durable Object ChatRoom i src/chat.ts).
  * Forbindelsen åpnes når navnet er bekreftet med PIN og holdes åpen mens appen er åpen, så «Pålogget» viser hvem som er
  * inne i appen, og Chat-fanen får en prikk ved nye meldinger. Bruker $, esc, ik, me, identity, isAdmin, setTab,
- * openMovie, closeModal og currentModalMovie fra app.js (lastes før denne filen).
+ * openMovie, closeModal og currentModalMovie fra public/js/ (lastes før denne filen).
  */
 const chat = {
 	ws: null,
@@ -21,7 +21,7 @@ const chat = {
 const chatSeenKey = () => `filmtips_chat_sett_${chat.user || ''}`;
 const chatOpen = () => !$('#tab-chat').classList.contains('hidden');
 
-// Kalles fra refreshConfig() i app.js når navnet er kjent eller endret
+// Kalles fra refreshConfig() i public/js/innlogging.js når navnet er kjent eller endret
 function chatStart() {
 	const who = identity || null;
 	if (who === chat.user && chat.ws) return;
@@ -275,7 +275,7 @@ window.addEventListener('resize', () => {
 });
 window.visualViewport?.addEventListener('resize', () => chatOpen() && sizeChat());
 
-// Kalles fra setTab() i app.js
+// Kalles fra setTab() i public/js/sok.js
 function chatTab(tab) {
 	const on = tab === 'chat';
 	document.querySelector('#app > footer, #app footer')?.classList.toggle('hidden', on);

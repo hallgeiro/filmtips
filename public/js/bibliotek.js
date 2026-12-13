@@ -1,0 +1,526 @@
+// Bibliotek, filmrad i listevisning og nedtrekkene for sjanger, regissør og karakter.
+// Del av appen (punkt 210): vanlige skriptfiler som lastes i rekkefølge fra index.html og deler globale navn.
+
+/* ---------- Bibliotek (CLZ) ---------- */
+const FORMAT_FILTERS = ['4K UHD', 'Blu-ray', 'DVD', 'Digital'];
+const lib = { view: 'grid', kind: 'physical', q: '', format: '', review: false, tv: false, sort: 'title', decade: 0, director: '', genre: '', rating: '', person: null, facets: null, lastKey: null, offset: 0, total: 0, timer: null };
+const firstDirector = (d) => String(d ?? '').split('|')[0].trim();
+
+const fmtLabel = (f) => (f === 'Digital' ? 'Fil' : f);
+
+// 📀-merket viser alle bibliotekene som har filmen (punkt 151). Serveren sender formatene med eieren foran:
+// «Hallgeir:Blu-ray|Roy:DVD». Formater uten eier (radene i Bibliotek) hører til biblioteket som vises.
+const ownerIni = (o) => initials[o] || String(o).split(/\s+/).map((w) => w[0] || '').join('').toUpperCase();
+const ownedTag = (owner, formats) => String(formats ?? '').split('|').filter(Boolean).map((f) => `${owner}:${f}`).join('|');
+function byOwner(formats) {
+	const m = new Map();
+	for (const raw of String(formats ?? '').split('|')) {
+		const t = raw.trim();
+		if (!t) continue;
+		const i = t.indexOf(':');
+		const owner = i > 0 ? t.slice(0, i) : '';
+		const f = i > 0 ? t.slice(i + 1) : t;
+		if (!m.has(owner)) m.set(owner, new Set());
+		m.get(owner).add(f);
+	}
+	// Ditt eget bibliotek først, så de andre i fast rekkefølge
+	return [...m.entries()].sort((a, b) => (b[0] === myLibrary) - (a[0] === myLibrary) || a[0].localeCompare(b[0], 'nb')).map(([owner, set]) => ({ owner, formats: [...set] }));
+}
+// Bytt ut ditt eget biblioteks del av en merket formatliste (etter legg til / fjern i filmvinduet)
+const retagOwn = (formats, own) =>
+	[...String(formats ?? '').split('|').filter((t) => t && !t.startsWith(`${myLibrary}:`)), ...String(own ?? '').split('|').filter(Boolean).map((f) => `${myLibrary}:${f}`)].join('|') || null;
+
+// Antall filmer per bibliotek, f.eks. «📀 HO 19 · RR 2» (personkort og personside, punkt 165). by: { eier: antall }
+const ownersFirst = (a, b) => (b === myLibrary) - (a === myLibrary) || a.localeCompare(b, 'nb');
+function ownerCounts(by) {
+	const list = Object.entries(by || {}).filter(([, n]) => n > 0).sort((a, b) => ownersFirst(a[0], b[0]));
+	if (!list.length) return '';
+	// Hardt mellomrom (&nbsp;) holder «📀 HO 19» samlet på smal skjerm; brytes bare mellom bibliotekene
+	return `${ik('disc-3')}&nbsp;${list.map(([o, n]) => `<span title="${esc(genitive(o))} bibliotek" class="${o === myLibrary ? 'font-semibold text-amber-300' : ''}">${esc(ownerIni(o))}&nbsp;${n}</span>`).join(' · ')}`;
+}
+// Filmer per eier ut fra merkede formater (library_formats «Hallgeir:Blu-ray|Roy:DVD»)
+function filmsByOwner(films) {
+	const by = {};
+	for (const f of films) for (const g of byOwner(f.library_formats)) if (g.owner) (by[g.owner] ??= []).push(f);
+	return by;
+}
+
+function libBadge(formats) {
+	const groups = byOwner(formats);
+	if (!groups.length) return '';
+	const order = (f) => FORMAT_FILTERS.indexOf(f);
+	const pills = groups.map(({ owner, formats: fs }) => {
+		const mine = !owner || owner === myLibrary;
+		const cls = mine ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-emerald-900/60 text-emerald-300';
+		const list = fs.sort((a, b) => order(a) - order(b)).map(fmtLabel).map(esc).join(' · ');
+		const who = owner ? `${esc(ownerIni(owner))} ` : '';
+		return `<span title="${owner ? `${esc(genitive(owner))} bibliotek` : 'Biblioteket'}" class="lib-pill${mine ? ' lib-pill-mine' : ''} inline-block rounded-full ${cls} text-xs px-2 py-1">${ik('disc-3')} ${who}${list}</span>`;
+	});
+	return `<div class="mt-2 flex flex-wrap gap-1">${pills.join('')}</div>`;
+}
+
+/* ---------- Filmrad i listevisning (som CLZ Movies) ---------- */
+// Plakaten over hele radhøyden, stor tittel, år og snittkarakter øverst til høyre,
+// format og spilletid nederst til venstre, dato nederst til høyre.
+const FMT_SHORT = { 'Blu-ray': 'Blu-ray', '4K UHD': '4K', DVD: 'DVD', Digital: 'Fil' };
+// Formatbrikker i radene: initialene til eieren først (eget bibliotek i aksentfarge), så formatene
+const fmtChips = (formats) =>
+	byOwner(formats)
+		.map(({ owner, formats: fs }) => {
+			const mine = owner === myLibrary;
+			const who = owner
+				? `<span title="${esc(genitive(owner))} bibliotek" class="owner-chip${mine ? ' owner-chip-mine' : ''} rounded px-1.5 py-0.5 text-[11px] font-bold leading-none ${mine ? 'bg-amber-400 text-slate-900' : 'bg-emerald-800 text-emerald-100'}">${esc(ownerIni(owner))}</span>`
+				: '';
+			const chips = fs
+				.map((f) => `<span class="fmt-chip rounded bg-slate-600 px-1.5 py-0.5 text-[11px] font-bold leading-none text-slate-100">${esc(FMT_SHORT[f] ?? f)}</span>`)
+				.join('<span class="text-slate-500">/</span>');
+			return `<span class="inline-flex items-center gap-1">${who}${chips}</span>`;
+		})
+		.join('');
+const ratingBadge = (v, title = 'Snittkarakter fra oss') => (v ? `<span title="${title}" class="rating-badge rounded bg-amber-400 px-1.5 py-0.5 text-sm font-bold leading-none text-slate-900">${esc(v)}</span>` : '');
+const fmtAddedDate = (v) => {
+	const d = new Date(v);
+	return Number.isNaN(d.getTime()) ? String(v ?? '') : d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' });
+};
+// Regissør(er) rett under tittelen. Navnene kan trykkes og åpner regissørsiden (filmene hans/hennes etter år).
+// Personer kan trykkes og åpner personsiden (filmene etter år) for rollen: regi, skuespill, foto eller manus
+const ROLE_LABEL = { director: 'regissør', actor: 'skuespiller', photo: 'foto', writer: 'manus', all: 'alle bidrag' };
+const ROLE_ICON = { director: ik('clapperboard'), actor: ik('drama'), photo: ik('camera'), writer: ik('pen-line'), all: ik('film') };
+// Rollemerker på personsiden for «alle roller», i fast rekkefølge
+const ROLE_ORDER = ['director', 'actor', 'writer', 'photo'];
+const ROLE_SHORT = { director: 'Regi', actor: 'Skuespiller', writer: 'Manus', photo: 'Foto' };
+function roleBadges(f) {
+	return ROLE_ORDER.filter((r) => (f.roles || []).includes(r))
+		.map((r) => {
+			const text = r === 'actor' && f.character ? `som ${f.character}` : r === 'writer' && f.jobs ? `Manus (${f.jobs})` : ROLE_SHORT[r];
+			return `<span class="mr-1 mt-1 inline-block rounded-full bg-slate-700 px-2 py-0.5 text-xs text-slate-200">${ROLE_ICON[r]} ${esc(text)}</span>`;
+		})
+		.join('');
+}
+const personSpan = (n, role = 'director') =>
+	`<span data-director="${esc(n)}"${role !== 'director' ? ` data-role="${role}"` : ''} class="cursor-pointer hover:text-amber-300 hover:underline">${esc(n)}</span>`;
+const dirSpan = (n) => personSpan(n, 'director');
+const dirNames = (d) => {
+	const names = String(d ?? '').split('|').map((n) => n.trim()).filter(Boolean);
+	if (!names.length) return '';
+	return `<div class="dir-names mt-0.5 text-sm leading-tight text-slate-400">${names.map(dirSpan).join(', ')}</div>`;
+};
+const ROW_CLS = 'relative flex items-stretch bg-slate-800 border-b border-slate-700 last:border-b-0';
+const ROW_CLS_FLAT = 'relative flex items-stretch bg-slate-800';
+
+// o: { attr, cls, poster, title, directors («A|B»), dirLinks, year, tv, rating, ratingTitle, formats, runtime, right, lead, trail, notes, dim }
+function filmRow(o) {
+	const left = [fmtChips(o.formats), o.runtime ? `<span>${esc(o.runtime)} min</span>` : ''].filter(Boolean).join('');
+	return `<div class="${o.flat ? ROW_CLS_FLAT : ROW_CLS}${o.dim ? ' opacity-70' : ''}">
+		${o.lead ?? ''}
+		<button ${o.attr} class="${o.cls ?? ''} flex min-w-0 flex-1 items-stretch text-left hover:bg-slate-700/60">
+			<div class="relative min-h-[7.5rem] w-20 shrink-0 overflow-hidden bg-slate-700"><div class="absolute inset-0">${posterTag(o.poster, o.title, 'w154')}</div></div>
+			<div class="flex min-w-0 flex-1 flex-col justify-between gap-1 px-3 py-2">
+				<div class="flex items-start justify-between gap-2">
+					<div class="min-w-0">
+						<div class="break-words text-base font-bold leading-tight">${esc(o.title)}</div>
+						${dirNames(o.directors)}
+						${genreLine(o.genres)}
+					</div>
+					<div class="flex shrink-0 items-center gap-1.5 text-sm text-slate-300">${esc(o.year ?? '')}${o.tv ? ' · TV' : ''} ${ratingBadge(o.rating, o.ratingTitle)}</div>
+				</div>
+				${o.notes ?? ''}
+				<div class="flex items-end justify-between gap-2 text-xs text-slate-400">
+					<div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">${left}</div>
+					<div class="shrink-0 text-right">${o.right ?? ''}</div>
+				</div>
+			</div>
+		</button>
+		${o.trail ?? ''}
+	</div>`;
+}
+
+/* ---------- Nedtrekk over listene: sjanger, regissør og karakter (punkt 180) ---------- */
+// Sjangrene lagres med engelske navn (CLZ og TMDB); her vises de på norsk. Ukjente navn vises som de er.
+const GENRE_NO = {
+	Action: 'Action', Adventure: 'Eventyr', Animation: 'Animasjon', Anime: 'Anime', Biography: 'Biografi', Children: 'Barn', Kids: 'Barn',
+	Comedy: 'Komedie', Concert: 'Konsert', Crime: 'Krim', Documentary: 'Dokumentar', Drama: 'Drama', Family: 'Familie', Fantasy: 'Fantasy',
+	'Film Noir': 'Film noir', Foreign: 'Utenlandsk', History: 'Historie', Horror: 'Skrekk', 'Martial Arts': 'Kampsport', Music: 'Musikk',
+	Musical: 'Musikal', Mystery: 'Mysterium', News: 'Nyheter', Politics: 'Politikk', Reality: 'Reality', Religious: 'Religion', Romance: 'Romantikk',
+	'Science Fiction': 'Science fiction', Silent: 'Stumfilm', Soap: 'Såpe', 'Special Interest': 'Spesialinteresse', Sports: 'Sport',
+	Suspense: 'Spenning', Talk: 'Talkshow', Thriller: 'Thriller', 'TV Movie': 'TV-film', Tv: 'TV', War: 'Krig', Western: 'Western',
+};
+const genreName = (g) => GENRE_NO[g] || g;
+// Sjangrene på norsk til visning på filmene, f.eks. «Western · Drama» (de tre første)
+const genreText = (g, max = 3) => splitNames(g).slice(0, max).map(genreName).join(' · ');
+const genreLine = (g) => (genreText(g) ? `<div class="truncate text-xs text-slate-400">${esc(genreText(g))}</div>` : '');
+const splitNames = (s) => [...new Set(String(s ?? '').split('|').map((x) => x.trim()).filter(Boolean))];
+// Karakter: grupper og enkeltkarakterer som «fra-til» (til er ikke med), så halve karakterer (7,5) havner riktig
+const RATING_GROUPS = [['10-11', '10'], ['9-10', '9'], ['7-9', '7–8'], ['4-7', '4–6'], ['1-4', '1–3']];
+const RATING_SINGLE = [8, 7, 6, 5, 4, 3, 2, 1].map((n) => [`${n}-${n + 1}`, String(n)]);
+function ratingFits(v, rating) {
+	if (!v) return true;
+	if (v === 'none') return !rating;
+	const [lo, hi] = v.split('-').map(Number);
+	return rating >= lo && rating < hi;
+}
+const facetState = {}; // nøkkel ('seen', 'want', 'list') -> { genre, dir, rating }
+const facetsOf = (key) => (facetState[key] ??= { genre: '', dir: '', rating: '' });
+const facetsActive = (key) => Object.values(facetsOf(key)).some(Boolean);
+function facetFits(r, f, ratingOf, skip = '') {
+	return (
+		(skip === 'genre' || !f.genre || splitNames(r.genres).includes(f.genre)) &&
+		(skip === 'dir' || !f.dir || splitNames(r.director).includes(f.dir)) &&
+		(skip === 'rating' || ratingFits(f.rating, ratingOf(r)))
+	);
+}
+// Nedtrekkene som HTML. genres/directors: [{ name, n }]; ratingCount(v) gir antall eller null (Bibliotek teller ikke karakterer).
+function facetSelectsHtml(f, genres, directors, ratingCount = () => null, ratingLabel = 'Alle karakterer') {
+	const sel = 'min-w-0 w-full rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-sm';
+	const opt = (v, label, n, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(label)}${n != null ? ` (${n})` : ''}</option>`;
+	const keep = (list, v) => (v && !list.some((x) => x.name === v) ? [...list, { name: v, n: 0 }] : list); // valgt verdi vises selv om den gir 0
+	const g = keep(genres, f.genre).map((x) => ({ ...x, label: genreName(x.name) })).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label, 'nb'));
+	const d = keep(directors, f.dir);
+	const r = (list) => list.map(([v, label]) => opt(v, label, ratingCount(v), f.rating === v)).join('');
+	return `<select data-facet="genre" class="${sel}" title="Sjanger">${opt('', 'Alle sjangre', null, !f.genre)}${g.map((x) => opt(x.name, x.label, x.n, f.genre === x.name)).join('')}</select>
+		<select data-facet="dir" class="${sel}" title="Regissør (antall filmer)">${opt('', 'Alle regissører', null, !f.dir)}${d.map((x) => opt(x.name, x.name, x.n, f.dir === x.name)).join('')}</select>
+		<select data-facet="rating" class="${sel}" title="Karakter">${opt('', ratingLabel, null, !f.rating)}<optgroup label="Grupper">${r(RATING_GROUPS)}</optgroup><optgroup label="Enkeltkarakter">${r(RATING_SINGLE)}</optgroup>${opt('none', 'Uten karakter', ratingCount('none'), f.rating === 'none')}</select>`;
+}
+// Tegner nedtrekkene for en liste i nettleseren (Sett, Vil se, egne lister) og gir radene som passer.
+// Antallene i hvert nedtrekk regnes ut fra de andre to valgene, så de alltid stemmer med det man får.
+function renderFacets(el, key, rows, ratingOf, ratingLabel) {
+	const f = facetsOf(key);
+	const count = (skip, namesOf) => {
+		const m = new Map();
+		for (const r of rows) if (facetFits(r, f, ratingOf, skip)) for (const n of namesOf(r)) m.set(n, (m.get(n) ?? 0) + 1);
+		return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'nb')).map(([name, n]) => ({ name, n }));
+	};
+	const forRating = rows.filter((r) => facetFits(r, f, ratingOf, 'rating'));
+	const ratingCount = (v) => forRating.filter((r) => ratingFits(v, ratingOf(r))).length;
+	el.innerHTML = rows.length ? facetSelectsHtml(f, count('genre', (r) => splitNames(r.genres)), count('dir', (r) => splitNames(r.director)), ratingCount, ratingLabel) : '';
+	return rows.filter((r) => facetFits(r, f, ratingOf));
+}
+// Endring i et nedtrekk: lagres i facetState[key] og listen tegnes på nytt
+function bindFacets(el, key, onChange) {
+	el.addEventListener('change', (e) => {
+		const s = e.target.closest('[data-facet]');
+		if (!s) return;
+		facetsOf(key)[s.dataset.facet] = s.value;
+		onChange();
+	});
+}
+
+function renderKinds() {
+	const kinds = [['physical', `${ik('disc-3')} Fysisk bibliotek`], ['files', `${ik('hard-drive')} Filsamling`], ['', 'Alle']];
+	$('#lib-kinds').innerHTML = kinds
+		.map(([k, label]) => `<button data-k="${k}" class="flex-1 rounded-lg py-2 text-sm ${lib.kind === k ? 'bg-emerald-600 text-white font-semibold' : 'bg-slate-800 text-slate-300'}">${label}</button>`)
+		.join('');
+}
+
+function renderFormatChips() {
+	const chip = (f, label, on) =>
+		`<button data-f="${esc(f)}" class="rounded-full px-3 py-1 text-xs ${on ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300'}">${label}</button>`;
+	const formats = lib.kind === 'files' ? [] : lib.kind === 'physical' ? FORMAT_FILTERS.filter((f) => f !== 'Digital') : FORMAT_FILTERS;
+	$('#lib-formats').innerHTML =
+		[...(formats.length ? [''] : []), ...formats].map((f) => chip(f, f ? fmtLabel(f) : 'Alle', !lib.review && !lib.tv && lib.format === f)).join('') +
+		chip('__tv', `${ik('tv')} TV`, lib.tv) + // TV-serier og titler som har fått TV-treff (media_type = 'tv')
+		(canFixLib() ? chip('__review', `${ik('triangle-alert')} Å sjekke`, lib.review) : '');
+}
+
+function loadLibView() {
+	try {
+		lib.view = localStorage.getItem('filmtips_lib_view') === 'list' ? 'list' : 'grid';
+	} catch {}
+}
+
+function applyLibView() {
+	const list = lib.view === 'list';
+	const cls = list ? 'flex flex-col mt-3 rounded-xl overflow-hidden border border-slate-700' : 'grid grid-cols-2 sm:grid-cols-3 gap-3 mt-3';
+	$('#lib-list').className = cls;
+	$('#results').className = cls;
+	$('#list-items').className = list ? 'mt-2 rounded-xl overflow-hidden border border-slate-700' : 'mt-2 grid grid-cols-2 sm:grid-cols-3 gap-3';
+	for (const id of ['#seen-list', '#want-list']) $(id).className = list ? 'mt-3 empty:hidden rounded-xl overflow-hidden border border-slate-700' : 'mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3';
+	for (const id of ['#lib-view', '#search-view', '#list-view', '#seen-view', '#want-view', '#lists-overview-view']) {
+		$(id).innerHTML = ik(list ? 'layout-grid' : 'list');
+		$(id).title = list ? 'Vis som bildegalleri' : 'Vis som liste';
+	}
+}
+
+function toggleView() {
+	lib.view = lib.view === 'list' ? 'grid' : 'list';
+	try {
+		localStorage.setItem('filmtips_lib_view', lib.view);
+	} catch {}
+	applyLibView();
+	// En åpen liste tegnes på nytt i valgt visning
+	if (!$('#list-detail').classList.contains('hidden')) {
+		if (combinedKey) openCombined(combinedKey);
+		else if (listId) openList(listId);
+	}
+	if (!$('#tab-seen').classList.contains('hidden')) renderSeen();
+	if (!$('#tab-want').classList.contains('hidden')) renderWant();
+	if (!$('#lists-view').classList.contains('hidden')) renderLists();
+}
+for (const id of ['#list-view', '#seen-view', '#want-view', '#lists-overview-view']) $(id).addEventListener('click', toggleView);
+
+function renderDecades() {
+	const sel = $('#lib-decades');
+	sel.classList.toggle('hidden', !lib.facets);
+	renderLibFacets();
+	if (!lib.facets) return;
+	sel.innerHTML =
+		`<option value="0">Alle tiår</option>` +
+		lib.facets.decades.map((f) => `<option value="${f.decade}">${f.decade}-tallet</option>`).join('');
+	sel.value = String(lib.decade);
+}
+
+// Sjanger, regissør (med antall filmer i biblioteket) og karakter (snittet vårt) over Bibliotek (punkt 180). Filtreres på serveren.
+function renderLibFacets() {
+	const el = $('#lib-facets');
+	if (!lib.facets) return void (el.innerHTML = '');
+	el.innerHTML = facetSelectsHtml({ genre: lib.genre, dir: lib.person ? '' : lib.director, rating: lib.rating }, lib.facets.genres ?? [], lib.facets.directors ?? [], undefined, 'Alle karakterer (snitt)');
+}
+function renderDirChip() {
+	const label = lib.person ? `${(ROLE_LABEL[lib.person.role] || '').replace(/^./, (ch) => ch.toUpperCase())}: ${lib.person.name}` : lib.director ? `Regissør: ${lib.director}` : '';
+	$('#lib-dir').innerHTML = label ? `<button id="lib-dir-clear" class="rounded-full bg-amber-400 text-slate-900 text-xs px-3 py-1">${esc(label)} ✕</button>` : '';
+	// Personkortene fra søket skjules mens en person er valgt, og kommer tilbake når filteret fjernes (✕)
+	$('#lib-people').classList.toggle('hidden', !!label);
+}
+
+function groupHeading(m) {
+	let key = null;
+	const byYear = lib.sort === 'year_desc' || lib.sort === 'year_asc';
+	// Plakatvisning sortert på år: ingen årsoverskrifter (med én film per år ble det én plakat per rad);
+	// årstallet står i stedet som merke på hver plakat (se libItemHtml)
+	if (byYear && lib.view !== 'list') return '';
+	if (byYear) key = m.year ? String(m.year) : 'Ukjent år';
+	else if (lib.sort === 'director') key = firstDirector(m.director) || 'Ukjent regissør';
+	if (key === null || key === lib.lastKey) return '';
+	lib.lastKey = key;
+	return lib.view === 'list'
+		? `<h3 class="bg-slate-900 px-3 py-1 text-sm font-semibold text-amber-300">${esc(key)}</h3>`
+		: `<h3 class="col-span-full text-sm font-semibold text-amber-300 mt-3 first:mt-0">${esc(key)}</h3>`;
+}
+
+// Rutenett (kort med plakat): tittel med karaktermerket til høyre, og spilletid i linjen under
+const gridTitle = (title, rating) =>
+	`<div class="flex items-start justify-between gap-2"><div class="min-w-0 text-sm font-medium leading-tight">${esc(title)}</div>${ratingBadge(rating)}</div>`;
+const withRuntime = (meta, runtime) => (runtime ? `${meta}${meta ? ' · ' : ''}${esc(runtime)} min` : meta);
+
+function libItemHtml(m) {
+	const shown = m.tmdb_title || m.title; // engelsk tittel fra TMDB når filmen er matchet
+	const list = lib.view === 'list';
+	// Film koblet til en TV-episode (f.eks. Small Axe): åpnes i et eget, enklere filmvindu
+	const movieAttr = m.tmdb_id
+		? `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: shown, year: m.year || null, poster_path: m.poster_path }))}'`
+		: m.episode
+			? `data-episode='${esc(JSON.stringify({ id: m.id, episode: m.episode, title: m.title, year: m.year || null, poster_path: m.poster_path, director: m.director, formats: m.formats, runtime: m.runtime }))}'`
+			: 'disabled';
+	const hover = m.tmdb_id || m.episode ? 'hover:ring-2 hover:ring-amber-400' : 'opacity-70';
+	const dirTag = m.director
+		? `<span data-director="${esc(firstDirector(m.director))}" class="inline-block cursor-pointer text-xs text-slate-400 hover:text-amber-300 hover:underline">${esc(firstDirector(m.director))}</span>`
+		: '';
+	const notes = `${m.match === 'fuzzy' ? '<div class="text-xs text-amber-400">usikker match</div>' : ''}${m.tmdb_id ? '' : m.episode ? '<div class="text-xs text-slate-500">episode hos TMDB</div>' : m.collection ? '<div class="text-xs text-sky-400">Samling</div>' : '<div class="text-xs text-slate-500">ikke funnet i TMDB</div>'}`;
+	const meta = [m.year || '', m.media_type === 'tv' ? 'TV' : '', m.runtime ? `${esc(m.runtime)} min` : '', esc(m.formats.split('|').map(fmtLabel).join(' · '))].filter(Boolean).join(' · ');
+	const fix = canFixLib()
+		? `<button data-fix='${esc(JSON.stringify({ id: m.id, title: m.title, shown: m.tmdb_title || m.title, year: m.year, director: m.director, poster_path: m.poster_path }))}' class="fix-btn absolute ${list ? 'top-1/2 -translate-y-1/2 right-2' : 'top-2 right-2'} rounded bg-slate-900/90 text-xs px-2 py-1 hover:bg-amber-400 hover:text-slate-900">Rett</button>`
+		: '';
+	if (list) {
+		return filmRow({
+			attr: movieAttr,
+			cls: 'lib-item',
+			poster: m.poster_path,
+			title: shown,
+			year: m.year,
+			tv: m.media_type === 'tv',
+			rating: m.avg_rating,
+			formats: m.formats,
+			runtime: m.runtime,
+					genres: m.genres,
+			right: m.added_date ? `Lagt til: ${esc(fmtAddedDate(m.added_date))}` : '',
+			directors: m.director,
+			notes,
+			trail: canFixLib() ? `<div class="flex items-center pr-2">${fix.replace('absolute top-1/2 -translate-y-1/2 right-2', 'relative')}</div>` : '',
+			dim: !m.tmdb_id && !m.episode,
+		});
+	}
+	// Årstallsmerke nederst til venstre på plakaten når biblioteket er sortert på år
+	const yearTag =
+		(lib.sort === 'year_desc' || lib.sort === 'year_asc') && m.year
+			? `<span class="absolute bottom-1 left-1 rounded bg-slate-900/90 px-1.5 py-0.5 text-xs font-semibold text-amber-300">${esc(m.year)}</span>`
+			: '';
+	return `
+			<div class="relative">
+			<button ${movieAttr}
+				class="lib-item flex h-full w-full flex-col justify-start text-left bg-slate-800 plakatkort overflow-hidden ${hover}">
+				<div class="relative aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, shown)}${yearTag}</div>
+				<div class="p-2">
+					${gridTitle(shown, m.avg_rating)}
+					<div class="text-xs text-slate-400">${meta}</div>
+					${dirTag}${genreLine(m.genres)}${notes}
+				</div>
+			</button>
+			${fix}
+			</div>`;
+}
+
+let libLoadSeq = 0; // bare det siste kallet får skrive til listen (to samtidige innlastinger ga dobbel liste)
+async function loadLibrary(reset) {
+	const seq = ++libLoadSeq;
+	$('#lib-add').classList.toggle('hidden', !canEditLib());
+	$('#lib-tools').classList.toggle('hidden', !canEditLib()); // kryssjekk og fyll inn gjelder ditt eget bibliotek
+	if (reset) loadOwners().catch(() => {}); // oppdaterer antallene i menyen
+	if (reset) {
+		lib.offset = 0;
+		lib.lastKey = null;
+		$('#lib-list').innerHTML = '';
+		renderKinds();
+		renderFormatChips();
+		renderDirChip();
+		if (!lib.facets) {
+			api('/api/library/facets?kind=' + lib.kind)
+				.then((f) => {
+					lib.facets = f; // { decades, genres, directors }
+					renderDecades();
+				})
+				.catch(() => {});
+		}
+		renderDecades();
+	}
+	$('#lib-status').textContent = 'Henter…';
+	try {
+		const params = new URLSearchParams({ limit: '60', offset: String(lib.offset) });
+		if (lib.q) params.set('q', lib.q);
+		if (lib.kind) params.set('kind', lib.kind);
+		if (lib.format) params.set('format', lib.format);
+		if (lib.review && canFixLib()) params.set('review', '1');
+		if (lib.tv) params.set('media_type', 'tv');
+		if (lib.sort !== 'title') params.set('sort', lib.sort);
+		if (lib.decade) params.set('decade', String(lib.decade));
+		if (lib.director) params.set('director', lib.director);
+		if (lib.genre) params.set('genre', lib.genre);
+		if (lib.rating) params.set('rating', lib.rating);
+		if (lib.person) {
+			params.set('person', String(lib.person.id));
+			params.set('role', lib.person.role);
+			params.set('ids', lib.person.ids.join(','));
+			if (lib.person.dirname) params.set('dirname', lib.person.dirname);
+		}
+		const { results, total } = await api('/api/library?' + params);
+		if (seq !== libLoadSeq) return; // et nyere kall har overtatt
+		if (total != null) lib.total = total; // serveren teller bare på første side
+		lib.offset += results.length;
+		$('#lib-status').textContent = lib.total
+			? `${lib.total} filmer`
+			: lib.q || lib.person || lib.director || lib.genre || lib.rating || lib.format || lib.decade || lib.review || lib.tv
+				? 'Ingen filmer passer søket og filtrene.'
+				: canEditLib()
+					? 'Ingen filmer i biblioteket ditt ennå. Legg til med «Legg til film» over, eller importer fra CLZ eller Plex under «Importer ▾» nederst. Andres biblioteker kan velges i menyen.'
+					: 'Ingen filmer i biblioteket ennå.';
+		$('#lib-list').insertAdjacentHTML(
+			'beforeend',
+			results
+				.map((m) => groupHeading(m) + libItemHtml(m))
+				.join(''),
+		);
+		$('#lib-more').classList.toggle('hidden', lib.offset >= lib.total);
+	} catch (err) {
+		if (seq === libLoadSeq) $('#lib-status').textContent = err.message;
+	}
+}
+
+let libPeopleSeq = 0;
+// Tøm søkefeltet i Bibliotek (når et person- eller regissørfilter velges, skal det ikke kombineres med gammel søketekst)
+function clearLibQuery() {
+	clearTimeout(lib.timer);
+	lib.q = '';
+	$('#lib-q').value = '';
+	++libPeopleSeq;
+	renderSearchPeople([], '#lib-people');
+}
+$('#lib-q').addEventListener('input', (e) => {
+	clearTimeout(lib.timer);
+	lib.timer = setTimeout(() => {
+		lib.q = e.target.value.trim();
+		// Nytt søk fjerner person- og regissørfilteret (ellers må søket også passe personen, f.eks. «Lover» + Kore-eda = ingen treff).
+		// Format, type og tiår blir stående.
+		if (lib.q && (lib.person || lib.director)) {
+			lib.person = null;
+			lib.director = '';
+		}
+		loadLibrary(true);
+		// Personer med navnet (regissør, skuespiller, foto, manus) øverst, som i Søk
+		const seq = ++libPeopleSeq;
+		if (lib.q.length < 3) return renderSearchPeople([], '#lib-people');
+		api('/api/search/people?q=' + encodeURIComponent(lib.q))
+			.then(({ results }) => seq === libPeopleSeq && renderSearchPeople(results, '#lib-people'))
+			.catch(() => {});
+	}, 300);
+});
+$('#lib-kinds').addEventListener('click', (e) => {
+	const b = e.target.closest('button');
+	if (!b) return;
+	lib.kind = b.dataset.k;
+	lib.format = '';
+	lib.review = false;
+	lib.tv = false;
+	lib.decade = 0;
+	lib.facets = null;
+	loadLibrary(true);
+});
+$('#lib-formats').addEventListener('click', (e) => {
+	const b = e.target.closest('button');
+	if (!b) return;
+	lib.review = b.dataset.f === '__review';
+	lib.tv = b.dataset.f === '__tv';
+	lib.format = lib.review || lib.tv ? '' : b.dataset.f;
+	loadLibrary(true);
+});
+$('#lib-more').addEventListener('click', () => loadLibrary(false));
+$('#lib-view').addEventListener('click', () => {
+	toggleView();
+	loadLibrary(true);
+});
+$('#search-view').addEventListener('click', () => {
+	toggleView();
+	renderSearchResults();
+});
+loadLibView();
+applyLibView();
+$('#lib-sort').addEventListener('change', (e) => {
+	lib.sort = e.target.value;
+	loadLibrary(true);
+});
+$('#lib-decades').addEventListener('change', (e) => {
+	lib.decade = Number(e.target.value);
+	loadLibrary(true);
+});
+$('#lib-facets').addEventListener('change', (e) => {
+	const s = e.target.closest('[data-facet]');
+	if (!s) return;
+	if (s.dataset.facet === 'genre') lib.genre = s.value;
+	else if (s.dataset.facet === 'rating') lib.rating = s.value;
+	else {
+		lib.director = s.value;
+		lib.person = null;
+		if (s.value) clearLibQuery();
+	}
+	loadLibrary(true);
+});
+$('#lib-dir').addEventListener('click', (e) => {
+	if (!e.target.closest('#lib-dir-clear')) return;
+	lib.director = '';
+	lib.person = null;
+	loadLibrary(true);
+});
+$('#lib-list').addEventListener('click', (e) => {
+	const fix = e.target.closest('.fix-btn');
+	if (fix) return openFix(JSON.parse(fix.dataset.fix));
+	const dir = e.target.closest('[data-dir]');
+	if (dir) {
+		lib.director = dir.dataset.dir;
+		lib.person = null;
+		clearLibQuery();
+		loadLibrary(true);
+		return;
+	}
+	const ep = e.target.closest('.lib-item[data-episode]');
+	if (ep) return openEpisode(JSON.parse(ep.dataset.episode));
+	const b = e.target.closest('.lib-item[data-movie]');
+	if (b) openMovie(JSON.parse(b.dataset.movie));
+});

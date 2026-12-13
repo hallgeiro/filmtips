@@ -1,0 +1,386 @@
+// Admin: legg til film med strekkode og Rett match.
+// Del av appen (punkt 210): vanlige skriptfiler som lastes i rekkefølge fra index.html og deler globale navn.
+
+/* ---------- Legg til film med strekkode (admin) ---------- */
+let scanner = null;
+let addSel = null;
+let addFormats = new Set();
+let addTimer;
+
+function loadScript(src) {
+	return new Promise((resolve, reject) => {
+		const el = document.createElement('script');
+		el.src = src;
+		el.onload = resolve;
+		el.onerror = () => reject(new Error('Kunne ikke laste skanneren. Skriv inn strekkoden manuelt.'));
+		document.head.appendChild(el);
+	});
+}
+
+function addError(msg) {
+	$('#add-error').textContent = msg || '';
+	$('#add-error').classList.toggle('hidden', !msg);
+}
+
+async function stopScan() {
+	if (scanner) {
+		try {
+			await scanner.stop();
+			scanner.clear();
+		} catch {}
+		scanner = null;
+	}
+	$('#scan-box').classList.add('hidden');
+}
+
+async function startScan() {
+	addError('');
+	try {
+		if (!window.Html5Qrcode) await loadScript('https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js');
+		$('#scan-box').classList.remove('hidden');
+		const F = window.Html5QrcodeSupportedFormats;
+		scanner = new window.Html5Qrcode('scan-reader', { formatsToSupport: [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E], verbose: false });
+		await scanner.start(
+			{ facingMode: 'environment' },
+			{ fps: 10, qrbox: { width: 280, height: 120 } },
+			(text) => {
+				if (!/^\d{8,14}$/.test(text)) return;
+				stopScan();
+				$('#add-code').value = text;
+				lookupBarcode(text);
+			},
+			() => {},
+		);
+	} catch (err) {
+		await stopScan();
+		addError(err.message?.includes('Permission') ? 'Kameratilgang ble avslått. Skriv inn strekkoden manuelt.' : 'Kunne ikke starte kameraet: ' + (err.message || err));
+	}
+}
+
+function resetAddPick() {
+	addSel = null;
+	addFormats = new Set();
+	$('#add-pick').classList.add('hidden');
+}
+
+function renderAddResults(results) {
+	$('#add-results').innerHTML = results
+		.map(
+			(m) => `
+		<button data-add='${esc(JSON.stringify({ id: m.id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'
+			class="add-pick w-full flex gap-3 text-left bg-slate-900 rounded-lg p-2 hover:ring-2 hover:ring-amber-400">
+			<div class="w-12 shrink-0 self-start aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>
+			<div class="min-w-0">
+				<div class="text-sm font-medium">${esc(m.title)} <span class="text-slate-400">${esc(m.year ?? '')}${m.media_type === 'tv' ? ' · TV' : ''}</span></div>
+				${m.original_title && m.original_title !== m.title ? `<div class="text-xs text-slate-500">${esc(m.original_title)}</div>` : ''}
+				<div class="text-xs text-slate-400 line-clamp-2">${esc(m.overview ?? '')}</div>
+			</div>
+		</button>`,
+		)
+		.join('');
+}
+
+function renderAddFormats() {
+	$('#add-formats').innerHTML = FORMAT_FILTERS.map(
+		(f) =>
+			`<button data-fmt="${esc(f)}" class="rounded-full px-3 py-2 text-sm ${addFormats.has(f) ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-900 border border-slate-700 text-slate-300'}">${f === 'Digital' ? `${ik('hard-drive')} Fil (digital)` : f}</button>`,
+	).join('');
+}
+
+async function lookupBarcode(code) {
+	code = String(code).replace(/\D/g, '');
+	addError('');
+	resetAddPick();
+	$('#add-results').innerHTML = '';
+	if (code.length < 8 || code.length > 14) return addError('Strekkoden må være 8–14 siffer.');
+	$('#add-status').textContent = 'Slår opp…';
+	try {
+		const r = await api('/api/admin/barcode/' + code);
+		if (r.own) {
+			$('#add-status').textContent = `Allerede i biblioteket: ${r.own.title}${r.own.year ? ` (${r.own.year})` : ''} – ${r.own.formats.split('|').join(' · ')}. Søk på tittel for å legge til et annet format.`;
+			return;
+		}
+		if (r.product_title) {
+			$('#add-status').textContent = `Strekkoden gir: «${r.product_title}». Velg riktig film:`;
+			$('#add-q').value = r.clean_title || '';
+			renderAddResults(r.results);
+			if (!r.results.length) $('#add-status').textContent += ' (ingen treff i TMDB, prøv å søke selv)';
+		} else {
+			$('#add-status').textContent = r.note || 'Ingen treff. Søk på tittel i stedet.';
+			$('#add-q').focus();
+		}
+	} catch (err) {
+		$('#add-status').textContent = '';
+		addError(err.message);
+	}
+}
+
+async function searchAdd() {
+	const q = $('#add-q').value.trim();
+	if (q.length < 2) return;
+	$('#add-status').textContent = 'Søker…';
+	try {
+		const { results } = await api('/api/search?type=multi&q=' + encodeURIComponent(q));
+		$('#add-status').textContent = results.length ? 'Velg riktig film:' : 'Ingen treff.';
+		renderAddResults(results);
+	} catch (err) {
+		$('#add-status').textContent = '';
+		addError(err.message);
+	}
+}
+
+function openAdd() {
+	addError('');
+	$('#add-code').value = '';
+	$('#add-q').value = '';
+	$('#add-status').textContent = '';
+	$('#add-results').innerHTML = '';
+	resetAddPick();
+	$('#add-modal').classList.remove('hidden');
+}
+
+async function closeAdd() {
+	await stopScan();
+	$('#add-modal').classList.add('hidden');
+}
+
+$('#lib-add').addEventListener('click', openAdd);
+$('#add-close').addEventListener('click', closeAdd);
+$('#add-modal').addEventListener('click', (e) => e.target.id === 'add-modal' && closeAdd());
+$('#add-scan').addEventListener('click', startScan);
+$('#scan-stop').addEventListener('click', stopScan);
+$('#add-lookup').addEventListener('click', () => lookupBarcode($('#add-code').value));
+$('#add-code').addEventListener('keydown', (e) => e.key === 'Enter' && lookupBarcode($('#add-code').value));
+$('#add-q').addEventListener('input', () => {
+	clearTimeout(addTimer);
+	addTimer = setTimeout(searchAdd, 400);
+});
+$('#add-results').addEventListener('click', (e) => {
+	const b = e.target.closest('.add-pick');
+	if (!b) return;
+	addSel = JSON.parse(b.dataset.add);
+	addFormats = new Set(lib.kind === 'files' ? ['Digital'] : []); // forhåndsvalgt i filsamlingen
+	$('#add-picked').textContent = `${addSel.title}${addSel.year ? ` (${addSel.year})` : ''}`;
+	renderAddFormats();
+	$('#add-pick').classList.remove('hidden');
+	$('#add-pick').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
+$('#add-formats').addEventListener('click', (e) => {
+	const b = e.target.closest('button');
+	if (!b) return;
+	addFormats.has(b.dataset.fmt) ? addFormats.delete(b.dataset.fmt) : addFormats.add(b.dataset.fmt);
+	renderAddFormats();
+});
+$('#add-save').addEventListener('click', async () => {
+	if (!addSel) return;
+	if (!addFormats.size) return addError('Velg minst ett format.');
+	addError('');
+	try {
+		const r = await api('/api/admin/library/add', {
+			method: 'POST',
+			body: JSON.stringify({ tmdb_id: addSel.id, media_type: addSel.media_type, formats: [...addFormats], barcode: $('#add-code').value }),
+		});
+		$('#add-status').textContent = `✓ ${r.existed ? 'Oppdatert' : 'Lagt til'}: ${r.title}${r.year ? ` (${r.year})` : ''} – ${r.formats.split('|').join(' · ')}. Klar for neste film.`;
+		$('#add-code').value = '';
+		$('#add-q').value = '';
+		$('#add-results').innerHTML = '';
+		resetAddPick();
+		if (!$('#tab-library').classList.contains('hidden')) loadLibrary(true);
+	} catch (err) {
+		addError(err.message);
+	}
+});
+
+/* ---------- Rett match (admin) ---------- */
+let fixTarget = null;
+let fixTimer;
+
+function closeFix() {
+	$('#fix-modal').classList.add('hidden');
+	fixTarget = null;
+}
+
+function openFix(item) {
+	fixTarget = item;
+	$('#fix-title').textContent = `CLZ: ${item.title}${item.year ? ` (${item.year})` : ''}`;
+	$('#fix-q').value = item.title;
+	$('#fix-id').value = '';
+	$('#fix-error').classList.add('hidden');
+	renderFixCover();
+	$('#fix-info-title').value = item.shown || item.title || '';
+	$('#fix-info-year').value = item.year || '';
+	$('#fix-info-director').value = item.director || '';
+	$('#fix-info-msg').textContent = '';
+	$('#fix-modal').classList.remove('hidden');
+	searchFix();
+}
+
+// Eget cover: vis nåværende plakat og om den er lastet opp her
+function renderFixCover() {
+	const pp = fixTarget?.poster_path;
+	$('#fix-cover').innerHTML = posterTag(pp, '', 'w92');
+	$('#fix-cover-remove').classList.toggle('hidden', !String(pp ?? '').startsWith('/api/cover/'));
+}
+// Gjør bildet lite i nettleseren (maks 342 px bredt, JPEG) før det sendes
+function shrinkImage(file) {
+	return new Promise((resolve, reject) => {
+		const url = URL.createObjectURL(file);
+		const img = new Image();
+		img.onload = () => {
+			const w = Math.min(342, img.naturalWidth);
+			const h = Math.round((img.naturalHeight / img.naturalWidth) * w);
+			const cv = document.createElement('canvas');
+			cv.width = w;
+			cv.height = h;
+			cv.getContext('2d').drawImage(img, 0, 0, w, h);
+			URL.revokeObjectURL(url);
+			resolve(cv.toDataURL('image/jpeg', 0.82));
+		};
+		img.onerror = () => {
+			URL.revokeObjectURL(url);
+			reject(new Error('Kunne ikke lese bildet'));
+		};
+		img.src = url;
+	});
+}
+$('#fix-info').addEventListener('submit', async (e) => {
+	e.preventDefault();
+	if (!fixTarget) return;
+	const msg = $('#fix-info-msg');
+	try {
+		await api(`/api/admin/library/${fixTarget.id}/info`, {
+			method: 'PATCH',
+			body: JSON.stringify({ title: $('#fix-info-title').value, year: $('#fix-info-year').value, director: $('#fix-info-director').value }),
+		});
+		msg.className = 'text-xs text-emerald-300';
+		msg.textContent = '✓ Lagret';
+		loadLibrary(true);
+	} catch (err) {
+		msg.className = 'text-xs text-red-400';
+		msg.textContent = err.message;
+	}
+});
+$('#fix-cover-upload').addEventListener('click', () => $('#fix-cover-file').click());
+$('#fix-cover-file').addEventListener('change', async (e) => {
+	const file = e.target.files[0];
+	e.target.value = '';
+	if (!file || !fixTarget) return;
+	try {
+		const data = await shrinkImage(file);
+		const r = await api(`/api/admin/library/${fixTarget.id}/cover`, { method: 'POST', body: JSON.stringify({ data }) });
+		fixTarget.poster_path = r.poster_path;
+		renderFixCover();
+		loadLibrary(true);
+	} catch (err) {
+		$('#fix-error').textContent = err.message;
+		$('#fix-error').classList.remove('hidden');
+	}
+});
+$('#fix-cover-remove').addEventListener('click', async () => {
+	if (!fixTarget || !confirm('Fjerne det opplastede coveret? Plakaten fra TMDB brukes igjen hvis tittelen har treff.')) return;
+	try {
+		const r = await api(`/api/admin/library/${fixTarget.id}/cover`, { method: 'DELETE' });
+		fixTarget.poster_path = r.poster_path;
+		renderFixCover();
+		loadLibrary(true);
+	} catch (err) {
+		$('#fix-error').textContent = err.message;
+		$('#fix-error').classList.remove('hidden');
+	}
+});
+
+async function searchFix() {
+	const q = $('#fix-q').value.trim();
+	if (q.length < 2) {
+		$('#fix-results').innerHTML = '';
+		return;
+	}
+	$('#fix-results').innerHTML = '<p class="text-sm text-slate-400">Søker…</p>';
+	try {
+		const { results } = await api('/api/search?type=multi&q=' + encodeURIComponent(q));
+		$('#fix-results').innerHTML = results.length
+			? results
+					.map(
+						(m) => `
+			<button data-pick="${m.id}" data-mt="${m.media_type}" class="fix-pick w-full flex gap-3 text-left bg-slate-900 rounded-lg p-2 hover:ring-2 hover:ring-amber-400">
+				<div class="w-12 shrink-0 self-start aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>
+				<div class="min-w-0">
+					<div class="text-sm font-medium">${esc(m.title)} <span class="text-slate-400">${esc(m.year ?? '')}${m.media_type === 'tv' ? ' · TV' : ''}</span></div>
+					${m.original_title && m.original_title !== m.title ? `<div class="text-xs text-slate-500">${esc(m.original_title)}</div>` : ''}
+					<div class="text-xs text-slate-400 line-clamp-2">${esc(m.overview)}</div>
+				</div>
+			</button>`,
+					)
+					.join('')
+			: '<p class="text-sm text-slate-400">Ingen treff. Prøv en annen tittel, eller lim inn TMDB-lenken.</p>';
+	} catch (err) {
+		$('#fix-results').innerHTML = `<p class="text-sm text-red-400">${esc(err.message)}</p>`;
+	}
+}
+
+async function applyFix(tmdbId, mt = 'movie') {
+	if (!fixTarget) return;
+	try {
+		await api(`/api/admin/library/${fixTarget.id}`, { method: 'PATCH', body: JSON.stringify({ tmdb_id: tmdbId, media_type: mt }) });
+		closeFix();
+		loadLibrary(true);
+	} catch (err) {
+		$('#fix-error').textContent = err.message;
+		$('#fix-error').classList.remove('hidden');
+	}
+}
+
+$('#fix-q').addEventListener('input', () => {
+	clearTimeout(fixTimer);
+	fixTimer = setTimeout(searchFix, 350);
+});
+$('#fix-results').addEventListener('click', (e) => {
+	const b = e.target.closest('.fix-pick');
+	if (b) applyFix(Number(b.dataset.pick), b.dataset.mt);
+});
+$('#fix-use-id').addEventListener('click', () => {
+	const v = $('#fix-id').value.trim();
+	if (/tt\d{6,10}/i.test(v)) {
+		// IMDb-kode eller -lenke: søk den opp og velg fra listen
+		$('#fix-q').value = v.match(/tt\d{6,10}/i)[0];
+		$('#fix-id').value = '';
+		return searchFix();
+	}
+	// Episodelenke (…/tv/90705-small-axe/season/1/episode/2): filmen kobles til episoden og blir stående som egen film
+	if (/tv\/\d+[^/]*\/season\/\d+\/episode\/\d+/.test(v)) return linkEpisode(v);
+	const m = v.match(/(movie|tv)\/(\d+)/) || v.match(/^()(\d+)$/);
+	if (!m) {
+		$('#fix-error').textContent = 'Fant ikke en TMDB-id. Lim inn en lenke som themoviedb.org/movie/123 eller themoviedb.org/tv/123, en IMDb-kode (tt1234567), eller bare tallet.';
+		$('#fix-error').classList.remove('hidden');
+		return;
+	}
+	applyFix(Number(m[2]), m[1] || 'movie');
+});
+async function linkEpisode(v) {
+	if (!fixTarget) return;
+	try {
+		const r = await api(`/api/admin/library/${fixTarget.id}/episode`, { method: 'POST', body: JSON.stringify({ episode: v }) });
+		alert(`Koblet til episoden «${r.name || r.episode}». ${r.people} medvirkende hentet.`);
+		closeFix();
+		loadLibrary(true);
+	} catch (err) {
+		$('#fix-error').textContent = err.message;
+		$('#fix-error').classList.remove('hidden');
+	}
+}
+$('#fix-clear').addEventListener('click', () => {
+	if (confirm('Fjerne TMDB-matchen for denne filmen? Den vises da uten TMDB-plakat (eget cover beholdes).')) applyFix(null);
+});
+$('#fix-delete').addEventListener('click', async () => {
+	if (!fixTarget || !confirm(`Slette «${fixTarget.title}» fra biblioteket? Det kan ikke angres (du kan legge den til igjen).`)) return;
+	try {
+		await api('/api/admin/library/remove', { method: 'POST', body: JSON.stringify({ id: fixTarget.id }) });
+		closeFix();
+		loadLibrary(true);
+	} catch (err) {
+		$('#fix-error').textContent = err.message;
+		$('#fix-error').classList.remove('hidden');
+	}
+});
+$('#fix-cancel').addEventListener('click', closeFix);
+$('#fix-modal').addEventListener('click', (e) => e.target.id === 'fix-modal' && closeFix());
