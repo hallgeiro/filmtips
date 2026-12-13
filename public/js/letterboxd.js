@@ -62,16 +62,17 @@ function openLbModal(html, title = 'Letterboxd-liste') {
 	document.body.classList.add('overflow-hidden');
 	$('#modal-body').innerHTML = `<div class="pr-10"><h2 class="text-xl font-bold">${title}</h2>${html}</div>`;
 }
+const LB_MAX_LIST = 1000; // samme som MAX_LIST_ITEMS i Workeren
 function renderLbStart() {
 	const d = lb.data;
-	const over = d.films.length > 200;
+	const over = d.films.length > LB_MAX_LIST;
 	openLbModal(`
-		<p class="mt-1 text-sm text-slate-400">${d.films.length} ${d.films.length === 1 ? 'film' : 'filmer'} i filen${over ? ' · bare de 200 første tas med (største liste i appen)' : ''}. Listen blir din (${esc(me)}).</p>
+		<p class="mt-1 text-sm text-slate-400">${d.films.length} ${d.films.length === 1 ? 'film' : 'filmer'} i filen${over ? ` · bare de ${LB_MAX_LIST} første tas med (største liste i appen)` : ''}. Listen blir din (${esc(me)}).</p>
 		<label class="mt-4 block text-sm text-slate-300">Navn<input id="lb-title" maxlength="100" value="${esc(d.title)}" class="mt-1 w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2" /></label>
 		<label class="mt-3 block text-sm text-slate-300">Beskrivelse<textarea id="lb-desc" maxlength="500" rows="3" class="mt-1 w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2">${esc(d.description)}</textarea></label>
 		<label class="mt-3 flex items-center gap-2 text-sm text-slate-300"><input id="lb-ranked" type="checkbox" checked /> Nummerert liste (1, 2, 3 … i Letterboxd-rekkefølgen)</label>
 		<div class="mt-3 max-h-40 overflow-auto rounded-lg border border-slate-700 p-2 text-xs text-slate-400">${d.films
-			.slice(0, 200)
+			.slice(0, LB_MAX_LIST)
 			.map((f, i) => `${i + 1}. ${esc(f.name)}${f.year ? ` (${f.year})` : ''}`)
 			.join('<br>')}</div>
 		<p id="lb-msg" class="mt-3 text-sm text-amber-300"></p>
@@ -202,7 +203,7 @@ async function saveLbSeen(btn) {
 	}
 }
 $('#seen-import-lb').addEventListener('click', () => $('#lbs-file').click());
-// Letterboxd watchlist.csv → «Vil se». Samme søk og retting som listeimporten; ingen 200-grense.
+// Letterboxd watchlist.csv → «Vil se». Samme søk og retting som listeimporten; ingen grense.
 $('#want-import-lb').addEventListener('click', () => $('#lbw-file').click());
 $('#lbw-file').addEventListener('change', async (e) => {
 	const file = e.target.files[0];
@@ -288,7 +289,7 @@ $('#modal-body').addEventListener('click', async (e) => {
 		const btn = e.target.closest('#lb-find');
 		btn.disabled = true;
 		btn.classList.add('hidden');
-		const films = lb.mode === 'seen' || lb.mode === 'want' ? lb.data.films : lb.data.films.slice(0, 200);
+		const films = lb.mode === 'seen' || lb.mode === 'want' ? lb.data.films : lb.data.films.slice(0, LB_MAX_LIST);
 		const found = [];
 		const status = $('#import-status');
 		try {

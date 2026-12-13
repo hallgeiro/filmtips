@@ -2,7 +2,7 @@ import type { Bindings } from '../felles/typer'
 import { Hono } from 'hono'
 import { ownedFormats } from '../felles/bibliotek'
 import { fillDirectors, filmInfoCols, filmInfoJoin } from '../felles/filminfo'
-import { canEditItems, canEditList, getList, listFields, listMembers, MAX_LIST_ITEMS, touchList } from '../felles/lister'
+import { canEditItems, canEditList, getList, insertListItems, listFields, listMembers, MAX_LIST_ITEMS, touchList } from '../felles/lister'
 import type { ListRow } from '../felles/lister'
 import { actAs, getIdentity, getUsers } from '../felles/tilgang'
 import { POSTER_RE } from '../felles/tmdb'
@@ -129,20 +129,7 @@ app.post('/api/lists/combined/save', async (c) => {
 		.run()
 	const listId = res.meta.last_row_id
 	const films = g.films.slice(0, MAX_LIST_ITEMS)
-	if (films.length)
-		await c.env.DB.batch(
-			films.map((m, i) =>
-				c.env.DB.prepare(`INSERT OR IGNORE INTO film_list_items (list_id, tmdb_id, media_type, title, year, poster_path, position) VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(
-					listId,
-					m.tmdb_id,
-					m.media_type,
-					m.title,
-					m.year,
-					m.poster_path,
-					i + 1,
-				),
-			),
-		)
+	if (films.length) await insertListItems(c.env.DB, listId, films)
 	return c.json({ ok: true, id: listId, count: films.length }, 201)
 })
 
@@ -251,7 +238,10 @@ app.post('/api/lists/:id/items/:itemId/move', async (c) => {
 	const j = i + dir
 	if (i < 0 || j < 0 || j >= ids.length) return c.json({ ok: true })
 	;[ids[i], ids[j]] = [ids[j], ids[i]]
-	await c.env.DB.batch(ids.map((x, k) => c.env.DB.prepare(`UPDATE film_list_items SET position = ? WHERE id = ?`).bind(k + 1, x)))
+	// Én spørring for hele listen (før én per film, som ble mange D1-kall i store lister)
+	await c.env.DB.prepare(`UPDATE film_list_items SET position = j.key + 1 FROM json_each(?) AS j WHERE film_list_items.id = j.value AND film_list_items.list_id = ?`)
+		.bind(JSON.stringify(ids), id)
+		.run()
 	await touchList(c, id)
 	return c.json({ ok: true })
 })

@@ -1,6 +1,6 @@
 import type { Bindings } from '../felles/typer'
 import { Hono } from 'hono'
-import { canEditItems, getList, listFields, MAX_LIST_ITEMS, touchList } from '../felles/lister'
+import { canEditItems, getList, insertListItems, listFields, MAX_LIST_ITEMS, touchList } from '../felles/lister'
 import { matchTitle } from '../felles/matching'
 import { unwantStmt, yearOf } from '../felles/sett'
 import { actAs } from '../felles/tilgang'
@@ -312,19 +312,7 @@ app.post('/api/lists/import', async (c) => {
 		.bind(who.user, f.title, f.description, f.ranked)
 		.run()
 	const listId = res.meta.last_row_id
-	await c.env.DB.batch(
-		items.map((m, i) =>
-			c.env.DB.prepare(`INSERT OR IGNORE INTO film_list_items (list_id, tmdb_id, media_type, title, year, poster_path, position) VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(
-				listId,
-				m.tmdb_id,
-				m.media_type,
-				m.title,
-				m.year,
-				m.poster_path,
-				i + 1,
-			),
-		),
-	)
+	await insertListItems(c.env.DB, listId, items)
 	return c.json({ ok: true, id: listId, count: items.length }, 201)
 })
 
