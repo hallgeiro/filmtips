@@ -50,8 +50,8 @@ const INPUT_CLS = 'w-full rounded-lg bg-slate-900 border border-slate-700 px-3 p
 
 function listFormHtml(v = {}) {
 	return `<form data-list-form="${v.id ?? ''}" class="bg-slate-800 rounded-xl p-3 space-y-2">
-		<input name="title" maxlength="100" value="${esc(v.title ?? '')}" placeholder="Navn, f.eks. Favorittfilmer eller Film noir" autocomplete="off" class="${INPUT_CLS}" />
-		<input name="description" maxlength="500" value="${esc(v.description ?? '')}" placeholder="Beskrivelse (valgfri)" autocomplete="off" class="${INPUT_CLS}" />
+		<label class="block space-y-1"><span class="block text-xs text-slate-400">Navn på listen</span><input name="title" maxlength="100" value="${esc(v.title ?? '')}" placeholder="f.eks. Favorittfilmer eller Film noir" autocomplete="off" class="${INPUT_CLS}" /></label>
+		<label class="block space-y-1"><span class="block text-xs text-slate-400">Beskrivelse (valgfri)</span><input name="description" maxlength="500" value="${esc(v.description ?? '')}" placeholder="Beskrivelse (valgfri)" autocomplete="off" class="${INPUT_CLS}" /></label>
 		<label class="flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" name="ranked" ${v.ranked ? 'checked' : ''} /> Rangert liste (nummerert, du bestemmer rekkefølgen)</label>
 		<p data-list-err class="text-red-400 text-sm hidden"></p>
 		<div class="flex gap-2">

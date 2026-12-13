@@ -78,7 +78,7 @@ html.lys .ik-logo { color: #ea580c; }
 
 	html.lys nav[role='tablist'] { background: rgba(255, 255, 255, 0.96); border-top-color: #e4e4e7; }
 	html.lys nav[role='tablist'] .tab { color: #71717a !important; }
-	html.lys nav[role='tablist'] .tab.bg-amber-400 { color: #ea580c !important; }
+	html.lys nav[role='tablist'] .tab.bg-amber-400 { color: #c2410c !important; }
 
 	/* Plass til fanelinjen nederst, og løft det som ellers ligger fast nederst */
 	#app { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)) !important; }
