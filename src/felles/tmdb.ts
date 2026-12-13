@@ -1,0 +1,174 @@
+import { filmInfoFor } from './filminfo'
+import { norm } from './matching'
+import { englishTitle, NON_LATIN } from './titler'
+import type { Ctx } from './typer'
+
+export async function tmdb(c: Ctx, path: string, params: Record<string, string> = {}, ttl = 3600) {
+	const url = new URL('https://api.themoviedb.org/3' + path)
+	for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v)
+	const headers: Record<string, string> = { accept: 'application/json' }
+	const key = c.env.TMDB_API_KEY ?? ''
+	// v4 Read Access Token er en lang JWT; v3-nøkkel er 32 tegn
+	if (key.length > 40) headers.authorization = `Bearer ${key}`
+	else url.searchParams.set('api_key', key)
+
+	const res = await fetch(url.toString(), { headers, cf: { cacheTtl: ttl, cacheEverything: true } })
+	if (!res.ok) throw new Error(`TMDB ${res.status}`)
+	return res.json<any>()
+}
+
+export type Hit = { id: number; media_type: 'movie' | 'tv'; title: string; original_title: string | null; year: string | null; poster_path: string | null; overview: string }
+
+// Norske, svenske og danske filmer og serier vises med originaltittelen, ikke den engelske (ønsket av eieren
+// 2026-12-11, punkt 163). Gjelder søk, personsider og alle lagrede titler (vis-laget og tabellen title_en).
+export const NORDIC = new Set(['no', 'nb', 'nn', 'sv', 'da'])
+export function shownTitle(r: any, type: 'movie' | 'tv'): string {
+	const orig = String((type === 'tv' ? r?.original_name : r?.original_title) ?? '').trim()
+	if (orig && NORDIC.has(String(r?.original_language ?? ''))) return orig
+	return String((type === 'tv' ? r?.name : r?.title) ?? '').trim() || orig
+}
+
+export const hitFrom = (r: any, type: 'movie' | 'tv'): Hit => ({
+	id: r.id,
+	media_type: type,
+	title: shownTitle(r, type),
+	original_title: (type === 'tv' ? r.original_name : r.original_title) ?? null,
+	year: ((type === 'tv' ? r.first_air_date : r.release_date) ?? '').slice(0, 4) || null,
+	poster_path: r.poster_path ?? null,
+	overview: String(r.overview ?? '').slice(0, 2000), // hele beskrivelsen (TMDB-tekster er sjelden over 1 000 tegn)
+})
+
+export const IMDB_RE = /tt\d{6,10}/i
+// Gyldig plakatsti: fra TMDB («/abc.jpg») eller eget cover («/api/cover/12?v=1700000000000»)
+export const POSTER_RE = /^(?:\/[\w.-]+|\/api\/cover\/\d+\?v=\d+)$/
+
+// Søk i TMDB. En IMDb-kode (tt1234567) eller IMDb-lenke slås opp direkte. mode 'multi' tar med TV-serier.
+// Treffene vises med engelsk tittel (en-US). Søket kjøres også mot norske titler (nb-NO), slik at man
+// finner filmen enten man søker på engelsk, norsk eller originaltittel (TMDB søker i alle titler).
+export async function searchTmdb(c: Ctx, q: string, mode: 'movie' | 'multi', page = '1'): Promise<Hit[]> {
+	const imdb = q.match(IMDB_RE)
+	if (imdb) {
+		const data = await tmdb(c, `/find/${imdb[0].toLowerCase()}`, { external_source: 'imdb_id', language: 'en-US' })
+		return [...(data.movie_results ?? []).map((r: any) => hitFrom(r, 'movie')), ...(data.tv_results ?? []).map((r: any) => hitFrom(r, 'tv'))]
+	}
+	// Film + TV: egne søk mot /search/movie og /search/tv (mer pålitelig for TV-serier enn /search/multi, som blander inn
+	// personer og rangerer etter popularitet), slått sammen etter hvor godt tittelen passer og så popularitet.
+	const ask = (path: string, language: string) => tmdb(c, path, { query: q, language, include_adult: 'false', page })
+	const [en, nb, enTv] = await Promise.allSettled([
+		ask('/search/movie', 'en-US'),
+		ask('/search/movie', 'nb-NO'),
+		mode === 'multi' ? ask('/search/tv', 'en-US') : Promise.resolve({ results: [] }),
+	])
+	if (en.status === 'rejected' && nb.status === 'rejected') throw en.reason
+	const toHits = (d: any, type: 'movie' | 'tv' = 'movie'): Hit[] => ((d?.results ?? []) as any[]).map((r) => ({ ...hitFrom(r, type), pop: Number(r.popularity) || 0 }))
+	const qn = norm(q)
+	const fit = (h: Hit) => {
+		const t = norm(h.title)
+		const o = norm(h.original_title ?? '')
+		return t === qn || o === qn ? 3 : t.startsWith(qn) || o.startsWith(qn) ? 2 : t.includes(qn) || o.includes(qn) ? 1 : 0
+	}
+	let enHits = en.status === 'fulfilled' ? toHits(en.value) : []
+	if (mode === 'multi' && enTv.status === 'fulfilled')
+		enHits = [...enHits, ...toHits(enTv.value, 'tv')].sort((a, b) => fit(b) - fit(a) || ((b as any).pop ?? 0) - ((a as any).pop ?? 0))
+	const nbHits = nb.status === 'fulfilled' ? toHits(nb.value) : []
+	const nbById = new Map(nbHits.map((h) => [`${h.media_type}:${h.id}`, h]))
+	// Engelsk tittel først, men behold norsk oversikt når den finnes
+	const merged: Hit[] = enHits.map((h) => ({ ...h, overview: nbById.get(`${h.media_type}:${h.id}`)?.overview || h.overview }))
+	if (en.status === 'rejected') return nbHits.slice(0, 20)
+	// Treff som bare kom på norsk søk: hent engelsk tittel (maks 5, for å spare oppslag)
+	const seen = new Set(merged.map((h) => `${h.media_type}:${h.id}`))
+	const extra = nbHits.filter((h) => !seen.has(`${h.media_type}:${h.id}`)).slice(0, 5)
+	const fixed = await Promise.all(
+		extra.map(async (h) => {
+			try {
+				const d = await tmdb(c, `/${h.media_type}/${h.id}`, { language: 'en-US' })
+				return { ...h, title: (h.media_type === 'tv' ? d.name : d.title) || h.title }
+			} catch {
+				return h
+			}
+		}),
+	)
+	const all = [...merged, ...fixed].slice(0, 20)
+	// Titler som fortsatt er originaltittel med f.eks. kinesiske tegn: finn engelsk tittel (maks 5 oppslag)
+	await Promise.all(
+		all
+			.filter((h) => NON_LATIN.test(h.title))
+			.slice(0, 5)
+			.map(async (h) => {
+				const t = await englishTitle(c, h.media_type, h.id)
+				if (t) h.title = t
+			}),
+	)
+	return all
+}
+
+// Strømmetjenester i Norge (data fra JustWatch via TMDB), for film og TV
+export async function providers(c: Ctx, kind: 'movie' | 'tv') {
+	const id = Number(c.req.param('id'))
+	if (!Number.isInteger(id) || id <= 0) return c.json({ error: 'Ugyldig id' }, 400)
+	try {
+		const data = await tmdb(c, `/${kind}/${id}/watch/providers`)
+		const no = data.results?.NO ?? {}
+		const pick = (arr: any[] | undefined) => (arr ?? []).map((p) => ({ id: p.provider_id, name: p.provider_name, logo_path: p.logo_path }))
+		return c.json({
+			link: no.link ?? null,
+			flatrate: pick(no.flatrate),
+			free: pick(no.free),
+			ads: pick(no.ads),
+			rent: pick(no.rent),
+			buy: pick(no.buy),
+		})
+	} catch {
+		return c.json({ error: 'Kunne ikke hente strømmetjenester' }, 502)
+	}
+}
+// Regissører: søk på navn, og filmene til én regissør (TMDB), sortert etter år.
+export type PersonHit = { id: number; name: string; role: Role | 'all'; profile_path: string | null; known_for: string[]; count?: number; in_library?: number; in_library_by?: Record<string, number> }
+// Personsider: regi, skuespill, foto og manus. `role` styrer hvilke filmer som tas med fra personens filmografi.
+// «all» (alle roller) tas imot av /api/director og bibliotekfilteret, ved siden av de fire rollene.
+export type Role = 'director' | 'actor' | 'photo' | 'writer'
+export const ROLES: Role[] = ['director', 'actor', 'photo', 'writer']
+export const ROLE_DEPT: Record<Role, string> = { director: 'Directing', actor: 'Acting', photo: 'Camera', writer: 'Writing' }
+export const DEPT_ROLE: Record<string, Role> = { Directing: 'director', Acting: 'actor', Camera: 'photo', Writing: 'writer' }
+export const WRITER_JOBS = ['Screenplay', 'Writer', 'Story', 'Novel', 'Author', 'Characters']
+export const asRole = (r: unknown): Role => (r === 'actor' || r === 'photo' || r === 'writer' ? r : 'director')
+// Personene med rollen i en films medvirkende (cast for skuespillere, ellers crew med riktig jobb)
+export function peopleInRole(cr: any, role: Role): any[] {
+	if (role === 'actor') return (cr.cast ?? []) as any[]
+	const crew = (cr.crew ?? []) as any[]
+	if (role === 'photo') return crew.filter((p) => p.job === 'Director of Photography')
+	if (role === 'writer') return crew.filter((p) => WRITER_JOBS.includes(p.job))
+	return crew.filter((p) => p.job === 'Director')
+}
+
+// Medvirkende: regissør, foto, manus og de ti første skuespillerne (TMDB credits)
+export async function credits(c: Ctx, kind: 'movie' | 'tv') {
+	const id = Number(c.req.param('id'))
+	if (!Number.isInteger(id) || id <= 0) return c.json({ error: 'Ugyldig id' }, 400)
+	try {
+		const uniq = (a: (string | undefined)[]) => [...new Set(a.filter((n): n is string => !!n))]
+		let directors: string[], photo: string[], writers: string[], cast: { name: string; character: string | null }[]
+		if (kind === 'tv') {
+			const d = await tmdb(c, `/tv/${id}/aggregate_credits`, {}, 86400)
+			const crewWith = (...jobs: string[]) =>
+				uniq(((d.crew ?? []) as any[]).filter((p) => (p.jobs ?? []).some((j: any) => jobs.includes(j.job))).map((p) => p.name))
+			directors = crewWith('Director')
+			photo = crewWith('Director of Photography')
+			writers = crewWith('Writer', 'Screenplay', 'Story', 'Creator')
+			cast = ((d.cast ?? []) as any[]).slice(0, 10).map((p) => ({ name: p.name, character: p.roles?.[0]?.character || null }))
+		} else {
+			const d = await tmdb(c, `/movie/${id}/credits`, {}, 86400)
+			const crewWith = (...jobs: string[]) => uniq(((d.crew ?? []) as any[]).filter((p) => jobs.includes(p.job)).map((p) => p.name))
+			directors = crewWith('Director')
+			photo = crewWith('Director of Photography')
+			writers = crewWith('Screenplay', 'Writer', 'Story', 'Novel')
+			cast = ((d.cast ?? []) as any[]).slice(0, 10).map((p) => ({ name: p.name, character: p.character || null }))
+		}
+		// Sjangre (punkt 180): fra film_info/TMDB (samme oppslag som i listene), «A | B» som liste
+		const info = await filmInfoFor(c, kind, id)
+		const genres = String(info?.genres ?? '').split('|').map((g) => g.trim()).filter(Boolean)
+		return c.json({ directors, photo, writers, cast, genres })
+	} catch {
+		return c.json({ error: 'Kunne ikke hente medvirkende' }, 502)
+	}
+}

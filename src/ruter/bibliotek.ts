@@ -1,0 +1,185 @@
+import type { Bindings } from '../felles/typer'
+import { Hono } from 'hono'
+import { fillSearchKeys, LP_MATCH, myLib, searchKey, viewLib } from '../felles/bibliotek'
+import { getUsers } from '../felles/tilgang'
+import { asRole, IMDB_RE, searchTmdb } from '../felles/tmdb'
+import type { Hit } from '../felles/tmdb'
+
+const app = new Hono<{ Bindings: Bindings }>()
+
+export const LIB_SORTS: Record<string, string> = {
+	title: 'title COLLATE NOCASE',
+	year_desc: '(year = 0), year DESC, title COLLATE NOCASE',
+	year_asc: '(year = 0), year ASC, title COLLATE NOCASE',
+	director: "(director_sort IS NULL OR director_sort = ''), director_sort COLLATE NOCASE, year, title COLLATE NOCASE",
+}
+
+app.get('/api/library', async (c) => {
+	const q = (c.req.query('q') ?? '').trim()
+	const format = (c.req.query('format') ?? '').trim()
+	const director = (c.req.query('director') ?? '').trim()
+	const decade = Math.trunc(Number(c.req.query('decade'))) || 0
+	const tmdbId = Number(c.req.query('tmdb_id')) || 0
+	// ids: kommaliste med TMDB-id-er (filmer), f.eks. filmene til en skuespiller fra personsiden. json_each gir én bundet verdi.
+	const ids = (c.req.query('ids') ?? '').split(',').map((x) => Math.trunc(Number(x))).filter((x) => x > 0).slice(0, 500)
+	const unmatched = c.req.query('unmatched') === '1'
+	const orderBy = LIB_SORTS[c.req.query('sort') ?? ''] ?? LIB_SORTS.title
+	const limit = Math.min(Math.max(Number(c.req.query('limit')) || 60, 1), 200)
+	const offset = Math.max(Number(c.req.query('offset')) || 0, 0)
+
+	// Filmvinduet (tmdb_id + all=1): radene fra alle bibliotekene, så merket kan vise hvem som har filmen
+	const allLibs = c.req.query('all') === '1' && tmdbId > 0
+	const where: string[] = allLibs ? [] : ['owner = ?']
+	const args: (string | number)[] = allLibs ? [] : [await viewLib(c)]
+	if (q) {
+		const imdb = q.match(IMDB_RE)
+		if (imdb) {
+			// IMDb-kode: finn TMDB-id(er) og se om de finnes i biblioteket
+			let hits: Hit[] = []
+			try {
+				hits = await searchTmdb(c, imdb[0], 'multi')
+			} catch {}
+			if (!hits.length) where.push('0')
+			else (where.push('(' + hits.map(() => '(tmdb_id = ? AND media_type = ?)').join(' OR ') + ')'), hits.forEach((h) => args.push(h.id, h.media_type)))
+		} else {
+			// Tittel, regissør, eller en person i medvirkende (skuespiller, foto, manus) fra `library_people`. I tillegg søkenøklene:
+			// hvert ord i søket (uten aksenter og tegn) må finnes i tittel/regissør, eller i navnet til én og samme person.
+			await fillSearchKeys(c.env.DB, 200, 500).catch(() => 0) // nye og endrede rader; resten fylles av «Hent medvirkende»
+			const words = [...new Set(q.split(/\s+/).map(searchKey).filter(Boolean))].slice(0, 6)
+			const all = (col: string) => words.map(() => `${col} LIKE ?`).join(' AND ')
+			// Medvirkende sjekkes i ett EXISTS (navn eller søkenøkkel), så hver film leser sine medvirkende bare én gang.
+			// Lasttesten 2026-12-11: to EXISTS og egen telling ga ca. 500 000 leste D1-rader per søk (gratisplanen: 5 mill. per døgn).
+			where.push(
+				`(title LIKE ? OR tmdb_title LIKE ? OR director LIKE ?` +
+					(words.length ? ` OR (${all('search_key')})` : '') +
+					` OR EXISTS (SELECT 1 FROM library_people p WHERE ${LP_MATCH} AND (p.name LIKE ?` +
+					(words.length ? ` OR (${all('p.name_key')})` : '') +
+					')))',
+			)
+			args.push(`%${q}%`, `%${q}%`, `%${q}%`)
+			for (const w of words) args.push(`%${w}%`)
+			args.push(`%${q}%`)
+			for (const w of words) args.push(`%${w}%`)
+		}
+	}
+	if (KIND_SQL[c.req.query('kind') ?? '']) where.push(KIND_SQL[c.req.query('kind') ?? ''])
+	if (format) (where.push('formats LIKE ?'), args.push(`%${format}%`))
+	if (director) {
+		// Også uten aksenter, så «Shōhei Imamura» finner «Shohei Imamura» fra CLZ
+		const plain = director.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+		where.push('(director LIKE ? OR director LIKE ?)')
+		args.push(`%${director}%`, `%${plain}%`)
+	}
+	if (decade > 0) (where.push('(year >= ? AND year < ?)'), args.push(decade, decade + 10))
+	// Sjanger (punkt 180): hele navnet mellom skilletegnene, så «Drama» ikke treffer «Historical Drama»
+	const genre = (c.req.query('genre') ?? '').trim()
+	if (genre) (where.push("(' | ' || genres || ' | ') LIKE ?"), args.push(`% | ${genre} | %`))
+	// Karakter (punkt 180): snittet vårt i [lo, hi), eller «none» for filmer uten karakter
+	const rating = (c.req.query('rating') ?? '').trim()
+	const avgSql = '(SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = library.tmdb_id AND r.media_type = library.media_type)'
+	const rr = rating.match(/^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/)
+	if (rating === 'none') where.push(`${avgSql} IS NULL`)
+	else if (rr) (where.push(`${avgSql} >= ? AND ${avgSql} < ?`), args.push(Number(rr[1]), Number(rr[2])))
+	if (tmdbId) (where.push('tmdb_id = ?'), args.push(tmdbId))
+	// Personfilter fra personsiden: filmene med personen i rollen (library_people), og/eller TMDB-id-ene fra personsiden (ids)
+	const personId = Math.trunc(Number(c.req.query('person'))) || 0
+	const personRole = c.req.query('role') && c.req.query('role') !== 'all' ? asRole(c.req.query('role')) : null
+	if (personId || c.req.query('ids') !== undefined) {
+		const parts: string[] = []
+		if (personId)
+			(parts.push(`EXISTS (SELECT 1 FROM library_people p WHERE ${LP_MATCH} AND p.person_id = ?${personRole ? ' AND p.role = ?' : ''})`),
+			args.push(personId),
+			personRole && args.push(personRole))
+		if (c.req.query('ids') !== undefined) (parts.push("(media_type = 'movie' AND tmdb_id IN (SELECT value FROM json_each(?)))"), args.push(JSON.stringify(ids)))
+		// Regissør etter navn for filmer uten regi fra TMDB (uten treff, eller tomme TMDB-oppføringer som Small Axe-filmene).
+		// Sendes bare når personen har regi blant bidragene, så en skuespiller med samme navn ikke får dem.
+		const dirName = (c.req.query('dirname') ?? '').trim()
+		if (dirName.length >= 3) {
+			const plain = dirName.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+			parts.push(
+				`((director LIKE ? OR director LIKE ?) AND NOT EXISTS (SELECT 1 FROM library_people p WHERE ${LP_MATCH} AND p.role = 'director'))`,
+			)
+			args.push(`%${dirName}%`, `%${plain}%`)
+		}
+		where.push('(' + parts.join(' OR ') + ')')
+	}
+	const mediaType = c.req.query('media_type')
+	if (mediaType === 'movie' || mediaType === 'tv') (where.push('media_type = ?'), args.push(mediaType))
+	if (unmatched) where.push('tmdb_id IS NULL AND episode IS NULL AND collection = 0')
+	// Søk-fanen: filmer som ikke finnes som film hos TMDB (uten treff eller koblet til en episode), så de også kan søkes opp der
+	if (c.req.query('notmdb') === '1') where.push('tmdb_id IS NULL AND collection = 0')
+	if (c.req.query('review') === '1') where.push("((tmdb_id IS NULL AND episode IS NULL AND collection = 0) OR match = 'fuzzy')")
+	const w = where.length ? 'WHERE ' + where.join(' AND ') : ''
+
+	// Antallet telles bare for første side, og ikke når klienten ber om å slippe (count=0). Tellingen leser like mange rader som
+	// selve søket, så «Vis flere» og hurtigsøkene i Søk og Lister sparer halvparten. total = null betyr «uendret».
+	const wantCount = offset === 0 && c.req.query('count') !== '0'
+	const [rows, count] = await Promise.all([
+		c.env.DB.prepare(
+			`SELECT id, owner, title, year, director, genres, formats, runtime, added_date, tmdb_id, tmdb_title, poster_path, media_type, collection, match, episode, manual,
+		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = library.tmdb_id AND r.media_type = library.media_type) AS avg_rating
+		 FROM library ${w} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
+		)
+			.bind(...args, limit, offset)
+			.all(),
+		wantCount ? c.env.DB.prepare(`SELECT COUNT(*) AS n FROM library ${w}`).bind(...args).first<{ n: number }>() : Promise.resolve(null),
+	])
+	return c.json({ results: rows.results, total: wantCount ? (count?.n ?? 0) : null })
+})
+
+// Tiår som finnes i biblioteket (til filterknapper)
+// Fysisk bibliotek (plater) eller filsamling (Digital). En film kan være i begge.
+export const KIND_SQL: Record<string, string> = {
+	physical: `(formats LIKE '%Blu-ray%' OR formats LIKE '%4K UHD%' OR formats LIKE '%DVD%')`,
+	files: `formats LIKE '%Digital%'`,
+}
+
+// Tiår, sjangre og regissører (med antall filmer) i valgt bibliotek og type, til nedtrekkene over listen (punkt 180).
+// Sjangre og regissører telles per navn: «A | B» og «A|B» deles opp.
+app.get('/api/library/facets', async (c) => {
+	const kind = KIND_SQL[c.req.query('kind') ?? ''] ?? '1'
+	const owner = await viewLib(c)
+	const [dec, rows] = await Promise.all([
+		c.env.DB.prepare(`SELECT (year / 10) * 10 AS decade, COUNT(*) AS n FROM library WHERE owner = ? AND year > 0 AND ${kind} GROUP BY decade ORDER BY decade`)
+			.bind(owner)
+			.all(),
+		c.env.DB.prepare(`SELECT genres, director, COUNT(*) AS n FROM library WHERE owner = ? AND ${kind} GROUP BY genres, director`)
+			.bind(owner)
+			.all<{ genres: string | null; director: string | null; n: number }>(),
+	])
+	const genres = new Map<string, number>()
+	const directors = new Map<string, number>()
+	for (const r of rows.results) {
+		for (const g of new Set(String(r.genres ?? '').split('|').map((x) => x.trim()).filter(Boolean))) genres.set(g, (genres.get(g) ?? 0) + r.n)
+		for (const d of new Set(String(r.director ?? '').split('|').map((x) => x.trim()).filter(Boolean))) directors.set(d, (directors.get(d) ?? 0) + r.n)
+	}
+	const sorted = (m: Map<string, number>) => [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'nb')).map(([name, n]) => ({ name, n }))
+	return c.json({ decades: dec.results, genres: sorted(genres), directors: sorted(directors) })
+})
+
+// Last ned ditt eget bibliotek som CSV (punkt 165; hele databasen kan bare admin ta kopi av og gjenopprette).
+// Semikolon som skilletegn og BOM først, så filen åpnes riktig i Excel med norske innstillinger.
+app.get('/api/library/export', async (c) => {
+	const owner = await myLib(c)
+	if (!owner) return c.json({ error: 'Logg inn med navn og PIN' }, 403)
+	const cols = ['title', 'year', 'formats', 'director', 'runtime', 'genres', 'media_type', 'tmdb_id', 'tmdb_title', 'episode', 'barcode', 'added_date', 'source_title'] as const
+	const { results } = await c.env.DB.prepare(`SELECT ${cols.join(', ')} FROM library WHERE owner = ? ORDER BY title COLLATE NOCASE, year`).bind(owner).all<Record<string, unknown>>()
+	const cell = (v: unknown) => {
+		const t = v == null ? '' : String(v)
+		return /[";\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t
+	}
+	const csv = '\ufeff' + [cols.join(';'), ...results.map((r) => cols.map((k) => cell(r[k])).join(';'))].join('\r\n') + '\r\n'
+	const day = new Date().toISOString().slice(0, 10)
+	const file = `filmtips-bibliotek-${owner.normalize('NFD').replace(/[^A-Za-z0-9]+/g, '-')}-${day}.csv`
+	return new Response(csv, { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${file}"` } })
+})
+
+// Bibliotekene som finnes (eier og antall titler), til menyen øverst i Bibliotek
+app.get('/api/library/owners', async (c) => {
+	const { results } = await c.env.DB.prepare(`SELECT owner, COUNT(*) AS n FROM library GROUP BY owner ORDER BY n DESC`).all<{ owner: string; n: number }>()
+	const users = getUsers(c.env)
+	return c.json({ owners: results.filter((r) => users.includes(r.owner)), mine: await myLib(c) })
+})
+
+
+export default app

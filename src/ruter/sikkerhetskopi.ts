@@ -1,0 +1,124 @@
+import { Hono } from 'hono'
+import { isAdmin } from '../felles/tilgang'
+import type { Bindings } from '../felles/typer'
+
+const app = new Hono<{ Bindings: Bindings }>()
+
+// ---------- Sikkerhetskopi ----------
+// Alle tabeller med appens data som én JSON-fil. `user_pins` er bevisst utelatt: en 6-sifret PIN kan gjettes ut fra
+// hashen hvis filen kommer på avveie. Etter en gjenoppretting lager hver bruker PIN på nytt. `library_people` er også
+// utelatt (stor, og kan hentes på nytt fra TMDB med «Hent medvirkende»).
+export const BACKUP_TABLES = [
+	'library', 'covers', 'recommendations', 'rec_comments', 'film_comments', 'ratings', 'seen_films', 'viewings',
+	'film_lists', 'film_list_items', 'film_list_members', 'movie_nights', 'wishes', 'wish_votes', 'night_rsvps', 'night_invites', 'watchlist', 'import_fix',
+	// Medvirkende (punkt 159): stor (over 100 000 rader), men uten den må alt hentes fra TMDB på nytt etter en gjenoppretting
+	'library_people',
+]
+export const BACKUP_PAGE = 20000 // store tabeller leses i bolker (etter rowid), så ingen enkelt spørring blir for stor
+export const BACKUP_KEEP = 30 // antall nattlige kopier som beholdes i R2
+
+export async function makeBackup(env: Bindings): Promise<string> {
+	const tables: Record<string, unknown[]> = {}
+	for (const t of BACKUP_TABLES) {
+		try {
+			const rows: unknown[] = []
+			let after = -1
+			for (;;) {
+				const { results } = await env.DB.prepare(`SELECT rowid AS _rowid, * FROM ${t} WHERE rowid > ? ORDER BY rowid LIMIT ${BACKUP_PAGE}`)
+					.bind(after)
+					.all<Record<string, unknown>>()
+				for (const r of results) {
+					after = r._rowid as number
+					delete r._rowid
+					rows.push(r)
+				}
+				if (results.length < BACKUP_PAGE) break
+			}
+			tables[t] = rows
+		} catch {
+			tables[t] = [] // tabellen finnes ikke (ennå)
+		}
+	}
+	return JSON.stringify({ app: 'filmtips', format: 1, created: new Date().toISOString(), note: 'user_pins er ikke med', tables })
+}
+
+// Lokal kopi: admin laster ned filen (knappen «Last ned sikkerhetskopi»)
+app.get('/api/admin/backup', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const day = new Date().toISOString().slice(0, 10)
+	return new Response(await makeBackup(c.env), {
+		headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="filmtips-sikkerhetskopi-${day}.json"` },
+	})
+})
+
+// Kopiene i skyen (R2): liste og nedlasting av én
+app.get('/api/admin/backups', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	if (!c.env.BACKUP) return c.json({ results: [], error: 'R2 er ikke koblet til' })
+	const list = await c.env.BACKUP.list({ prefix: 'natt/' })
+	const results = list.objects.map((o) => ({ key: o.key, size: o.size, uploaded: o.uploaded.toISOString() })).sort((a, b) => b.key.localeCompare(a.key))
+	return c.json({ results })
+})
+app.get('/api/admin/backups/:name', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const name = c.req.param('name')
+	if (!c.env.BACKUP || !/^[\w.-]+\.json$/.test(name)) return c.json({ error: 'Ikke funnet' }, 404)
+	const obj = await c.env.BACKUP.get(`natt/${name}`)
+	if (!obj) return c.json({ error: 'Ikke funnet' }, 404)
+	return new Response(obj.body, { headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="filmtips-${name}"` } })
+})
+
+// ---------- Gjenoppretting fra sikkerhetskopi (admin) ----------
+// Nettleseren leser filen og sender den tabell for tabell i bolker. Først tas en ny sikkerhetskopi i R2
+// (`for-gjenoppretting/<tid>.json`), så tømmes hver valgt tabell (første bolk) og radene settes inn igjen.
+// Bare tabellene i BACKUP_TABLES (aldri user_pins), og bare kolonner som finnes i tabellen. Ikke atomisk: stopper det
+// underveis, kjøres gjenopprettingen på nytt med samme fil (INSERT OR REPLACE).
+app.post('/api/admin/restore/start', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	if (!c.env.BACKUP) return c.json({ error: 'R2 er ikke koblet til, så det kan ikke tas en sikkerhetskopi først' }, 500)
+	const key = `for-gjenoppretting/${new Date().toISOString().replace(/[:.]/g, '-')}.json`
+	await c.env.BACKUP.put(key, await makeBackup(c.env), { httpMetadata: { contentType: 'application/json' } })
+	return c.json({ ok: true, safety: key })
+})
+
+app.post('/api/admin/restore/table', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const b = await c.req.json<{ table?: string; clear?: boolean; rows?: Record<string, unknown>[] }>().catch(() => null)
+	const table = String(b?.table ?? '')
+	if (!BACKUP_TABLES.includes(table)) return c.json({ error: 'Ukjent tabell' }, 400)
+	const rows = Array.isArray(b?.rows) ? b!.rows.slice(0, 200) : []
+	const cols = (await c.env.DB.prepare(`SELECT name FROM pragma_table_info(?)`).bind(table).all<{ name: string }>()).results.map((r) => r.name)
+	if (!cols.length) return c.json({ error: `Tabellen ${table} finnes ikke` }, 400)
+	const stmts: D1PreparedStatement[] = []
+	if (b?.clear) stmts.push(c.env.DB.prepare(`DELETE FROM ${table}`))
+	if (rows.length) {
+		// Kolonnene som finnes både i filen og i tabellen (navnene kommer fra tabellen, aldri fra filen)
+		const use = cols.filter((k) => Object.prototype.hasOwnProperty.call(rows[0], k))
+		if (!use.length) return c.json({ error: 'Radene passer ikke til tabellen' }, 400)
+		const per = Math.max(1, Math.floor(100 / use.length)) // D1: høyst 100 bundne verdier per spørring
+		for (let i = 0; i < rows.length; i += per) {
+			const part = rows.slice(i, i + per)
+			const val = (v: unknown) => (v === undefined ? null : typeof v === 'object' && v !== null ? JSON.stringify(v) : (v as any))
+			stmts.push(
+				c.env.DB.prepare(`INSERT OR REPLACE INTO ${table} (${use.join(', ')}) VALUES ${part.map(() => `(${use.map(() => '?').join(', ')})`).join(', ')}`).bind(
+					...part.flatMap((r) => use.map((k) => val(r[k]))),
+				),
+			)
+		}
+	}
+	if (stmts.length) await c.env.DB.batch(stmts)
+	return c.json({ ok: true, inserted: rows.length })
+})
+
+// Nattlig kopi til R2 (Cron Trigger i wrangler.jsonc). Beholder de siste BACKUP_KEEP.
+export async function nightlyBackup(env: Bindings) {
+	if (!env.BACKUP) return
+	const key = `natt/${new Date().toISOString().slice(0, 10)}.json`
+	await env.BACKUP.put(key, await makeBackup(env), { httpMetadata: { contentType: 'application/json' } })
+	const list = await env.BACKUP.list({ prefix: 'natt/' })
+	const old = list.objects.map((o) => o.key).sort().slice(0, -BACKUP_KEEP)
+	if (old.length) await env.BACKUP.delete(old)
+}
+
+
+export default app

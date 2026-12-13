@@ -1,0 +1,400 @@
+import type { Bindings } from '../felles/typer'
+import { Hono } from 'hono'
+import { episodeCredits, fillEpisodePeople, fillMissing, fillPeople, fillSearchKeys, libRowDenied, myLib, parseEpisode, peopleSoon, tmdbDetails } from '../felles/bibliotek'
+import type { TmdbDetails } from '../felles/bibliotek'
+import { filmInfoFor, infoCache } from '../felles/filminfo'
+import { directorSortKey, isCollection, matchTitle, verifiedMatch, wikidataMatch } from '../felles/matching'
+import type { Match, RematchRow } from '../felles/matching'
+import { isAdmin } from '../felles/tilgang'
+import { WRITER_JOBS } from '../felles/tmdb'
+
+const app = new Hono<{ Bindings: Bindings }>()
+
+// Admin: importer en bunke (maks 8) filmer fra CLZ. Kan kjøres på nytt uten å lage duplikater.
+app.post('/api/admin/library/import', async (c) => {
+	const owner = await myLib(c)
+	if (!owner) return c.json({ error: 'Logg inn med navn og PIN for å endre biblioteket ditt' }, 403)
+	const body = await c.req.json<{ items?: any[] }>().catch(() => ({ items: undefined }))
+	const raw = Array.isArray(body.items) ? body.items.slice(0, 8) : []
+
+	const items = raw
+		.map((i) => ({
+			title: String(i?.title ?? '').trim().slice(0, 200),
+			year: Math.min(Math.max(Math.trunc(Number(i?.year)) || 0, 0), 2100),
+			formats: String(i?.formats ?? '').trim().slice(0, 100),
+			genres: String(i?.genres ?? '').slice(0, 200) || null,
+			runtime: Math.trunc(Number(i?.runtime)) || null,
+			director: String(i?.director ?? '').slice(0, 200) || null,
+			distributor: String(i?.distributor ?? '').slice(0, 200) || null,
+			added_date: String(i?.added_date ?? '').slice(0, 30) || null,
+		}))
+		.filter((i) => i.title && i.formats)
+
+	// Hopp over filmer som allerede er matchet (sparer TMDB-oppslag ved ny import)
+	const { results: done } = await c.env.DB.prepare(`SELECT COALESCE(source_title, title) AS title, year FROM library WHERE owner = ? AND tmdb_id IS NOT NULL`).bind(owner).all<{ title: string; year: number }>()
+	const matched = new Set(done.map((r) => `${r.title}\u0000${r.year}`))
+
+	const matches = await Promise.all(
+		items.map((i) =>
+			matched.has(`${i.title}\u0000${i.year}`)
+				? Promise.resolve(null)
+				: matchTitle(c, i.title, i.year),
+		),
+	)
+
+	// Finn raden fra forrige import på importtittelen (`source_title`), så titler som er rettet for hånd ikke gir dobbeltrader.
+	// Rader merket `manual` (rettet for hånd) får bare nye formater og det som mangler; tittel, år og regissør beholdes.
+	for (const [k, i] of items.entries()) {
+		const m = matches[k] ?? { tmdb_id: null, tmdb_title: null, poster_path: null, media_type: 'movie' as const, match: 'none' as const }
+		const row = await c.env.DB.prepare(
+			`SELECT id FROM library WHERE COALESCE(source_title, title) = ? AND (year = ? OR manual = 1) AND owner = ? ORDER BY (year = ?) DESC, manual DESC LIMIT 1`,
+		)
+			.bind(i.title, i.year, owner, i.year)
+			.first<{ id: number }>()
+		if (row) {
+			await c.env.DB.prepare(
+				`UPDATE library SET formats = ?, genres = COALESCE(?, genres), runtime = COALESCE(runtime, ?), distributor = ?, added_date = ?,
+				   director = CASE WHEN manual = 1 AND director IS NOT NULL AND director <> '' THEN director ELSE ? END,
+				   director_sort = CASE WHEN manual = 1 AND director IS NOT NULL AND director <> '' THEN director_sort ELSE ? END,
+				   tmdb_id = COALESCE(tmdb_id, ?), tmdb_title = COALESCE(tmdb_title, ?), poster_path = COALESCE(poster_path, ?),
+				   media_type = CASE WHEN tmdb_id IS NULL THEN ? ELSE media_type END, match = CASE WHEN tmdb_id IS NULL THEN ? ELSE match END
+				 WHERE id = ?`,
+			)
+				.bind(i.formats, i.genres, i.runtime, i.distributor, i.added_date, i.director, directorSortKey(i.director), m.tmdb_id, m.tmdb_title, m.poster_path, m.media_type, m.match, row.id)
+				.run()
+		} else {
+			await c.env.DB.prepare(
+				`INSERT INTO library (title, source_title, year, formats, genres, runtime, director, director_sort, distributor, added_date, tmdb_id, tmdb_title, poster_path, media_type, match, owner)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			)
+				.bind(i.title, i.title, i.year, i.formats, i.genres, i.runtime, i.director, directorSortKey(i.director), i.distributor, i.added_date, m.tmdb_id, m.tmdb_title, m.poster_path, m.media_type, m.match, owner)
+				.run()
+		}
+	}
+
+	const count = (k: string) => matches.filter((m) => m?.match === k).length
+	return c.json({
+		imported: items.length,
+		exact: count('exact'),
+		fuzzy: count('fuzzy'),
+		none: count('none'),
+		skipped: matches.filter((m) => m === null).length,
+	})
+})
+
+// Admin: rett (eller fjern) TMDB-match for en film/serie i biblioteket. Tittel og plakat hentes fra TMDB.
+// Admin: rett tittel, år og regissør for hånd (f.eks. Plex-filer der filnavnet ble tittel, eller titler uten treff hos TMDB).
+// Har tittelen treff hos TMDB, settes også den viste tittelen (tmdb_title). En ny «Rett match» kan bytte den tilbake.
+app.patch('/api/admin/library/:id/info', async (c) => {
+	const id = Number(c.req.param('id'))
+	const denied = await libRowDenied(c, id)
+	if (denied) return denied
+	const b = await c.req.json<any>().catch(() => ({}))
+	const title = String(b.title ?? '').trim()
+	const year = b.year === '' || b.year == null ? 0 : Math.trunc(Number(b.year))
+	const director = String(b.director ?? '').trim() || null
+	if (!title || title.length > 200) return c.json({ error: 'Skriv en tittel (maks 200 tegn)' }, 400)
+	if (!Number.isInteger(year) || (year !== 0 && (year < 1880 || year > new Date().getFullYear() + 2))) return c.json({ error: 'Ugyldig år' }, 400)
+	if (director && director.length > 200) return c.json({ error: 'Regissørnavnet er for langt' }, 400)
+	const res = await c.env.DB.prepare(
+		`UPDATE library SET title = ?, year = ?, director = ?, director_sort = ?, manual = 1, source_title = COALESCE(source_title, title),
+		   tmdb_title = CASE WHEN tmdb_id IS NULL THEN tmdb_title ELSE ? END WHERE id = ?`,
+	)
+		.bind(title, year, director, directorSortKey(director), title, id)
+		.run()
+	return res.meta.changes ? c.json({ ok: true }) : c.json({ error: 'Fant ikke filmen i biblioteket' }, 404)
+})
+
+app.patch('/api/admin/library/:id', async (c) => {
+	const id = Number(c.req.param('id'))
+	const denied = await libRowDenied(c, id)
+	if (denied) return denied
+	const body = await c.req.json<{ tmdb_id?: number | null; media_type?: string }>().catch(() => ({} as { tmdb_id?: number | null; media_type?: string }))
+
+	if (body.tmdb_id === null) {
+		// Eget cover («/api/cover/…») beholdes; bare plakaten fra TMDB fjernes
+		const res = await c.env.DB.prepare(
+			`UPDATE library SET tmdb_id = NULL, tmdb_title = NULL, poster_path = CASE WHEN poster_path LIKE '/api/cover/%' THEN poster_path ELSE NULL END, media_type = 'movie', match = 'none', episode = NULL WHERE id = ?`,
+		)
+			.bind(id)
+			.run()
+		await c.env.DB.prepare(`DELETE FROM library_people WHERE media_type = 'episode' AND tmdb_id = ?`).bind(id).run()
+		return res.meta.changes ? c.json({ ok: true }) : c.json({ error: 'Fant ikke filmen i biblioteket' }, 404)
+	}
+	const tmdbId = Number(body.tmdb_id)
+	const mt: 'movie' | 'tv' = body.media_type === 'tv' ? 'tv' : 'movie'
+	if (!Number.isInteger(tmdbId) || tmdbId <= 0) return c.json({ error: 'Ugyldig TMDB-id' }, 400)
+
+	let d: TmdbDetails
+	try {
+		d = await tmdbDetails(c, mt, tmdbId)
+	} catch {
+		return c.json({ error: 'Fant ikke denne tittelen i TMDB' }, 404)
+	}
+	const res = await c.env.DB.prepare(`UPDATE library SET tmdb_id = ?, tmdb_title = ?, poster_path = CASE WHEN poster_path LIKE '/api/cover/%' THEN poster_path ELSE ? END, media_type = ?, match = 'exact', manual = 1, people_at = NULL, episode = NULL WHERE id = ?`)
+		.bind(tmdbId, d.title, d.poster_path, mt, id)
+		.run()
+	if (!res.meta.changes) return c.json({ error: 'Fant ikke filmen i biblioteket' }, 404)
+	await c.env.DB.prepare(`DELETE FROM library_people WHERE media_type = 'episode' AND tmdb_id = ?`).bind(id).run()
+	await fillMissing(c, id, d)
+	peopleSoon(c, tmdbId, mt)
+	return c.json({ ok: true })
+})
+
+// ---------- Eget cover (admin) ----------
+// For titler uten plakat hos TMDB. Nettleseren gjør bildet lite (ca. 342 px bredt, JPEG) og sender det som data-URL.
+// Bildet lagres i tabellen `covers` (D1), og `library.poster_path` settes til `/api/cover/<id>?v=<tid>`.
+// posterTag i app.js bruker slike stier direkte i stedet for TMDB-adressen. En senere TMDB-match beholder eget cover.
+export const COVER_RE = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/
+app.post('/api/admin/library/:id/cover', async (c) => {
+	const id = Number(c.req.param('id'))
+	const denied = await libRowDenied(c, id)
+	if (denied) return denied
+	const b = await c.req.json<{ data?: string }>().catch(() => ({} as { data?: string }))
+	const m = COVER_RE.exec(String(b.data ?? ''))
+	if (!m) return c.json({ error: 'Ugyldig bilde (bruk JPEG, PNG eller WebP)' }, 400)
+	if (m[2].length > 400_000) return c.json({ error: 'Bildet er for stort' }, 400)
+	const row = await c.env.DB.prepare(`SELECT id FROM library WHERE id = ?`).bind(id).first()
+	if (!row) return c.json({ error: 'Fant ikke filmen i biblioteket' }, 404)
+	const path = `/api/cover/${id}?v=${Date.now()}`
+	await c.env.DB.batch([
+		c.env.DB.prepare(`INSERT INTO covers (library_id, mime, data) VALUES (?, ?, ?) ON CONFLICT (library_id) DO UPDATE SET mime = excluded.mime, data = excluded.data, updated_at = datetime('now')`).bind(id, m[1], m[2]),
+		c.env.DB.prepare(`UPDATE library SET poster_path = ?, manual = 1 WHERE id = ?`).bind(path, id),
+	])
+	return c.json({ ok: true, poster_path: path })
+})
+
+// Fjern eget cover: plakaten fra TMDB brukes igjen (hvis filmen har treff)
+app.delete('/api/admin/library/:id/cover', async (c) => {
+	const id = Number(c.req.param('id'))
+	const denied = await libRowDenied(c, id)
+	if (denied) return denied
+	const r = await c.env.DB.prepare(`SELECT tmdb_id, media_type FROM library WHERE id = ?`).bind(id).first<{ tmdb_id: number | null; media_type: string }>()
+	if (!r) return c.json({ error: 'Fant ikke filmen i biblioteket' }, 404)
+	let poster: string | null = null
+	if (r.tmdb_id) poster = (await tmdbDetails(c, r.media_type === 'tv' ? 'tv' : 'movie', r.tmdb_id).catch(() => null))?.poster_path ?? null
+	await c.env.DB.batch([
+		c.env.DB.prepare(`DELETE FROM covers WHERE library_id = ?`).bind(id),
+		c.env.DB.prepare(`UPDATE library SET poster_path = ? WHERE id = ?`).bind(poster, id),
+	])
+	return c.json({ ok: true, poster_path: poster })
+})
+
+app.get('/api/cover/:id', async (c) => {
+	const r = await c.env.DB.prepare(`SELECT mime, data FROM covers WHERE library_id = ?`).bind(Number(c.req.param('id'))).first<{ mime: string; data: string }>()
+	if (!r) return c.json({ error: 'Ikke funnet' }, 404)
+	const bytes = Uint8Array.from(atob(r.data), (ch) => ch.charCodeAt(0))
+	// Adressen har ?v=<tid>, så et nytt bilde får ny adresse og kan hurtigbufres lenge
+	return new Response(bytes, { headers: { 'content-type': r.mime, 'cache-control': 'private, max-age=31536000, immutable' } })
+})
+
+// Admin: koble en bibliotekrad til en episode (lenke fra themoviedb.org eller '90705/1/2')
+app.post('/api/admin/library/:id/episode', async (c) => {
+	const id = Number(c.req.param('id'))
+	const denied = await libRowDenied(c, id)
+	if (denied) return denied
+	const b = await c.req.json<{ episode?: string }>().catch(() => ({} as { episode?: string }))
+	const ep = parseEpisode(b.episode)
+	if (!ep) return c.json({ error: 'Lim inn en episodelenke som themoviedb.org/tv/90705/season/1/episode/2' }, 400)
+	let d: any
+	try {
+		d = await episodeCredits(c, ep)
+	} catch {
+		return c.json({ error: 'Fant ikke episoden hos TMDB' }, 404)
+	}
+	const res = await c.env.DB.prepare(
+		`UPDATE library SET episode = ?, tmdb_id = NULL, tmdb_title = NULL, media_type = 'movie', match = 'none', manual = 1,
+		   poster_path = CASE WHEN poster_path LIKE '/api/cover/%' THEN poster_path ELSE COALESCE(poster_path, ?) END WHERE id = ?`,
+	)
+		.bind(ep.join('/'), d.still_path ?? null, id)
+		.run()
+	if (!res.meta.changes) return c.json({ error: 'Fant ikke filmen i biblioteket' }, 404)
+	const people = await fillEpisodePeople(c, id, d)
+	return c.json({ ok: true, episode: ep.join('/'), name: d.name ?? null, people })
+})
+
+// Filmvinduet for en film koblet til en episode: beskrivelse og medvirkende fra episoden
+app.get('/api/episode/:tv/:season/:episode', async (c) => {
+	const ep = parseEpisode(`${c.req.param('tv')}/${c.req.param('season')}/${c.req.param('episode')}`)
+	if (!ep) return c.json({ error: 'Ugyldig episode' }, 400)
+	try {
+		const d = await episodeCredits(c, ep)
+		const uniq = (a: (string | undefined)[]) => [...new Set(a.filter((n): n is string => !!n))]
+		const crew = (d.crew ?? []) as any[]
+		const crewWith = (...jobs: string[]) => uniq(crew.filter((p) => jobs.includes(p.job)).map((p) => p.name))
+		const cast = [...((d.guest_stars ?? []) as any[]), ...((d.credits?.cast ?? []) as any[])]
+		const seen = new Set<number>()
+		return c.json({
+			name: d.name ?? null,
+			overview: d.overview ?? '',
+			air_date: d.air_date ?? null,
+			runtime: d.runtime ?? null,
+			directors: crewWith('Director'),
+			photo: crewWith('Director of Photography'),
+			writers: crewWith(...WRITER_JOBS),
+			cast: cast.filter((p) => p?.id && !seen.has(p.id) && seen.add(p.id)).slice(0, 10).map((p) => ({ name: p.name, character: p.character || null })),
+		})
+	} catch {
+		return c.json({ error: 'Kunne ikke hente episoden' }, 502)
+	}
+})
+
+app.post('/api/admin/library/people', async (c) => {
+	if (!(await myLib(c))) return c.json({ error: 'Ikke innlogget' }, 403)
+	const { results } = await c.env.DB.prepare(
+		`SELECT MIN(id) AS id, tmdb_id, media_type FROM library WHERE tmdb_id IS NOT NULL AND people_at IS NULL GROUP BY tmdb_id, media_type ORDER BY MIN(id) LIMIT 8`,
+	).all<{ id: number; tmdb_id: number; media_type: string }>()
+	let people = 0
+	let failed = 0
+	for (const r of results) {
+		try {
+			people += await fillPeople(c, r.tmdb_id, r.media_type)
+		} catch {
+			failed++
+		}
+		// Merkes også ved feil, så én film som ikke finnes hos TMDB ikke stopper resten (kan hentes på nytt via «Rett match»)
+		await c.env.DB.prepare(`UPDATE library SET people_at = datetime('now') WHERE tmdb_id = ? AND media_type = ?`).bind(r.tmdb_id, r.media_type).run()
+	}
+	// Filmer koblet til en TV-episode (uten TMDB-id): medvirkende fra episoden
+	const { results: eps } = await c.env.DB.prepare(`SELECT id, episode FROM library WHERE episode IS NOT NULL AND people_at IS NULL ORDER BY id LIMIT 4`).all<{ id: number; episode: string }>()
+	for (const r of eps) {
+		const ep = parseEpisode(r.episode)
+		try {
+			if (!ep) throw new Error('Ugyldig episode')
+			people += await fillEpisodePeople(c, r.id, await episodeCredits(c, ep))
+		} catch {
+			failed++
+			await c.env.DB.prepare(`UPDATE library SET people_at = datetime('now') WHERE id = ?`).bind(r.id).run()
+		}
+	}
+	const left = await c.env.DB.prepare(
+		`SELECT (SELECT COUNT(DISTINCT tmdb_id || ':' || media_type) FROM library WHERE tmdb_id IS NOT NULL AND people_at IS NULL) + (SELECT COUNT(*) FROM library WHERE episode IS NOT NULL AND people_at IS NULL) AS n`,
+	).first<{ n: number }>()
+	return c.json({ films: results.length + eps.length, people, failed, left: left?.n ?? 0 })
+})
+
+// Admin: «🏷 Hent filminfo» (punkt 180, utvidet i 195). Sjanger, regissør, spilletid, land, språk og TMDB-snitt fra TMDB til
+// film_info for alle filmer i Sett, Vil se, lister og anbefalinger (også dem i biblioteket, som mangler land og språk).
+// En rad uten land (countries IS NULL) er hentet før punkt 195 og hentes på nytt. 40 filmer per kall; klienten kaller i løkke
+// til `left` er 0. Filmer TMDB ikke svarer på, får countries = '', så de ikke hentes igjen og igjen (sett NULL for å prøve på nytt).
+export const FILM_INFO_TODO = `FROM (SELECT media_type, tmdb_id FROM seen_films UNION SELECT media_type, tmdb_id FROM watchlist
+	  UNION SELECT media_type, tmdb_id FROM film_list_items UNION SELECT 'movie', tmdb_id FROM recommendations) x
+	WHERE NOT EXISTS (SELECT 1 FROM film_info fi WHERE fi.media_type = x.media_type AND fi.tmdb_id = x.tmdb_id AND fi.countries IS NOT NULL)`
+app.post('/api/admin/film-info', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const { results } = await c.env.DB.prepare(`SELECT x.media_type, x.tmdb_id ${FILM_INFO_TODO} LIMIT 40`).all<{ media_type: string; tmdb_id: number }>()
+	let failed = 0
+	await Promise.all(
+		results.map(async (r) => {
+			const kind = r.media_type === 'tv' ? 'tv' : 'movie'
+			infoCache.delete(`${kind}:${r.tmdb_id}`)
+			if (await filmInfoFor(c, kind, r.tmdb_id)) return
+			failed++
+			await c.env.DB.prepare(
+				`INSERT INTO film_info (media_type, tmdb_id, countries, fetched_at) VALUES (?, ?, '', datetime('now'))
+				 ON CONFLICT (media_type, tmdb_id) DO UPDATE SET countries = COALESCE(film_info.countries, '')`,
+			)
+				.bind(kind, r.tmdb_id)
+				.run()
+		}),
+	)
+	const left = await c.env.DB.prepare(`SELECT COUNT(*) AS n ${FILM_INFO_TODO}`).first<{ n: number }>()
+	return c.json({ films: results.length, failed, left: left?.n ?? 0 })
+})
+
+// Admin: søkenøkler for rader som mangler dem (første gang alle ~120 000). Kalles i løkke etter «Hent medvirkende».
+app.post('/api/admin/library/keys', async (c) => {
+	if (!(await myLib(c))) return c.json({ error: 'Ikke innlogget' }, 403)
+	const done = await fillSearchKeys(c.env.DB, 2000, 5000)
+	const left = await c.env.DB.prepare(
+		`SELECT (SELECT COUNT(*) FROM library WHERE search_key IS NULL) + (SELECT COUNT(*) FROM library_people WHERE name_key IS NULL) AS n`,
+	).first<{ n: number }>()
+	return c.json({ done, left: left?.n ?? 0 })
+})
+
+// Admin: fyll inn manglende år, regissør og spilletid for titler som har TMDB-treff. 8 om gangen, fortsett fra after_id.
+app.post('/api/admin/library/fill', async (c) => {
+	const owner = await myLib(c)
+	if (!owner) return c.json({ error: 'Logg inn med navn og PIN for å endre biblioteket ditt' }, 403)
+	const b = await c.req.json<{ after_id?: number }>().catch(() => ({} as { after_id?: number }))
+	const after = Math.max(Math.trunc(Number(b.after_id)) || 0, 0)
+	const { results } = await c.env.DB.prepare(
+		`SELECT id, tmdb_id, media_type FROM library WHERE id > ? AND owner = ? AND tmdb_id IS NOT NULL AND collection = 0
+		   AND (year = 0 OR director IS NULL OR director = '' OR runtime IS NULL OR poster_path IS NULL) ORDER BY id LIMIT 8`,
+	)
+		.bind(after, owner)
+		.all<{ id: number; tmdb_id: number; media_type: string }>()
+	let filled = 0
+	for (const r of results) {
+		try {
+			const before = await c.env.DB.prepare(`SELECT year, director, runtime FROM library WHERE id = ?`).bind(r.id).first<any>()
+			await fillMissing(c, r.id, await tmdbDetails(c, r.media_type === 'tv' ? 'tv' : 'movie', r.tmdb_id))
+			const after = await c.env.DB.prepare(`SELECT year, director, runtime FROM library WHERE id = ?`).bind(r.id).first<any>()
+			if (JSON.stringify(before) !== JSON.stringify(after)) filled++
+		} catch {}
+	}
+	return c.json({ checked: results.length, filled, last_id: results.at(-1)?.id ?? after, more: results.length === 8 })
+})
+
+// Admin: kryssjekk titler uten treff og usikre treff (3 om gangen pga. grensen på 50 oppslag). Klienten sender last_id videre til alle er gått gjennom.
+app.post('/api/admin/library/rematch', async (c) => {
+	const owner = await myLib(c)
+	if (!owner) return c.json({ error: 'Logg inn med navn og PIN for å endre biblioteket ditt' }, 403)
+	const body = await c.req.json<{ after_id?: number }>().catch(() => ({} as { after_id?: number }))
+	const after = Math.trunc(Number(body.after_id)) || 0
+	const where = `id > ? AND owner = ? AND collection = 0 AND episode IS NULL AND (tmdb_id IS NULL OR (match = 'fuzzy' AND media_type = 'movie'))`
+	const { results: rows } = await c.env.DB.prepare(`SELECT id, title, year, director, tmdb_id, match FROM library WHERE ${where} ORDER BY id LIMIT 3`)
+		.bind(after, owner)
+		.all<RematchRow>()
+
+	const out = await Promise.all(
+		rows.map(async (r): Promise<{ kind: 'collection' | 'upgraded' | 'found' | 'same'; m?: Match }> => {
+			if (!r.tmdb_id && isCollection(r.title)) return { kind: 'collection' }
+			try {
+				const v = await verifiedMatch(c, r.title, r.year, r.director, r.tmdb_id)
+				if (v) return { kind: r.tmdb_id ? 'upgraded' : 'found', m: v }
+				if (r.tmdb_id) return { kind: 'same' }
+				const base = await matchTitle(c, r.title, r.year, true)
+				if (base.match !== 'none') return { kind: 'found', m: base }
+				const w = await wikidataMatch(c, r.title, r.year)
+				return w ? { kind: 'found', m: w } : { kind: 'same' }
+			} catch {
+				return { kind: 'same' }
+			}
+		}),
+	)
+
+	const stmts = rows.flatMap((r, k) => {
+		const o = out[k]
+		if (o.kind === 'collection') return [c.env.DB.prepare(`UPDATE library SET collection = 1 WHERE id = ?`).bind(r.id)]
+		if (!o.m) return []
+		return [
+			c.env.DB.prepare(`UPDATE library SET tmdb_id = ?, tmdb_title = ?, poster_path = CASE WHEN poster_path LIKE '/api/cover/%' THEN poster_path ELSE ? END, media_type = ?, match = ? WHERE id = ?`).bind(
+				o.m.tmdb_id,
+				o.m.tmdb_title,
+				o.m.poster_path,
+				o.m.media_type,
+				o.m.match,
+				r.id,
+			),
+		]
+	})
+	if (stmts.length) await c.env.DB.batch(stmts)
+
+	const lastId = rows.length ? rows[rows.length - 1].id : after
+	const left = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM library WHERE ${where}`).bind(lastId, owner).first<{ n: number }>()
+	const found = out.filter((o) => o.m && o.kind !== 'upgraded')
+	return c.json({
+		processed: rows.length,
+		exact: out.filter((o) => o.m?.match === 'exact').length,
+		fuzzy: found.filter((o) => o.m?.match === 'fuzzy').length,
+		tv: found.filter((o) => o.m?.media_type === 'tv').length,
+		collection: out.filter((o) => o.kind === 'collection').length,
+		none: out.filter((o) => o.kind === 'same').length,
+		last_id: lastId,
+		remaining: left?.n ?? 0,
+	})
+})
+
+
+export default app
