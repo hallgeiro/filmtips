@@ -2043,7 +2043,7 @@ $('#plex-file').addEventListener('change', async (e) => {
 
 /* ---------- Faner ---------- */
 function setTab(tab) {
-	// Anbefalinger ligger under Lister (punkt 205), ikke som egen fane
+	// Anbefalinger ligger under Lister (punkt 204), ikke som egen fane
 	if (tab === 'feed') {
 		listsSub = 'feed';
 		tab = 'lists';
