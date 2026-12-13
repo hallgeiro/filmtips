@@ -17,6 +17,7 @@ import chat from './ruter/chat'
 import innlogging from './ruter/innlogging'
 import statistikk from './ruter/statistikk'
 import sok from './ruter/sok'
+import strom from './ruter/strom'
 import anbefalinger from './ruter/anbefalinger'
 import sett from './ruter/sett'
 import kommentarer from './ruter/kommentarer'
@@ -56,6 +57,7 @@ app.route('/', statistikk)
 app.use('/api/*', engelskeTitler)
 
 app.route('/', sok)
+app.route('/', strom)
 app.route('/', anbefalinger)
 app.route('/', sett)
 app.route('/', kommentarer)
