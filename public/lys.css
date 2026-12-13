@@ -39,7 +39,7 @@ html.lys .text-slate-100 { color: #18181b; }
 html.lys .text-slate-200 { color: #27272a; }
 html.lys .text-slate-300 { color: #52525b; }
 html.lys .text-slate-400 { color: #71717a; }
-html.lys .text-slate-500 { color: #a1a1aa; }
+html.lys .text-slate-500 { color: #71717a; } /* punkt 213: #a1a1aa ga 2,4–2,6 i kontrast */
 html.lys .hover\:text-white:hover,
 html.lys .hover\:text-slate-200:hover { color: #000000; }
 html.lys .text-red-400, html.lys .text-red-300 { color: #dc2626; }
@@ -47,8 +47,8 @@ html.lys .text-emerald-300 { color: #15803d; }
 html.lys .text-sky-400 { color: #0369a1; }
 
 /* Aksent: oransje tekst, sorte hovedknapper */
-html.lys .text-amber-300, html.lys .text-amber-400 { color: #ea580c; }
-html.lys .hover\:text-amber-300:hover, html.lys .hover\:text-amber-200:hover { color: #c2410c; }
+html.lys .text-amber-300, html.lys .text-amber-400 { color: #c2410c; } /* punkt 213: #ea580c ga 3,3–3,6 i kontrast, #c2410c gir 4,9 */
+html.lys .hover\:text-amber-300:hover, html.lys .hover\:text-amber-200:hover { color: #9a3412; }
 html.lys .bg-amber-400 { background-color: #18181b; color: #ffffff; }
 html.lys .hover\:bg-amber-300:hover, html.lys .hover\:bg-amber-400:hover { background-color: #3f3f46; color: #ffffff; }
 html.lys .bg-amber-400.text-slate-900, html.lys .hover\:bg-amber-400:hover.hover\:text-slate-900 { color: #ffffff; }
@@ -65,11 +65,11 @@ html.lys .tab.bg-amber-400 { border-color: #18181b; color: #ffffff; }
 /* Karaktermerke, formatmerker og regissør */
 html.lys span.rating-badge.bg-amber-400.text-slate-900 { background-color: #fff7ed; color: #c2410c; border-radius: 0.5rem; padding: 0.2rem 0.5rem; font-weight: 800; }
 html.lys .fmt-chip { background-color: #f4f4f5; color: #3f3f46; border-radius: 0.375rem; }
-html.lys .dir-names { color: #ea580c; }
+html.lys .dir-names { color: #c2410c; }
 
 /* Inndatafelt: hvite med tynn kant */
 html.lys input:not([type='checkbox']):not([type='radio']), html.lys select, html.lys textarea { background-color: #ffffff; color: #18181b; }
-html.lys input::placeholder, html.lys textarea::placeholder { color: #a1a1aa; }
+html.lys input::placeholder, html.lys textarea::placeholder { color: #71717a; }
 
 /* Grønt («finnes i biblioteket», fullførte steg, grønne knapper): alltid lys grønn bunn med mørk grønn tekst */
 html.lys .bg-emerald-900\/60, html.lys .bg-emerald-500\/20,
@@ -86,4 +86,10 @@ html.lys .star-fill svg { fill: #f59e0b; }
 
 /* Eierinitialer i 📀-merket (punkt 151): andres biblioteker grønne, ditt eget i aksentfargen */
 html.lys .owner-chip { background-color: #dcfce7; color: #166534; }
-html.lys .owner-chip.owner-chip-mine, html.lys .lib-pill.lib-pill-mine { background-color: #ea580c; color: #ffffff; }
+html.lys .owner-chip.owner-chip-mine, html.lys .lib-pill.lib-pill-mine { background-color: #c2410c; color: #ffffff; }
+
+/*
+ * Kontrast i mørkt utseende (punkt 213, UI-gjennomgang 2026-12-13). Gjelder bare uten «lys»; reglene over vinner i lyst.
+ * text-slate-500 (#64748b) ga 3,1–3,8 mot mørk bakgrunn, under kravet 4,5 for vanlig tekst. #94a3b8 gir 5,7–7,0.
+ */
+html:not(.lys) .text-slate-500 { color: #94a3b8; }
