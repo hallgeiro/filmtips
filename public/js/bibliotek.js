@@ -3,7 +3,8 @@
 
 /* ---------- Bibliotek (CLZ) ---------- */
 const FORMAT_FILTERS = ['4K UHD', 'Blu-ray', 'DVD', 'Digital'];
-const lib = { view: 'grid', kind: 'physical', q: '', format: '', review: false, tv: false, sort: 'title', decade: 0, director: '', genre: '', rating: '', lang: '', person: null, facets: null, lastKey: null, offset: 0, total: 0, timer: null };
+// Bibliotek åpnes på «Alle» (fysisk og filsamling), punkt 220
+const lib = { view: 'grid', kind: '', q: '', format: '', review: false, tv: false, sort: 'title', decade: 0, director: '', genre: '', rating: '', lang: '', person: null, facets: null, lastKey: null, offset: 0, total: 0, timer: null };
 const firstDirector = (d) => String(d ?? '').split('|')[0].trim();
 
 const fmtLabel = (f) => (f === 'Digital' ? 'Fil' : f);
@@ -472,6 +473,11 @@ $('#lib-q').addEventListener('input', (e) => {
 			.catch(() => {});
 	}, 300);
 });
+// Alle filtre tilbake til «Alle» (punkt 220): brukes når man bytter til et annet bibliotek (sitt eget eller en annens).
+// Søketekst og sortering beholdes.
+function resetLibFilters() {
+	Object.assign(lib, { kind: '', format: '', review: false, tv: false, decade: 0, director: '', genre: '', rating: '', lang: '', person: null, facets: null });
+}
 $('#lib-kinds').addEventListener('click', (e) => {
 	const b = e.target.closest('button');
 	if (!b) return;

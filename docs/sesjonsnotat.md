@@ -285,7 +285,7 @@ Eieren importerte IMDb Top 250 fra Letterboxd, men bare 200 kom inn (lagret som 
 
 Samme dag: sjangeren «Foreign» (fra CLZ) vises som «Ikke-engelskspråklig» i stedet for «Utenlandsk», som ikke er en sjanger (punkt 218).
 
-Samme dag: nedtrekk for originalspråk over lister, Sett, Vil se og Bibliotek, med norske språknavn og antall filmer (punkt 219). Språket kommer fra «Hent filminfo», som nå også henter for hele biblioteket. **Eieren må trykke «Hent filminfo» i admin-linjen én gang** etter sammenslåing, ellers mangler språk for de fleste bibliotekfilmene (menyen viser bare filmer med kjent språk). Ikke testet mot ekte data.
+Samme dag: nedtrekk for originalspråk over lister, Sett, Vil se og Bibliotek, med norske språknavn og antall filmer (punkt 219). Språket kommer fra «Hent filminfo», som nå også henter for hele biblioteket. **Eieren må trykke «Hent filminfo» i admin-linjen én gang** etter sammenslåing, ellers mangler språk for de fleste bibliotekfilmene (menyen viser bare filmer med kjent språk). Ikke testet mot ekte data. I samme PR: Bibliotek starter på «Alle» i stedet for «Fysisk bibliotek», og alle filtre nullstilles når man bytter bibliotek (punkt 220).
 
 ## Sjuende økt 2026-12-13 (kort)
 
@@ -416,7 +416,7 @@ Skrevet ved slutten av femte økt 2026-12-11, oppdatert ved slutten av sjuende �
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtip.fun (appen heter «Filmtip» for brukerne, punkt 214; gammel adresse https://filmtips.hallgeirolsen.com virker fortsatt).
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–219). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–220). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
 2. Sjekk hvilke pull requests som står åpne (gh api repos/hallgeiro/filmtips/pulls). PR #200 (lister opptil 10 000 filmer) er slått sammen; sjekk PR-ene for punkt 218 (sjangernavn) og 219 (språknedtrekk; «Hent filminfo» må kjøres etterpå).
 3. Følg «Start her neste sesjon» øverst i sesjonsnotatet først («imdb 200» importert på nytt?, spør hva jeg har merket). Sjuende økt 2026-12-13 (204–216: kodefilene delt opp, Anbefalinger under Lister, kontrast, navnet «Filmtip» og filmtip.fun) står oppsummert i sesjonsnotatet; ingenting fra den er bekreftet av meg ennå. Høyst to oppgaver (tråder) samtidig. Lag deretter en oppgaveliste fra «Bestemt for neste økt» og spør hva som er viktigst (bl.a. resten av UI-gjennomgangen, «Stream»-knapp for strømming i Norge, test av filmkveld, enkel bruksanvisning, TV-visning for Google TV, Node 20-varselet i «Tester»). Feile TMDB-treff og TV-titlene retter jeg selv (punkt 5–6).
 
