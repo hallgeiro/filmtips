@@ -2,7 +2,7 @@ import type { Bindings } from '../felles/typer'
 import { Hono } from 'hono'
 import { setCookie, deleteCookie } from 'hono/cookie'
 import { myLib } from '../felles/bibliotek'
-import { ADMIN_COOKIE, adminKeys, checkPin, COOKIE_MAX_AGE, getIdentity, getInitials, getPinRow, getUsers, hashPin, isAdmin, lockText, loginSucceeded, PIN_RE, reserveAttempt, safeEqual, sessionToken, setIdentityCookie, toHex } from '../felles/tilgang'
+import { ADMIN_COOKIE, ADMIN_LABEL, adminKeys, checkPin, COOKIE_MAX_AGE, getIdentity, getInitials, getPinRow, getUsers, hashPin, isAdmin, lockText, loginSucceeded, PIN_RE, reserveAttempt, safeEqual, sessionToken, setIdentityCookie, toHex } from '../felles/tilgang'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -69,7 +69,7 @@ app.post('/api/admin/login', async (c) => {
 		return c.json({ error: `Feil admin-passord (${slot.left} forsøk igjen)` }, 401)
 	}
 	await loginSucceeded(c, keys)
-	setCookie(c, ADMIN_COOKIE, await sessionToken(c.env.ADMIN_PASSWORD, 'filmtips-admin-v1'), {
+	setCookie(c, ADMIN_COOKIE, await sessionToken(c.env.ADMIN_PASSWORD, ADMIN_LABEL), {
 		httpOnly: true,
 		secure: new URL(c.req.url).protocol === 'https:',
 		sameSite: 'Lax',

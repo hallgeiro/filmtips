@@ -4,6 +4,8 @@ import type { Bindings, Ctx } from './typer'
 
 export const ADMIN_COOKIE = 'filmtips_admin'
 export const IDENTITY_COOKIE = 'filmtips_user'
+// Ny versjon i signaturene logger alle ut (punkt 213: v2 → v3 for brukere, v1 → v2 for admin, ved bytte til filmtip.fun).
+export const ADMIN_LABEL = 'filmtips-admin-v2'
 export const COOKIE_MAX_AGE = 60 * 60 * 24 * 90 // 90 dager
 export const enc = new TextEncoder()
 
@@ -52,7 +54,7 @@ export async function isAdmin(c: Ctx): Promise<boolean> {
 	const pw = c.env.ADMIN_PASSWORD
 	const cookie = getCookie(c, ADMIN_COOKIE)
 	if (!pw || !cookie) return false
-	return safeEqual(cookie, await sessionToken(pw, 'filmtips-admin-v1'))
+	return safeEqual(cookie, await sessionToken(pw, ADMIN_LABEL))
 }
 
 // ---------- PIN og identitet ----------
@@ -155,7 +157,7 @@ export const getPinRow = (c: Ctx, name: string) =>
 	c.env.DB.prepare(`SELECT pin_hash, salt FROM user_pins WHERE username = ?`).bind(name).first<PinRow>()
 
 // Cookie = navn.signatur. Signaturen avhenger av PIN-hashen, så en nullstilt PIN ugyldiggjør gamle cookies.
-export const identitySig = (c: Ctx, name: string, pinHash: string) => sessionToken(c.env.APP_PASSWORD, `filmtips-user-v2:${name}:${pinHash}`)
+export const identitySig = (c: Ctx, name: string, pinHash: string) => sessionToken(c.env.APP_PASSWORD, `filmtips-user-v3:${name}:${pinHash}`)
 
 export async function getIdentity(c: Ctx): Promise<string | null> {
 	const raw = getCookie(c, IDENTITY_COOKIE)
