@@ -27,12 +27,11 @@
 		.star-cell { position: relative; display: block; flex: 1 1 0; min-width: 0; aspect-ratio: 1; transition: transform .1s; }
 		.star-active .star-cell { transform: scale(1.06); }
 		.star-cell svg { display: block; width: 100%; height: 100%; }
-		.star-empty { fill: #334155; }
+		.star-empty { fill: rgb(var(--stjerne-tom)); } /* farger i lys.css */
 		.star-fill { position: absolute; inset: 0 auto 0 0; width: 0; overflow: hidden; pointer-events: none; }
-		.star-fill svg { fill: #fbbf24; width: auto; aspect-ratio: 1; height: 100%; }
+		.star-fill svg { fill: rgb(var(--stjerne-full)); width: auto; aspect-ratio: 1; height: 100%; }
 		/* Delt film i egen chatmelding (punkt 187): litt mørkere enn boblen i mørkt utseende, lysere i lyst (svart boble) */
-		.chat-film-mine { background: rgba(0, 0, 0, 0.12); }
-		html.lys .chat-film-mine { background: rgba(255, 255, 255, 0.14); }
+		.chat-film-mine { background: rgb(var(--chat-film-mine)); }
 	</style>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen">

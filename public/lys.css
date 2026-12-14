@@ -1,95 +1,144 @@
 /*
- * Lyst utseende (variant A «Lys og luftig», valgt av eieren 2026-12-09).
- * Legges over det gamle mørke utseendet (Tailwind-klassene i index.html og app.js), og gjelder bare når
- * <html> har klassen «lys». Uten klassen ser appen ut akkurat som før. Bytt med ☀️/🌙-knappen øverst
- * (lagres i nettleseren som `filmtips_utseende`). Fjern denne filen og skriptet i <head> for å gå helt tilbake.
+ * Farger for mørkt og lyst utseende (fargevariabler fra punkt 236; lyst utseende er variant A «Lys og luftig»,
+ * valgt av eieren 2026-12-09).
+ *
+ * Alle farger står i de to blokkene under: `:root` er det gamle mørke utseendet (verdiene er Tailwinds egne, så
+ * det ser ut akkurat som før), `html.lys` er det lyse. Verdiene er RGB-tall uten komma («30 41 59»), så Tailwind kan
+ * legge på gjennomsiktighet (`bg-slate-900/95`). Tailwind-klassene i index.html og js/ peker hit via
+ * `tailwind.config.js` (f.eks. `bg-slate-800` → `--flate-kort`), så de trenger ingen egne regler i lyst utseende.
+ * Klassen «lys» på <html> settes av tema.js; bytt med knappen «Mørkt/Lyst utseende» (lagres som `filmtips_utseende`).
+ *
+ * Under variablene står bare det som ikke kan uttrykkes som én farge per klasse: hover-farger som skiller seg fra
+ * grunnfargen, skygger, faner som piller og merker med egen form i lyst utseende.
+ * Statistikk-fanen har egne variabler i statistikk.css.
  */
-html.lys { color-scheme: light; }
-html.lys body { background: #f7f7f5; color: #18181b; }
+:root {
+	/* Flater */
+	--flate-bunn: 15 23 42;          /* bg-slate-900: siden, toppfeltet */
+	--flate-kort: 30 41 59;          /* bg-slate-800: kort og vinduer */
+	--flate-felt: 51 65 85;          /* bg-slate-700: knapper, felt, plakatramme */
+	--flate-dempet: 71 85 105;       /* bg-slate-600 */
+	--flate-hover: 51 65 85;         /* hover:bg-slate-700 */
+	--slor: 0 0 0;                   /* bg-black/70: mørkt slør bak vinduer */
+	--slor-styrke: 0.7;
+	/* Kanter */
+	--kant: 51 65 85;                /* border-slate-700, ring-slate-700 */
+	--kant-svak: 30 41 59;           /* border-slate-800, divide-slate-800 */
+	--kant-kort: 51 65 85;           /* rounded-xl border-slate-700 */
+	/* Tekst */
+	--tekst-sterk: 241 245 249;      /* text-slate-100 */
+	--tekst: 226 232 240;            /* text-slate-200 */
+	--tekst-2: 203 213 225;          /* text-slate-300 */
+	--tekst-dempet: 148 163 184;     /* text-slate-400 */
+	--tekst-svak: 148 163 184;       /* text-slate-500 (punkt 213: #64748b ga for svak kontrast) */
+	--tekst-hover: 255 255 255;      /* hover:text-white, hover:text-slate-200 */
+	--tekst-rod: 248 113 113;        /* text-red-400 */
+	--tekst-rod-lys: 252 165 165;    /* text-red-300 */
+	--tekst-gronn: 110 231 183;      /* text-emerald-300 */
+	--tekst-bla: 56 189 248;         /* text-sky-400 */
+	/* Aksent (gul i mørkt, oransje og svart i lyst) */
+	--aksent-tekst: 251 191 36;      /* text-amber-400 */
+	--aksent-tekst-lys: 252 211 77;  /* text-amber-300 */
+	--aksent-tekst-hover: 253 230 138; /* hover:text-amber-200 */
+	--aksent-knapp: 251 191 36;      /* bg-amber-400: hovedknapper, valgt fane */
+	--aksent-knapp-hover: 252 211 77; /* hover:bg-amber-300 */
+	--aksent-ring: 251 191 36;       /* ring-amber-400, border-amber-400 */
+	--aksent-logo: 251 191 36;       /* logoen og valgt fane nederst på mobil */
+	/* Stjerner og chat */
+	--stjerne-tom: 51 65 85;
+	--stjerne-full: 251 191 36;
+	--chat-film-mine: 0 0 0 / 0.12;
+}
+html.lys {
+	color-scheme: light;
+	--flate-bunn: 244 244 245;
+	--flate-kort: 255 255 255;
+	--flate-felt: 228 228 231;
+	--flate-dempet: 244 244 245;
+	--flate-hover: 244 244 245;
+	--slor: 24 24 27;
+	--slor-styrke: 0.45;
+	--kant: 228 228 231;
+	--kant-svak: 244 244 245;
+	--kant-kort: 236 236 238;
+	--tekst-sterk: 24 24 27;
+	--tekst: 39 39 42;
+	--tekst-2: 82 82 91;
+	--tekst-dempet: 113 113 122;
+	--tekst-svak: 113 113 122;       /* punkt 213: #a1a1aa ga 2,4–2,6 i kontrast */
+	--tekst-hover: 0 0 0;
+	--tekst-rod: 220 38 38;
+	--tekst-rod-lys: 220 38 38;
+	--tekst-gronn: 21 128 61;
+	--tekst-bla: 3 105 161;
+	--aksent-tekst: 194 65 12;       /* punkt 213: #ea580c ga 3,3–3,6 i kontrast, #c2410c gir 4,9 */
+	--aksent-tekst-lys: 194 65 12;
+	--aksent-tekst-hover: 154 52 18;
+	--aksent-knapp: 24 24 27;        /* sorte hovedknapper med hvit tekst */
+	--aksent-knapp-hover: 63 63 70;
+	--aksent-ring: 251 146 60;
+	--aksent-logo: 234 88 12;
+	--stjerne-tom: 212 212 216;
+	--stjerne-full: 245 158 11;
+	--chat-film-mine: 255 255 255 / 0.14;
+	/* Bare i lyst utseende */
+	--aksent-bunn: 255 247 237;      /* bg-amber-400/15, karaktermerket */
+	--aksent-kant: 254 215 170;      /* border-amber-400/40, ring-amber-400/40 */
+	--gronn-bunn: 220 252 231;       /* grønne merker og knapper */
+	--gronn-tekst: 22 101 52;
+	--gronn-kant: 187 247 208;
+	--fane-tekst: 63 63 70;
+	--skygge: 0 1px 2px rgba(0, 0, 0, 0.05), 0 4px 14px rgba(0, 0, 0, 0.05);
+}
 
-/* Flater */
-html.lys .bg-slate-900 { background-color: #f4f4f5; }
-html.lys .bg-slate-900\/95 { background-color: rgba(247, 247, 245, 0.92); }
-html.lys .bg-slate-900\/90 { background-color: rgba(255, 255, 255, 0.92); }
-html.lys .bg-slate-800 { background-color: #ffffff; }
-html.lys .bg-slate-700 { background-color: #e4e4e7; }
-html.lys .bg-slate-600 { background-color: #f4f4f5; }
-html.lys .hover\:bg-slate-700:hover,
-html.lys .hover\:bg-slate-700\/60:hover { background-color: #f4f4f5; }
-html.lys .bg-black\/70 { background-color: rgba(24, 24, 27, 0.45); }
+html.lys body { color: rgb(var(--tekst-sterk)); }
+.bg-black\/70 { background-color: rgb(var(--slor) / var(--slor-styrke)); }
+
+/* ---- Lyst utseende: det som ikke kan uttrykkes som én farge per klasse ---- */
+
+/* Hover-farger som skiller seg fra grunnfargen */
+html.lys .hover\:bg-slate-700:hover, html.lys .hover\:bg-slate-700\/60:hover { background-color: rgb(var(--flate-hover)); }
+html.lys .hover\:text-white:hover, html.lys .hover\:text-slate-200:hover { color: rgb(var(--tekst-hover)); }
+html.lys .hover\:text-amber-300:hover { color: rgb(var(--aksent-tekst-hover)); }
+html.lys .hover\:bg-amber-400:hover { background-color: rgb(var(--aksent-knapp-hover)); }
 
 /* Kort og vinduer: avrundet med myk skygge */
 html.lys .rounded-xl.bg-slate-800,
 html.lys .plakatkort.bg-slate-800,
 html.lys .rounded-2xl.bg-slate-800,
-html.lys .rounded-xl.border-slate-700 {
-	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 4px 14px rgba(0, 0, 0, 0.05);
-}
-html.lys .rounded-xl.border-slate-700 { border-color: #ececee; }
-html.lys #modal > div, html.lys #add-modal > div, html.lys #fix-modal > div, html.lys #pin-modal > div { background-color: #ffffff; }
+html.lys .rounded-xl.border-slate-700 { box-shadow: var(--skygge); }
+html.lys .rounded-xl.border-slate-700 { border-color: rgb(var(--kant-kort)); }
+html.lys #modal > div, html.lys #add-modal > div, html.lys #fix-modal > div, html.lys #pin-modal > div { background-color: rgb(var(--flate-kort)); }
 
-/* Kanter */
-html.lys .border-slate-700 { border-color: #e4e4e7; }
-html.lys .border-slate-800 { border-color: #f4f4f5; }
-html.lys .divide-slate-800 > * + * { border-color: #f4f4f5; }
-html.lys .ring-slate-700 { --tw-ring-color: #e4e4e7; }
-
-/* Tekst */
-html.lys .text-slate-100 { color: #18181b; }
-html.lys .text-slate-200 { color: #27272a; }
-html.lys .text-slate-300 { color: #52525b; }
-html.lys .text-slate-400 { color: #71717a; }
-html.lys .text-slate-500 { color: #71717a; } /* punkt 213: #a1a1aa ga 2,4–2,6 i kontrast */
-html.lys .hover\:text-white:hover,
-html.lys .hover\:text-slate-200:hover { color: #000000; }
-html.lys .text-red-400, html.lys .text-red-300 { color: #dc2626; }
-html.lys .text-emerald-300 { color: #15803d; }
-html.lys .text-sky-400 { color: #0369a1; }
-
-/* Aksent: oransje tekst, sorte hovedknapper */
-html.lys .text-amber-300, html.lys .text-amber-400 { color: #c2410c; } /* punkt 213: #ea580c ga 3,3–3,6 i kontrast, #c2410c gir 4,9 */
-html.lys .hover\:text-amber-300:hover, html.lys .hover\:text-amber-200:hover { color: #9a3412; }
-html.lys .bg-amber-400 { background-color: #18181b; color: #ffffff; }
-html.lys .hover\:bg-amber-300:hover, html.lys .hover\:bg-amber-400:hover { background-color: #3f3f46; color: #ffffff; }
-html.lys .bg-amber-400.text-slate-900, html.lys .hover\:bg-amber-400:hover.hover\:text-slate-900 { color: #ffffff; }
-html.lys .bg-amber-400\/15 { background-color: #fff7ed; }
-html.lys .border-amber-400\/40 { border-color: #fed7aa; }
-html.lys .ring-amber-400\/40 { --tw-ring-color: #fed7aa; }
-html.lys .ring-amber-400, html.lys .hover\:ring-amber-400:hover, html.lys .focus\:ring-amber-400:focus { --tw-ring-color: #fb923c; }
-html.lys .hover\:border-amber-400:hover { border-color: #fb923c; }
+/* Sorte hovedknapper med hvit tekst; svak oransje bunn for bg-amber-400/15 */
+html.lys .bg-amber-400, html.lys .bg-amber-400.text-slate-900,
+html.lys .hover\:bg-amber-300:hover, html.lys .hover\:bg-amber-400:hover { color: #ffffff; }
+html.lys .bg-amber-400\/15 { background-color: rgb(var(--aksent-bunn)); }
+html.lys .border-amber-400\/40 { border-color: rgb(var(--aksent-kant)); }
+html.lys .ring-amber-400\/40 { --tw-ring-color: rgb(var(--aksent-kant)); }
 
 /* Faner som piller */
-html.lys .tab { border-radius: 999px; border: 1px solid #e4e4e7; color: #3f3f46; }
-html.lys .tab.bg-amber-400 { border-color: #18181b; color: #ffffff; }
+html.lys .tab { border-radius: 999px; border: 1px solid rgb(var(--kant)); color: rgb(var(--fane-tekst)); }
+html.lys .tab.bg-amber-400 { border-color: rgb(var(--aksent-knapp)); color: #ffffff; }
 
 /* Karaktermerke, formatmerker og regissør */
-html.lys span.rating-badge.bg-amber-400.text-slate-900 { background-color: #fff7ed; color: #c2410c; border-radius: 0.5rem; padding: 0.2rem 0.5rem; font-weight: 800; }
-html.lys .fmt-chip { background-color: #f4f4f5; color: #3f3f46; border-radius: 0.375rem; }
-html.lys .dir-names { color: #c2410c; }
+html.lys span.rating-badge.bg-amber-400.text-slate-900 { background-color: rgb(var(--aksent-bunn)); color: rgb(var(--aksent-tekst)); border-radius: 0.5rem; padding: 0.2rem 0.5rem; font-weight: 800; }
+html.lys .fmt-chip { background-color: rgb(var(--flate-dempet)); color: rgb(var(--fane-tekst)); border-radius: 0.375rem; }
+html.lys .dir-names { color: rgb(var(--aksent-tekst)); }
 
 /* Inndatafelt: hvite med tynn kant */
-html.lys input:not([type='checkbox']):not([type='radio']), html.lys select, html.lys textarea { background-color: #ffffff; color: #18181b; }
-html.lys input::placeholder, html.lys textarea::placeholder { color: #71717a; }
+html.lys input:not([type='checkbox']):not([type='radio']), html.lys select, html.lys textarea { background-color: rgb(var(--flate-kort)); color: rgb(var(--tekst-sterk)); }
+html.lys input::placeholder, html.lys textarea::placeholder { color: rgb(var(--tekst-dempet)); }
 
 /* Grønt («finnes i biblioteket», fullførte steg, grønne knapper): alltid lys grønn bunn med mørk grønn tekst */
 html.lys .bg-emerald-900\/60, html.lys .bg-emerald-500\/20,
 html.lys .bg-emerald-600, html.lys .bg-emerald-700 {
-	background-color: #dcfce7; color: #166534; box-shadow: inset 0 0 0 1px #bbf7d0;
+	background-color: rgb(var(--gronn-bunn)); color: rgb(var(--gronn-tekst)); box-shadow: inset 0 0 0 1px rgb(var(--gronn-kant));
 }
 html.lys .bg-emerald-900\/60.text-emerald-300, html.lys .bg-emerald-500\/20.text-emerald-300,
-html.lys .bg-emerald-600.text-white, html.lys .bg-emerald-700.text-white { color: #166534; }
-html.lys .hover\:bg-emerald-500:hover { background-color: #bbf7d0; }
-
-/* Stjernevelger (karakter): tomme stjerner lysegrå i lyst utseende */
-html.lys .star-empty { fill: #d4d4d8; }
-html.lys .star-fill svg { fill: #f59e0b; }
+html.lys .bg-emerald-600.text-white, html.lys .bg-emerald-700.text-white { color: rgb(var(--gronn-tekst)); }
+html.lys .hover\:bg-emerald-500:hover { background-color: rgb(var(--gronn-kant)); }
 
 /* Eierinitialer i 📀-merket (punkt 151): andres biblioteker grønne, ditt eget i aksentfargen */
-html.lys .owner-chip { background-color: #dcfce7; color: #166534; }
-html.lys .owner-chip.owner-chip-mine, html.lys .lib-pill.lib-pill-mine { background-color: #c2410c; color: #ffffff; }
-
-/*
- * Kontrast i mørkt utseende (punkt 213, UI-gjennomgang 2026-12-13). Gjelder bare uten «lys»; reglene over vinner i lyst.
- * text-slate-500 (#64748b) ga 3,1–3,8 mot mørk bakgrunn, under kravet 4,5 for vanlig tekst. #94a3b8 gir 5,7–7,0.
- */
-html:not(.lys) .text-slate-500 { color: #94a3b8; }
+html.lys .owner-chip { background-color: rgb(var(--gronn-bunn)); color: rgb(var(--gronn-tekst)); }
+html.lys .owner-chip.owner-chip-mine, html.lys .lib-pill.lib-pill-mine { background-color: rgb(var(--aksent-tekst)); color: #ffffff; }
