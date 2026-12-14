@@ -6,13 +6,13 @@ Skrevet 2026-12-09, sist oppdatert ved slutten av sjuende økt 2026-12-13, etter
 
 **Claude: si dette til Hallgeir først, før noe annet.** Hold det kort.
 
-1. **Strømmekatalogen «Stream» er live** (punkt 222 og 225, PR #206 og #208, eieren sa ja til begge): knappen «Stream» ligger rett under søkefeltet på forsiden (Søk). Velg tjeneste, se alle filmene i Norge med sjanger, språk, sortering, «Skjul sette» og merkene Sett/Vil se. **Ikke prøvd mot ekte TMDB** (Claudes nettleser er ikke logget inn i appen). Spør om Filmoteket og NRK TV står blant tjenestene og har filmer, og om filmene ser riktige ut.
-1b. **Stream for hele katalogen er bygd (punkt 229, 2026-12-14):** hele katalogen lagres i D1 (`stream_catalog`, `stream_sync`, kjørt i remote D1 2026-12-14), så «Skjul sette», sortering (også Tittel A–Å) og flere tjenester samtidig gjelder alle filmene. Spør eieren om det virker med ekte data: hvor lang tid første henting tar (f.eks. Netflix), og om tallene ser riktige ut. **Senere (eieren 2026-12-13, «neste gang»):** vise hvilke regissører, skuespillere og lignende som har filmer i katalogen, og på hvilken tjeneste de ligger. Bekreftet av eieren 2026-12-14: NRK TV og Filmoteket viser filmer i Stream, filmtip.fun svarer uten www, chatten holder høyden.
-2. **Chatten holder full høyde** (punkt 221, PR #204): spør om chatten på iPad (og iPhone) ikke lenger blir lav og høyt oppe etter en ny melding. Ikke bekreftet av eieren.
+1. **Strømmekatalogen «Stream» virker live** (punkt 222 og 225, PR #206 og #208): eieren bekreftet 2026-12-14 at NRK TV og Filmoteket viser filmer.
+1b. **Stream for hele katalogen er slått sammen (punkt 229, PR #212, eierens ja 2026-12-14):** hele katalogen lagres i D1 (`stream_catalog`, `stream_sync`, kjørt i remote D1 2026-12-14), så «Skjul sette», sortering (også Tittel A–Å) og flere tjenester samtidig gjelder alle filmene. «Tester» og «Workers Builds» grønne, ny `strom.js` sett på filmtip.fun. **Ikke bekreftet av eieren og ikke prøvd mot ekte TMDB:** spør hvor lang tid første henting tar (f.eks. Netflix) og om tallene ser riktige ut. **Senere (eieren 2026-12-13, «neste gang»):** vise hvilke regissører, skuespillere og lignende som har filmer i katalogen, og på hvilken tjeneste de ligger.
+2. **Bekreftet av eieren 2026-12-14:** chatten holder høyden (221), filmtip.fun svarer uten www, Statistikk virker med ekte data (eieren vil justere den senere, se «Bestemt for neste økt»), og Sight and Sound er importert som liste.
 3. **Bekreftet av eieren 2026-12-13 (trenger ikke spørres om igjen):** lister opptil 10 000 filmer (217, PR #200, IMDb Top 250 kom inn), «Ikke-engelskspråklig» i stedet for «Foreign» (218, PR #202), språkmenyen og «Alle» som standard i Bibliotek (219–220, PR #203, etter at «Hent filminfo» er kjørt), filmtip.fun på hjemskjermen.
 4. **Vis to-do-listen** i «Bestemt for neste økt» og spør hva som er viktigst. Forslag: resten av UI-gjennomgangen (0b: større ✕-knapper, større tekst i fanelinjen på mobil, ekte ikoner i stedet for emoji), import av IMDb-lister (16), test av filmkveld med ekte data (2), bruksanvisning (3), TV-visning (4).
 5. Sjekk at ingen pull requests står åpne (`gh api repos/hallgeiro/filmtips/pulls`). Ved slutten av økta var alle slått sammen (siste: PR #208 og dokumentasjons-PR-en etter den).
-6. Fortsatt ubesvart fra sjette økt: er Sight and Sound importert som liste fra Letterboxd (for «Oppdag» i Statistikk)? Har resten av familien logget inn igjen fra filmtip.fun?
+6. Fortsatt ubesvart fra sjette økt: har resten av familien logget inn igjen fra filmtip.fun?
 
 Samler (repo `hallgeiro/cd-samling`) har eget sesjonsnotat i `docs/sesjonsnotat.md` der.
 
@@ -288,8 +288,8 @@ Eieren sa ja før hver kodesammenslåing. Ingen D1-endringer. «Tester» og «Wo
 - **Lister opptil 10 000 filmer** (217, PR #200): **virker live** (eieren: IMDb Top 250 kom inn).
 - **«Ikke-engelskspråklig»** i stedet for «Foreign»/«Utenlandsk» (218, PR #202): **virker live** (eieren).
 - **Språkmeny og «Alle» som standard i Bibliotek** (219–220, PR #203): **virker live** etter at eieren kjørte «Hent filminfo».
-- **Chatten holder full høyde på iPad** (221, PR #204): live, **ikke bekreftet av eieren**.
-- **Strømmekatalogen «Stream»** (222, PR #206) med knappen flyttet til forsiden under søkefeltet (225, PR #208): live, **ikke prøvd mot ekte TMDB** og ikke bekreftet av eieren. Filmoteket finnes i JustWatch sin tjenesteliste for Norge; om TMDB har den, er ikke sjekket.
+- **Chatten holder full høyde på iPad** (221, PR #204): **virker live** (eieren 2026-12-14).
+- **Strømmekatalogen «Stream»** (222, PR #206) med knappen flyttet til forsiden under søkefeltet (225, PR #208): **virker live**, eieren bekreftet 2026-12-14 at NRK TV og Filmoteket viser filmer. Hele katalogen i D1 (229, PR #212) er ikke bekreftet ennå.
 - **Nytt på to-do-listen:** import av lister eksportert fra IMDb (punkt 16).
 
 ## Etter sjuende økt 2026-12-13: listeimport over 200 (punkt 217)
@@ -342,6 +342,8 @@ Alt er slått sammen og bygget grønt («Workers Builds» og «Tester»). Ingen 
 - **Live-sjekk:** live-siden nås ikke fra skallet i skyøkta, men kan sjekkes med den innebygde nettleseren på eierens maskin når den er koblet til (f.eks. `fetch('/app.js?sjekk=<tall>')`).
 
 ## Bestemt for neste økt, i rekkefølge
+
+**Justere Statistikk (eieren 2026-12-14):** «Statistikk virker med ekte data, jeg vil gjøre noen justeringer senere». Spør hva som skal justeres.
 
 **Navnebytte og nytt domene (punkt 214, 2026-12-13):** appen heter «Filmtip» for brukerne, og `filmtip.fun` + `www.filmtip.fun` er lagt inn som egne domener i `wrangler.jsonc` ved siden av `filmtips.hallgeirolsen.com`. Interne navn (repo, Worker, D1, R2, informasjonskapsler) heter fortsatt `filmtips`. Slått sammen (PR #197) og rullet ut 2026-12-13; alle er logget ut. Ca. kl. 10:10 svarte `www.filmtip.fun` (innloggingssiden «Filmtip»), men ikke `filmtip.fun`. Sjekk ved neste start; svarer det ikke: Workers & Pages → filmtips → Settings → Domains & Routes → se om `filmtip.fun` er «Active», ellers «+ Add» → Custom domain → `filmtip.fun`. Ikke bekreftet live av eieren.
 
