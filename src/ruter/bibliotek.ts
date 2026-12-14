@@ -2,7 +2,7 @@ import type { Bindings } from '../felles/typer'
 import { Hono } from 'hono'
 import { fillSearchKeys, LP_MATCH, myLib, searchKey, viewLib } from '../felles/bibliotek'
 import { getUsers } from '../felles/tilgang'
-import { asRole, IMDB_RE, searchTmdb } from '../felles/tmdb'
+import { asRole, IMDB_RE, plainQuery, searchTmdb } from '../felles/tmdb'
 import type { Hit } from '../felles/tmdb'
 
 const app = new Hono<{ Bindings: Bindings }>()
@@ -15,7 +15,7 @@ export const LIB_SORTS: Record<string, string> = {
 }
 
 app.get('/api/library', async (c) => {
-	const q = (c.req.query('q') ?? '').trim()
+	const q = plainQuery(c.req.query('q') ?? '') // ’ fra mobiltastaturet som ' (punkt 242)
 	const format = (c.req.query('format') ?? '').trim()
 	const director = (c.req.query('director') ?? '').trim()
 	const decade = Math.trunc(Number(c.req.query('decade'))) || 0
