@@ -1,19 +1,24 @@
 # Sesjonsnotat
 
-Skrevet 2026-12-09, sist oppdatert ved slutten av sjuende økt 2026-12-13, ettermiddag (punkt 204–225: kodefilene delt opp, Anbefalinger under Lister, navnet «Filmtip» og filmtip.fun, lister opptil 10 000 filmer, språkmeny, chathøyde og strømmekatalogen «Stream»). Eieren avslutter økta her. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Etter sjuende økt», «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
+Skrevet 2026-12-09, sist oppdatert ved slutten av åttende økt 2026-12-14 (punkt 227–239: Stream for hele katalogen, «Sett»-merket, UI-gjennomgangen, IMDb-import, fargevariabler og felles profil med Samler). Eieren avslutter økta her. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Etter sjuende økt», «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
 
-## Start her neste sesjon (oppdatert 2026-12-13 ved slutten av økta, etter PR #208)
+## Start her neste sesjon (oppdatert 2026-12-14 ved slutten av åttende økt, etter PR #221)
 
-**Claude: si dette til Hallgeir først, før noe annet.** Hold det kort.
+**Claude: si dette til Hallgeir først, før noe annet.** Hold det kort, og vis to-do-listen for både Filmtip og Samler (se også `docs/todo.md` i `hallgeiro/cd-samling`).
 
-1. **Strømmekatalogen «Stream» virker live** (punkt 222 og 225, PR #206 og #208): eieren bekreftet 2026-12-14 at NRK TV og Filmoteket viser filmer.
-0. **Felles profil med Samler (punkt 238, 2026-12-14):** lenken «Fra samme familie: Samler» nederst på siden og `docs/profil.md` (lik fil i begge repoene). Samler er gjort lik Filmtip i en egen pull request i `cd-samling`. Spør om appene nå ser ut som én pakke på telefonen. Endres farger, topp eller ikoner i én app, skal den andre følge etter (se profil.md).
-1b. **Stream for hele katalogen er slått sammen (punkt 229, PR #212, eierens ja 2026-12-14):** hele katalogen lagres i D1 (`stream_catalog`, `stream_sync`, kjørt i remote D1 2026-12-14), så «Skjul sette», sortering (også Tittel A–Å) og flere tjenester samtidig gjelder alle filmene. «Tester» og «Workers Builds» grønne, ny `strom.js` sett på filmtip.fun. **Ikke bekreftet av eieren og ikke prøvd mot ekte TMDB:** spør hvor lang tid første henting tar (f.eks. Netflix) og om tallene ser riktige ut. **Senere (eieren 2026-12-13, «neste gang»):** vise hvilke regissører, skuespillere og lignende som har filmer i katalogen, og på hvilken tjeneste de ligger. Punkt 231: «Sett»-merket viser ikke lenger karakteren (den står ved tittelen).
-2. **Bekreftet av eieren 2026-12-14:** chatten holder høyden (221), filmtip.fun svarer uten www, Statistikk virker med ekte data (eieren vil justere den senere, se «Bestemt for neste økt»), og Sight and Sound er importert som liste.
-3. **Bekreftet av eieren 2026-12-13 (trenger ikke spørres om igjen):** lister opptil 10 000 filmer (217, PR #200, IMDb Top 250 kom inn), «Ikke-engelskspråklig» i stedet for «Foreign» (218, PR #202), språkmenyen og «Alle» som standard i Bibliotek (219–220, PR #203, etter at «Hent filminfo» er kjørt), filmtip.fun på hjemskjermen.
-4. **Vis to-do-listen** i «Bestemt for neste økt» og spør hva som er viktigst. Forslag: prøve IMDb-importen (16, punkt 234), test av filmkveld med ekte data (2), bruksanvisning (3), TV-visning (4).
-5. Sjekk at ingen pull requests står åpne (`gh api repos/hallgeiro/filmtips/pulls`). Ved slutten av økta var alle slått sammen (siste: PR #208 og dokumentasjons-PR-en etter den).
-6. Fortsatt ubesvart fra sjette økt: har resten av familien logget inn igjen fra filmtip.fun?
+1. **Gjort og slått sammen 2026-12-14 (alt etter eierens ja, «Tester» og «Workers Builds» grønne):**
+   - Stream for hele katalogen i D1 (punkt 229, PR #212): «Skjul sette», sortering og flere tjenester gjelder alle filmene. **Ikke bekreftet:** spør hvor lang tid første henting tar (f.eks. Netflix) og om tallene ser riktige ut.
+   - «Sett»-merket viser ikke lenger karakteren (punkt 231).
+   - Resten av UI-gjennomgangen (punkt 232, PR #215): trykkfelt på minst 44 px (`.knapp-ik`), ekte ikoner, `aria-label`. Ikke bekreftet av eieren.
+   - Import fra IMDb (punkt 234, PR #217) under «Importer ▾». **Ikke prøvd av eieren med en ekte IMDb-eksport.**
+   - Fargevariabler i `lys.css` (punkt 236, PR #219). Ikke bekreftet av eieren.
+   - Felles profil med Samler (punkt 238, PR #221): «Fra samme familie: Samler» nederst og `docs/profil.md` (lik fil i begge repoene). Spør om Filmtip og Samler nå ser ut som én pakke på telefonen.
+2. **Bekreftet av eieren 2026-12-14 (trenger ikke spørres om igjen):** Stream virker (NRK TV og Filmoteket viser filmer), chatten holder høyden (221), filmtip.fun svarer uten www, Statistikk virker med ekte data (vil justeres senere), Sight and Sound er importert som liste.
+3. **Bekreftet 2026-12-13:** lister opptil 10 000 filmer (217), «Ikke-engelskspråklig» (218), språkmenyen og «Alle» som standard i Bibliotek (219–220), filmtip.fun på hjemskjermen.
+4. **Vis to-do-listen** i «Bestemt for neste økt» og spør hva som er viktigst. Forslag: prøve IMDb-importen med en ekte fil (16), justere Statistikk, test av filmkveld med ekte data (2), bruksanvisning (3), TV-visning (4), Stream: vise regissører og skuespillere i katalogen (eieren 2026-12-13, «neste gang»).
+5. **Profilregel:** endres farger, topp, faner eller ikoner i Filmtip, skal Samler følge etter (og omvendt). Se [profil.md](profil.md). Admin-passordet (`ADMIN_PASSWORD`) er nå det samme i begge appene.
+6. Sjekk at ingen pull requests står åpne (`gh api repos/hallgeiro/filmtips/pulls`). Ved slutten av økta var alle slått sammen (siste: PR #221 og dokumentasjons-PR-en etter den).
+7. Fortsatt ubesvart fra sjette økt: har resten av familien logget inn igjen fra filmtip.fun?
 
 Samler (repo `hallgeiro/cd-samling`) har eget sesjonsnotat i `docs/sesjonsnotat.md` der.
 
@@ -380,6 +385,8 @@ Ingen pull requests står åpne ved slutten av sjette økt 2026-12-12 (siste: PR
 16. **Import fra IMDb (punkt 234, slått sammen PR #217 2026-12-14 etter eierens ja; «Tester» og «Workers Builds» grønne, `js/imdb.js` sett på filmtip.fun):** «Importer ▾» i Lister → IMDb «Liste, watchlist eller karakterer…» → én CSV-fil fra IMDb. Liste blir ny liste, watchlist går til «Vil se», ratings blir sett med karakter. IMDb-koden slås opp direkte i TMDB. **Ikke prøvd med en ekte IMDb-eksport eller mot ekte TMDB:** be eieren prøve watchlist og ratings og si fra om kolonner mangler.
 
 ## Lærdom fra økta
+
+- (2026-12-14) Filmtip og Samler deler profil ([profil.md](profil.md)). En endring i utseendet i den ene appen bør tas i den andre også, og begge kopiene av profil.md oppdateres. Mens `wrangler dev` kjører, kan to vitest-tester (`sett`, `strom`) gå i tidsavbrudd; kjør dem på nytt uten wrangler.
 
 - (2026-12-14) `public/ikoner.css` lastes etter `tailwind.css`, så en egen klasse med `display` (som `.knapp-ik`) overstyrer Tailwinds `hidden`. Legg til `.klasse.hidden { display: none; }`. Fjernes den siste bruken av en Tailwind-klasse, må `npm run css` kjøres, ellers feiler «Tester».
 - (2026-12-14) D1 krever at antall bundne verdier stemmer nøyaktig med plassholderne i spørringen («Wrong number of parameter bindings»), også med nummererte `?1`. Bind bare det spørringen bruker (punkt 229).
