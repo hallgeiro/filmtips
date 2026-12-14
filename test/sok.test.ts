@@ -46,7 +46,7 @@ describe('Søk', () => {
 		expect(r.data.more).toBe(false) // side 5 av 5
 		expect(asked.sort()).toEqual(['en-US:5:Tarzan', 'en-US:6:Tarzan']) // norsk søk bare på første side
 	})
-	it('personsøket sender også vanlig apostrof til TMDB (punkt 246)', async () => {
+	it('personsøket sender også vanlig apostrof til TMDB (punkt 248)', async () => {
 		const real = globalThis.fetch
 		const asked: string[] = []
 		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {

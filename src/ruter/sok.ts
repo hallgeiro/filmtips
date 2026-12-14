@@ -21,7 +21,7 @@ app.get('/api/search', async (c) => {
 })
 
 app.get('/api/search/people', async (c) => {
-	const q = plainQuery(c.req.query('q') ?? '') // «O’Connor» = «O'Connor» (punkt 246)
+	const q = plainQuery(c.req.query('q') ?? '') // «O’Connor» = «O'Connor» (punkt 248)
 	if (q.length < 3 || IMDB_RE.test(q)) return c.json({ results: [] })
 	try {
 		const d = await tmdb(c, '/search/person', { query: q, language: 'en-US', include_adult: 'false' }, 3600)
