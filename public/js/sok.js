@@ -74,10 +74,12 @@ $('#q').addEventListener('input', (e) => {
 	const q = e.target.value.trim();
 	if (q.length < 2) {
 		lastSearchResults = [];
+		searchMore = false;
 		searchPeopleSeq++;
 		$('#results').innerHTML = '';
 		$('#search-people').innerHTML = '';
 		$('#search-lib').innerHTML = '';
+		$('#search-more').innerHTML = '';
 		$('#search-status').textContent = '';
 		return;
 	}
@@ -91,6 +93,10 @@ function posterTag(path, title, size = 'w342') {
 }
 
 let lastSearchResults = [];
+// «Vis flere treff» i Søk (punkt 242): neste side fra TMDB for samme søk
+let searchQuery = '';
+let searchPage = 1;
+let searchMore = false;
 
 function searchItemHtml(m) {
 	const data = esc(JSON.stringify({ id: m.id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path, overview: m.overview }));
@@ -126,6 +132,9 @@ function searchItemHtml(m) {
 function renderSearchResults() {
 	$('#search-legend').classList.toggle('hidden', !lastSearchResults.some((m) => m.library_formats));
 	$('#results').innerHTML = lastSearchResults.map(searchItemHtml).join('');
+	$('#search-more').innerHTML = searchMore
+		? `<button id="search-more-btn" class="w-full py-3 text-sm text-amber-300 hover:text-amber-200">Vis flere treff</button>`
+		: '';
 }
 
 let searchPeopleSeq = 0;
@@ -195,10 +204,15 @@ async function search(q) {
 			$('#search-lib').innerHTML = `<h3 class="mb-2 text-sm font-semibold text-amber-300">${ik('disc-3')} Bare i biblioteket</h3><div class="${wrap}">${results.map(libItemHtml).join('')}</div>`;
 		})
 		.catch(() => {});
+	$('#search-more').innerHTML = '';
 	try {
-		const { results } = await api('/api/search?q=' + encodeURIComponent(q));
+		const { results, more } = await api('/api/search?q=' + encodeURIComponent(q));
+		if (seq !== searchPeopleSeq) return; // et nyere søk er i gang
 		$('#search-status').textContent = results.length || $('#search-lib').innerHTML ? '' : 'Ingen treff.';
 		lastSearchResults = results;
+		searchQuery = q;
+		searchPage = 1;
+		searchMore = !!more;
 		renderSearchResults();
 	} catch (err) {
 		$('#search-status').textContent = err.message;
@@ -210,6 +224,26 @@ $('#search-lib').addEventListener('click', (e) => {
 	if (fix) return openFix(JSON.parse(fix.dataset.fix));
 	const ep = e.target.closest('.lib-item[data-episode]');
 	if (ep) openEpisode(JSON.parse(ep.dataset.episode));
+});
+$('#search-more').addEventListener('click', async (e) => {
+	const btn = e.target.closest('#search-more-btn');
+	if (!btn) return;
+	const seq = searchPeopleSeq;
+	btn.disabled = true;
+	btn.textContent = 'Henter…';
+	try {
+		const { results, more } = await api(`/api/search?q=${encodeURIComponent(searchQuery)}&page=${searchPage + 1}`);
+		if (seq !== searchPeopleSeq) return;
+		const seen = new Set(lastSearchResults.map((m) => `${m.media_type}:${m.id}`));
+		lastSearchResults = [...lastSearchResults, ...results.filter((m) => !seen.has(`${m.media_type}:${m.id}`))];
+		searchPage++;
+		searchMore = !!more && results.length > 0;
+		renderSearchResults();
+	} catch (err) {
+		btn.disabled = false;
+		btn.textContent = 'Vis flere treff';
+		$('#search-status').textContent = err.message;
+	}
 });
 $('#results').addEventListener('click', (e) => {
 	const btn = e.target.closest('.movie');

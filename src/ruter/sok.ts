@@ -3,18 +3,18 @@ import { Hono } from 'hono'
 import { withLibrary } from '../felles/bibliotek'
 import { fillDirectors } from '../felles/filminfo'
 import { norm } from '../felles/matching'
-import { asRole, credits, DEPT_ROLE, IMDB_RE, peopleInRole, providers, ROLE_DEPT, ROLES, searchTmdb, shownTitle, tmdb } from '../felles/tmdb'
+import { asRole, plainQuery, credits, DEPT_ROLE, IMDB_RE, peopleInRole, providers, ROLE_DEPT, ROLES, searchTmdbPage, shownTitle, tmdb } from '../felles/tmdb'
 import type { Hit, PersonHit, Role } from '../felles/tmdb'
 import type { Ctx } from '../felles/typer'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
 app.get('/api/search', async (c) => {
-	const q = (c.req.query('q') ?? '').trim()
+	const q = plainQuery(c.req.query('q') ?? '')
 	if (q.length < 2) return c.json({ results: [] })
 	try {
-		const hits = await searchTmdb(c, q, c.req.query('type') === 'multi' ? 'multi' : 'movie', c.req.query('page') ?? '1')
-		return c.json({ results: await fillDirectors(c, await withLibrary(c, hits), 'id') })
+		const { hits, more } = await searchTmdbPage(c, q, c.req.query('type') === 'multi' ? 'multi' : 'movie', c.req.query('page') ?? '1')
+		return c.json({ results: await fillDirectors(c, await withLibrary(c, hits), 'id'), more })
 	} catch {
 		return c.json({ error: 'Søket mot TMDB feilet' }, 502)
 	}
