@@ -1,3 +1,4 @@
+import { genreEdit } from './sjangre'
 import { tmdb } from './tmdb'
 import type { Ctx } from './typer'
 
@@ -7,7 +8,7 @@ import type { Ctx } from './typer'
 // TMDB-svar lagres i `film_info`, så de ikke hentes på nytt. Maks 15 nye TMDB-oppslag per forespørsel; resten fylles ved neste
 // innlasting, eller alt på én gang med «🏷 Hent filminfo» (admin).
 export type FilmInfo = { director: string; runtime: number | null; genres: string; seasons?: number | null; episodes?: number | null } // director «A|B», genres «A | B» ('' = ingen funnet)
-// TV-serier (punkt 245): antall sesonger og episoder, vist i stedet for spilletiden til én episode. NULL = ikke hentet ennå.
+// TV-serier (punkt 248): antall sesonger og episoder, vist i stedet for spilletiden til én episode. NULL = ikke hentet ennå.
 // Land, originalspråk og TMDB-snitt (punkt 195) lagres også i film_info. Land og snitt brukes av statistikken (src/statistikk.ts);
 // originalspråket også av språknedtrekket over listene og Bibliotek (punkt 219)
 export const infoCache = new Map<string, FilmInfo>() // `${kind}:${id}`
@@ -53,6 +54,9 @@ export async function filmInfoFor(c: Ctx, kind: 'movie' | 'tv', id: number): Pro
 			lands = ((d.production_countries ?? []) as any[]).map((p) => p?.iso_3166_1)
 		}
 		const value: FilmInfo = { director: [...new Set(names.filter(Boolean))].join('|'), runtime, genres: tmdbGenres(d.genres), seasons, episodes }
+		// Sjangre som en bruker har rettet (punkt 246), gjelder foran TMDB
+		const edit = await genreEdit(c, kind, id)
+		if (edit) value.genres = edit.genres
 		// Land som ISO-koder «US|GB» ('' = ingen oppgitt), originalspråk «en», TMDB-snitt 0–10 og antall stemmer
 		const countries = [...new Set(lands.map((x) => String(x ?? '').toUpperCase()).filter((x) => /^[A-Z]{2}$/.test(x)))].join('|')
 		const language = /^[a-z]{2,3}$/.test(String(d.original_language ?? '')) ? String(d.original_language) : ''
@@ -80,7 +84,7 @@ export async function filmInfoFor(c: Ctx, kind: 'movie' | 'tv', id: number): Pro
 // `film_info` i spørringen; har den en verdi, er filmen hentet før og hentes ikke på nytt.
 export async function fillDirectors(c: Ctx, rows: any[], idKey: 'id' | 'tmdb_id' = 'tmdb_id') {
 	const kindOf = (r: any): 'movie' | 'tv' => (r.media_type === 'tv' ? 'tv' : 'movie')
-	// TV-serier uten antall sesonger/episoder hentes også, selv om de er hentet før (punkt 245)
+	// TV-serier uten antall sesonger/episoder hentes også, selv om de er hentet før (punkt 248)
 	const lacksTv = (r: any) => kindOf(r) === 'tv' && r.seasons == null
 	const lacks = (r: any) => typeof r[idKey] === 'number' && (((!r.director || !r.runtime || ('genres' in r && !r.genres)) && !r.info_at) || lacksTv(r))
 	const apply = (r: any, v: FilmInfo) => {

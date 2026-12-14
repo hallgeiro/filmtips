@@ -323,7 +323,7 @@ function groupHeading(m) {
 // Rutenett (kort med plakat): tittel med karaktermerket til høyre, og spilletid i linjen under
 const gridTitle = (title, rating) =>
 	`<div class="flex items-start justify-between gap-2"><div class="min-w-0 text-sm font-medium leading-tight">${esc(title)}</div>${ratingBadge(rating)}</div>`;
-// Lengden som tekst: minutter for filmer, «3 sesonger · 24 episoder» for TV-serier (punkt 245; tekst vises som den er)
+// Lengden som tekst: minutter for filmer, «3 sesonger · 24 episoder» for TV-serier (punkt 248; tekst vises som den er)
 const lengthText = (rt) => (typeof rt === 'string' && !/^\d+$/.test(rt) ? rt : `${rt} min`);
 const withRuntime = (meta, runtime) => (runtime ? `${meta}${meta ? ' · ' : ''}${esc(lengthText(runtime))}` : meta);
 // Lengden til en tittel: for TV-serier sesonger og episoder (ikke spilletiden til én episode), ellers minutter

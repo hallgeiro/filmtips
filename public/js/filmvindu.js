@@ -625,7 +625,7 @@ async function openMovie(movie) {
 			<div class="w-28 shrink-0 self-start aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(movie.poster_path, movie.title, 'w342')}</div>
 			<div class="min-w-0">
 				<h2 class="text-xl font-bold leading-tight pr-10">${esc(movie.title)}</h2>
-				<div class="text-slate-400 text-sm">${esc(movie.year ?? '')}<span id="modal-genres"></span></div>
+				<div class="text-slate-400 text-sm">${esc(movie.year ?? '')}<span id="modal-genres"></span><button type="button" id="genre-edit" class="hidden -my-3 ml-0.5 px-2 py-3 text-slate-500 hover:text-amber-300" aria-label="Rett sjangrene">✎</button></div>
 				<div id="lib-badge"></div>
 				<div id="lib-add-box"></div>
 				<div id="lib-remove-box"></div>
@@ -633,6 +633,8 @@ async function openMovie(movie) {
 				${movie.overview ? `<p id="overview" class="text-sm text-slate-300 mt-2" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:10;overflow:hidden">${esc(movie.overview)}</p><button type="button" id="overview-more" class="hidden mt-1 text-sm text-amber-300 hover:underline">Mer ▾</button>` : ''}
 			</div>
 		</div>
+
+		<div id="genre-editor" class="hidden"></div>
 
 		<div id="credits" data-for="${mt}:${movie.id}" class="mt-4 text-sm text-slate-400">Henter medvirkende…</div>
 
@@ -676,6 +678,7 @@ async function openMovie(movie) {
 		});
 	}
 
+	$('#genre-edit').addEventListener('click', () => openGenreEditor(movie, mt));
 	initModalLists(movie, mt);
 	initLibAdd(movie, mt);
 	initFilmComments(movie, mt);
@@ -698,11 +701,11 @@ async function openMovie(movie) {
 			const el = $('#credits');
 			if (!el || el.dataset.for !== `${mt}:${movie.id}`) return;
 			// Sjangrene på norsk etter året (punkt 180)
-			const gs = (cr.genres ?? []).map(genreName).join(', ');
-			// TV-serier (punkt 245): antall sesonger og episoder etter året
+			// «✎» retter sjangrene for alle (punkt 245, public/js/sjangre.js)
+			showModalGenres(movie, cr.genres ?? [], cr.genres_by);
+			// TV-serier (punkt 248): antall sesonger og episoder etter året, foran sjangrene
 			const len = mt === 'tv' ? rtOf({ media_type: 'tv', seasons: cr.seasons, episodes: cr.episodes }) : '';
-			const extra = [len, gs].filter(Boolean).join(' · ');
-			if (extra) $('#modal-genres').textContent = `${movie.year ? ' · ' : ''}${extra}`;
+			if (len && $('#modal-genres')) $('#modal-genres').insertAdjacentHTML('beforebegin', `<span>${movie.year ? ' · ' : ''}${esc(len)}</span>`);
 			// På mobil står etiketten over navnene (smal skjerm), fra sm og oppover ved siden av
 			const LBL = 'text-[11px] uppercase tracking-wide text-slate-500 sm:w-24 sm:shrink-0 sm:pt-0.5';
 			const row = (label, names, role) => (names.length ? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">${label}</div><div class="min-w-0 text-slate-200">${names.map((n) => personSpan(n, role)).join(', ')}</div></div>` : '');

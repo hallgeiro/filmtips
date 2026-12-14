@@ -125,7 +125,7 @@ describe('Stream', () => {
 			expect(merker.data.results).toEqual([{ id: 1001, seen: true, want: false, my_rating: null }])
 		})
 
-		it('TV-serier får antall sesonger og episoder, også når de er hentet før uten (punkt 245)', async () => {
+		it('TV-serier får antall sesonger og episoder, også når de er hentet før uten (punkt 248)', async () => {
 			await DB.batch([
 				DB.prepare(`INSERT INTO stream_titles (provider_id, media_type, tmdb_id, title, year, popularity, run_id) VALUES (555, 'tv', 5551, 'Ny serie', 2020, 2, 'r'), (555, 'tv', 5552, 'Gammel serie', 2019, 1, 'r')`),
 				DB.prepare(`INSERT INTO film_info (media_type, tmdb_id, genres, director, runtime) VALUES ('tv', 5552, 'Drama', 'A B', 45)`),
