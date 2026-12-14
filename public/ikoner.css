@@ -18,8 +18,7 @@
 }
 .ik-fylt { fill: currentColor; }
 .ik-tykk { stroke-width: 2.25; }
-.ik-logo { color: #fbbf24; }
-html.lys .ik-logo { color: #ea580c; }
+.ik-logo { color: rgb(var(--aksent-logo)); } /* farge i lys.css */
 
 /* Små ikonknapper (✕ fjern, piler for rekkefølge) får et trykkfelt på minst 44 × 44 px (UI-gjennomgangen, punkt 232).
    .knapp-lav brukes der knappene står over hverandre i en rad, så raden ikke blir høyere (44 × 36 px). */
@@ -79,14 +78,14 @@ html.lys .ik-logo { color: #ea580c; }
 	nav[role='tablist'] .tab .tab-lang { display: none; }
 	nav[role='tablist'] .tab .tab-kort { display: inline; }
 	nav[role='tablist'] .tab > span:not([id]) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	nav[role='tablist'] .tab.bg-amber-400 { color: #fbbf24 !important; font-weight: 700; }
+	nav[role='tablist'] .tab.bg-amber-400 { color: rgb(var(--aksent-logo)) !important; font-weight: 700; }
 	nav[role='tablist'] .tab.bg-amber-400 .ik { stroke-width: 2.25; }
 	/* Varselprikken (ny liste / filmkveld å svare på) øverst til høyre for ikonet */
 	#lists-dot, #nights-dot, #chat-dot { position: absolute; top: 0; left: calc(50% + 8px); margin: 0 !important; font-size: 12px; }
 
-	html.lys nav[role='tablist'] { background: rgba(255, 255, 255, 0.96); border-top-color: #e4e4e7; }
-	html.lys nav[role='tablist'] .tab { color: #71717a !important; }
-	html.lys nav[role='tablist'] .tab.bg-amber-400 { color: #c2410c !important; }
+	html.lys nav[role='tablist'] { background: rgb(var(--flate-kort) / 0.96); border-top-color: rgb(var(--kant)); }
+	html.lys nav[role='tablist'] .tab { color: rgb(var(--tekst-dempet)) !important; }
+	html.lys nav[role='tablist'] .tab.bg-amber-400 { color: rgb(var(--aksent-tekst)) !important; }
 
 	/* Plass til fanelinjen nederst, og løft det som ellers ligger fast nederst */
 	#app { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)) !important; }
