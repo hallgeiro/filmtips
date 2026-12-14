@@ -52,7 +52,7 @@ app.route('/', apne)
 // Alt under her krever innlogging (se kreverInnlogging i felles/tilgang.ts)
 app.use('/api/*', kreverInnlogging)
 
-// Tilgang per bruker (punkt 260): deler admin har slått av for brukeren gir 403, og uten Bibliotek fjernes bibliotekmerkene
+// Tilgang per bruker (punkt 263): deler admin har slått av for brukeren gir 403, og uten Bibliotek fjernes bibliotekmerkene
 // fra svarene. Se felles/omrader.ts.
 app.use('/api/*', omradeSperre)
 app.use('/api/*', utenBibliotek)

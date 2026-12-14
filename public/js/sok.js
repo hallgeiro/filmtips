@@ -3,7 +3,7 @@
 
 /* ---------- Faner ---------- */
 function setTab(tab) {
-	// Deler som er slått av for brukeren (punkt 260), åpnes ikke; Søk i stedet
+	// Deler som er slått av for brukeren (punkt 263), åpnes ikke; Søk i stedet
 	if ((tab === 'feed' && !kan('lists')) || (tab !== 'feed' && tab !== 'search' && !kan(tab))) tab = 'search';
 	// Anbefalinger ligger under Lister (punkt 204), ikke som egen fane
 	if (tab === 'feed') {

@@ -34,7 +34,7 @@ let lastNightCheck = 0;
 
 let identity = null; // navn bekreftet med PIN av serveren (null = ikke valgt ennå)
 let hasPin = [];
-// Tilgang per bruker (punkt 260): delene admin har slått av for deg ('stream', 'library', 'lists', 'nights', 'stats', 'chat'),
+// Tilgang per bruker (punkt 263): delene admin har slått av for deg ('stream', 'library', 'lists', 'nights', 'stats', 'chat'),
 // og hvem som ikke er med på filmkvelder. Serveren sperrer også; dette skjuler bare knappene.
 let blocked = [];
 let noNights = [];

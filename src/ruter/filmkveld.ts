@@ -36,7 +36,7 @@ export async function nightInvites(c: Ctx, id: number): Promise<string[]> {
 
 // Gyldig invitasjonsliste fra klienten: null/ikke sendt = alle. Den som oppretter er alltid med. Er alle krysset av, regnes
 // det som «alle» (ingen rader), så nye brukere også ser kvelden.
-// Alle som kan være med på filmkvelder: brukerne uten de som ikke har tilgang til Filmkveld (punkt 260)
+// Alle som kan være med på filmkvelder: brukerne uten de som ikke har tilgang til Filmkveld (punkt 263)
 async function nightUsers(c: Ctx): Promise<string[]> {
 	const off = await alleSperrer(c)
 	return getUsers(c.env).filter((u) => !off[u]?.includes('nights'))

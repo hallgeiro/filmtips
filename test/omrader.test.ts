@@ -1,4 +1,4 @@
-// Tilgang per bruker (punkt 260): admin slår av deler av appen for en bruker; sperret på serveren, ikke bare skjult.
+// Tilgang per bruker (punkt 263): admin slår av deler av appen for en bruker; sperret på serveren, ikke bare skjult.
 import { beforeAll, describe, expect, it } from 'vitest'
 import { api, DB, lagSkjema, loggInn, loggInnAdmin } from './hjelp'
 

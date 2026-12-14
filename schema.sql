@@ -398,7 +398,7 @@ CREATE TABLE IF NOT EXISTS genre_rules (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- Tilgang per bruker (punkt 260): delene av appen admin har slått av for en bruker, f.eks. «library,nights,stats».
+-- Tilgang per bruker (punkt 263): delene av appen admin har slått av for en bruker, f.eks. «library,nights,stats».
 -- Ingen rad = full tilgang (alle som fantes før beholder alt). Se src/felles/omrader.ts.
 CREATE TABLE IF NOT EXISTS user_access (
   username   TEXT PRIMARY KEY,

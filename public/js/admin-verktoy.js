@@ -512,7 +512,7 @@ $('#genre-rules-box').addEventListener('click', async (e) => {
 	renderGenreRules();
 });
 
-/* ---------- Tilgang per bruker (admin, punkt 260) ---------- */
+/* ---------- Tilgang per bruker (admin, punkt 263) ---------- */
 // Kryss av hvilke deler hver bruker ser. Søk og filmvinduet er alltid med, og admin ser alltid alt. Lagres med en gang.
 // Serveren sperrer også delene som er slått av (403), og uten Bibliotek fjernes bibliotekmerkene fra svarene.
 async function renderAccess() {

@@ -9,6 +9,7 @@ let dirScroll = 0;
 function closeModal(force = false) {
 	if (force !== true && filmFromDirector && currentModalMovie && dirState.data) return returnToDirector();
 	filmFromDirector = false;
+	$('#trailer iframe')?.remove(); // stopp traileren (punkt 260)
 	$('#modal').classList.add('hidden');
 	document.body.classList.remove('overflow-hidden');
 	if (!$('#tab-stream').classList.contains('hidden')) refreshStreamMarks(); // Sett / Vil se kan være endret i vinduet
@@ -454,7 +455,7 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 // Er den allerede i biblioteket, legges formatet til. Søketreffet og bibliotekslista oppdateres etterpå.
 // Merket i filmvinduet: radene fra alle bibliotekene, med initialer. «Fjern» gjelder bare ditt eget.
 function refreshLibBadge(movie, mt) {
-	if (!kan('library')) return Promise.resolve(); // uten Bibliotek (punkt 260)
+	if (!kan('library')) return Promise.resolve(); // uten Bibliotek (punkt 263)
 	return api(`/api/library?tmdb_id=${movie.id}&media_type=${mt}&all=1`)
 		.then(({ results }) => {
 			const el = $('#lib-badge');
@@ -613,6 +614,41 @@ async function openEpisode(m) {
 	}
 }
 
+// Trailer (punkt 260): et lite bilde med ▶ under beskrivelsen. Trykk utvider det til full bredde og spiller
+// traileren der (youtube-nocookie), som hos Letterboxd. «YouTube ↗» åpner videoen på YouTube.
+// Vises bare når TMDB har en trailer eller teaser på YouTube.
+function initTrailer(movie, mt) {
+	api(`/api/${mt}/${movie.id}/trailer`)
+		.then(({ trailer: t }) => {
+			const el = $('#trailer');
+			if (!t || !el || el.dataset.for !== `${mt}:${movie.id}`) return;
+			const key = encodeURIComponent(t.key);
+			const yt = `https://www.youtube.com/watch?v=${key}`;
+			const lenke = `<a href="${yt}" target="_blank" rel="noopener" class="text-sm text-slate-400 underline hover:text-white">YouTube ↗</a>`;
+			const lite = () => {
+				el.className = 'mt-3 flex items-center gap-3';
+				el.innerHTML = `<button type="button" data-trailer-play class="relative w-40 shrink-0 aspect-video overflow-hidden bg-slate-900" aria-label="Spill av traileren">
+						<img src="https://i.ytimg.com/vi/${key}/mqdefault.jpg" alt="" loading="lazy" class="h-full w-full object-cover">
+						<span class="absolute inset-0 flex items-center justify-center bg-black/25 hover:bg-black/10">
+							<svg viewBox="0 0 24 24" class="h-10 w-10 drop-shadow" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="rgba(0,0,0,.6)"/><path d="M10 8l6 4-6 4z" fill="#fff"/></svg>
+						</span>
+					</button>
+					<div class="min-w-0 text-sm"><div class="font-semibold text-slate-200">Trailer</div><div class="truncate text-slate-500">${esc(t.name)}</div>${lenke}</div>`;
+				el.querySelector('[data-trailer-play]').addEventListener('click', stor);
+			};
+			const stor = () => {
+				el.className = 'mt-3';
+				el.innerHTML = `<div class="relative w-full aspect-video bg-black">
+						<iframe src="https://www.youtube-nocookie.com/embed/${key}?autoplay=1&rel=0&playsinline=1" title="${esc(t.name)}" class="absolute inset-0 h-full w-full" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+					</div>
+					<div class="mt-1 flex items-center gap-4"><button type="button" data-trailer-close class="text-sm text-amber-300 hover:underline">Lukk trailer ▴</button>${lenke}</div>`;
+				el.querySelector('[data-trailer-close]').addEventListener('click', lite);
+			};
+			lite();
+		})
+		.catch(() => {}); // ingen trailer er ikke en feil som trenger melding
+}
+
 async function openMovie(movie) {
 	currentModalMovie = movie;
 	const mt = movie.media_type === 'tv' ? 'tv' : 'movie';
@@ -635,6 +671,8 @@ async function openMovie(movie) {
 				${movie.overview ? `<p id="overview" class="text-sm text-slate-300 mt-2" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:10;overflow:hidden">${esc(movie.overview)}</p><button type="button" id="overview-more" class="hidden mt-1 text-sm text-amber-300 hover:underline">Mer ▾</button>` : ''}
 			</div>
 		</div>
+
+		<div id="trailer" data-for="${mt}:${movie.id}"></div>
 
 		<div id="genre-editor" class="hidden"></div>
 		<div id="tag-editor" class="hidden"></div>
@@ -685,6 +723,7 @@ async function openMovie(movie) {
 	initModalLists(movie, mt);
 	initLibAdd(movie, mt);
 	initFilmComments(movie, mt);
+	initTrailer(movie, mt);
 
 	// Karakteren settes i «Karakter» over. Anbefalingen bruker den samme karakteren.
 	let rating = 0;

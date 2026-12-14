@@ -131,7 +131,7 @@ async function refreshConfig() {
 	if (typeof chatStart === 'function') chatStart(); // chatten (punkt 187), public/chat.js
 }
 
-// Skjul fanene og knappene for delene som er slått av for deg (punkt 260). Står du i en slik fane, går appen til Søk.
+// Skjul fanene og knappene for delene som er slått av for deg (punkt 263). Står du i en slik fane, går appen til Søk.
 function applyAccess() {
 	document.querySelectorAll('.tab[data-tab]').forEach((b) => b.classList.toggle('hidden', !kan(b.dataset.tab)));
 	$('#search-stream').classList.toggle('hidden', !kan('stream'));

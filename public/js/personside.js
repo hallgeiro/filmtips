@@ -134,7 +134,7 @@ function dirStreamHtml() {
 }
 async function loadDirStream() {
 	const id = dirState.data?.person?.id;
-	if (!id || dirStream.id === id || !kan('stream')) return; // uten Stream (punkt 260)
+	if (!id || dirStream.id === id || !kan('stream')) return; // uten Stream (punkt 263)
 	Object.assign(dirStream, { id, items: null, all: false, open: false });
 	try {
 		if (!streamUi.providers) streamUi.providers = (await api('/api/stream/providers')).results;

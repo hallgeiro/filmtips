@@ -16,13 +16,13 @@ app.get('/api/config', async (c) => {
 		my_library: await myLib(c),
 		initials: getInitials(c.env),
 		hasPin: results.map((r) => r.username),
-		// Tilgang per bruker (punkt 260): det som er slått av for deg, og hvem som ikke er med på filmkvelder
+		// Tilgang per bruker (punkt 263): det som er slått av for deg, og hvem som ikke er med på filmkvelder
 		blocked: await mineSperrer(c),
 		no_nights: Object.entries(await alleSperrer(c)).filter(([, b]) => b.includes('nights')).map(([u]) => u),
 	})
 })
 
-// Admin: hva hver bruker har tilgang til (punkt 260). Bare det som er slått av lagres; ingen rad = alt.
+// Admin: hva hver bruker har tilgang til (punkt 263). Bare det som er slått av lagres; ingen rad = alt.
 app.get('/api/admin/access', async (c) => {
 	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
 	return c.json({ areas: OMRADER, users: getUsers(c.env), blocked: await alleSperrer(c) })

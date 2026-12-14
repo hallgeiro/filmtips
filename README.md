@@ -92,7 +92,7 @@ Alle `/api/*`-ruter krever innloggingscookie (PIN-identitet eller admin), unntat
 | `GET /api/admin/backups`, `GET /api/admin/backups/:navn` | (admin) nattlige kopier i R2 (`filmtips-backup`, de siste 30) |
 | `POST /api/admin/restore/start`, `POST /api/admin/restore/table` | (admin) gjenoppretting: ny kopi i R2 først, deretter tabell for tabell (`{table, clear, rows}`) |
 | `POST /api/admin/reset-pin` | `{username}` (admin) fjerner PIN slik at den kan lages på nytt |
-| `GET/PUT /api/admin/access` | (admin) tilgang per bruker: `{username, blocked: [...]}` slår av Stream, Bibliotek, Lister, Filmkveld, Statistikk eller Chat (punkt 260) |
+| `GET/PUT /api/admin/access` | (admin) tilgang per bruker: `{username, blocked: [...]}` slår av Stream, Bibliotek, Lister, Filmkveld, Statistikk eller Chat (punkt 263) |
 | `POST /api/admin/login` / `logout` | `{password}` mot `ADMIN_PASSWORD` gir admin-cookie |
 
 ## Stil (Tailwind)

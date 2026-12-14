@@ -1,4 +1,4 @@
-// Tilgang per bruker (punkt 260): admin kan krysse av hvilke deler av appen hver bruker ser, f.eks. Søk, Lister og
+// Tilgang per bruker (punkt 263): admin kan krysse av hvilke deler av appen hver bruker ser, f.eks. Søk, Lister og
 // Stream, men ikke Bibliotek, Filmkveld og Statistikk. Ønsket av eieren 2026-12-14, for å kunne invitere brukere som ikke
 // skal se bibliotekene eller være med på filmkvelder.
 //
