@@ -326,7 +326,7 @@ CREATE TABLE IF NOT EXISTS stat_goals (
   PRIMARY KEY (username, year)
 );
 
--- Strømmekatalog (punkt 229, TV-serier fra punkt 242): hele utvalget av filmer og TV-serier til hver strømmetjeneste i
+-- Strømmekatalog (punkt 229, TV-serier fra punkt 243): hele utvalget av filmer og TV-serier til hver strømmetjeneste i
 -- Norge fra TMDB discover, lagret så «Skjul sette», sortering og flere tjenester samtidig gjelder hele katalogen. Fornyes
 -- når den er over ett døgn gammel. media_type er 'movie' eller 'tv' (film og serie kan ha samme tmdb_id).
 -- genre_ids er «|28|18|». run_id er starttiden til hentingen som sist så tittelen; eldre rader slettes når en henting er ferdig.

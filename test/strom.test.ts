@@ -40,7 +40,7 @@ describe('Stream', () => {
 		expect(streamQuery({})).toBeNull()
 		expect(streamQuery({ providers: '8,8,1857,x', sort: 'title', genre: '18', lang: 'ja', hide_seen: '1', offset: '60' })).toEqual({ providers: [8, 1857], kinds: ['movie'], genre: 18, lang: 'ja', sort: 'title', hideSeen: true, person: null, offset: 60 })
 		expect(streamQuery({ provider: '8', sort: 'tull', genre: '1', lang: 'xx' })).toMatchObject({ providers: [8], kinds: ['movie'], genre: null, lang: null, sort: 'popular', hideSeen: false, offset: 0 })
-		// TV-serier (punkt 242): egne sjangre, film-sjanger 28 finnes ikke for TV
+		// TV-serier (punkt 243): egne sjangre, film-sjanger 28 finnes ikke for TV
 		expect(streamQuery({ providers: '8', kinds: 'tv', genre: '10765', person: '190' })).toMatchObject({ kinds: ['tv'], genre: 10765, person: 190 })
 		expect(streamQuery({ providers: '8', kinds: 'tv', genre: '28' })).toMatchObject({ genre: null })
 		expect(streamQuery({ providers: '8', kinds: 'tv,movie,x', genre: '28' })).toMatchObject({ kinds: ['movie', 'tv'], genre: 28 })
@@ -105,7 +105,7 @@ describe('Stream', () => {
 			expect(r.data.catalog.find((c: any) => c.provider === 1857).state).toBe('missing')
 		})
 
-		it('TV-serier er et eget valg, og en serie med samme id som en film blandes ikke (punkt 242)', async () => {
+		it('TV-serier er et eget valg, og en serie med samme id som en film blandes ikke (punkt 243)', async () => {
 			await DB.batch([
 				DB.prepare(`INSERT INTO stream_titles (provider_id, media_type, tmdb_id, title, year, release_date, genre_ids, popularity, vote_average, vote_count, run_id) VALUES (8, 'tv', 1001, 'Serie 1001', 2015, '2015-01-01', '|10765|', 900, 8, 500, 'r')`),
 				DB.prepare(`INSERT INTO seen_films (tmdb_id, media_type, title, username) VALUES (1001, 'tv', 'x', 'Daniel')`),
@@ -125,7 +125,7 @@ describe('Stream', () => {
 			expect(merker.data.results).toEqual([{ id: 1001, seen: true, want: false, my_rating: null }])
 		})
 
-		describe('person (punkt 242)', () => {
+		describe('person (punkt 243)', () => {
 			afterEach(() => vi.restoreAllMocks())
 			const tmdbSvar = () => {
 				const real = globalThis.fetch

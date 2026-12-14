@@ -15,7 +15,7 @@ const PAGES_PER_CALL = 20 // sider fra TMDB per kall til /api/stream/sync (20 de
 const PAGE_SIZE = 60 // filmer per side i listen
 
 // Strømmekatalog (punkt 222). Tjenestene i Norge (JustWatch via TMDB), hurtigbufret et døgn. Tjenester for film og
-// TV-serier slås sammen (punkt 242); samme tjeneste har samme id i begge listene.
+// TV-serier slås sammen (punkt 243); samme tjeneste har samme id i begge listene.
 app.get('/api/stream/providers', async (c) => {
 	try {
 		const [m, t] = await Promise.all(KINDS.map((k) => tmdb(c, `/watch/providers/${k}`, { watch_region: 'NO', language: 'en-US' }, 86400)))
@@ -38,7 +38,7 @@ function syncState(s: SyncRow | undefined, now: number) {
 }
 
 // Titlene på valgte tjenester fra den lagrede katalogen (punkt 229), 60 om gangen, sortert og filtrert i SQL over hele
-// katalogen. Filmer og/eller TV-serier (punkt 242), og eventuelt bare titlene til én person (regi, skuespill, manus,
+// katalogen. Filmer og/eller TV-serier (punkt 243), og eventuelt bare titlene til én person (regi, skuespill, manus,
 // foto). «Skjul sette» utelater titler den innloggede har sett eller gitt karakter. Med merker for bibliotek,
 // snittkarakter i appen, Sett / Vil se og hvilke av de valgte tjenestene tittelen ligger på.
 app.get('/api/stream', async (c) => {
@@ -198,7 +198,7 @@ app.get('/api/stream/marks', async (c) => {
 	return c.json({ results: ids.map((id) => ({ id, ...m(kind, id) })) })
 })
 
-// «Strømmes nå» på personsiden (punkt 242): personens filmer og TV-serier som ligger i en lagret katalog,
+// «Strømmes nå» på personsiden (punkt 243): personens filmer og TV-serier som ligger i en lagret katalog,
 // med tjenestene de ligger på. Bare tjenester som noen har åpnet i Stream er med.
 app.get('/api/stream/person/:id', async (c) => {
 	const id = Number(c.req.param('id'))

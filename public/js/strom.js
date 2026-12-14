@@ -6,7 +6,7 @@ const STREAM_GENRES = [
 	[14, 'Fantasy'], [36, 'History'], [27, 'Horror'], [10402, 'Music'], [9648, 'Mystery'], [10749, 'Romance'], [878, 'Science Fiction'],
 	[10770, 'TV Movie'], [53, 'Thriller'], [10752, 'War'], [37, 'Western'],
 ];
-// Egne sjangre for TV-serier hos TMDB (punkt 242); noen id-er er felles med film
+// Egne sjangre for TV-serier hos TMDB (punkt 243); noen id-er er felles med film
 const STREAM_TV_GENRES = [
 	[10759, 'Action & Adventure'], [16, 'Animation'], [35, 'Comedy'], [80, 'Crime'], [99, 'Documentary'], [18, 'Drama'], [10751, 'Family'],
 	[10762, 'Kids'], [9648, 'Mystery'], [10763, 'News'], [10764, 'Reality'], [10765, 'Sci-Fi & Fantasy'], [10766, 'Soap'], [10767, 'Talk'],
@@ -14,7 +14,7 @@ const STREAM_TV_GENRES = [
 ];
 const STREAM_LANGS = ['en', 'no', 'sv', 'da', 'fi', 'is', 'fr', 'de', 'it', 'es', 'pt', 'nl', 'pl', 'ru', 'ja', 'ko', 'zh', 'cn', 'hi', 'fa', 'tr', 'ar'];
 // sel = valgte tjenester (punkt 229: flere samtidig). items = titlene vist så langt fra den lagrede katalogen.
-// kinds = filmer og/eller TV-serier, person = { id, name } når bare én persons titler vises (punkt 242).
+// kinds = filmer og/eller TV-serier, person = { id, name } når bare én persons titler vises (punkt 243).
 // sync er nøklet på «type:tjeneste», f.eks. «tv:8».
 const streamUi = { providers: null, sel: [], kinds: ['movie'], person: null, genre: '', lang: '', sort: 'popular', hideSeen: false, items: [], total: 0, all: 0, seen: 0, more: false, catalog: [], sync: {}, loading: false, seq: 0, lastKey: null };
 try {

@@ -48,7 +48,7 @@ Alle `/api/*`-ruter krever innloggingscookie (PIN-identitet eller admin), unntat
 | `GET /api/director?role=&id=&name=&film=&kind=` | personsiden (`role`: director, actor, photo, writer): person og filmene etter år. Med `film` finnes regissøren i filmens medvirkende i stedet for navnesøk |
 | `GET /api/movie/:id/credits`, `/api/tv/:id/credits` | regi, foto, manus og ti skuespillere til filmvinduet |
 | `GET /api/movie/:id/providers`, `/api/tv/:id/providers` | strømmetjenester i Norge |
-| `GET /api/stream/providers`, `/api/stream?providers=…&kinds=movie,tv&person=…`, `/api/stream/marks?ids=…`, `/api/stream/person/:id` | strømmekatalog «Stream»: tjenestene i Norge og alle filmene og TV-seriene der, også for én person (punkt 222, 229, 242) |
+| `GET /api/stream/providers`, `/api/stream?providers=…&kinds=movie,tv&person=…`, `/api/stream/marks?ids=…`, `/api/stream/person/:id` | strømmekatalog «Stream»: tjenestene i Norge og alle filmene og TV-seriene der, også for én person (punkt 222, 229, 243) |
 | `GET /api/recommendations[?tmdb_id=]` | hent anbefalinger |
 | `POST /api/recommendations` | lagre/oppdater (én per person per film) |
 | `DELETE /api/recommendations/:id?username=` | slett egen anbefaling (admin kan slette alle) |

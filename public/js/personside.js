@@ -104,7 +104,7 @@ function renderDirector() {
 		</div>`;
 }
 
-// «Strømmes nå» (punkt 242): personens filmer og TV-serier som ligger i en lagret Stream-katalog, med tjenestens logo.
+// «Strømmes nå» (punkt 243): personens filmer og TV-serier som ligger i en lagret Stream-katalog, med tjenestens logo.
 // Bare tjenester noen har åpnet i Stream er med. Hentes etter at siden er tegnet; vises ikke når ingen er funnet.
 const dirStream = { id: null, items: null, all: false };
 function dirStreamHtml() {
