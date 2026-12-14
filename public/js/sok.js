@@ -145,19 +145,10 @@ $('#search-sort').addEventListener('change', (e) => {
 	renderSearchResults();
 });
 
-// Som norm() i Workeren: små bokstaver, uten aksenter og tegn («Tarzan's» → «tarzan s»)
-const titleKey = (s) =>
-	String(s ?? '')
-		.toLowerCase()
-		.normalize('NFKD')
-		.replace(/[\u0300-\u036f]/g, '')
-		.replace(/&/g, ' and ')
-		.replace(/[^a-z0-9]+/g, ' ')
-		.trim();
 
 // 0: tittelen er søket, 1: begynner med søket, 2: søket står i tittelen, 3: andre treff (f.eks. bare i en annen tittel hos TMDB)
 function searchGroup(m, qk) {
-	const keys = [titleKey(m.title), titleKey(m.original_title)].filter(Boolean);
+	const keys = [textKey(m.title), textKey(m.original_title)].filter(Boolean);
 	if (!qk) return 0;
 	if (keys.some((k) => k === qk)) return 0;
 	if (keys.some((k) => k.startsWith(qk))) return 1;
@@ -174,7 +165,7 @@ function searchGroupTitles(q) {
 function renderSearchResults() {
 	$('#search-legend').classList.toggle('hidden', !lastSearchResults.some((m) => m.library_formats));
 	$('#search-tools').classList.toggle('hidden', lastSearchResults.length < 2);
-	const qk = titleKey(searchQuery);
+	const qk = textKey(searchQuery);
 	const groups = [[], [], [], []];
 	lastSearchResults.forEach((m, i) => groups[searchGroup(m, qk)].push({ m, i }));
 	const year = (x) => Number(x.m.year) || (searchSort === 'old' ? 9999 : 0);

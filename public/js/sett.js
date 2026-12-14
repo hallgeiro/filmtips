@@ -74,7 +74,7 @@ function renderSeen() {
 		(r) =>
 			(seenState.filter === 'rated' ? r.rating : seenState.filter === 'unrated' ? !r.rating : true) &&
 			(!seenState.how || r.viewings.some((v) => v.how === seenState.how)) &&
-			(!q || r.title.toLowerCase().includes(q)),
+			(!q || textMatch(r.title, q)),
 	);
 	if (partial) {
 		// Nedtrekkene trenger alle filmene for riktige antall; valgte filtre brukes likevel på de som er hentet
@@ -260,7 +260,7 @@ async function loadWant() {
 function renderWant() {
 	const all = wantState.rows;
 	const q = wantState.q.toLowerCase();
-	let rows = q ? all.filter((r) => r.title.toLowerCase().includes(q) || String(r.director ?? '').toLowerCase().includes(q)) : all;
+	let rows = q ? all.filter((r) => textMatch(`${r.title} ${r.director ?? ''}`, q)) : all;
 	rows = renderFacets($('#want-facets'), 'want', rows, (r) => r.avg_rating, 'Alle karakterer (snitt)');
 	if (wantState.sort === 'title') rows = [...rows].sort((a, b) => a.title.localeCompare(b.title, 'nb'));
 	else if (wantState.sort === 'year') rows = [...rows].sort((a, b) => String(b.year ?? '').localeCompare(String(a.year ?? '')));
