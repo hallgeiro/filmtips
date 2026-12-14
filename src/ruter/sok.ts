@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import { withLibrary } from '../felles/bibliotek'
 import { fillDirectors } from '../felles/filminfo'
 import { norm } from '../felles/matching'
-import { asRole, plainQuery, credits, DEPT_ROLE, IMDB_RE, peopleInRole, providers, ROLE_DEPT, ROLES, searchTmdbPage, shownTitle, tmdb } from '../felles/tmdb'
+import { asRole, plainQuery, credits, DEPT_ROLE, IMDB_RE, peopleInRole, providers, ROLE_DEPT, ROLES, searchTmdbPage, shownTitle, tmdb, trailer } from '../felles/tmdb'
 import type { Hit, PersonHit, Role } from '../felles/tmdb'
 import type { Ctx } from '../felles/typer'
 
@@ -226,6 +226,10 @@ app.get('/api/tv/:id/credits', (c) => credits(c, 'tv'))
 
 app.get('/api/movie/:id/providers', (c) => providers(c, 'movie'))
 app.get('/api/tv/:id/providers', (c) => providers(c, 'tv'))
+
+// Trailer fra YouTube (punkt 258)
+app.get('/api/movie/:id/trailer', (c) => trailer(c, 'movie'))
+app.get('/api/tv/:id/trailer', (c) => trailer(c, 'tv'))
 
 /* ---------- Anbefalinger (D1) ---------- */
 
