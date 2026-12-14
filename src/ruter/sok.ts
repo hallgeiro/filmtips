@@ -21,7 +21,7 @@ app.get('/api/search', async (c) => {
 })
 
 app.get('/api/search/people', async (c) => {
-	const q = (c.req.query('q') ?? '').trim()
+	const q = plainQuery(c.req.query('q') ?? '') // «O’Connor» = «O'Connor» (punkt 252)
 	if (q.length < 3 || IMDB_RE.test(q)) return c.json({ results: [] })
 	try {
 		const d = await tmdb(c, '/search/person', { query: q, language: 'en-US', include_adult: 'false' }, 3600)
@@ -137,7 +137,7 @@ app.get('/api/search/people', async (c) => {
 
 app.get('/api/director', async (c) => {
 	let id = Math.trunc(Number(c.req.query('id'))) || 0
-	const name = (c.req.query('name') ?? '').trim()
+	const name = plainQuery(c.req.query('name') ?? '')
 	const filmId = Math.trunc(Number(c.req.query('film'))) || 0
 	const all = c.req.query('role') === 'all' // alle roller, hver film merket med rollene
 	// hint: rollen navnet ble trykket fra (f.eks. skuespiller i filmvinduet); brukes til å finne riktig person når role=all

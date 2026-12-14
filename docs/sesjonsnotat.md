@@ -7,7 +7,7 @@ Skrevet 2026-12-09, sist oppdatert ved slutten av åttende økt 2026-12-14 (punk
 **Claude: si dette til Hallgeir først, før noe annet.** Hold det kort, og vis to-do-listen for både Filmtip og Samler (se også `docs/todo.md` i `hallgeiro/cd-samling`).
 
 00. **Redigerbare sjangre (punkt 246, niende økt 2026-12-14):** «✎» etter sjangrene i filmvinduet, felles for alle. Tabellen `genre_edits` laget i D1 av Claude 2026-12-14 etter eierens ja (sjekket: finnes, 0 rader), deretter PR #230 slått sammen. Spør om eieren har prøvd å rette en film.
-0. **Søk på «Tarzan» (punkt 242 og 245, niende økt 2026-12-14):** 40 treff med «Vis flere treff» og ’ som ' er live (eieren: «Tarzan søket virker»). Gruppering etter treff og menyen «Rekkefølge» (punkt 245) er i egen pull request; spør om resultatene nå er lette å lese.
+0. **Søk på «Tarzan» (punkt 242, 245 og 252, niende økt 2026-12-14):** 40 treff, «Vis flere treff», ’ som ', grupper og «Rekkefølge» i Søk er live og **bekreftet av eieren** («Tarzan søket virker bra nå»). Punkt 252 (apostrof også i personsøk, og bedre filter i Lister, Sett og Vil se) er i egen pull request; sjekk om den er slått sammen.
 1. **Gjort og slått sammen 2026-12-14 (alt etter eierens ja, «Tester» og «Workers Builds» grønne):**
    - Stream for hele katalogen i D1 (punkt 229, PR #212): «Skjul sette», sortering og flere tjenester gjelder alle filmene. **Ikke bekreftet:** spør hvor lang tid første henting tar (f.eks. Netflix) og om tallene ser riktige ut.
    - «Sett»-merket viser ikke lenger karakteren (punkt 231).
@@ -223,7 +223,8 @@ Samme tekst står i appen under «Slik henter du filene fra Letterboxd» i Liste
 
 ## Hva som ikke er testet mot virkeligheten
 
-- Grupper og «Rekkefølge» i Søk (punkt 245): bare prøvd i Chromium med falske treff i gallerivisning, ikke i listevisning eller mot ekte TMDB.
+- Grupper og «Rekkefølge» i Søk (punkt 245): bekreftet av eieren i gallerivisning; listevisningen er ikke sett.
+- Filtrene i Lister, Sett og Vil se med `textMatch()` (punkt 252): ikke prøvd med ekte data.
 - Lister over 200 filmer (punkt 217): bare prøvd i vitest med lokal D1, ikke importert ekte Letterboxd-fil live.
 - Anbefalinger under Lister (punkt 204): bare prøvd i Chromium mot lokal `wrangler dev` uten anbefalinger i databasen, ikke på mobil eller live.
 - Nedlasting i hjemskjerm-appen på iPhone (punkt 168): delingsarket og reserveknappen er bare prøvd i Chromium med falsk `navigator.share`, ikke på iPhone.

@@ -86,7 +86,7 @@ function renderLists() {
 	$('#lists-sort').value = listsUi.sort;
 	const q = listsUi.q.toLowerCase();
 	let items = listsUi.items.filter((it) => (listsUi.filter === 'all' ? true : it.groups.includes(listsUi.filter)));
-	if (q) items = items.filter((it) => it.search.includes(q));
+	if (q) items = items.filter((it) => textMatch(it.search, q));
 	if (listsUi.sort === 'name') items = [...items].sort((a, b) => a.title.localeCompare(b.title, 'nb'));
 	else if (listsUi.sort === 'count') items = [...items].sort((a, b) => b.count - a.count);
 	else items = [...items].sort((a, b) => b.updated.localeCompare(a.updated));
