@@ -4,7 +4,7 @@ import { canEditItems, getList, insertListItems, listFields, MAX_LIST_ITEMS, tou
 import { matchTitle } from '../felles/matching'
 import { unwantStmt, yearOf } from '../felles/sett'
 import { actAs } from '../felles/tilgang'
-import { POSTER_RE } from '../felles/tmdb'
+import { POSTER_RE, shownTitle, tmdb } from '../felles/tmdb'
 import type { Ctx } from '../felles/typer'
 
 const app = new Hono<{ Bindings: Bindings }>()
@@ -22,6 +22,44 @@ app.post('/api/import/letterboxd/match', async (c) => {
 			if (!name) return { match: 'none' }
 			const m = await matchTitle(c, name, year, false, true)
 			return m.tmdb_id ? { tmdb_id: m.tmdb_id, media_type: m.media_type, title: m.tmdb_title || name, year: year ? String(year) : null, poster_path: m.poster_path, match: m.match } : { match: 'none' }
+		}),
+	)
+	return c.json({ results })
+})
+
+// IMDb-import (punkt 234): lister, watchlist og ratings eksportert som CSV fra IMDb. Hver rad har IMDb-koden (Const, tt…),
+// som slås opp direkte i TMDB (/find). Uten treff der brukes tittel + år som for Letterboxd. Samme svar som /letterboxd/match,
+// så appen lagrer med de samme kallene (liste, «Vil se», sett med karakter). Episoder slås ikke opp på serien (havner i «Å rette»).
+app.post('/api/import/imdb/match', async (c) => {
+	const b = await c.req.json<any>().catch(() => null)
+	const items = Array.isArray(b?.items) ? (b.items as any[]).slice(0, 8) : null
+	if (!items) return c.json({ error: 'Ugyldig forespørsel' }, 400)
+	const results = await Promise.all(
+		items.map(async (it) => {
+			const name = String(it?.name ?? '').trim().slice(0, 200)
+			const year = Math.trunc(Number(it?.year)) || 0
+			const imdb = /^tt\d{6,10}$/i.test(String(it?.imdb ?? '')) ? String(it.imdb).toLowerCase() : ''
+			const tv = it?.tv === true
+			if (imdb) {
+				const f = await tmdb(c, `/find/${imdb}`, { external_source: 'imdb_id', language: 'en-US' }, 86400).catch(() => null)
+				const movie = f?.movie_results?.[0]
+				const show = f?.tv_results?.[0]
+				const pick = tv ? (show ? { r: show, t: 'tv' as const } : movie ? { r: movie, t: 'movie' as const } : null) : movie ? { r: movie, t: 'movie' as const } : show ? { r: show, t: 'tv' as const } : null
+				if (pick) {
+					const tmdbYear = String((pick.t === 'tv' ? pick.r.first_air_date : pick.r.release_date) ?? '').slice(0, 4)
+					return {
+						tmdb_id: pick.r.id,
+						media_type: pick.t,
+						title: shownTitle(pick.r, pick.t) || name,
+						year: year ? String(year) : tmdbYear || null,
+						poster_path: pick.r.poster_path ?? null,
+						match: 'exact',
+					}
+				}
+			}
+			if (!name || it?.episode === true) return { match: 'none' }
+			const m = await matchTitle(c, name, year, false, !tv)
+			return m.tmdb_id ? { tmdb_id: m.tmdb_id, media_type: m.media_type, title: m.tmdb_title || name, year: year ? String(year) : null, poster_path: m.poster_path, match: imdb ? 'fuzzy' : m.match } : { match: 'none' }
 		}),
 	)
 	return c.json({ results })

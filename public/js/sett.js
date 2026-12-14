@@ -269,7 +269,7 @@ function renderWant() {
 	$('#want-status').textContent = all.length
 		? `${wantState.user} vil se ${all.length} ${all.length === 1 ? 'film' : 'filmer'}${rows.length < all.length ? ` · ${rows.length} treff` : ''}`
 		: own
-			? 'Ingen filmer på «Vil se» ennå. Trykk «Vil se» i et filmvindu, eller importer watchlist fra Letterboxd.'
+			? 'Ingen filmer på «Vil se» ennå. Trykk «Vil se» i et filmvindu, eller importer watchlist fra Letterboxd eller IMDb.'
 			: `${wantState.user} har ingen filmer på «Vil se».`;
 	const more = rows.length - wantState.limit;
 	const grid = lib.view !== 'list';
