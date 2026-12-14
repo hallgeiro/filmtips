@@ -1,4 +1,5 @@
 // Strømmekatalog (punkt 222): hele utvalget til én strømmetjeneste i Norge, fra TMDB discover (data fra JustWatch).
+// Filmer og TV-serier (punkt 242) hentes og lagres hver for seg.
 // Rene hjelpere uten nettverk, så de kan testes: hvilke tjenester som vises først, og parametrene til discover.
 
 // TMDB sine sjanger-id-er for film, med engelske navn (samme navn som i biblioteket og film_info; vises på norsk i appen)
@@ -7,6 +8,15 @@ export const TMDB_GENRES: Record<number, string> = {
 	14: 'Fantasy', 36: 'History', 27: 'Horror', 10402: 'Music', 9648: 'Mystery', 10749: 'Romance', 878: 'Science Fiction',
 	10770: 'TV Movie', 53: 'Thriller', 10752: 'War', 37: 'Western',
 }
+// TMDB har egne sjangre for TV-serier (punkt 242). Noen id-er er felles med film (Animasjon, Komedie, Krim …).
+export const TMDB_TV_GENRES: Record<number, string> = {
+	10759: 'Action & Adventure', 16: 'Animation', 35: 'Comedy', 80: 'Crime', 99: 'Documentary', 18: 'Drama', 10751: 'Family',
+	10762: 'Kids', 9648: 'Mystery', 10763: 'News', 10764: 'Reality', 10765: 'Sci-Fi & Fantasy', 10766: 'Soap', 10767: 'Talk',
+	10768: 'War & Politics', 37: 'Western',
+}
+export type Kind = 'movie' | 'tv'
+export const KINDS: Kind[] = ['movie', 'tv']
+export const genreNameOf = (kind: Kind, id: number) => (kind === 'tv' ? TMDB_TV_GENRES : TMDB_GENRES)[id]
 
 // Originalspråk man kan velge (ISO 639-1, som TMDB bruker). Navnene lages i nettleseren (Intl.DisplayNames).
 export const STREAM_LANGS = ['en', 'no', 'sv', 'da', 'fi', 'is', 'fr', 'de', 'it', 'es', 'pt', 'nl', 'pl', 'ru', 'ja', 'ko', 'zh', 'cn', 'hi', 'fa', 'tr', 'ar']
@@ -57,6 +67,7 @@ export function syncParams(provider: number, page: number): Record<string, strin
 }
 
 export type CatalogRow = {
+	media_type: Kind
 	tmdb_id: number
 	title: string
 	original_title: string | null
@@ -70,16 +81,20 @@ export type CatalogRow = {
 	vote_count: number
 }
 
-// Ett treff fra discover som rad i stream_catalog. Tittelen vises som i søket: engelsk, eller original for nordiske filmer.
-export function catalogRow(r: any): CatalogRow | null {
+// Ett treff fra discover som rad i stream_titles. Tittelen vises som i søket: engelsk, eller original for nordiske titler.
+// TV-serier har name, original_name og first_air_date i stedet for title, original_title og release_date.
+export function catalogRow(r: any, kind: Kind = 'movie'): CatalogRow | null {
 	if (!Number.isInteger(r?.id) || r.id <= 0) return null
+	const tv = kind === 'tv'
 	const nordic = ['no', 'nb', 'nn', 'sv', 'da'].includes(String(r.original_language ?? ''))
-	const orig = String(r.original_title ?? '').trim()
-	const title = (nordic && orig) || String(r.title ?? '').trim() || orig
+	const orig = String((tv ? r.original_name : r.original_title) ?? '').trim()
+	const title = (nordic && orig) || String((tv ? r.name : r.title) ?? '').trim() || orig
 	if (!title) return null
-	const date = /^\d{4}-\d{2}-\d{2}$/.test(r.release_date ?? '') ? (r.release_date as string) : null
+	const rawDate = tv ? r.first_air_date : r.release_date
+	const date = /^\d{4}-\d{2}-\d{2}$/.test(rawDate ?? '') ? (rawDate as string) : null
 	const genres = ((r.genre_ids ?? []) as unknown[]).filter((g) => Number.isInteger(g))
 	return {
+		media_type: kind,
 		tmdb_id: r.id,
 		title: title.slice(0, 300),
 		original_title: orig ? orig.slice(0, 300) : null,
@@ -94,18 +109,25 @@ export function catalogRow(r: any): CatalogRow | null {
 	}
 }
 
-// Valgene i Stream fra adressen: tjenester (kommaseparert, høyst 20), sjanger, språk, sortering, skjul sette og hvor langt man har bladd
-export type StreamQuery = { providers: number[]; genre: number | null; lang: string | null; sort: StreamSort; hideSeen: boolean; offset: number }
+// Valgene i Stream fra adressen: tjenester (kommaseparert, høyst 20), filmer og/eller TV-serier (kinds, standard filmer),
+// sjanger, språk, sortering, skjul sette, en person (TMDB-id) og hvor langt man har bladd
+export type StreamQuery = { providers: number[]; kinds: Kind[]; genre: number | null; lang: string | null; sort: StreamSort; hideSeen: boolean; person: number | null; offset: number }
 export function streamQuery(q: Record<string, string | undefined>): StreamQuery | null {
 	const providers = [...new Set((q.providers ?? q.provider ?? '').split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 20)
 	if (!providers.length) return null
 	const genre = Number(q.genre)
+	const wanted = (q.kinds ?? '').split(',')
+	const kinds = KINDS.filter((k) => wanted.includes(k))
+	if (!kinds.length) kinds.push('movie')
+	const person = Number(q.person)
 	return {
 		providers,
-		genre: TMDB_GENRES[genre] ? genre : null,
+		kinds,
+		genre: kinds.some((k) => genreNameOf(k, genre)) ? genre : null,
 		lang: q.lang && STREAM_LANGS.includes(q.lang) ? q.lang : null,
 		sort: (STREAM_SORTS as readonly string[]).includes(q.sort ?? '') ? (q.sort as StreamSort) : 'popular',
 		hideSeen: q.hide_seen === '1',
+		person: Number.isInteger(person) && person > 0 ? person : null,
 		offset: Math.min(20000, Math.max(0, Math.floor(Number(q.offset) || 0))),
 	}
 }

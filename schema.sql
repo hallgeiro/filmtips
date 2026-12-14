@@ -326,11 +326,14 @@ CREATE TABLE IF NOT EXISTS stat_goals (
   PRIMARY KEY (username, year)
 );
 
--- Strømmekatalog (punkt 229): hele utvalget til hver strømmetjeneste i Norge fra TMDB discover, lagret så
--- «Skjul sette», sortering og flere tjenester samtidig gjelder alle filmene. Fornyes når den er over ett døgn gammel.
--- genre_ids er «|28|18|». run_id er starttiden til hentingen som sist så filmen; eldre rader slettes når en henting er ferdig.
-CREATE TABLE IF NOT EXISTS stream_catalog (
+-- Strømmekatalog (punkt 229, TV-serier fra punkt 242): hele utvalget av filmer og TV-serier til hver strømmetjeneste i
+-- Norge fra TMDB discover, lagret så «Skjul sette», sortering og flere tjenester samtidig gjelder hele katalogen. Fornyes
+-- når den er over ett døgn gammel. media_type er 'movie' eller 'tv' (film og serie kan ha samme tmdb_id).
+-- genre_ids er «|28|18|». run_id er starttiden til hentingen som sist så tittelen; eldre rader slettes når en henting er ferdig.
+-- Erstatter stream_catalog og stream_sync fra punkt 229 (filmene ble kopiert over, de gamle tabellene slettes etterpå).
+CREATE TABLE IF NOT EXISTS stream_titles (
 	provider_id INTEGER NOT NULL,
+	media_type TEXT NOT NULL DEFAULT 'movie',
 	tmdb_id INTEGER NOT NULL,
 	title TEXT NOT NULL,
 	original_title TEXT,
@@ -343,17 +346,20 @@ CREATE TABLE IF NOT EXISTS stream_catalog (
 	vote_average REAL,
 	vote_count INTEGER,
 	run_id TEXT NOT NULL,
-	PRIMARY KEY (provider_id, tmdb_id)
+	PRIMARY KEY (provider_id, media_type, tmdb_id)
 );
-CREATE INDEX IF NOT EXISTS stream_catalog_tmdb ON stream_catalog (tmdb_id);
+CREATE INDEX IF NOT EXISTS stream_titles_tmdb ON stream_titles (media_type, tmdb_id);
 
--- Hvor langt hentingen av katalogen til en tjeneste har kommet (next_page = neste side som skal hentes)
-CREATE TABLE IF NOT EXISTS stream_sync (
-	provider_id INTEGER PRIMARY KEY,
+-- Hvor langt hentingen av katalogen til en tjeneste har kommet, for filmer og TV-serier hver for seg
+-- (next_page = neste side som skal hentes)
+CREATE TABLE IF NOT EXISTS stream_progress (
+	provider_id INTEGER NOT NULL,
+	media_type TEXT NOT NULL DEFAULT 'movie',
 	run_id TEXT NOT NULL,
 	next_page INTEGER NOT NULL,
 	total_pages INTEGER,
 	total_results INTEGER,
 	started_at TEXT NOT NULL,
-	finished_at TEXT
+	finished_at TEXT,
+	PRIMARY KEY (provider_id, media_type)
 );

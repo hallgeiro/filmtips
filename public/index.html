@@ -92,7 +92,7 @@
 					class="flex-1 min-w-0 rounded-lg bg-slate-800 border border-slate-700 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-amber-400" />
 				<button id="search-view" type="button" class="rounded-lg bg-slate-800 border border-slate-700 px-3 text-lg" title="Bytt mellom bildegalleri og liste"></button>
 			</div>
-			<button id="search-stream" class="mt-2 w-full rounded-lg border border-amber-400/40 bg-slate-800 px-3 py-2 text-left text-sm text-slate-200 hover:ring-2 hover:ring-amber-400"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#tv"></use></svg> <b>Stream</b> <span class="text-slate-400">– alle filmene på Netflix, NRK TV, Viaplay …</span> <span class="float-right text-amber-300">→</span></button>
+			<button id="search-stream" class="mt-2 w-full rounded-lg border border-amber-400/40 bg-slate-800 px-3 py-2 text-left text-sm text-slate-200 hover:ring-2 hover:ring-amber-400"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#tv"></use></svg> <b>Stream</b> <span class="text-slate-400">– alle filmene og seriene på Netflix, NRK TV, Viaplay …</span> <span class="float-right text-amber-300">→</span></button>
 			<p id="search-status" class="text-slate-400 text-sm mt-3"></p>
 			<p id="search-legend" class="hidden text-xs text-emerald-300 mt-1"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#disc-3"></use></svg> med initialer = hvem som har filmen i biblioteket sitt (oransje/gul = ditt eget)</p>
 			<div id="search-people" class="mt-3 space-y-2 empty:hidden"></div>
@@ -104,8 +104,18 @@
 		<section id="tab-stream" class="hidden">
 			<button id="stream-back" class="mb-3 text-sm text-slate-400 hover:text-white">← Søk</button>
 			<h2 class="text-xl font-bold"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#tv"></use></svg> Stream</h2>
-			<p class="mt-1 text-sm text-slate-400">Velg en eller flere strømmetjenester og se alle filmene som er med i abonnementet (eller gratis) i Norge.</p>
+			<p class="mt-1 text-sm text-slate-400">Velg en eller flere strømmetjenester og se alle filmene og TV-seriene som er med i abonnementet (eller gratis) i Norge.</p>
 			<div id="stream-providers" class="mt-3 flex flex-wrap gap-2"></div>
+			<!-- Filmer og/eller TV-serier, og én persons titler (punkt 242) -->
+			<div class="mt-3 flex flex-wrap items-center gap-2">
+				<div id="stream-kinds" class="flex gap-2"></div>
+				<div class="relative min-w-[12rem] flex-1">
+					<div id="stream-person-chip"></div>
+					<label for="stream-person" class="sr-only">Regissør eller skuespiller</label>
+					<input id="stream-person" type="search" placeholder="Regissør eller skuespiller…" autocomplete="off" class="w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
+					<div id="stream-person-hits" class="absolute left-0 right-0 z-20 mt-1 overflow-hidden rounded-lg border border-slate-700 bg-slate-800 shadow-lg empty:hidden"></div>
+				</div>
+			</div>
 			<div class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
 				<select id="stream-genre" class="min-w-0 rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-sm" title="Sjanger"></select>
 				<select id="stream-lang" class="min-w-0 rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-sm" title="Originalspråk"></select>

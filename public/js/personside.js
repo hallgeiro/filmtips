@@ -41,6 +41,7 @@ function renderDirector() {
 			</div>
 		</div>
 		${roleChips}
+		<div id="dir-stream">${dirStreamHtml()}</div>
 		<div class="mt-4 flex flex-wrap items-center gap-2">
 			${sortBtn('desc', 'Nyeste først')}${sortBtn('asc', 'Eldste først')}
 			<button data-dir-view type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 text-base leading-7" aria-label="${grid ? 'Vis som liste' : 'Vis som bildegalleri'}" title="${grid ? 'Vis som liste' : 'Vis som bildegalleri'}">${ik(grid ? 'list' : 'layout-grid')}</button>
@@ -103,6 +104,40 @@ function renderDirector() {
 		</div>`;
 }
 
+// «Strømmes nå» (punkt 242): personens filmer og TV-serier som ligger i en lagret Stream-katalog, med tjenestens logo.
+// Bare tjenester noen har åpnet i Stream er med. Hentes etter at siden er tegnet; vises ikke når ingen er funnet.
+const dirStream = { id: null, items: null, all: false };
+function dirStreamHtml() {
+	const items = dirStream.id === dirState.data?.person?.id ? dirStream.items : null;
+	if (!items?.length) return '';
+	const shown = dirStream.all ? items : items.slice(0, 8);
+	const logos = (m) =>
+		m.providers
+			.map((id) => (streamUi.providers ?? []).find((p) => p.id === id))
+			.filter(Boolean)
+			.map((p) => (p.logo_path ? `<img src="${IMG}w92${esc(p.logo_path)}" alt="${esc(p.name)}" title="${esc(p.name)}" loading="lazy" class="h-5 w-5 rounded" />` : `<span class="rounded bg-slate-700 px-1 text-[10px]">${esc(p.name)}</span>`))
+			.join('');
+	const chip = (m) =>
+		`<button data-movie='${esc(JSON.stringify({ id: m.id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}' class="dir-film flex items-center gap-1.5 rounded-full bg-slate-800 py-1 pl-1 pr-3 text-xs text-slate-200 hover:ring-2 hover:ring-amber-400">${logos(m)}<span>${esc(m.title)}${m.year ? ` (${esc(m.year)})` : ''}${m.media_type === 'tv' ? ' · TV' : ''}</span></button>`;
+	return `<div class="mt-3 rounded-xl border border-slate-700 p-3">
+		<div class="text-sm font-semibold">${ik('tv')} Strømmes nå <span class="font-normal text-slate-400">(${items.length})</span></div>
+		<div class="mt-2 flex flex-wrap gap-1.5">${shown.map(chip).join('')}${items.length > shown.length ? `<button data-dir-stream-all class="rounded-full px-3 py-1 text-xs text-amber-300">Vis alle ${items.length}</button>` : ''}</div>
+	</div>`;
+}
+async function loadDirStream() {
+	const id = dirState.data?.person?.id;
+	if (!id || dirStream.id === id) return;
+	Object.assign(dirStream, { id, items: null, all: false });
+	try {
+		if (!streamUi.providers) streamUi.providers = (await api('/api/stream/providers')).results;
+		const r = await api(`/api/stream/person/${encodeURIComponent(id)}`);
+		if (dirStream.id !== id) return;
+		dirStream.items = r.results;
+		const el = $('#dir-stream');
+		if (el && dirState.data?.person?.id === id) el.innerHTML = dirStreamHtml();
+	} catch {}
+}
+
 // Rollen «Vis i biblioteket» gjelder, og personens filmer i den rollen (samme regel for knappene og filteret).
 // Alle bidrag: rollen som er valgt på siden, eller den ene rollen personen har.
 function dirLibFilms() {
@@ -137,6 +172,7 @@ async function openDirector(name, personId, back, film, role = 'director', hint 
 		dirState.sort = 'desc';
 		dirState.only = '';
 		renderDirector();
+		loadDirStream();
 	} catch (err) {
 		$('#modal-body').innerHTML = `<p class="pr-10 text-sm text-red-400">${esc(err.message)}</p>`;
 	}
@@ -219,6 +255,11 @@ $('#modal-body').addEventListener('click', (e) => {
 		return;
 	}
 	if (e.target.closest('[data-film-back]')) return returnToDirector();
+	if (e.target.closest('[data-dir-stream-all]')) {
+		dirStream.all = true;
+		$('#dir-stream').innerHTML = dirStreamHtml();
+		return;
+	}
 	const film = e.target.closest('.dir-film');
 	if (film) {
 		dirScroll = $('#modal-body').parentElement.scrollTop;

@@ -6,19 +6,28 @@ const STREAM_GENRES = [
 	[14, 'Fantasy'], [36, 'History'], [27, 'Horror'], [10402, 'Music'], [9648, 'Mystery'], [10749, 'Romance'], [878, 'Science Fiction'],
 	[10770, 'TV Movie'], [53, 'Thriller'], [10752, 'War'], [37, 'Western'],
 ];
+// Egne sjangre for TV-serier hos TMDB (punkt 242); noen id-er er felles med film
+const STREAM_TV_GENRES = [
+	[10759, 'Action & Adventure'], [16, 'Animation'], [35, 'Comedy'], [80, 'Crime'], [99, 'Documentary'], [18, 'Drama'], [10751, 'Family'],
+	[10762, 'Kids'], [9648, 'Mystery'], [10763, 'News'], [10764, 'Reality'], [10765, 'Sci-Fi & Fantasy'], [10766, 'Soap'], [10767, 'Talk'],
+	[10768, 'War & Politics'], [37, 'Western'],
+];
 const STREAM_LANGS = ['en', 'no', 'sv', 'da', 'fi', 'is', 'fr', 'de', 'it', 'es', 'pt', 'nl', 'pl', 'ru', 'ja', 'ko', 'zh', 'cn', 'hi', 'fa', 'tr', 'ar'];
-// sel = valgte tjenester (punkt 229: flere samtidig). items = filmene vist så langt fra den lagrede katalogen.
-const streamUi = { providers: null, sel: [], genre: '', lang: '', sort: 'popular', hideSeen: false, items: [], total: 0, all: 0, seen: 0, more: false, catalog: [], sync: {}, loading: false, seq: 0, lastKey: null };
+// sel = valgte tjenester (punkt 229: flere samtidig). items = titlene vist så langt fra den lagrede katalogen.
+// kinds = filmer og/eller TV-serier, person = { id, name } når bare én persons titler vises (punkt 242).
+// sync er nøklet på «type:tjeneste», f.eks. «tv:8».
+const streamUi = { providers: null, sel: [], kinds: ['movie'], person: null, genre: '', lang: '', sort: 'popular', hideSeen: false, items: [], total: 0, all: 0, seen: 0, more: false, catalog: [], sync: {}, loading: false, seq: 0, lastKey: null };
 try {
 	const saved = JSON.parse(localStorage.getItem('filmtips_stream') || '{}');
 	if (!Array.isArray(saved.sel)) saved.sel = saved.provider ? [saved.provider] : []; // lagret før punkt 229: én tjeneste
 	delete saved.provider;
+	if (!Array.isArray(saved.kinds) || !saved.kinds.length) saved.kinds = ['movie'];
 	Object.assign(streamUi, saved);
 } catch {}
 const saveStreamUi = () => {
 	try {
-		const { sel, genre, lang, sort, hideSeen } = streamUi;
-		localStorage.setItem('filmtips_stream', JSON.stringify({ sel, genre, lang, sort, hideSeen }));
+		const { sel, kinds, genre, lang, sort, hideSeen } = streamUi;
+		localStorage.setItem('filmtips_stream', JSON.stringify({ sel, kinds, genre, lang, sort, hideSeen }));
 	} catch {}
 };
 const tall = (n) => Number(n).toLocaleString('nb-NO');
@@ -45,10 +54,22 @@ function renderStreamControls() {
 			? `<select id="stream-more-providers" class="rounded-full bg-slate-800 border border-slate-700 px-3 py-1 text-sm" title="Legg til flere tjenester">
 				<option value="">+ Flere tjenester…</option>${rest.filter((p) => !streamUi.sel.includes(p.id)).map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>`
 			: '');
+	$('#stream-kinds').innerHTML = [['movie', 'film', 'Filmer'], ['tv', 'tv', 'TV-serier']]
+		.map(([k, icon, label]) => {
+			const on = streamUi.kinds.includes(k);
+			return `<button data-stream-kind="${k}" aria-pressed="${on}" class="flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ${on ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-800 text-slate-200 hover:ring-2 hover:ring-amber-400'}">${on ? '✓' : ik(icon)} ${label}</button>`;
+		})
+		.join('');
+	renderStreamPerson();
 	const opt = (v, label, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(label)}</option>`;
+	// Sjangrene følger typen: film, TV-serier eller begge (samme id kun én gang)
+	const genres = new Map();
+	if (streamUi.kinds.includes('movie')) for (const [id, name] of STREAM_GENRES) genres.set(id, name);
+	if (streamUi.kinds.includes('tv')) for (const [id, name] of STREAM_TV_GENRES) if (!genres.has(id)) genres.set(id, name);
+	if (streamUi.genre && !genres.has(Number(streamUi.genre))) streamUi.genre = '';
 	$('#stream-genre').innerHTML =
 		opt('', 'Alle sjangre', !streamUi.genre) +
-		STREAM_GENRES.map(([id, name]) => [id, genreName(name)])
+		[...genres].map(([id, name]) => [id, genreName(name)])
 			.sort((a, b) => a[1].localeCompare(b[1], 'nb'))
 			.map(([id, label]) => opt(id, label, String(streamUi.genre) === String(id)))
 			.join('');
@@ -78,6 +99,65 @@ async function loadStream() {
 	await fetchStream(true);
 }
 
+// Personfeltet: forslag fra personsøket mens man skriver, og valgt person som en brikke med ✕
+function renderStreamPerson() {
+	const p = streamUi.person;
+	$('#stream-person-chip').innerHTML = p
+		? `<span class="inline-flex items-center gap-2 rounded-full bg-amber-400 py-1 pl-3 pr-1 text-sm font-semibold text-slate-900">${esc(p.name)}<button id="stream-person-clear" class="knapp-ik rounded-full hover:bg-amber-300" aria-label="Fjern personen" title="Vis alle igjen">${ik('x')}</button></span>`
+		: '';
+	// Hele feltet med ×-knappen (lagt rundt feltet i navigasjon.js) skjules mens en person er valgt
+	$('#stream-person').parentElement.classList.toggle('hidden', !!p);
+}
+let streamPersonTimer = null;
+$('#stream-person').addEventListener('input', (e) => {
+	clearTimeout(streamPersonTimer);
+	const q = e.target.value.trim();
+	const box = $('#stream-person-hits');
+	if (q.length < 3) return void (box.innerHTML = '');
+	streamPersonTimer = setTimeout(async () => {
+		try {
+			const r = await api(`/api/search/people?q=${encodeURIComponent(q)}`);
+			if ($('#stream-person').value.trim() !== q) return;
+			const seen = new Set();
+			const people = r.results.filter((p) => !seen.has(p.id) && seen.add(p.id)).slice(0, 5);
+			box.innerHTML = people.length
+				? people
+						.map((p) => `<button data-stream-person='${esc(JSON.stringify({ id: p.id, name: p.name }))}' class="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-slate-700">
+						<span class="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-slate-700">${p.profile_path ? `<img src="${IMG}w92${esc(p.profile_path)}" alt="" class="h-full w-full object-cover" />` : ''}</span>
+						<span class="min-w-0"><b>${esc(p.name)}</b>${p.known_for?.length ? `<span class="block truncate text-xs text-slate-400">${esc(p.known_for.join(', '))}</span>` : ''}</span></button>`)
+						.join('')
+				: `<p class="px-3 py-2 text-sm text-slate-400">Fant ingen med det navnet.</p>`;
+		} catch {}
+	}, 300);
+});
+$('#stream-person-hits').addEventListener('click', (e) => {
+	const b = e.target.closest('[data-stream-person]');
+	if (!b) return;
+	streamUi.person = JSON.parse(b.dataset.streamPerson);
+	$('#stream-person').value = '';
+	$('#stream-person').dispatchEvent(new Event('input')); // skjuler × og forslagene
+	renderStreamPerson();
+	fetchStream(true);
+});
+$('#stream-person-chip').addEventListener('click', (e) => {
+	if (!e.target.closest('#stream-person-clear')) return;
+	streamUi.person = null;
+	renderStreamPerson();
+	$('#stream-person').focus();
+	fetchStream(true);
+});
+$('#stream-kinds').addEventListener('click', (e) => {
+	const b = e.target.closest('[data-stream-kind]');
+	if (!b) return;
+	const k = b.dataset.streamKind;
+	const next = streamUi.kinds.includes(k) ? streamUi.kinds.filter((x) => x !== k) : [...streamUi.kinds, k];
+	if (!next.length) return; // minst én må være valgt
+	streamUi.kinds = ['movie', 'tv'].filter((x) => next.includes(x));
+	saveStreamUi();
+	renderStreamControls();
+	fetchStream(true);
+});
+
 const streamName = (id) => (streamUi.providers ?? []).find((p) => p.id === id)?.name ?? 'Tjenesten';
 
 // Henter neste 60 filmer fra den lagrede katalogen (punkt 229). Sortering, filtre og «Skjul sette» gjelder hele katalogen.
@@ -95,40 +175,45 @@ async function fetchStream(reset) {
 	}
 	streamUi.loading = true;
 	$('#stream-more').classList.add('hidden');
-	if (reset) $('#stream-status').textContent = 'Henter filmer…';
+	if (reset) $('#stream-status').textContent = streamUi.person ? `Henter titlene til ${streamUi.person.name}…` : 'Henter…';
 	try {
-		const q = new URLSearchParams({ providers: streamUi.sel.join(','), sort: streamUi.sort, offset: String(streamUi.items.length) });
+		const q = new URLSearchParams({ providers: streamUi.sel.join(','), kinds: streamUi.kinds.join(','), sort: streamUi.sort, offset: String(streamUi.items.length) });
+		if (streamUi.person) q.set('person', streamUi.person.id);
 		if (streamUi.genre) q.set('genre', streamUi.genre);
 		if (streamUi.lang) q.set('lang', streamUi.lang);
 		if (streamUi.hideSeen) q.set('hide_seen', '1');
 		const d = await api(`/api/stream?${q}`);
 		if (seq !== streamUi.seq) return; // brukeren har valgt noe annet i mellomtiden
-		const have = new Set(streamUi.items.map((m) => m.id));
-		const fresh = d.results.filter((m) => !have.has(m.id));
+		const have = new Set(streamUi.items.map(streamKey));
+		const fresh = d.results.filter((m) => !have.has(streamKey(m)));
 		streamUi.items.push(...fresh);
 		Object.assign(streamUi, { total: d.total, all: d.all, seen: d.seen, more: d.more, catalog: d.catalog });
 		streamUi.loading = false;
 		renderStream(reset, reset ? streamUi.items : fresh);
 		// Kataloger som mangler eller er over et døgn gamle hentes fra TMDB (i bakgrunnen; gamle vises så lenge)
-		for (const c of d.catalog) if (c.state !== 'ready' && !streamUi.sync[c.provider]) syncCatalog(c.provider);
+		for (const c of d.catalog) if (c.state !== 'ready' && !streamUi.sync[`${c.kind}:${c.provider}`]) syncCatalog(c.provider, c.kind);
 	} catch (err) {
 		streamUi.loading = false;
 		if (seq === streamUi.seq) $('#stream-status').textContent = err.message;
 	}
 }
 
-// Henter hele katalogen til en tjeneste, 20 sider om gangen, og viser framdriften. Listen lastes på nytt underveis
-// når tjenesten ikke hadde noen filmer fra før, og når hentingen er ferdig.
-async function syncCatalog(provider) {
-	const st = (streamUi.sync[provider] = { fetched: 0, pages: null, failed: false });
-	const hadFilms = streamUi.catalog.find((c) => c.provider === provider)?.state === 'stale';
+const streamKey = (m) => `${m.media_type === 'tv' ? 'tv' : 'movie'}:${m.id}`;
+const streamWanted = (provider, kind) => streamUi.sel.includes(provider) && streamUi.kinds.includes(kind);
+
+// Henter hele katalogen til en tjeneste (filmer eller TV-serier), 20 sider om gangen, og viser framdriften. Listen
+// lastes på nytt underveis når tjenesten ikke hadde noe fra før, og når hentingen er ferdig.
+async function syncCatalog(provider, kind = 'movie') {
+	const key = `${kind}:${provider}`;
+	const st = (streamUi.sync[key] = { provider, kind, fetched: 0, pages: null, failed: false });
+	const hadFilms = streamUi.catalog.find((c) => c.provider === provider && c.kind === kind)?.state === 'stale';
 	let n = 0;
 	try {
 		for (; n < 600; n++) {
-			const r = await api('/api/stream/sync', { method: 'POST', body: JSON.stringify({ provider }) });
+			const r = await api('/api/stream/sync', { method: 'POST', body: JSON.stringify({ provider, kind }) });
 			Object.assign(st, { fetched: r.fetched, pages: r.pages });
 			if (r.done) break;
-			if (!streamUi.sel.includes(provider)) return void delete streamUi.sync[provider]; // valgt bort: fortsett senere
+			if (!streamWanted(provider, kind)) return void delete streamUi.sync[key]; // valgt bort: fortsett senere
 			if (!hadFilms && n % 3 === 0 && !streamUi.loading) fetchStream(true);
 			else renderStreamStatus();
 		}
@@ -137,13 +222,13 @@ async function syncCatalog(provider) {
 		renderStreamStatus();
 		return;
 	}
-	delete streamUi.sync[provider];
-	if (streamUi.sel.includes(provider)) fetchStream(true);
+	delete streamUi.sync[key];
+	if (streamWanted(provider, kind)) fetchStream(true);
 }
 
-// Små logoer for tjenestene filmen ligger på, når flere tjenester er valgt
+// Små logoer for tjenestene tittelen ligger på, når flere tjenester er valgt eller en person vises
 function streamProviderLogos(m) {
-	if (streamUi.sel.length < 2 || !m.providers?.length) return '';
+	if ((streamUi.sel.length < 2 && !streamUi.person) || !m.providers?.length) return '';
 	return m.providers
 		.map((id) => (streamUi.providers ?? []).find((p) => p.id === id))
 		.filter(Boolean)
@@ -159,8 +244,9 @@ function streamMarks(m) {
 }
 
 function streamItemHtml(m) {
-	const data = esc(JSON.stringify({ id: m.id, media_type: 'movie', title: m.title, year: m.year, poster_path: m.poster_path, overview: m.overview }));
-	const marks = streamMarks(m);
+	const tvTag = m.media_type === 'tv' && streamUi.kinds.length > 1 ? `<span class="rounded bg-slate-700 px-1.5 py-0.5 text-[11px] font-semibold text-slate-200">TV</span>` : '';
+	const data = esc(JSON.stringify({ id: m.id, media_type: m.media_type === 'tv' ? 'tv' : 'movie', title: m.title, year: m.year, poster_path: m.poster_path, overview: m.overview }));
+	const marks = streamMarks(m) + (tvTag ? ` ${tvTag}` : '');
 	const logos = streamProviderLogos(m);
 	if (lib.view === 'list') {
 		return filmRow({
@@ -222,20 +308,22 @@ function renderStream(reset = true, add = []) {
 function renderStreamStatus() {
 	if (!streamUi.sel.length) return void ($('#stream-status').textContent = 'Velg en eller flere tjenester over.');
 	const names = streamUi.sel.map(streamName).join(' + ');
-	const syncing = Object.entries(streamUi.sync).filter(([id]) => streamUi.sel.includes(Number(id)));
+	const syncing = Object.values(streamUi.sync).filter((s) => streamWanted(s.provider, s.kind));
+	const what = (k) => (k === 'tv' ? 'TV-seriene' : 'filmene');
 	const progress = syncing
-		.map(([id, s]) => (s.failed ? `Kunne ikke hente hele katalogen til ${streamName(Number(id))} fra TMDB, prøv igjen senere.` : `Henter katalogen til ${streamName(Number(id))}${s.pages ? `: ${tall(s.fetched)} av ${tall(s.pages)} sider` : ' …'}`))
+		.map((s) => (s.failed ? `Kunne ikke hente alle ${what(s.kind)} på ${streamName(s.provider)} fra TMDB, prøv igjen senere.` : `Henter ${what(s.kind)} på ${streamName(s.provider)}${s.pages ? `: ${tall(s.fetched)} av ${tall(s.pages)} sider` : ' …'}`))
 		.join(' ');
-	const filtered = streamUi.genre || streamUi.lang ? ' med dette filteret' : '';
+	const filtered = (streamUi.person ? ` med ${streamUi.person.name}` : '') + (streamUi.genre || streamUi.lang ? ' med dette filteret' : '');
+	const [one, many] = streamUi.kinds.length > 1 ? ['tittel', 'titler'] : streamUi.kinds[0] === 'tv' ? ['TV-serie', 'TV-serier'] : ['film', 'filmer'];
 	let text;
-	if (!streamUi.all) text = syncing.length ? '' : `${names}: ingen filmer${filtered}. Prøv et annet filter.`;
+	if (!streamUi.all) text = syncing.length ? '' : `${names}: ingen ${many}${filtered}.${streamUi.person ? '' : ' Prøv et annet filter.'}`;
 	else
 		text =
-			`${names}: ${tall(streamUi.all)} ${streamUi.all === 1 ? 'film' : 'filmer'}${filtered}` +
+			`${names}: ${tall(streamUi.all)} ${streamUi.all === 1 ? one : many}${filtered}` +
 			(streamUi.seen ? `, du har sett ${tall(streamUi.seen)}` : '') +
 			(streamUi.hideSeen && streamUi.seen ? ` (skjult, ${tall(streamUi.total)} igjen)` : '') +
 			`. Viser ${tall(streamUi.items.length)}.` +
-			(streamUi.catalog.some((c) => c.total_results > 10000) ? ' TMDB gir høyst 10 000 filmer per tjeneste.' : '');
+			(streamUi.catalog.some((c) => c.total_results > 10000) ? ' TMDB gir høyst 10 000 titler per tjeneste.' : '');
 	$('#stream-status').textContent = [text, progress].filter(Boolean).join(' ');
 }
 
@@ -273,13 +361,14 @@ $('#stream-list').addEventListener('click', (e) => {
 	if (b) openMovie(JSON.parse(b.dataset.streamMovie));
 });
 
-// Kalles når filmvinduet lukkes mens Stream vises: hent merkene (Sett, Vil se, karakter) på nytt for filmen som var åpen
+// Kalles når filmvinduet lukkes mens Stream vises: hent merkene (Sett, Vil se, karakter) på nytt for tittelen som var åpen
 async function refreshStreamMarks() {
-	const id = currentModalMovie?.id;
-	const m = streamUi.items.find((x) => x.id === id);
+	if (!currentModalMovie) return;
+	const key = streamKey(currentModalMovie);
+	const m = streamUi.items.find((x) => streamKey(x) === key);
 	if (!m) return;
 	try {
-		const [r] = (await api(`/api/stream/marks?ids=${id}`)).results;
+		const [r] = (await api(`/api/stream/marks?ids=${m.id}&type=${m.media_type === 'tv' ? 'tv' : 'movie'}`)).results;
 		if (r && (r.seen !== m.seen || r.want !== m.want || r.my_rating !== m.my_rating)) {
 			Object.assign(m, { seen: r.seen, want: r.want, my_rating: r.my_rating });
 			renderStream();

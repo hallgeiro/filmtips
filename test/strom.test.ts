@@ -29,16 +29,21 @@ describe('Stream', () => {
 
 	it('treff fra discover blir rader i katalogen', () => {
 		expect(catalogRow({ id: 5, title: 'The Hunt', original_title: 'Jagten', original_language: 'da', release_date: '2012-05-20', genre_ids: [18, 'x'], poster_path: '/a.jpg', popularity: 3.5, vote_average: 7.9, vote_count: 900 })).toEqual({
-			tmdb_id: 5, title: 'Jagten', original_title: 'Jagten', year: 2012, release_date: '2012-05-20', poster_path: '/a.jpg', genre_ids: '|18|', lang: 'da', popularity: 3.5, vote_average: 7.9, vote_count: 900,
+			media_type: 'movie', tmdb_id: 5, title: 'Jagten', original_title: 'Jagten', year: 2012, release_date: '2012-05-20', poster_path: '/a.jpg', genre_ids: '|18|', lang: 'da', popularity: 3.5, vote_average: 7.9, vote_count: 900,
 		})
 		expect(catalogRow({ id: 6, title: 'X', release_date: '', poster_path: 'javascript:1' })).toMatchObject({ year: null, release_date: null, poster_path: null, genre_ids: null })
 		expect(catalogRow({ id: 'x', title: 'Y' })).toBeNull()
+		expect(catalogRow({ id: 7, name: 'Borgen', original_name: 'Borgen', original_language: 'da', first_air_date: '2010-09-26', genre_ids: [18] }, 'tv')).toMatchObject({ media_type: 'tv', tmdb_id: 7, title: 'Borgen', year: 2010, release_date: '2010-09-26' })
 	})
 
 	it('valgene leses fra adressen', () => {
 		expect(streamQuery({})).toBeNull()
-		expect(streamQuery({ providers: '8,8,1857,x', sort: 'title', genre: '18', lang: 'ja', hide_seen: '1', offset: '60' })).toEqual({ providers: [8, 1857], genre: 18, lang: 'ja', sort: 'title', hideSeen: true, offset: 60 })
-		expect(streamQuery({ provider: '8', sort: 'tull', genre: '1', lang: 'xx' })).toMatchObject({ providers: [8], genre: null, lang: null, sort: 'popular', hideSeen: false, offset: 0 })
+		expect(streamQuery({ providers: '8,8,1857,x', sort: 'title', genre: '18', lang: 'ja', hide_seen: '1', offset: '60' })).toEqual({ providers: [8, 1857], kinds: ['movie'], genre: 18, lang: 'ja', sort: 'title', hideSeen: true, person: null, offset: 60 })
+		expect(streamQuery({ provider: '8', sort: 'tull', genre: '1', lang: 'xx' })).toMatchObject({ providers: [8], kinds: ['movie'], genre: null, lang: null, sort: 'popular', hideSeen: false, offset: 0 })
+		// TV-serier (punkt 242): egne sjangre, film-sjanger 28 finnes ikke for TV
+		expect(streamQuery({ providers: '8', kinds: 'tv', genre: '10765', person: '190' })).toMatchObject({ kinds: ['tv'], genre: 10765, person: 190 })
+		expect(streamQuery({ providers: '8', kinds: 'tv', genre: '28' })).toMatchObject({ genre: null })
+		expect(streamQuery({ providers: '8', kinds: 'tv,movie,x', genre: '28' })).toMatchObject({ kinds: ['movie', 'tv'], genre: 28 })
 	})
 
 	it('uten tjeneste gir 400', async () => {
@@ -60,13 +65,13 @@ describe('Stream', () => {
 	describe('lagret katalog (punkt 229)', () => {
 		beforeAll(async () => {
 			const now = new Date().toISOString()
-			const ins = DB.prepare(`INSERT INTO stream_catalog (provider_id, tmdb_id, title, year, release_date, genre_ids, lang, popularity, vote_average, vote_count, run_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'r')`)
+			const ins = DB.prepare(`INSERT INTO stream_titles (provider_id, tmdb_id, title, year, release_date, genre_ids, lang, popularity, vote_average, vote_count, run_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'r')`)
 			const rows: any[] = []
 			// 70 filmer på tjeneste 8; film 1001–1003 også på 1857, film 2001 bare på 1857
 			for (let i = 1; i <= 70; i++) rows.push(ins.bind(8, 1000 + i, `Film ${String(i).padStart(2, '0')}`, 1950 + i, `${1950 + i}-01-01`, i % 2 ? '|18|' : '|35|', i <= 5 ? 'ja' : 'en', i, 6, 300))
 			for (let i = 1; i <= 3; i++) rows.push(ins.bind(1857, 1000 + i, `Film ${String(i).padStart(2, '0')}`, 1950 + i, `${1950 + i}-01-01`, i % 2 ? '|18|' : '|35|', 'ja', i, 6, 300))
 			rows.push(ins.bind(1857, 2001, 'Ærlig talt', 2020, '2020-01-01', '|18|', 'no', 500, 8, 50))
-			rows.push(DB.prepare(`INSERT INTO stream_sync (provider_id, run_id, next_page, total_pages, total_results, started_at, finished_at) VALUES (8, 'r', 5, 4, 70, ?1, ?1)`).bind(now))
+			rows.push(DB.prepare(`INSERT INTO stream_progress (provider_id, run_id, next_page, total_pages, total_results, started_at, finished_at) VALUES (8, 'r', 5, 4, 70, ?1, ?1)`).bind(now))
 			// Daniel har sett 62 av filmene (nr. 9–70) og gitt karakter til nr. 1
 			for (let i = 9; i <= 70; i++) rows.push(DB.prepare(`INSERT INTO seen_films (tmdb_id, media_type, title, username) VALUES (?, 'movie', 'x', 'Daniel')`).bind(1000 + i))
 			rows.push(DB.prepare(`INSERT INTO ratings (tmdb_id, media_type, title, username, rating) VALUES (1001, 'movie', 'x', 'Daniel', 7)`))
@@ -99,13 +104,73 @@ describe('Stream', () => {
 			expect(r.data.results[0]).toMatchObject({ id: 2001, title: 'Ærlig talt', providers: [1857], genres: 'Drama' })
 			expect(r.data.catalog.find((c: any) => c.provider === 1857).state).toBe('missing')
 		})
+
+		it('TV-serier er et eget valg, og en serie med samme id som en film blandes ikke (punkt 242)', async () => {
+			await DB.batch([
+				DB.prepare(`INSERT INTO stream_titles (provider_id, media_type, tmdb_id, title, year, release_date, genre_ids, popularity, vote_average, vote_count, run_id) VALUES (8, 'tv', 1001, 'Serie 1001', 2015, '2015-01-01', '|10765|', 900, 8, 500, 'r')`),
+				DB.prepare(`INSERT INTO seen_films (tmdb_id, media_type, title, username) VALUES (1001, 'tv', 'x', 'Daniel')`),
+			])
+			const tv = await api('/api/stream?providers=8&kinds=tv', { cookie: daniel })
+			expect(tv.data).toMatchObject({ all: 1, seen: 1 })
+			expect(tv.data.results[0]).toMatchObject({ id: 1001, media_type: 'tv', title: 'Serie 1001', genres: 'Sci-Fi & Fantasy', seen: true, my_rating: null })
+			expect(tv.data.catalog).toEqual([expect.objectContaining({ provider: 8, kind: 'tv', state: 'missing' })])
+			const begge = await api('/api/stream?providers=8&kinds=movie,tv&sort=popular', { cookie: daniel })
+			expect(begge.data.all).toBe(71)
+			expect(begge.data.results[0]).toMatchObject({ id: 1001, media_type: 'tv' })
+			const eldst = await api('/api/stream?providers=8&kinds=movie,tv&sort=old', { cookie: daniel })
+			expect(eldst.data.results[0]).toMatchObject({ id: 1001, media_type: 'movie', my_rating: 7 })
+			const film = await api('/api/stream?providers=8', { cookie: daniel })
+			expect(film.data.all).toBe(70)
+			const merker = await api('/api/stream/marks?ids=1001&type=tv', { cookie: daniel })
+			expect(merker.data.results).toEqual([{ id: 1001, seen: true, want: false, my_rating: null }])
+		})
+
+		describe('person (punkt 242)', () => {
+			afterEach(() => vi.restoreAllMocks())
+			const tmdbSvar = () => {
+				const real = globalThis.fetch
+				vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+					const url = new URL(typeof input === 'string' ? input : input.url)
+					if (url.hostname !== 'api.themoviedb.org') return real(input, init)
+					const body = url.pathname.endsWith('/combined_credits')
+						? {
+								cast: [
+									{ id: 1002, media_type: 'movie', character: 'Harry' },
+									{ id: 1001, media_type: 'tv', character: 'Bob' },
+									{ id: 1004, media_type: 'movie', character: 'Himself' },
+								],
+								crew: [{ id: 1003, media_type: 'movie', job: 'Director' }, { id: 1005, media_type: 'movie', job: 'Producer' }],
+							}
+						: { id: 190, name: 'Clint Eastwood' }
+					return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } })
+				})
+			}
+
+			it('bare personens titler på de valgte tjenestene', async () => {
+				tmdbSvar()
+				const r = await api('/api/stream?providers=8,1857&kinds=movie,tv&person=190&sort=old', { cookie: daniel })
+				expect(r.status).toBe(200)
+				expect(r.data.person).toEqual({ name: 'Clint Eastwood' })
+				expect(r.data.results.map((m: any) => [m.media_type, m.id])).toEqual([['movie', 1002], ['movie', 1003], ['tv', 1001]])
+			})
+
+			it('«Strømmes nå» på personsiden viser tjenestene', async () => {
+				tmdbSvar()
+				const r = await api('/api/stream/person/190', { cookie: daniel })
+				expect(r.data.results.map((m: any) => [m.media_type, m.id, m.providers.sort((a: number, b: number) => a - b)])).toEqual([
+					['tv', 1001, [8]],
+					['movie', 1003, [8, 1857]],
+					['movie', 1002, [8, 1857]],
+				])
+			})
+		})
 	})
 
 	describe('henting av katalogen fra TMDB', () => {
 		afterEach(() => vi.restoreAllMocks())
 
 		it('henter alle sidene, lagrer filmene og fjerner de som er borte', async () => {
-			await DB.prepare(`INSERT INTO stream_catalog (provider_id, tmdb_id, title, run_id) VALUES (77, 9999, 'Borte', 'gammel')`).run()
+			await DB.prepare(`INSERT INTO stream_titles (provider_id, tmdb_id, title, run_id) VALUES (77, 9999, 'Borte', 'gammel')`).run()
 			const real = globalThis.fetch
 			const asked: number[] = []
 			vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
@@ -121,7 +186,7 @@ describe('Stream', () => {
 			r = await api('/api/stream/sync', { body: { provider: 77 }, cookie: daniel })
 			expect(r.data).toMatchObject({ done: true, pages: 25, fetched: 25 })
 			expect(asked.sort((a, b) => a - b)).toEqual(Array.from({ length: 25 }, (_, i) => i + 1))
-			const n = await DB.prepare(`SELECT COUNT(*) AS n, SUM(tmdb_id = 9999) AS gone FROM stream_catalog WHERE provider_id = 77`).first<{ n: number; gone: number }>()
+			const n = await DB.prepare(`SELECT COUNT(*) AS n, SUM(tmdb_id = 9999) AS gone FROM stream_titles WHERE provider_id = 77`).first<{ n: number; gone: number }>()
 			expect(n).toEqual({ n: 50, gone: 0 })
 			// Ferdig og ferskt: ingen nye oppslag
 			asked.length = 0
