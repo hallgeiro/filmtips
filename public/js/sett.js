@@ -181,7 +181,7 @@ function renderFix() {
 			return `${head}<div class="rounded-lg border border-slate-700 p-2" data-fix-row="${r.id}">
 				<div class="flex items-start justify-between gap-2">
 					<div class="text-sm">${esc(r.name)}${r.year ? ` <span class="text-slate-400">(${r.year})</span>` : ''}${detail ? `<div class="text-xs text-slate-400">${detail}</div>` : ''}</div>
-					<button data-fix-del class="px-2 py-1 text-red-400" aria-label="Fjern fra «Å rette»">✕</button>
+					<button data-fix-del class="knapp-ik text-red-400" aria-label="Fjern fra «Å rette»">${ik('x')}</button>
 				</div>
 				<div class="mt-1 flex gap-2"><input data-fix-q value="${esc(r.name)}" class="min-w-0 flex-1 rounded-lg bg-slate-800 border border-slate-700 px-2 py-1 text-sm" /><button data-fix-search class="rounded-full border border-slate-700 px-3 py-1 text-sm text-slate-300">Søk</button></div>
 				<div data-fix-hits class="mt-1 space-y-1"></div>
@@ -202,7 +202,7 @@ async function fixSearch(row) {
 					.slice(0, 6)
 					.map(
 						(h, j) => `<button data-fix-pick="${j}" class="flex w-full items-center gap-2 rounded-lg p-1 text-left text-sm hover:bg-slate-700">
-					<div class="h-12 w-8 shrink-0 overflow-hidden bg-slate-700">${h.poster_path ? `<img src="${posterSrc(h.poster_path, 'w92')}" alt="" class="h-full w-full object-cover" />` : ''}</div>
+					<div class="h-12 w-8 shrink-0 overflow-hidden bg-slate-700">${h.poster_path ? `<img src="${posterSrc(h.poster_path, 'w92')}" alt="" loading="lazy" class="h-full w-full object-cover" />` : ''}</div>
 					<span>${esc(h.title)}${h.year ? ` <span class="text-slate-400">(${esc(h.year)}${h.media_type === 'tv' ? ' · TV' : ''})</span>` : h.media_type === 'tv' ? ' <span class="text-slate-400">(TV)</span>' : ''}${h.director ? `<br><span class="text-xs text-slate-400">${esc(h.director.split('|')[0])}</span>` : ''}</span></button>`,
 					)
 					.join('')
@@ -273,7 +273,7 @@ function renderWant() {
 			: `${wantState.user} har ingen filmer på «Vil se».`;
 	const more = rows.length - wantState.limit;
 	const grid = lib.view !== 'list';
-	const delBtn = (m) => `<button data-want-del='${esc(JSON.stringify({ tmdb_id: m.tmdb_id, media_type: m.media_type }))}' class="px-2 py-1 text-red-400" aria-label="Fjern fra Vil se">✕</button>`;
+	const delBtn = (m) => `<button data-want-del='${esc(JSON.stringify({ tmdb_id: m.tmdb_id, media_type: m.media_type }))}' class="knapp-ik text-red-400" aria-label="Fjern fra Vil se">${ik('x')}</button>`;
 	$('#want-list').innerHTML =
 		rows
 			.slice(0, wantState.limit)
@@ -306,7 +306,7 @@ function renderWant() {
 					genres: m.genres,
 					right: m.added_day ? `Lagt til: ${esc(fmtDay(m.added_day))}` : '',
 					trail: own
-						? `<div class="flex shrink-0 items-center pr-1"><button data-want-del='${esc(JSON.stringify({ tmdb_id: m.tmdb_id, media_type: m.media_type }))}' class="px-2 py-1 text-red-400" aria-label="Fjern fra Vil se">✕</button></div>`
+						? `<div class="flex shrink-0 items-center pr-1"><button data-want-del='${esc(JSON.stringify({ tmdb_id: m.tmdb_id, media_type: m.media_type }))}' class="knapp-ik text-red-400" aria-label="Fjern fra Vil se">${ik('x')}</button></div>`
 						: '',
 				}),
 			)

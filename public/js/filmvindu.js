@@ -25,7 +25,7 @@ function providerRow(label, list) {
 			<div class="flex flex-wrap gap-2">
 				${list
 					.map(
-						(p) => `<img src="${IMG}w92${esc(p.logo_path)}" alt="${esc(p.name)}" title="${esc(p.name)}" class="w-10 h-10 rounded-lg" />`,
+						(p) => `<img src="${IMG}w92${esc(p.logo_path)}" alt="${esc(p.name)}" title="${esc(p.name)}" loading="lazy" class="w-10 h-10 rounded-lg" />`,
 					)
 					.join('')}
 			</div>
@@ -284,7 +284,7 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 				</select>
 				<input data-view-on type="date" min="1900-01-01" max="${new Date().getFullYear() + 1}-12-31" value="${esc(v.seen_on ?? '')}" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm" title="Dato (valgfritt)" />
 				<button type="button" data-view-date class="text-xs text-slate-300 underline">${v.seen_on ? 'Tøm dato' : 'I dag'}</button>
-				<button type="button" data-view-del class="px-2 py-1 text-red-400" aria-label="Fjern visning">✕</button>
+				<button type="button" data-view-del class="knapp-ik text-red-400" aria-label="Fjern visning">${ik('x')}</button>
 			</div>`,
 				)
 				.join('')}
@@ -527,7 +527,7 @@ function initLibAdd(movie, mt) {
 			? `<div class="mt-2 rounded-xl bg-slate-900 p-3 space-y-2">
 				<div class="text-sm font-semibold">Velg format</div>
 				<div class="flex flex-wrap gap-2">${FORMAT_FILTERS.map(
-					(f) => `<button type="button" data-lib-fmt="${esc(f)}" aria-pressed="${valgt.has(f)}" class="rounded-full px-3 min-h-[40px] text-sm ${valgt.has(f) ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-800 border border-slate-700 text-slate-300'}">${f === 'Digital' ? '💾 Fil (digital)' : esc(f)}</button>`,
+					(f) => `<button type="button" data-lib-fmt="${esc(f)}" aria-pressed="${valgt.has(f)}" class="rounded-full px-3 min-h-[40px] text-sm ${valgt.has(f) ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-800 border border-slate-700 text-slate-300'}">${f === 'Digital' ? `${ik('hard-drive')} Fil (digital)` : esc(f)}</button>`,
 				).join('')}</div>
 				<div class="flex items-center gap-4"><button type="button" data-lib-save class="rounded-lg bg-emerald-600 font-semibold px-4 min-h-[40px]">Legg til</button><button type="button" data-lib-cancel class="text-slate-400 underline min-h-[40px]">Avbryt</button></div>
 				<p id="lib-add-error" class="text-red-400 text-sm hidden"></p>

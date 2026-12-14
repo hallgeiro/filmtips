@@ -43,7 +43,7 @@ function renderDirector() {
 		${roleChips}
 		<div class="mt-4 flex flex-wrap items-center gap-2">
 			${sortBtn('desc', 'Nyeste først')}${sortBtn('asc', 'Eldste først')}
-			<button data-dir-view type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 text-base leading-7" title="${grid ? 'Vis som liste' : 'Vis som bildegalleri'}">${ik(grid ? 'list' : 'layout-grid')}</button>
+			<button data-dir-view type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 text-base leading-7" aria-label="${grid ? 'Vis som liste' : 'Vis som bildegalleri'}" title="${grid ? 'Vis som liste' : 'Vis som bildegalleri'}">${ik(grid ? 'list' : 'layout-grid')}</button>
 			${
 				libOwnersRole.length
 					? `<span class="ml-auto flex flex-wrap justify-end gap-1">${libOwnersRole
