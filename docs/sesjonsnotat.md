@@ -15,7 +15,7 @@ Skrevet 2026-12-09, sist oppdatert ved slutten av åttende økt 2026-12-14 (punk
    - Felles profil med Samler (punkt 238, PR #221): «Fra samme familie: Samler» nederst og `docs/profil.md` (lik fil i begge repoene). Spør om Filmtip og Samler nå ser ut som én pakke på telefonen.
 2. **Bekreftet av eieren 2026-12-14 (trenger ikke spørres om igjen):** Stream virker (NRK TV og Filmoteket viser filmer), chatten holder høyden (221), filmtip.fun svarer uten www, Statistikk virker med ekte data (vil justeres senere), Sight and Sound er importert som liste.
 3. **Bekreftet 2026-12-13:** lister opptil 10 000 filmer (217), «Ikke-engelskspråklig» (218), språkmenyen og «Alle» som standard i Bibliotek (219–220), filmtip.fun på hjemskjermen.
-4. **Vis to-do-listen** i «Bestemt for neste økt» og spør hva som er viktigst. Forslag: justere Statistikk, test av filmkveld med ekte data (2), bruksanvisning (3), TV-visning (4), Stream: vise regissører og skuespillere i katalogen (eieren 2026-12-13, «neste gang»).
+4. **Vis to-do-listen** i «Bestemt for neste økt» og spør hva som er viktigst. Forslag: test av filmkveld med ekte data (2), bruksanvisning (3), TV-visning (4), Stream: vise regissører og skuespillere i katalogen (eieren 2026-12-13, «neste gang»), og til sist justere Statistikk (17).
 5. **Profilregel:** endres farger, topp, faner eller ikoner i Filmtip, skal Samler følge etter (og omvendt). Se [profil.md](profil.md). Admin-passordet (`ADMIN_PASSWORD`) er nå det samme i begge appene.
 6. Sjekk at ingen pull requests står åpne (`gh api repos/hallgeiro/filmtips/pulls`). Ved slutten av økta var alle slått sammen (siste: PR #221 og dokumentasjons-PR-en etter den).
 7. Fortsatt ubesvart fra sjette økt: har resten av familien logget inn igjen fra filmtip.fun?
@@ -350,8 +350,6 @@ Alt er slått sammen og bygget grønt («Workers Builds» og «Tester»). Ingen 
 
 ## Bestemt for neste økt, i rekkefølge
 
-**Justere Statistikk (eieren 2026-12-14):** «Statistikk virker med ekte data, jeg vil gjøre noen justeringer senere». Spør hva som skal justeres.
-
 **Navnebytte og nytt domene (punkt 214, 2026-12-13):** appen heter «Filmtip» for brukerne, og `filmtip.fun` + `www.filmtip.fun` er lagt inn som egne domener i `wrangler.jsonc` ved siden av `filmtips.hallgeirolsen.com`. Interne navn (repo, Worker, D1, R2, informasjonskapsler) heter fortsatt `filmtips`. Slått sammen (PR #197) og rullet ut 2026-12-13; alle er logget ut. Ca. kl. 10:10 svarte `www.filmtip.fun` (innloggingssiden «Filmtip»), men ikke `filmtip.fun`. Sjekk ved neste start; svarer det ikke: Workers & Pages → filmtips → Settings → Domains & Routes → se om `filmtip.fun` er «Active», ellers «+ Add» → Custom domain → `filmtip.fun`. Ikke bekreftet live av eieren.
 
 Ingen pull requests står åpne ved slutten av sjette økt 2026-12-12 (siste: PR #186 og dokumentasjons-PR-en etter den). Alt fra fjerde økt er bekreftet live. 2026-12-11: PR #105, #106, #109, #110, #113 og #117 slått sammen (punkt 132–138a). Small Axe-koblingen (136, 137, 138a) virker live; 132, 133 og 135a er ikke bekreftet hver for seg.
@@ -383,6 +381,7 @@ Ingen pull requests står åpne ved slutten av sjette økt 2026-12-12 (siste: PR
 14. Arbeidsflyt som virket: plan først, gren, test (Chromium med falsk API og Tailwind bygget lokalt, SQL i SQLite), pull request, eieren svarer ja, Claude slår sammen og venter på grønt bygg, eieren bekrefter, dokumentasjon i egen liten PR.
 15. **Forslag (ikke bestemt): interne navn til «filmtip».** Repo, Worker, D1, R2 og informasjonskapsler heter fortsatt `filmtips`. Det virker, og brukerne ser det ikke, så Claude anbefaler å la det stå. Vil eieren endre det senere: reponavnet kan byttes i GitHub (Settings → General, gamle lenker sendes videre), men Workers Builds må kobles til på nytt. Nytt Worker-navn gir en ny Worker (domener, hemmeligheter, cron, Durable Object for chatten og R2-binding må flyttes, og chatmeldingene følger ikke med). D1- og R2-navn kan ikke byttes uten å lage nye og kopiere data. Nytt navn på informasjonskapsler logger alle ut igjen. Gjør det eventuelt i én samlet økt, med plan først.
 16. **Import fra IMDb (punkt 234, slått sammen PR #217 2026-12-14 etter eierens ja; «Tester» og «Workers Builds» grønne, `js/imdb.js` sett på filmtip.fun):** «Importer ▾» i Lister → IMDb «Liste, watchlist eller karakterer…» → én CSV-fil fra IMDb. Liste blir ny liste, watchlist går til «Vil se», ratings blir sett med karakter. IMDb-koden slås opp direkte i TMDB. **Virker live** (eieren 2026-12-14, niende økt: «Imdb er testet og virker med ekte export»). Ferdig, trenger ikke tas opp igjen.
+17. **Justere Statistikk (eieren 2026-12-14, lagt nederst i lista etter eierens ønske i niende økt):** «Statistikk virker med ekte data, jeg vil gjøre noen justeringer senere». Spør hva som skal justeres.
 
 ## Lærdom fra økta
 
