@@ -80,6 +80,7 @@ $('#q').addEventListener('input', (e) => {
 		$('#search-people').innerHTML = '';
 		$('#search-lib').innerHTML = '';
 		$('#search-more').innerHTML = '';
+		$('#search-tools').classList.add('hidden');
 		$('#search-status').textContent = '';
 		return;
 	}
@@ -129,9 +130,70 @@ function searchItemHtml(m) {
 			</button>`;
 }
 
+// Treffene i Søk ordnes i grupper etter hvor godt tittelen passer søket, og innen gruppen etter valgt rekkefølge
+// (punkt 245, eieren valgte «Grupper + velg sortering»). «Best treff» beholder rekkefølgen fra TMDB (mest populære først).
+let searchSort = 'rel';
+try {
+	searchSort = localStorage.getItem('filmtips_sok_rekkefolge') || 'rel';
+} catch {}
+$('#search-sort').value = searchSort;
+$('#search-sort').addEventListener('change', (e) => {
+	searchSort = e.target.value;
+	try {
+		localStorage.setItem('filmtips_sok_rekkefolge', searchSort);
+	} catch {}
+	renderSearchResults();
+});
+
+// Som norm() i Workeren: små bokstaver, uten aksenter og tegn («Tarzan's» → «tarzan s»)
+const titleKey = (s) =>
+	String(s ?? '')
+		.toLowerCase()
+		.normalize('NFKD')
+		.replace(/[\u0300-\u036f]/g, '')
+		.replace(/&/g, ' and ')
+		.replace(/[^a-z0-9]+/g, ' ')
+		.trim();
+
+// 0: tittelen er søket, 1: begynner med søket, 2: søket står i tittelen, 3: andre treff (f.eks. bare i en annen tittel hos TMDB)
+function searchGroup(m, qk) {
+	const keys = [titleKey(m.title), titleKey(m.original_title)].filter(Boolean);
+	if (!qk) return 0;
+	if (keys.some((k) => k === qk)) return 0;
+	if (keys.some((k) => k.startsWith(qk))) return 1;
+	if (keys.some((k) => ` ${k} `.includes(` ${qk}`))) return 2;
+	return 3;
+}
+
+function searchGroupTitles(q) {
+	// Samme opprydding som plainQuery() i Workeren: ’ blir ', og en apostrof alene på slutten tas bort
+	const s = `«${q.replace(/[\u2018\u2019\u02bc\u00b4`]/g, "'").replace(/'(?=\s|$)/g, '').trim()}»`;
+	return [`Tittelen er ${s}`, `Begynner med ${s}`, `${s} i tittelen`, 'Andre treff'];
+}
+
 function renderSearchResults() {
 	$('#search-legend').classList.toggle('hidden', !lastSearchResults.some((m) => m.library_formats));
-	$('#results').innerHTML = lastSearchResults.map(searchItemHtml).join('');
+	$('#search-tools').classList.toggle('hidden', lastSearchResults.length < 2);
+	const qk = titleKey(searchQuery);
+	const groups = [[], [], [], []];
+	lastSearchResults.forEach((m, i) => groups[searchGroup(m, qk)].push({ m, i }));
+	const year = (x) => Number(x.m.year) || (searchSort === 'old' ? 9999 : 0);
+	for (const g of groups) {
+		if (searchSort === 'old') g.sort((a, b) => year(a) - year(b) || a.i - b.i);
+		else if (searchSort === 'new') g.sort((a, b) => year(b) - year(a) || a.i - b.i);
+	}
+	const used = groups.filter((g) => g.length);
+	// Overskrifter bare når treffene faktisk deler seg i flere grupper
+	const titles = searchGroupTitles(searchQuery.trim());
+	$('#results').innerHTML = groups
+		.map((g, n) =>
+			!g.length
+				? ''
+				: (used.length > 1
+						? `<h3 class="col-span-full px-3 py-2 text-sm font-semibold text-amber-300">${esc(titles[n])} <span class="font-normal text-slate-400">· ${g.length}</span></h3>`
+						: '') + g.map((x) => searchItemHtml(x.m)).join(''),
+		)
+		.join('');
 	$('#search-more').innerHTML = searchMore
 		? `<button id="search-more-btn" class="w-full py-3 text-sm text-amber-300 hover:text-amber-200">Vis flere treff</button>`
 		: '';

@@ -97,6 +97,14 @@
 			<p id="search-legend" class="hidden text-xs text-emerald-300 mt-1"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#disc-3"></use></svg> med initialer = hvem som har filmen i biblioteket sitt (oransje/gul = ditt eget)</p>
 			<div id="search-people" class="mt-3 space-y-2 empty:hidden"></div>
 			<div id="search-lib" class="mt-3 empty:hidden"></div>
+			<div id="search-tools" class="hidden mt-3 flex items-center justify-end gap-2 text-sm text-slate-400">
+				<label for="search-sort">Rekkefølge</label>
+				<select id="search-sort" class="min-w-0 rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-sm">
+					<option value="rel">Best treff</option>
+					<option value="old">Eldst først</option>
+					<option value="new">Nyest først</option>
+				</select>
+			</div>
 			<div id="results" class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-3"></div>
 			<div id="search-more" class="empty:hidden"></div>
 		</section>
