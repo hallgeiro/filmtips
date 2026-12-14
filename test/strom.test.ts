@@ -125,6 +125,26 @@ describe('Stream', () => {
 			expect(merker.data.results).toEqual([{ id: 1001, seen: true, want: false, my_rating: null }])
 		})
 
+		it('TV-serier får antall sesonger og episoder, også når de er hentet før uten (punkt 248)', async () => {
+			await DB.batch([
+				DB.prepare(`INSERT INTO stream_titles (provider_id, media_type, tmdb_id, title, year, popularity, run_id) VALUES (555, 'tv', 5551, 'Ny serie', 2020, 2, 'r'), (555, 'tv', 5552, 'Gammel serie', 2019, 1, 'r')`),
+				DB.prepare(`INSERT INTO film_info (media_type, tmdb_id, genres, director, runtime) VALUES ('tv', 5552, 'Drama', 'A B', 45)`),
+			])
+			const real = globalThis.fetch
+			vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+				const url = new URL(typeof input === 'string' ? input : input.url)
+				if (url.hostname !== 'api.themoviedb.org') return real(input, init)
+				const id = Number(url.pathname.split('/').pop())
+				const body = { id, number_of_seasons: id === 5551 ? 1 : 3, number_of_episodes: id === 5551 ? 8 : 24, episode_run_time: [45], created_by: [{ name: 'A B' }], genres: [{ name: 'Drama' }] }
+				return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } })
+			})
+			const r = await api('/api/stream?providers=555&kinds=tv', { cookie: daniel })
+			expect(r.data.results.map((m: any) => [m.id, m.seasons, m.episodes])).toEqual([[5551, 1, 8], [5552, 3, 24]])
+			const lagret = await DB.prepare(`SELECT seasons, episodes FROM film_info WHERE media_type = 'tv' AND tmdb_id = 5552`).first()
+			expect(lagret).toEqual({ seasons: 3, episodes: 24 })
+			vi.restoreAllMocks()
+		})
+
 		describe('person (punkt 243)', () => {
 			afterEach(() => vi.restoreAllMocks())
 			const tmdbSvar = () => {

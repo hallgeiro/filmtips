@@ -107,7 +107,7 @@ function renderSeen() {
 					tv: m.media_type === 'tv',
 					rating: m.rating,
 					formats: m.library_formats,
-					runtime: m.runtime,
+					runtime: rtOf(m),
 					genres: m.genres,
 					extra: `<div class="mt-1 text-xs text-slate-500">${[v0?.seen_on ? esc(fmtDay(v0.seen_on)) : '', m.viewings.length > 1 ? `${m.viewings.length} visninger` : '', m.rating ? '' : 'uten karakter'].filter(Boolean).join(' · ')}</div>`,
 				});
@@ -122,7 +122,7 @@ function renderSeen() {
 				rating: m.rating,
 				ratingTitle: `Karakter fra ${esc(seenState.user)}`,
 				formats: m.library_formats,
-				runtime: m.runtime,
+				runtime: rtOf(m),
 					genres: m.genres,
 				notes: m.rating ? '' : `<div class="text-xs text-slate-400">${EYE} Sett, uten karakter</div>`,
 				right: [esc(howLabel(v0?.how)), v0?.seen_on ? esc(fmtDay(v0.seen_on)) : '', m.viewings.length > 1 ? `${m.viewings.length} visninger` : ''].filter(Boolean).join(' · '),
@@ -288,7 +288,7 @@ function renderWant() {
 							tv: m.media_type === 'tv',
 							rating: m.avg_rating,
 							formats: m.library_formats,
-							runtime: m.runtime,
+							runtime: rtOf(m),
 					genres: m.genres,
 							controls: own ? delBtn(m) : '',
 						})
@@ -302,7 +302,7 @@ function renderWant() {
 					tv: m.media_type === 'tv',
 					rating: m.avg_rating,
 					formats: m.library_formats,
-					runtime: m.runtime,
+					runtime: rtOf(m),
 					genres: m.genres,
 					right: m.added_day ? `Lagt til: ${esc(fmtDay(m.added_day))}` : '',
 					trail: own
@@ -392,7 +392,7 @@ async function loadFeed() {
 					rating: r.rating,
 					ratingTitle: `Karakter fra ${esc(r.username)}`,
 					formats: r.library_formats,
-					runtime: r.runtime,
+					runtime: rtOf(r),
 					notes: r.comment ? `<p class="break-words text-sm text-slate-300">${esc(r.comment)}</p>` : '',
 					right: `${esc(r.username)} · ${fmtDate(r.created_at)}`,
 				})}

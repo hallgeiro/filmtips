@@ -221,7 +221,8 @@ export async function credits(c: Ctx, kind: 'movie' | 'tv') {
 			c.env.DB.prepare(`SELECT MAX(genres) AS g FROM library WHERE tmdb_id = ? AND media_type = ? AND genres <> ''`).bind(id, kind).first<{ g: string | null }>(),
 		])
 		const genres = String(edit?.genres || lib?.g || info?.genres || '').split('|').map((g) => g.trim()).filter(Boolean)
-		return c.json({ directors, photo, writers, cast, genres, genres_by: edit?.edited_by ?? null })
+		// TV-serier (punkt 248): antall sesonger og episoder til filmvinduet
+		return c.json({ directors, photo, writers, cast, genres, genres_by: edit?.edited_by ?? null, seasons: info?.seasons ?? null, episodes: info?.episodes ?? null })
 	} catch {
 		return c.json({ error: 'Kunne ikke hente medvirkende' }, 502)
 	}
