@@ -388,3 +388,12 @@ CREATE TABLE IF NOT EXISTS film_tags (
   PRIMARY KEY (media_type, tmdb_id, tag)
 );
 CREATE INDEX IF NOT EXISTS film_tags_tag ON film_tags (tag);
+
+-- Sjangre som er flyttet til tagger eller fjernet av admin (punkt 258), f.eks. «Criterion» (et selskap). Gjelder alt som finnes og alt som
+-- kommer senere (CLZ-import, TMDB-henting). tag NULL = sjangeren fjernes uten tagg.
+CREATE TABLE IF NOT EXISTS genre_rules (
+  genre      TEXT PRIMARY KEY COLLATE NOCASE,
+  tag        TEXT,
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

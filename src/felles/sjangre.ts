@@ -38,4 +38,78 @@ export async function applyGenreEdits(c: Ctx) {
 	)
 		.run()
 		.catch(() => {})
+	await applyGenreRules(c).catch(() => {}) // sjangre som er flyttet til tagger (punkt 258)
+}
+
+// ---------- Sjangre som skal være tagger eller fjernes (punkt 258) ----------
+// Admin velger en sjanger (f.eks. «Criterion», som er et selskap) og flytter den til en tagg eller fjerner den. Regelen ligger i
+// `genre_rules` og brukes på alt som finnes nå og på det som kommer senere (CLZ-/Plex-import, «Legg til», TMDB-henting og
+// sjangerrettelser), så sjangeren ikke kommer tilbake.
+export type GenreRule = { genre: string; tag: string | null } // tag null = sjangeren fjernes
+let rulesCache: { at: number; rules: GenreRule[] } | null = null
+export const forgetGenreRules = () => void (rulesCache = null)
+
+export async function genreRules(c: Ctx): Promise<GenreRule[]> {
+	if (rulesCache && Date.now() - rulesCache.at < 60_000) return rulesCache.rules
+	const { results } = await c.env.DB.prepare(`SELECT genre, tag FROM genre_rules ORDER BY genre`)
+		.all<GenreRule>()
+		.catch(() => ({ results: [] as GenreRule[] })) // tabellen finnes ikke (ennå)
+	rulesCache = { at: Date.now(), rules: results }
+	return results
+}
+
+// «A | Criterion | B» → { genres: 'A | B', tags: ['Criterion'] }
+export function stripGenres(genres: string | null, rules: GenreRule[]): { genres: string; tags: string[] } {
+	const tags: string[] = []
+	const keep: string[] = []
+	for (const g of String(genres ?? '').split('|').map((x) => x.trim()).filter(Boolean)) {
+		const rule = rules.find((r) => r.genre.toLowerCase() === g.toLowerCase())
+		if (!rule) keep.push(g)
+		else if (rule.tag) tags.push(rule.tag)
+	}
+	return { genres: keep.join(' | '), tags }
+}
+
+// Bruker reglene på biblioteket, film_info og sjangerrettelsene. Bare radene som har en av sjangrene, leses.
+// Gir antall filmer (rader) som ble endret.
+export async function applyGenreRules(c: Ctx, only?: GenreRule[]): Promise<{ rows: number; tagged: number }> {
+	const rules = only ?? (await genreRules(c))
+	if (!rules.length) return { rows: 0, tagged: 0 }
+	const db = c.env.DB
+	const like = rules.map(() => `(' | ' || genres || ' | ') LIKE ?`).join(' OR ')
+	const args = rules.map((r) => `% | ${r.genre} | %`)
+	const stmts: D1PreparedStatement[] = []
+	const tagSet = new Map<string, D1PreparedStatement>()
+	const addTags = (kind: string, id: number | null, tags: string[]) => {
+		if (!id) return
+		for (const t of tags)
+			tagSet.set(`${kind}:${id}:${t}`, db.prepare(`INSERT OR IGNORE INTO film_tags (media_type, tmdb_id, tag, added_by) VALUES (?, ?, ?, 'regel')`).bind(kind, id, t))
+	}
+	const [lib, fi, ed] = await Promise.all([
+		db.prepare(`SELECT id, tmdb_id, media_type, genres FROM library WHERE ${like}`).bind(...args).all<{ id: number; tmdb_id: number | null; media_type: string; genres: string }>(),
+		db.prepare(`SELECT tmdb_id, media_type, genres FROM film_info WHERE ${like}`).bind(...args).all<{ tmdb_id: number; media_type: string; genres: string }>(),
+		db.prepare(`SELECT tmdb_id, media_type, genres FROM genre_edits WHERE ${like}`).bind(...args).all<{ tmdb_id: number; media_type: string; genres: string }>().catch(() => ({ results: [] as any[] })),
+	])
+	for (const r of lib.results) {
+		const s = stripGenres(r.genres, rules)
+		stmts.push(db.prepare(`UPDATE library SET genres = ? WHERE id = ?`).bind(s.genres || null, r.id))
+		addTags(r.media_type, r.tmdb_id, s.tags)
+	}
+	for (const r of fi.results) {
+		const s = stripGenres(r.genres, rules)
+		stmts.push(db.prepare(`UPDATE film_info SET genres = ? WHERE media_type = ? AND tmdb_id = ?`).bind(s.genres, r.media_type, r.tmdb_id))
+		addTags(r.media_type, r.tmdb_id, s.tags)
+	}
+	for (const r of ed.results) {
+		const s = stripGenres(r.genres, rules)
+		stmts.push(
+			s.genres
+				? db.prepare(`UPDATE genre_edits SET genres = ? WHERE media_type = ? AND tmdb_id = ?`).bind(s.genres, r.media_type, r.tmdb_id)
+				: db.prepare(`DELETE FROM genre_edits WHERE media_type = ? AND tmdb_id = ?`).bind(r.media_type, r.tmdb_id),
+		)
+		addTags(r.media_type, r.tmdb_id, s.tags)
+	}
+	const all = [...stmts, ...tagSet.values()]
+	for (let i = 0; i < all.length; i += 80) await db.batch(all.slice(i, i + 80))
+	return { rows: lib.results.length + fi.results.length, tagged: tagSet.size }
 }
