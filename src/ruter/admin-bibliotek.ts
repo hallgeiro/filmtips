@@ -1,3 +1,4 @@
+import { applyGenreEdits } from '../felles/sjangre'
 import type { Bindings } from '../felles/typer'
 import { Hono } from 'hono'
 import { episodeCredits, fillEpisodePeople, fillMissing, fillPeople, fillSearchKeys, libRowDenied, myLib, parseEpisode, peopleSoon, tmdbDetails } from '../felles/bibliotek'
@@ -72,6 +73,7 @@ app.post('/api/admin/library/import', async (c) => {
 		}
 	}
 
+	await applyGenreEdits(c) // sjangre rettet av brukerne gjelder foran CLZ (punkt 245)
 	const count = (k: string) => matches.filter((m) => m?.match === k).length
 	return c.json({
 		imported: items.length,

@@ -1,4 +1,5 @@
 import { filmInfoFor } from './filminfo'
+import { genreEdit } from './sjangre'
 import { norm } from './matching'
 import { englishTitle, NON_LATIN } from './titler'
 import type { Ctx } from './typer'
@@ -212,9 +213,15 @@ export async function credits(c: Ctx, kind: 'movie' | 'tv') {
 			cast = ((d.cast ?? []) as any[]).slice(0, 10).map((p) => ({ name: p.name, character: p.character || null }))
 		}
 		// Sjangre (punkt 180): fra film_info/TMDB (samme oppslag som i listene), «A | B» som liste
-		const info = await filmInfoFor(c, kind, id)
-		const genres = String(info?.genres ?? '').split('|').map((g) => g.trim()).filter(Boolean)
-		return c.json({ directors, photo, writers, cast, genres })
+		// Rettet av en bruker (punkt 245): gjelder foran TMDB, og `genres_by` sier hvem som rettet sist
+		// Ellers bibliotekets sjangre først, som i listene (filminfo.ts), og så film_info/TMDB
+		const [info, edit, lib] = await Promise.all([
+			filmInfoFor(c, kind, id),
+			genreEdit(c, kind, id),
+			c.env.DB.prepare(`SELECT MAX(genres) AS g FROM library WHERE tmdb_id = ? AND media_type = ? AND genres <> ''`).bind(id, kind).first<{ g: string | null }>(),
+		])
+		const genres = String(edit?.genres || lib?.g || info?.genres || '').split('|').map((g) => g.trim()).filter(Boolean)
+		return c.json({ directors, photo, writers, cast, genres, genres_by: edit?.edited_by ?? null })
 	} catch {
 		return c.json({ error: 'Kunne ikke hente medvirkende' }, 502)
 	}
