@@ -421,3 +421,93 @@ function plexPreview(items, lib) {
 	}
 	return p;
 }
+
+/* ---------- Sjangre → tagger (admin, punkt 258) ---------- */
+// Flytt en sjanger som egentlig er en tagg (f.eks. «Criterion», et selskap) til taggene, eller fjern den («Foreign»).
+// Regelen gjelder alle filmer nå og ved senere CLZ-import og TMDB-henting.
+async function renderGenreRules() {
+	const box = $('#genre-rules-box');
+	box.innerHTML = '<p class="mt-2 text-sm text-slate-400">Henter…</p>';
+	try {
+		const [r, g] = await Promise.all([api('/api/admin/genre-rules'), api('/api/genres')]);
+		const done = new Set(r.rules.map((x) => x.genre.toLowerCase()));
+		const count = new Map(g.genres.map((x) => [x.name.toLowerCase(), x.n]));
+		const todo = r.suggestions.filter((s) => !done.has(s.genre.toLowerCase()) && count.has(s.genre.toLowerCase()));
+		const what = (x) => (x.tag ? `→ tagg «${esc(x.tag)}»` : '→ fjernet');
+		const btn = 'rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-200 hover:text-white';
+		box.innerHTML = `
+			<div class="mt-2 rounded-lg border border-slate-700 p-3 text-sm text-slate-300 space-y-3">
+				<div class="flex items-baseline justify-between gap-2"><b class="text-slate-100">Sjangre → tagger</b><button type="button" data-gr-close class="px-2 text-slate-500 hover:text-white" aria-label="Lukk">✕</button></div>
+				<p class="text-xs text-slate-500">Flytter sjangeren på alle filmer, også ved senere CLZ-import og TMDB-henting. Filmer uten TMDB-treff får ikke taggen (de mister bare sjangeren).</p>
+				${
+					todo.length
+						? `<div><div class="mb-1 font-semibold">Forslag</div>${todo.map((s) => `<div>${esc(genreName(s.genre))} (${count.get(s.genre.toLowerCase())}) ${what(s)}</div>`).join('')}<button type="button" data-gr-all class="mt-2 rounded-lg bg-amber-400 px-3 py-1.5 font-semibold text-slate-900">Bruk alle forslagene</button></div>`
+						: ''
+				}
+				<form data-gr-form class="flex flex-wrap items-center gap-2">
+					<select name="genre" class="min-w-0 rounded-lg bg-slate-800 border border-slate-700 px-2 py-1.5">${g.genres
+						.map((x) => ({ ...x, label: genreName(x.name) }))
+						.sort((a, b) => a.label.localeCompare(b.label, 'nb'))
+						.map((x) => `<option value="${esc(x.name)}">${esc(x.label)} (${x.n})</option>`)
+						.join('')}</select>
+					<input name="tag" maxlength="40" placeholder="Taggnavn (tomt = samme som sjangeren)" class="min-w-0 flex-1 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5" />
+					<button class="${btn}">Flytt til tagg</button>
+					<button type="button" data-gr-remove class="${btn}">Fjern sjangeren</button>
+				</form>
+				${
+					r.rules.length
+						? `<div><div class="mb-1 font-semibold">Flyttet</div>${r.rules.map((x) => `<div class="flex items-center justify-between gap-2"><span>${esc(genreName(x.genre))} ${what(x)}</span><button type="button" data-gr-forget="${esc(x.genre)}" class="text-xs text-slate-500 hover:text-white" title="Nye importer beholder sjangeren igjen; filmene som er endret, får den ikke tilbake">Glem regel</button></div>`).join('')}</div>`
+						: ''
+				}
+			</div>`;
+		const form = box.querySelector('[data-gr-form]');
+		form.addEventListener('submit', async (e) => {
+			e.preventDefault();
+			const genre = form.elements.genre.value;
+			const tag = form.elements.tag.value.trim() || genre;
+			if (!confirm(`Flytte sjangeren «${genreName(genre)}» til taggen «${tag}» på alle filmer?`)) return;
+			await moveGenres([{ genre, tag }]);
+		});
+		box.querySelector('[data-gr-remove]').addEventListener('click', async () => {
+			const genre = form.elements.genre.value;
+			if (!confirm(`Fjerne sjangeren «${genreName(genre)}» fra alle filmer, uten tagg?`)) return;
+			await moveGenres([{ genre, tag: null }]);
+		});
+		box.querySelector('[data-gr-all]')?.addEventListener('click', async () => {
+			if (!confirm(`Bruke forslagene?\n\n${todo.map((s) => `${genreName(s.genre)} ${s.tag ? `→ ${s.tag}` : '→ fjernes'}`).join('\n')}`)) return;
+			await moveGenres(todo);
+		});
+	} catch (err) {
+		box.innerHTML = `<p class="mt-2 text-sm text-red-400">${esc(err.message)}</p>`;
+	}
+}
+async function moveGenres(list) {
+	const status = $('#import-status');
+	let rows = 0;
+	try {
+		for (const [i, x] of list.entries()) {
+			status.textContent = `Flytter ${genreName(x.genre)} (${i + 1} av ${list.length})…`;
+			rows += (await api('/api/admin/genre-rules', { method: 'POST', body: JSON.stringify(x) })).rows;
+		}
+		status.textContent = '';
+		allGenresCache = null;
+		allTagsCache = null;
+		alert(`Ferdig. ${rows} endringer i biblioteket og filminfo.`);
+	} catch (err) {
+		status.textContent = '';
+		alert('Stoppet: ' + err.message);
+	}
+	renderGenreRules();
+}
+$('#genre-rules').addEventListener('click', () => {
+	const box = $('#genre-rules-box');
+	box.classList.toggle('hidden');
+	if (!box.classList.contains('hidden')) renderGenreRules();
+});
+$('#genre-rules-box').addEventListener('click', async (e) => {
+	if (e.target.closest('[data-gr-close]')) return $('#genre-rules-box').classList.add('hidden');
+	const f = e.target.closest('[data-gr-forget]');
+	if (!f) return;
+	await api(`/api/admin/genre-rules?genre=${encodeURIComponent(f.dataset.grForget)}`, { method: 'DELETE' });
+	renderGenreRules();
+});
