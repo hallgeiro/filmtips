@@ -360,7 +360,7 @@ function renderListItems() {
 					genres: m.genres,
 								rank: list.ranked ? i + 1 : 0,
 								controls: can_edit
-									? `${list.ranked && !filtered ? `<button data-item-move="${m.id}" data-dir="up" ${i === 0 ? 'disabled' : ''} class="px-2 py-0.5 text-slate-300 disabled:opacity-25" aria-label="Flytt opp">◀</button><button data-item-move="${m.id}" data-dir="down" ${i === items.length - 1 ? 'disabled' : ''} class="px-2 py-0.5 text-slate-300 disabled:opacity-25" aria-label="Flytt ned">▶</button>` : ''}<button data-item-del="${m.id}" class="px-2 py-0.5 text-red-400" aria-label="Fjern fra listen">✕</button>`
+									? `${list.ranked && !filtered ? `<button data-item-move="${m.id}" data-dir="up" ${i === 0 ? 'disabled' : ''} class="knapp-ik text-slate-300 disabled:opacity-25" aria-label="Flytt opp">${ik('chevron-left')}</button><button data-item-move="${m.id}" data-dir="down" ${i === items.length - 1 ? 'disabled' : ''} class="knapp-ik text-slate-300 disabled:opacity-25" aria-label="Flytt ned">${ik('chevron-right')}</button>` : ''}<button data-item-del="${m.id}" class="knapp-ik text-red-400" aria-label="Fjern fra listen">${ik('x')}</button>`
 									: '',
 							})
 						: filmRow({
@@ -379,8 +379,8 @@ function renderListItems() {
 						lead: list.ranked ? `<div class="flex w-9 shrink-0 items-center justify-center text-lg font-bold text-amber-300">${i + 1}</div>` : '',
 						trail: can_edit
 							? `<div class="flex shrink-0 flex-col items-center justify-center gap-0.5 pr-1">
-				${list.ranked && !filtered ? `<button data-item-move="${m.id}" data-dir="up" ${i === 0 ? 'disabled' : ''} class="px-2 py-1 text-slate-300 disabled:opacity-25" aria-label="Flytt opp">▲</button><button data-item-move="${m.id}" data-dir="down" ${i === items.length - 1 ? 'disabled' : ''} class="px-2 py-1 text-slate-300 disabled:opacity-25" aria-label="Flytt ned">▼</button>` : ''}
-				<button data-item-del="${m.id}" class="px-2 py-1 text-red-400" aria-label="Fjern fra listen">✕</button>
+				${list.ranked && !filtered ? `<button data-item-move="${m.id}" data-dir="up" ${i === 0 ? 'disabled' : ''} class="knapp-ik knapp-lav text-slate-300 disabled:opacity-25" aria-label="Flytt opp">${ik('chevron-up')}</button><button data-item-move="${m.id}" data-dir="down" ${i === items.length - 1 ? 'disabled' : ''} class="knapp-ik knapp-lav text-slate-300 disabled:opacity-25" aria-label="Flytt ned">${ik('chevron-down')}</button>` : ''}
+				<button data-item-del="${m.id}" class="knapp-ik knapp-lav text-red-400" aria-label="Fjern fra listen">${ik('x')}</button>
 			</div>`
 							: '',
 					}),

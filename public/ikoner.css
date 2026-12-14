@@ -21,6 +21,14 @@
 .ik-logo { color: #fbbf24; }
 html.lys .ik-logo { color: #ea580c; }
 
+/* Små ikonknapper (✕ fjern, piler for rekkefølge) får et trykkfelt på minst 44 × 44 px (UI-gjennomgangen, punkt 232).
+   .knapp-lav brukes der knappene står over hverandre i en rad, så raden ikke blir høyere (44 × 36 px). */
+.knapp-ik { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 !important; border-radius: 9999px; }
+.knapp-ik .ik { width: 20px; height: 20px; vertical-align: 0; }
+.knapp-ik:not(:disabled):hover { background: rgba(148, 163, 184, 0.15); }
+.knapp-ik.knapp-lav { min-height: 36px; }
+.knapp-ik.hidden { display: none; }
+
 /* Faner øverst (PC): ikon og tekst på én linje */
 .tab { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; }
 /* Kort navn i fanelinjen nederst (punkt 191): «Anbefalt» i stedet for «Anbefalinger» når det er sju faner */
@@ -62,12 +70,12 @@ html.lys .ik-logo { color: #ea580c; }
 		border: 0 !important;
 		border-radius: 10px !important;
 		color: #94a3b8 !important;
-		font-size: 10px !important;
+		font-size: 12px !important; /* 12 px fra punkt 232 (var 10 px) */
 		line-height: 1.2;
 		letter-spacing: -0.01em;
 	}
 	nav[role='tablist'] .tab .ik { width: 22px; height: 22px; vertical-align: 0; }
-	/* Faner (punkt 191, seks etter punkt 204): kort navn, litt mindre tekst, og et navn som likevel er for langt kuttes med … i stedet for å gå i hverandre */
+	/* Faner (punkt 191, seks etter punkt 204): kort navn, og et navn som likevel er for langt kuttes med … i stedet for å gå i hverandre */
 	nav[role='tablist'] .tab .tab-lang { display: none; }
 	nav[role='tablist'] .tab .tab-kort { display: inline; }
 	nav[role='tablist'] .tab > span:not([id]) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -113,7 +113,7 @@ async function lbSearch(row) {
 					.slice(0, 6)
 					.map(
 						(h, j) => `<button data-lb-pick="${j}" class="flex w-full items-center gap-2 rounded-lg p-1 text-left text-sm hover:bg-slate-700">
-					<div class="h-12 w-8 shrink-0 overflow-hidden bg-slate-700">${h.poster_path ? `<img src="${posterSrc(h.poster_path, 'w92')}" alt="" class="h-full w-full object-cover" />` : ''}</div>
+					<div class="h-12 w-8 shrink-0 overflow-hidden bg-slate-700">${h.poster_path ? `<img src="${posterSrc(h.poster_path, 'w92')}" alt="" loading="lazy" class="h-full w-full object-cover" />` : ''}</div>
 					<span>${esc(h.title)}${h.year ? ` <span class="text-slate-400">(${esc(h.year)}${h.media_type === 'tv' ? ' · TV' : ''})</span>` : h.media_type === 'tv' ? ' <span class="text-slate-400">(TV)</span>' : ''}${h.director ? `<br><span class="text-xs text-slate-400">${esc(h.director.split('|')[0])}</span>` : ''}</span></button>`,
 					)
 					.join('')

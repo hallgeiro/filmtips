@@ -257,6 +257,7 @@ function applyLibView() {
 	for (const id of ['#lib-view', '#search-view', '#list-view', '#seen-view', '#want-view', '#lists-overview-view', '#stream-view']) {
 		$(id).innerHTML = ik(list ? 'layout-grid' : 'list');
 		$(id).title = list ? 'Vis som bildegalleri' : 'Vis som liste';
+		$(id).setAttribute('aria-label', $(id).title); // skjermlesere leser ikke title på ikonknapper (punkt 232)
 	}
 }
 

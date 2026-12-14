@@ -14,8 +14,8 @@ document.querySelectorAll('input[type="search"]').forEach((input) => {
 	const btn = document.createElement('button');
 	btn.type = 'button';
 	btn.setAttribute('aria-label', 'Tøm søkefeltet');
-	btn.className = 'hidden absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-lg text-slate-400 hover:text-white';
-	btn.textContent = '✕';
+	btn.className = 'knapp-ik hidden absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white'; // 44 px trykkfelt (punkt 232)
+	btn.innerHTML = ik('x');
 	wrap.appendChild(btn);
 	const sync = () => btn.classList.toggle('hidden', !input.value);
 	input.addEventListener('input', sync);
