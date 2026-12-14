@@ -214,7 +214,8 @@ export async function credits(c: Ctx, kind: 'movie' | 'tv') {
 		// Sjangre (punkt 180): fra film_info/TMDB (samme oppslag som i listene), «A | B» som liste
 		const info = await filmInfoFor(c, kind, id)
 		const genres = String(info?.genres ?? '').split('|').map((g) => g.trim()).filter(Boolean)
-		return c.json({ directors, photo, writers, cast, genres })
+		// TV-serier (punkt 245): antall sesonger og episoder til filmvinduet
+		return c.json({ directors, photo, writers, cast, genres, seasons: info?.seasons ?? null, episodes: info?.episodes ?? null })
 	} catch {
 		return c.json({ error: 'Kunne ikke hente medvirkende' }, 502)
 	}

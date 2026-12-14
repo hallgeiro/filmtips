@@ -257,7 +257,7 @@ function streamItemHtml(m) {
 			year: m.year,
 			rating: m.avg_rating,
 			formats: m.library_formats,
-			runtime: m.runtime,
+			runtime: rtOf(m),
 			genres: m.genres,
 			dim: m.seen && !m.want,
 			notes:
@@ -269,7 +269,7 @@ function streamItemHtml(m) {
 			<div class="relative aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, m.title)}${marks ? `<div class="absolute left-1 top-1 flex flex-col items-start gap-1">${marks}</div>` : ''}</div>
 			<div class="p-2">
 				${gridTitle(m.title, m.avg_rating)}
-				<div class="text-xs text-slate-400">${withRuntime(esc(m.year ?? ''), m.runtime)}</div>
+				<div class="text-xs text-slate-400">${withRuntime(esc(m.year ?? ''), rtOf(m))}</div>
 				${genreLine(m.genres)}
 				${libBadge(m.library_formats)}
 				${logos ? `<div class="mt-1 flex flex-wrap gap-1">${logos}</div>` : ''}

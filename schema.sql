@@ -308,6 +308,8 @@ CREATE TABLE IF NOT EXISTS film_info (
   language   TEXT,      -- originalspråk, ISO 639-1 («en»)
   vote       REAL,      -- TMDB-snitt 0–10 (NULL uten stemmer)
   votes      INTEGER,   -- antall stemmer på TMDB
+  seasons    INTEGER,   -- TV-serier (punkt 245): antall sesonger (NULL = ikke hentet ennå)
+  episodes   INTEGER,   -- TV-serier: antall episoder
   fetched_at TEXT    NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (media_type, tmdb_id)
 );

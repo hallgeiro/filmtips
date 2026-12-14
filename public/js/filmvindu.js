@@ -699,11 +699,14 @@ async function openMovie(movie) {
 			if (!el || el.dataset.for !== `${mt}:${movie.id}`) return;
 			// Sjangrene på norsk etter året (punkt 180)
 			const gs = (cr.genres ?? []).map(genreName).join(', ');
-			if (gs) $('#modal-genres').textContent = `${movie.year ? ' · ' : ''}${gs}`;
+			// TV-serier (punkt 245): antall sesonger og episoder etter året
+			const len = mt === 'tv' ? rtOf({ media_type: 'tv', seasons: cr.seasons, episodes: cr.episodes }) : '';
+			const extra = [len, gs].filter(Boolean).join(' · ');
+			if (extra) $('#modal-genres').textContent = `${movie.year ? ' · ' : ''}${extra}`;
 			// På mobil står etiketten over navnene (smal skjerm), fra sm og oppover ved siden av
 			const LBL = 'text-[11px] uppercase tracking-wide text-slate-500 sm:w-24 sm:shrink-0 sm:pt-0.5';
-			const row = (label, names, role) => (names.length ? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">${label}</div><div class="min-w-0 text-slate-200">${names.map((n) => (mt === 'tv' && role !== 'director' ? esc(n) : personSpan(n, role))).join(', ')}</div></div>` : '');
-			const actor = (p, hidden) => `<div${hidden ? ' data-more-cast class="hidden"' : ''}>${mt === 'tv' ? esc(p.name) : personSpan(p.name, 'actor')}${p.character ? ` <span class="text-slate-500">som ${esc(p.character)}</span>` : ''}</div>`;
+			const row = (label, names, role) => (names.length ? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">${label}</div><div class="min-w-0 text-slate-200">${names.map((n) => personSpan(n, role)).join(', ')}</div></div>` : '');
+			const actor = (p, hidden) => `<div${hidden ? ' data-more-cast class="hidden"' : ''}>${personSpan(p.name, 'actor')}${p.character ? ` <span class="text-slate-500">som ${esc(p.character)}</span>` : ''}</div>`;
 			const cast = cr.cast.length
 				? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">Skuespillere</div><div class="min-w-0 text-slate-200">${cr.cast.map((p, i) => actor(p, i >= 5)).join('')}${cr.cast.length > 5 ? '<button type="button" data-cast-more class="mt-1 text-sm text-amber-300 hover:underline">Mer ▾</button>' : ''}</div></div>`
 				: '';

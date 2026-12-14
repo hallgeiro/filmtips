@@ -111,7 +111,7 @@ const ROW_CLS_FLAT = 'relative flex items-stretch bg-slate-800';
 
 // o: { attr, cls, poster, title, directors («A|B»), dirLinks, year, tv, rating, ratingTitle, formats, runtime, right, lead, trail, notes, dim }
 function filmRow(o) {
-	const left = [fmtChips(o.formats), o.runtime ? `<span>${esc(o.runtime)} min</span>` : ''].filter(Boolean).join('');
+	const left = [fmtChips(o.formats), o.runtime ? `<span>${esc(lengthText(o.runtime))}</span>` : ''].filter(Boolean).join('');
 	return `<div class="${o.flat ? ROW_CLS_FLAT : ROW_CLS}${o.dim ? ' opacity-70' : ''}">
 		${o.lead ?? ''}
 		<button ${o.attr} class="${o.cls ?? ''} flex min-w-0 flex-1 items-stretch text-left hover:bg-slate-700/60">
@@ -323,7 +323,17 @@ function groupHeading(m) {
 // Rutenett (kort med plakat): tittel med karaktermerket til høyre, og spilletid i linjen under
 const gridTitle = (title, rating) =>
 	`<div class="flex items-start justify-between gap-2"><div class="min-w-0 text-sm font-medium leading-tight">${esc(title)}</div>${ratingBadge(rating)}</div>`;
-const withRuntime = (meta, runtime) => (runtime ? `${meta}${meta ? ' · ' : ''}${esc(runtime)} min` : meta);
+// Lengden som tekst: minutter for filmer, «3 sesonger · 24 episoder» for TV-serier (punkt 245; tekst vises som den er)
+const lengthText = (rt) => (typeof rt === 'string' && !/^\d+$/.test(rt) ? rt : `${rt} min`);
+const withRuntime = (meta, runtime) => (runtime ? `${meta}${meta ? ' · ' : ''}${esc(lengthText(runtime))}` : meta);
+// Lengden til en tittel: for TV-serier sesonger og episoder (ikke spilletiden til én episode), ellers minutter
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const rtOf = (m) =>
+	m?.media_type !== 'tv'
+		? m?.runtime
+		: m.episodes
+			? (m.seasons ? `${plural(m.seasons, 'sesong', 'sesonger')} · ` : '') + plural(m.episodes, 'episode', 'episoder')
+			: null;
 
 function libItemHtml(m) {
 	const shown = m.tmdb_title || m.title; // engelsk tittel fra TMDB når filmen er matchet

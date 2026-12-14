@@ -6,7 +6,8 @@ import type { Ctx } from './typer'
 // (punkt 180), og til slutt fra TMDB i ett oppslag (`/movie/:id?append_to_response=credits`, eller `/tv/:id` med `created_by`).
 // TMDB-svar lagres i `film_info`, så de ikke hentes på nytt. Maks 15 nye TMDB-oppslag per forespørsel; resten fylles ved neste
 // innlasting, eller alt på én gang med «🏷 Hent filminfo» (admin).
-export type FilmInfo = { director: string; runtime: number | null; genres: string } // director «A|B», genres «A | B» ('' = ingen funnet)
+export type FilmInfo = { director: string; runtime: number | null; genres: string; seasons?: number | null; episodes?: number | null } // director «A|B», genres «A | B» ('' = ingen funnet)
+// TV-serier (punkt 245): antall sesonger og episoder, vist i stedet for spilletiden til én episode. NULL = ikke hentet ennå.
 // Land, originalspråk og TMDB-snitt (punkt 195) lagres også i film_info. Land og snitt brukes av statistikken (src/statistikk.ts);
 // originalspråket også av språknedtrekket over listene og Bibliotek (punkt 219)
 export const infoCache = new Map<string, FilmInfo>() // `${kind}:${id}`
@@ -25,29 +26,33 @@ export const tmdbGenres = (list: any[] | undefined): string =>
 export const filmInfoCols = (a: string) => `COALESCE((SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = ${a}.tmdb_id AND l.media_type = ${a}.media_type), fi.runtime) AS runtime,
 		        COALESCE((SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = ${a}.tmdb_id AND l.media_type = ${a}.media_type AND l.director <> ''), NULLIF(fi.director, '')) AS director,
 		        COALESCE((SELECT MAX(l.genres) FROM library l WHERE l.tmdb_id = ${a}.tmdb_id AND l.media_type = ${a}.media_type AND l.genres <> ''), NULLIF(fi.genres, '')) AS genres,
-		        NULLIF(fi.language, '') AS language,
+		        NULLIF(fi.language, '') AS language, fi.seasons AS seasons, fi.episodes AS episodes,
 		        fi.fetched_at AS info_at,`
 export const filmInfoJoin = (a: string) => `LEFT JOIN film_info fi ON fi.media_type = ${a}.media_type AND fi.tmdb_id = ${a}.tmdb_id`
 
 export async function filmInfoFor(c: Ctx, kind: 'movie' | 'tv', id: number): Promise<FilmInfo | null> {
 	const key = `${kind}:${id}`
 	const hit = infoCache.get(key)
-	if (hit) return hit
+	if (hit && !(kind === 'tv' && hit.seasons == null)) return hit
 	try {
 		let names: string[], runtime: number | null, lands: string[]
+		let seasons: number | null = null
+		let episodes: number | null = null
 		let d: any
 		if (kind === 'tv') {
 			d = await tmdb(c, `/tv/${id}`, {}, 86400)
 			names = ((d.created_by ?? []) as any[]).map((p) => p.name)
 			runtime = Number(d.episode_run_time?.[0]) || null
 			lands = (d.origin_country ?? []) as string[]
+			seasons = Math.max(0, Math.round(Number(d.number_of_seasons) || 0))
+			episodes = Math.max(0, Math.round(Number(d.number_of_episodes) || 0))
 		} else {
 			d = await tmdb(c, `/movie/${id}`, { append_to_response: 'credits' }, 86400)
 			names = ((d.credits?.crew ?? []) as any[]).filter((p) => p.job === 'Director').map((p) => p.name)
 			runtime = Number(d.runtime) || null
 			lands = ((d.production_countries ?? []) as any[]).map((p) => p?.iso_3166_1)
 		}
-		const value = { director: [...new Set(names.filter(Boolean))].join('|'), runtime, genres: tmdbGenres(d.genres) }
+		const value: FilmInfo = { director: [...new Set(names.filter(Boolean))].join('|'), runtime, genres: tmdbGenres(d.genres), seasons, episodes }
 		// Land som ISO-koder «US|GB» ('' = ingen oppgitt), originalspråk «en», TMDB-snitt 0–10 og antall stemmer
 		const countries = [...new Set(lands.map((x) => String(x ?? '').toUpperCase()).filter((x) => /^[A-Z]{2}$/.test(x)))].join('|')
 		const language = /^[a-z]{2,3}$/.test(String(d.original_language ?? '')) ? String(d.original_language) : ''
@@ -55,12 +60,13 @@ export async function filmInfoFor(c: Ctx, kind: 'movie' | 'tv', id: number): Pro
 		const vote = votes && Number(d.vote_average) > 0 ? Math.round(Number(d.vote_average) * 100) / 100 : null
 		infoCache.set(key, value)
 		await c.env.DB.prepare(
-			`INSERT INTO film_info (media_type, tmdb_id, genres, director, runtime, countries, language, vote, votes, fetched_at)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+			`INSERT INTO film_info (media_type, tmdb_id, genres, director, runtime, countries, language, vote, votes, seasons, episodes, fetched_at)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
 			 ON CONFLICT (media_type, tmdb_id) DO UPDATE SET genres = excluded.genres, director = excluded.director, runtime = excluded.runtime,
-			   countries = excluded.countries, language = excluded.language, vote = excluded.vote, votes = excluded.votes, fetched_at = excluded.fetched_at`,
+			   countries = excluded.countries, language = excluded.language, vote = excluded.vote, votes = excluded.votes,
+			   seasons = excluded.seasons, episodes = excluded.episodes, fetched_at = excluded.fetched_at`,
 		)
-			.bind(kind, id, value.genres, value.director, value.runtime, countries, language, vote, votes)
+			.bind(kind, id, value.genres, value.director, value.runtime, countries, language, vote, votes, seasons, episodes)
 			.run()
 			.catch(() => {})
 		return value
@@ -74,8 +80,11 @@ export async function filmInfoFor(c: Ctx, kind: 'movie' | 'tv', id: number): Pro
 // `film_info` i spørringen; har den en verdi, er filmen hentet før og hentes ikke på nytt.
 export async function fillDirectors(c: Ctx, rows: any[], idKey: 'id' | 'tmdb_id' = 'tmdb_id') {
 	const kindOf = (r: any): 'movie' | 'tv' => (r.media_type === 'tv' ? 'tv' : 'movie')
-	const lacks = (r: any) => (!r.director || !r.runtime || ('genres' in r && !r.genres)) && typeof r[idKey] === 'number' && !r.info_at
+	// TV-serier uten antall sesonger/episoder hentes også, selv om de er hentet før (punkt 245)
+	const lacksTv = (r: any) => kindOf(r) === 'tv' && r.seasons == null
+	const lacks = (r: any) => typeof r[idKey] === 'number' && (((!r.director || !r.runtime || ('genres' in r && !r.genres)) && !r.info_at) || lacksTv(r))
 	const apply = (r: any, v: FilmInfo) => {
+		if (kindOf(r) === 'tv' && r.seasons == null && v.seasons != null) Object.assign(r, { seasons: v.seasons, episodes: v.episodes ?? null })
 		if (!r.director && v.director) r.director = v.director
 		if (!r.runtime && v.runtime) r.runtime = v.runtime
 		if ('genres' in r && !r.genres && v.genres) r.genres = v.genres
@@ -86,17 +95,18 @@ export async function fillDirectors(c: Ctx, rows: any[], idKey: 'id' | 'tmdb_id'
 	for (const kind of ['movie', 'tv'] as const) {
 		const ids = [...new Set(unjoined.filter((r) => kindOf(r) === kind).map((r) => r[idKey] as number))].slice(0, 500)
 		if (!ids.length) continue
-		const { results } = await c.env.DB.prepare(`SELECT tmdb_id, genres, director, runtime FROM film_info WHERE media_type = ? AND tmdb_id IN (SELECT value FROM json_each(?))`)
+		const { results } = await c.env.DB.prepare(`SELECT tmdb_id, genres, director, runtime, seasons, episodes FROM film_info WHERE media_type = ? AND tmdb_id IN (SELECT value FROM json_each(?))`)
 			.bind(kind, JSON.stringify(ids))
-			.all<{ tmdb_id: number; genres: string | null; director: string | null; runtime: number | null }>()
+			.all<{ tmdb_id: number; genres: string | null; director: string | null; runtime: number | null; seasons: number | null; episodes: number | null }>()
 			.catch(() => ({ results: [] as any[] }))
-		for (const f of results) infoCache.set(`${kind}:${f.tmdb_id}`, { director: f.director ?? '', runtime: f.runtime ?? null, genres: f.genres ?? '' })
+		for (const f of results) infoCache.set(`${kind}:${f.tmdb_id}`, { director: f.director ?? '', runtime: f.runtime ?? null, genres: f.genres ?? '', seasons: f.seasons ?? null, episodes: f.episodes ?? null })
 	}
 	const todo = new Map<string, any>()
 	for (const r of rows) {
 		if (!lacks(r)) continue
 		const k = `${kindOf(r)}:${r[idKey]}`
-		if (!infoCache.has(k)) todo.set(k, r)
+		const known = infoCache.get(k)
+		if (!known || (lacksTv(r) && known.seasons == null)) todo.set(k, r)
 	}
 	await Promise.all([...todo.values()].slice(0, 15).map((r) => filmInfoFor(c, kindOf(r), r[idKey])))
 	for (const r of rows) {

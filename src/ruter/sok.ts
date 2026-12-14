@@ -158,6 +158,15 @@ app.get('/api/director', async (c) => {
 				if (person) id = person.id
 			} catch {}
 		}
+		if (!id && filmId && c.req.query('kind') === 'tv') {
+			// Trykket fra en TV-serie (punkt 245): finn personen blant seriens skuespillere og stab (alle sesonger)
+			try {
+				const d = await tmdb(c, `/tv/${filmId}/aggregate_credits`, {}, 86400)
+				const people = [...((d.cast ?? []) as any[]), ...((d.crew ?? []) as any[])].filter((p) => p?.id && p?.name)
+				const person = people.find((p) => norm(p.name) === norm(name)) ?? people.find((p) => last(p.name) === last(name))
+				if (person) id = person.id
+			} catch {}
+		}
 		if (!id) {
 			// Uten id: finn regissøren på navn (helst med regi som hovedyrke og eksakt navn)
 			const s = await tmdb(c, '/search/person', { query: name, language: 'en-US', include_adult: 'false' }, 86400)

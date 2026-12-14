@@ -112,7 +112,7 @@ function searchItemHtml(m) {
 			tv: m.media_type === 'tv',
 			rating: m.avg_rating,
 			formats: m.library_formats,
-			runtime: m.runtime,
+			runtime: rtOf(m),
 					genres: m.genres,
 			notes: m.original_title && m.original_title !== m.title ? `<div class="text-xs text-slate-500">${esc(m.original_title)}</div>` : '',
 		});
@@ -123,7 +123,7 @@ function searchItemHtml(m) {
 				<div class="aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, m.title)}</div>
 				<div class="p-2">
 					${gridTitle(m.title, m.avg_rating)}
-					<div class="text-xs text-slate-400">${withRuntime(meta, m.runtime)}</div>
+					<div class="text-xs text-slate-400">${withRuntime(meta, rtOf(m))}</div>
 					${libBadge(m.library_formats)}
 				</div>
 			</button>`;
