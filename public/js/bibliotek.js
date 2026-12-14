@@ -144,7 +144,8 @@ const GENRE_NO = {
 	'Film Noir': 'Film noir', Foreign: 'Ikke-engelskspråklig', History: 'Historie', Horror: 'Skrekk', 'Martial Arts': 'Kampsport', Music: 'Musikk',
 	Musical: 'Musikal', Mystery: 'Mysterium', News: 'Nyheter', Politics: 'Politikk', Reality: 'Reality', Religious: 'Religion', Romance: 'Romantikk',
 	'Science Fiction': 'Science fiction', Silent: 'Stumfilm', Soap: 'Såpe', 'Special Interest': 'Spesialinteresse', Sports: 'Sport',
-	Suspense: 'Spenning', Talk: 'Talkshow', Thriller: 'Thriller', 'TV Movie': 'TV-film', Tv: 'TV', War: 'Krig', Western: 'Western',
+	Suspense: 'Spenning', Talk: 'Talkshow', 'Action & Adventure': 'Action og eventyr', 'Sci-Fi & Fantasy': 'Science fiction og fantasy',
+	'War & Politics': 'Krig og politikk', Thriller: 'Thriller', 'TV Movie': 'TV-film', Tv: 'TV', War: 'Krig', Western: 'Western',
 };
 const genreName = (g) => GENRE_NO[g] || g;
 // Sjangrene på norsk til visning på filmene, f.eks. «Western · Drama» (de tre første)
