@@ -454,6 +454,7 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 // Er den allerede i biblioteket, legges formatet til. Søketreffet og bibliotekslista oppdateres etterpå.
 // Merket i filmvinduet: radene fra alle bibliotekene, med initialer. «Fjern» gjelder bare ditt eget.
 function refreshLibBadge(movie, mt) {
+	if (!kan('library')) return Promise.resolve(); // uten Bibliotek (punkt 260)
 	return api(`/api/library?tmdb_id=${movie.id}&media_type=${mt}&all=1`)
 		.then(({ results }) => {
 			const el = $('#lib-badge');
@@ -646,8 +647,7 @@ async function openMovie(movie) {
 		<h3 class="font-semibold mt-5 mb-2">Karakter</h3>
 		<div id="ratings" class="text-sm text-slate-400">Henter…</div>
 
-		<h3 class="font-semibold mt-5 mb-2">Mine lister</h3>
-		<div id="modal-lists" class="text-sm text-slate-400">Henter…</div>
+		${kan('lists') ? '<h3 class="font-semibold mt-5 mb-2">Mine lister</h3><div id="modal-lists" class="text-sm text-slate-400">Henter…</div>' : ''}
 
 		<h3 class="font-semibold mt-5 mb-1">Kommentarer</h3>
 		<p class="text-xs text-slate-500 mb-2">Skriv hva du synes uten å anbefale filmen. Alle ser kommentaren, og bare du kan slette den.</p>

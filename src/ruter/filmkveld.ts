@@ -2,6 +2,7 @@ import type { Bindings } from '../felles/typer'
 import { Hono } from 'hono'
 import { ownedFormats } from '../felles/bibliotek'
 import { actAs, getIdentity, getUsers, isAdmin } from '../felles/tilgang'
+import { alleSperrer } from '../felles/omrader'
 import { POSTER_RE } from '../felles/tmdb'
 import type { Ctx } from '../felles/typer'
 
@@ -35,6 +36,12 @@ export async function nightInvites(c: Ctx, id: number): Promise<string[]> {
 
 // Gyldig invitasjonsliste fra klienten: null/ikke sendt = alle. Den som oppretter er alltid med. Er alle krysset av, regnes
 // det som «alle» (ingen rader), så nye brukere også ser kvelden.
+// Alle som kan være med på filmkvelder: brukerne uten de som ikke har tilgang til Filmkveld (punkt 260)
+async function nightUsers(c: Ctx): Promise<string[]> {
+	const off = await alleSperrer(c)
+	return getUsers(c.env).filter((u) => !off[u]?.includes('nights'))
+}
+
 export function parseInvites(c: Ctx, raw: unknown, by: string | null): { invited: string[] } | { error: string } {
 	if (raw === undefined || raw === null) return { invited: [] }
 	if (!Array.isArray(raw)) return { error: 'Ugyldig liste over inviterte' }
@@ -84,7 +91,7 @@ app.get('/api/nights/:id', async (c) => {
 		.sort((a, b) => b.voters.length - a.voters.length || a.id - b.id)
 	const rsvps = await c.env.DB.prepare(`SELECT username, status FROM night_rsvps WHERE night_id = ?`).bind(id).all<{ username: string; status: string }>()
 	// users = de som er invitert (alle når listen er tom); brukes til «Ikke svart»
-	return c.json({ night, wishes, max_wishes: MAX_WISHES, rsvps: rsvps.results, invited, users: invited.length ? invited : getUsers(c.env) })
+	return c.json({ night, wishes, max_wishes: MAX_WISHES, rsvps: rsvps.results, invited, users: invited.length ? invited : await nightUsers(c) })
 })
 
 // Endre hvem som er invitert: den som opprettet kvelden, eller admin. invited: null = alle.

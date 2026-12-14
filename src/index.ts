@@ -10,6 +10,7 @@
 import { Hono } from 'hono'
 import { ChatRoom } from './chat'
 import { kreverInnlogging } from './felles/tilgang'
+import { omradeSperre, utenBibliotek } from './felles/omrader'
 import { engelskeTitler } from './felles/titler'
 import type { Bindings } from './felles/typer'
 import apne from './ruter/apne'
@@ -50,6 +51,11 @@ app.route('/', apne)
 
 // Alt under her krever innlogging (se kreverInnlogging i felles/tilgang.ts)
 app.use('/api/*', kreverInnlogging)
+
+// Tilgang per bruker (punkt 260): deler admin har slått av for brukeren gir 403, og uten Bibliotek fjernes bibliotekmerkene
+// fra svarene. Se felles/omrader.ts.
+app.use('/api/*', omradeSperre)
+app.use('/api/*', utenBibliotek)
 
 app.route('/', chat)
 app.route('/', innlogging)

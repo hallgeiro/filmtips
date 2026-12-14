@@ -111,8 +111,11 @@ document.addEventListener('click', (e) => {
 
 async function refreshConfig() {
 	let my_library, ini;
-	({ users, admin: isAdmin, identity, hasPin, my_library, initials: ini } = await api('/api/config'));
+	let cfg;
+	({ users, admin: isAdmin, identity, hasPin, my_library, initials: ini, ...cfg } = await api('/api/config'));
 	initials = ini || {};
+	blocked = cfg.blocked ?? [];
+	noNights = cfg.no_nights ?? [];
 	myLibrary = my_library ?? null;
 	document.querySelectorAll('.lib-owner-only').forEach((el) => el.classList.toggle('hidden', !myLibrary));
 	if (isAdmin) {
@@ -122,9 +125,20 @@ async function refreshConfig() {
 	}
 	renderAdmin();
 	renderUser();
+	applyAccess();
 	checkNights();
 	checkListInvites();
 	if (typeof chatStart === 'function') chatStart(); // chatten (punkt 187), public/chat.js
+}
+
+// Skjul fanene og knappene for delene som er slått av for deg (punkt 260). Står du i en slik fane, går appen til Søk.
+function applyAccess() {
+	document.querySelectorAll('.tab[data-tab]').forEach((b) => b.classList.toggle('hidden', !kan(b.dataset.tab)));
+	$('#search-stream').classList.toggle('hidden', !kan('stream'));
+	if (!kan('library')) document.querySelectorAll('.lib-owner-only').forEach((el) => el.classList.add('hidden'));
+	const cur = document.querySelector('.tab.bg-amber-400')?.dataset.tab;
+	if (cur && !kan(cur)) setTab('search');
+	else if (!$('#tab-stream').classList.contains('hidden') && !kan('stream')) setTab('search');
 }
 
 function askPin(name) {
@@ -207,7 +221,7 @@ async function start() {
 	}
 	$('#login').classList.add('hidden');
 	$('#app').classList.remove('hidden');
-	await loadOwners().catch(() => {});
+	if (kan('library')) await loadOwners().catch(() => {});
 	setTab('search');
 }
 

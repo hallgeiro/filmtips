@@ -52,7 +52,7 @@ function renderDirector() {
 							.join('')}</span>`
 					: isAll && dirState.only && libOwnersHere.length
 						? `<span class="ml-auto text-xs text-slate-500">Ingen filmer som ${esc({ director: 'regissør', actor: 'skuespiller', writer: 'manusforfatter', photo: 'fotograf' }[dirState.only] || dirState.only)} i biblioteket</span>`
-					: dirState.role === 'director'
+					: dirState.role === 'director' && kan('library')
 						? `<button data-dir-lib="${esc(libOwner)}" class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300 hover:text-white">${ik('disc-3')} Vis i biblioteket</button>`
 						: ''
 			}
@@ -134,7 +134,7 @@ function dirStreamHtml() {
 }
 async function loadDirStream() {
 	const id = dirState.data?.person?.id;
-	if (!id || dirStream.id === id) return;
+	if (!id || dirStream.id === id || !kan('stream')) return; // uten Stream (punkt 260)
 	Object.assign(dirStream, { id, items: null, all: false, open: false });
 	try {
 		if (!streamUi.providers) streamUi.providers = (await api('/api/stream/providers')).results;

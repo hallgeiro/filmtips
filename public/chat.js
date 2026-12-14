@@ -23,7 +23,7 @@ const chatOpen = () => !$('#tab-chat').classList.contains('hidden');
 
 // Kalles fra refreshConfig() i public/js/innlogging.js når navnet er kjent eller endret
 function chatStart() {
-	const who = identity || null;
+	const who = kan('chat') ? identity || null : null; // uten Chat (punkt 260): ingen tilkobling
 	if (who === chat.user && chat.ws) return;
 	chatStop();
 	chat.user = who;

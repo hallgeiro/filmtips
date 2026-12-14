@@ -30,6 +30,7 @@
 
 /* Faner øverst (PC): ikon og tekst på én linje */
 .tab { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; }
+.tab.hidden { display: none; } /* fane slått av for brukeren (punkt 260) */
 /* Kort navn i fanelinjen nederst (punkt 191): «Anbefalt» i stedet for «Anbefalinger» når det er sju faner */
 .tab-kort { display: none; }
 /* Sju faner (punkt 192): på PC krymper fanene litt i stedet for å gå ut over kanten */

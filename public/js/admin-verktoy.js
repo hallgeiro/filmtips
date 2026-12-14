@@ -511,3 +511,60 @@ $('#genre-rules-box').addEventListener('click', async (e) => {
 	await api(`/api/admin/genre-rules?genre=${encodeURIComponent(f.dataset.grForget)}`, { method: 'DELETE' });
 	renderGenreRules();
 });
+
+/* ---------- Tilgang per bruker (admin, punkt 260) ---------- */
+// Kryss av hvilke deler hver bruker ser. Søk og filmvinduet er alltid med, og admin ser alltid alt. Lagres med en gang.
+// Serveren sperrer også delene som er slått av (403), og uten Bibliotek fjernes bibliotekmerkene fra svarene.
+async function renderAccess() {
+	const box = $('#access-box');
+	box.innerHTML = '<p class="mt-2 text-sm text-slate-400">Henter…</p>';
+	try {
+		const { areas, users: navn, blocked: off } = await api('/api/admin/access');
+		box.innerHTML = `
+			<div class="mt-2 rounded-lg border border-slate-700 p-3 text-sm text-slate-300">
+				<div class="flex items-baseline justify-between gap-2"><b class="text-slate-100">Tilgang per bruker</b><button type="button" data-ac-close class="px-2 text-slate-500 hover:text-white" aria-label="Lukk">✕</button></div>
+				<p class="mt-1 text-xs text-slate-500">Fjern krysset for det en bruker ikke skal se. Søk og filmvinduet er alltid med, og admin ser alt. Lagres med en gang; brukeren ser endringen neste gang appen lastes.</p>
+				<div class="mt-2 overflow-x-auto" data-no-swipe>
+					<table class="text-sm">
+						<thead><tr><th class="py-1 pr-3 text-left font-semibold">Navn</th>${areas.map((a) => `<th class="px-2 py-1 text-center text-xs font-semibold">${esc(a.label)}</th>`).join('')}</tr></thead>
+						<tbody>${navn
+							.map(
+								(u) => `<tr class="border-t border-slate-800"><td class="py-1 pr-3 whitespace-nowrap">${esc(u)}</td>${areas
+									.map(
+										(a) =>
+											`<td class="px-2 text-center"><label class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center cursor-pointer"><input type="checkbox" data-ac-user="${esc(u)}" value="${a.key}" ${(off[u] ?? []).includes(a.key) ? '' : 'checked'} aria-label="${esc(u)}: ${esc(a.label)}" class="h-4 w-4 accent-amber-400" /></label></td>`,
+									)
+									.join('')}</tr>`,
+							)
+							.join('')}</tbody>
+					</table>
+				</div>
+				<p data-ac-status class="mt-1 text-xs text-slate-500"></p>
+			</div>`;
+	} catch (err) {
+		box.innerHTML = `<p class="mt-2 text-sm text-red-400">${esc(err.message)}</p>`;
+	}
+}
+$('#access').addEventListener('click', () => {
+	const box = $('#access-box');
+	box.classList.toggle('hidden');
+	if (!box.classList.contains('hidden')) renderAccess();
+});
+$('#access-box').addEventListener('click', (e) => {
+	if (e.target.closest('[data-ac-close]')) $('#access-box').classList.add('hidden');
+});
+$('#access-box').addEventListener('change', async (e) => {
+	const cb = e.target.closest('[data-ac-user]');
+	if (!cb) return;
+	const name = cb.dataset.acUser;
+	const boxes = [...$('#access-box').querySelectorAll('[data-ac-user]')].filter((b) => b.dataset.acUser === name);
+	const status = $('#access-box').querySelector('[data-ac-status]');
+	try {
+		const r = await api('/api/admin/access', { method: 'PUT', body: JSON.stringify({ username: name, blocked: boxes.filter((b) => !b.checked).map((b) => b.value) }) });
+		status.textContent = `Lagret for ${name}: ${r.blocked.length ? `uten ${r.blocked.length} ${r.blocked.length === 1 ? 'del' : 'deler'}` : 'full tilgang'}.`;
+		await refreshConfig(); // filmkveld-invitasjonene følger med
+	} catch (err) {
+		cb.checked = !cb.checked;
+		status.textContent = err.message;
+	}
+});

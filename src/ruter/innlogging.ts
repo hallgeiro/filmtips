@@ -2,6 +2,7 @@ import type { Bindings } from '../felles/typer'
 import { Hono } from 'hono'
 import { setCookie, deleteCookie } from 'hono/cookie'
 import { myLib } from '../felles/bibliotek'
+import { alleSperrer, mineSperrer, OMRADER, parseBlocked } from '../felles/omrader'
 import { ADMIN_COOKIE, ADMIN_LABEL, adminKeys, checkPin, COOKIE_MAX_AGE, getIdentity, getInitials, getPinRow, getUsers, hashPin, isAdmin, lockText, loginSucceeded, PIN_RE, reserveAttempt, safeEqual, sessionToken, setIdentityCookie, toHex } from '../felles/tilgang'
 
 const app = new Hono<{ Bindings: Bindings }>()
@@ -15,7 +16,34 @@ app.get('/api/config', async (c) => {
 		my_library: await myLib(c),
 		initials: getInitials(c.env),
 		hasPin: results.map((r) => r.username),
+		// Tilgang per bruker (punkt 260): det som er slått av for deg, og hvem som ikke er med på filmkvelder
+		blocked: await mineSperrer(c),
+		no_nights: Object.entries(await alleSperrer(c)).filter(([, b]) => b.includes('nights')).map(([u]) => u),
 	})
+})
+
+// Admin: hva hver bruker har tilgang til (punkt 260). Bare det som er slått av lagres; ingen rad = alt.
+app.get('/api/admin/access', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	return c.json({ areas: OMRADER, users: getUsers(c.env), blocked: await alleSperrer(c) })
+})
+
+app.put('/api/admin/access', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const body = await c.req.json<{ username?: string; blocked?: unknown }>().catch(() => ({} as { username?: string; blocked?: unknown }))
+	const name = String(body.username ?? '').trim()
+	if (!getUsers(c.env).includes(name)) return c.json({ error: 'Ukjent navn' }, 400)
+	if (!Array.isArray(body.blocked)) return c.json({ error: 'Ugyldig liste' }, 400)
+	const blocked = parseBlocked(body.blocked.join(','))
+	if (blocked.length)
+		await c.env.DB.prepare(
+			`INSERT INTO user_access (username, blocked, updated_at) VALUES (?1, ?2, datetime('now'))
+			 ON CONFLICT(username) DO UPDATE SET blocked = excluded.blocked, updated_at = excluded.updated_at`,
+		)
+			.bind(name, blocked.join(','))
+			.run()
+	else await c.env.DB.prepare(`DELETE FROM user_access WHERE username = ?`).bind(name).run()
+	return c.json({ ok: true, username: name, blocked })
 })
 
 // Velg navn med PIN. Finnes ingen PIN for navnet ennå, opprettes den (første som velger navnet får det).
