@@ -3,6 +3,8 @@
 
 /* ---------- Faner ---------- */
 function setTab(tab) {
+	// Deler som er slått av for brukeren (punkt 263), åpnes ikke; Søk i stedet
+	if ((tab === 'feed' && !kan('lists')) || (tab !== 'feed' && tab !== 'search' && !kan(tab))) tab = 'search';
 	// Anbefalinger ligger under Lister (punkt 204), ikke som egen fane
 	if (tab === 'feed') {
 		listsSub = 'feed';
@@ -250,7 +252,7 @@ async function search(q) {
 		.catch(() => {});
 	// Filmer i biblioteket som ikke finnes som film hos TMDB (f.eks. Small Axe-filmene), på tittel, regissør eller medvirkende
 	$('#search-lib').innerHTML = '';
-	api('/api/library?notmdb=1&count=0&limit=12&q=' + encodeURIComponent(q))
+	if (kan('library')) api('/api/library?notmdb=1&count=0&limit=12&q=' + encodeURIComponent(q))
 		.then(({ results }) => {
 			if (seq !== searchPeopleSeq || !results.length) return;
 			const wrap = lib.view === 'list' ? 'space-y-2' : 'grid grid-cols-2 sm:grid-cols-3 gap-3';

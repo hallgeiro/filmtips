@@ -27,6 +27,7 @@ function nightTodo(n, today) {
 async function checkNights() {
 	lastNightCheck = Date.now();
 	try {
+		if (!kan('nights')) throw new Error('Ikke tilgang'); // punkt 263
 		const { results } = await api('/api/nights');
 		const today = new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD i lokal tid
 		pendingNights = results.map((n) => ({ n, todo: nightTodo(n, today) })).filter((x) => x.todo.length);
@@ -93,7 +94,7 @@ function markListKnown(ids) {
 	renderListBanner();
 }
 async function checkListInvites() {
-	if (!me) return;
+	if (!me || !kan('lists')) return;
 	try {
 		const { results } = await api('/api/lists');
 		const known = knownLists();
@@ -283,7 +284,7 @@ async function nightAfterHtml(night, wishes, winner) {
 // Avkrysning av hvem som inviteres (punkt 167). Du selv er alltid med og vises ikke. Alle krysset av = alle (også nye brukere).
 function inviteBoxesHtml(checked) {
 	return users
-		.filter((u) => u !== me)
+		.filter((u) => u !== me && !noNights.includes(u)) // ikke de uten Filmkveld (punkt 263)
 		.map(
 			(u) =>
 				`<label class="flex items-center gap-2 rounded-lg bg-slate-900 px-3 min-h-[44px] text-sm cursor-pointer"><input type="checkbox" data-invite value="${esc(u)}" ${checked.includes(u) ? 'checked' : ''} class="h-4 w-4 accent-amber-400" />${esc(u)}</label>`,
