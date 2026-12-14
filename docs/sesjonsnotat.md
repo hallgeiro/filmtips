@@ -6,6 +6,7 @@ Skrevet 2026-12-09, sist oppdatert ved slutten av åttende økt 2026-12-14 (punk
 
 **Claude: si dette til Hallgeir først, før noe annet.** Hold det kort, og vis to-do-listen for både Filmtip og Samler (se også `docs/todo.md` i `hallgeiro/cd-samling`).
 
+000. **Trailer i filmvinduet (punkt 260, 2026-12-14):** lite YouTube-bilde under beskrivelsen som utvides og spiller ved trykk, og «YouTube ↗». Egen pull request; sjekk om den er slått sammen, og spør om traileren spilles på iPhone og PC (ikke prøvd mot ekte YouTube).
 00. **Redigerbare sjangre (punkt 246, niende økt 2026-12-14):** «✎» etter sjangrene i filmvinduet, felles for alle. Tabellen `genre_edits` laget i D1 av Claude 2026-12-14 etter eierens ja (sjekket: finnes, 0 rader), deretter PR #230 slått sammen. Eieren prøvde 2026-12-14: velge og velge bort virker, men en ny sjanger ble ikke lagret når man trykket «Lagre» uten «Legg til» først; rettet i punkt 253. Spør om «Directors cut» nå lagres. Eieren mener «tag» kan passe bedre for slikt (se «Bestemt for neste økt»).
 0. **Søk på «Tarzan» (punkt 242, 245 og 252, niende økt 2026-12-14):** 40 treff, «Vis flere treff», ’ som ', grupper og «Rekkefølge» i Søk er live og **bekreftet av eieren** («Tarzan søket virker bra nå»). Punkt 252 (apostrof også i personsøk, og bedre filter i Lister, Sett og Vil se) er i egen pull request; sjekk om den er slått sammen.
 1. **Gjort og slått sammen 2026-12-14 (alt etter eierens ja, «Tester» og «Workers Builds» grønne):**
@@ -122,6 +123,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Plakatvisning på personsider (174) | ▦/☰ ved sorteringsknappene på personsiden, samme valg (`lib.view`) som resten av appen; plakatkort som i lister, med bidrag og rollenavn; årsoverskrifter bare i listevisning | Slått sammen (PR #154) 2026-12-12, «Workers Builds» grønn og ny `app.js` ute på siden (sjekket). **Ikke bekreftet av eieren** |
 | Rette hjørner på alle plakater | Også filmvinduet, radvisning, søketreff, filmkveld og ønskeliste har rette hjørner (175) | Slått sammen (PR #156) 2026-12-12, bygget grønt og ny `app.js` ute. **Ikke bekreftet av eieren** |
 | Hele plakaten i filmvinduet | Plakaten strekkes ikke lenger til tekstens høyde og beskjæres ikke; 2:3 med `self-start` (186) | Slått sammen (PR #170) 2026-12-12, bygget grønt og ny kode ute. **Ikke bekreftet av eieren** |
+| Trailer (260) | Lite YouTube-bilde med ▶ i film- og TV-vinduet, utvides til full bredde og spilles ved trykk; «YouTube ↗». `GET /api/:type/:id/trailer`, CSP slipper inn `i.ytimg.com` og `youtube-nocookie.com` | Pull request åpnet 2026-12-14. Prøvd i vitest og Chromium med falsk trailer, **ikke prøvd mot ekte TMDB/YouTube** |
 | Tagger (254) | «🏷 Legg til tagg» i filmvinduet (f.eks. «Director's cut»), felles for alle; menyen «Alle tagger» over listene og Bibliotek. Ny tabell `film_tags` | `film_tags` laget i D1 2026-12-14 etter eierens ja, PR #237 slått sammen. Prøvd i vitest og Chromium, **ikke bekreftet live** |
 | Redigerbare sjangre (246) | «✎» i filmvinduet: velg blant sjangrene i appen eller lag ny; felles for alle, overstyrer TMDB og CLZ. Ny tabell `genre_edits` | `genre_edits` laget i D1 2026-12-14 etter eierens ja, PR #230 slått sammen. Prøvd i vitest og Chromium med falsk TMDB, **ikke bekreftet live** |
 | Strømmekatalog «Stream» (222, 225) | Knappen «Stream» under søkefeltet i Søk (flyttet fra Lister i 225): velg norsk strømmetjeneste og se alle filmene der (TMDB discover, JustWatch), med sjanger, språk, sortering, «Skjul sette» og merkene Sett/Vil se | Slått sammen (PR #206 og #208) 2026-12-13 etter eierens ja; «Tester» og «Workers Builds» grønne, koden ute på filmtip.fun. **Ikke prøvd mot ekte TMDB** (Claudes nettleser er ikke logget inn); eieren bedt om å sjekke Filmoteket og NRK TV |
@@ -224,6 +226,7 @@ Samme tekst står i appen under «Slik henter du filene fra Letterboxd» i Liste
 
 ## Hva som ikke er testet mot virkeligheten
 
+- Trailer (punkt 260): at YouTube faktisk spiller i iframe-en på filmtip.fun (CSP og Referrer-Policy), særlig på iPhone, og at TMDB velger riktig trailer for eldre og ikke-engelske filmer.
 - Grupper og «Rekkefølge» i Søk (punkt 245): bekreftet av eieren i gallerivisning; listevisningen er ikke sett.
 - Filtrene i Lister, Sett og Vil se med `textMatch()` (punkt 252): ikke prøvd med ekte data.
 - Lister over 200 filmer (punkt 217): bare prøvd i vitest med lokal D1, ikke importert ekte Letterboxd-fil live.
@@ -394,6 +397,7 @@ Ingen pull requests står åpne ved slutten av sjette økt 2026-12-12 (siste: PR
 
 ## Lærdom fra økta
 
+- Ny ekstern kilde i appen (bilder, iframe) må også inn i CSP-en i `public/_headers`, ellers blokkerer nettleseren den uten synlig feil for brukeren (punkt 260).
 - (2026-12-14) Sjangre leses fra `library.genres` først og så `film_info.genres` (`filmInfoCols`). En sjangerrettelse (`genre_edits`, punkt 246) skrives inn i begge; ny kode som skriver sjangre må bruke rettelsen (`genreEdit`/`applyGenreEdits` i `src/felles/sjangre.ts`), ellers forsvinner den.
 - (2026-12-14) TMDB gir 20 treff per side og rangerer etter popularitet. Vanlige ord som «Tarzan» har hundrevis av treff, så det man leter etter ligger ofte etter treff 20. Sjekk antall treff på themoviedb.org/search før du leter etter feil i tegnsettingen.
 

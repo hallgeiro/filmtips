@@ -227,3 +227,43 @@ export async function credits(c: Ctx, kind: 'movie' | 'tv') {
 		return c.json({ error: 'Kunne ikke hente medvirkende' }, 502)
 	}
 }
+
+// Trailer i filmvinduet (punkt 260): beste YouTube-video fra TMDB (/videos). Trailer før teaser, offisiell før
+// uoffisiell, engelsk eller norsk før andre språk, og den eldste først (den opprinnelige traileren, ikke en
+// nyutgivelse). Finnes ingen på engelsk/norsk, prøves filmens originalspråk (f.eks. japansk).
+export type Trailer = { key: string; name: string; lang: string | null }
+const TRAILER_TYPES = ['Trailer', 'Teaser']
+export function pickTrailer(videos: any[]): Trailer | null {
+	const ok = (videos ?? []).filter((v) => v?.site === 'YouTube' && /^[\w-]{6,20}$/.test(String(v?.key ?? '')) && TRAILER_TYPES.includes(v?.type))
+	if (!ok.length) return null
+	const lang = (v: any) => (v.iso_639_1 === 'en' ? 0 : v.iso_639_1 === 'no' || v.iso_639_1 === 'nb' ? 1 : 2)
+	ok.sort(
+		(a, b) =>
+			TRAILER_TYPES.indexOf(a.type) - TRAILER_TYPES.indexOf(b.type) ||
+			Number(!!b.official) - Number(!!a.official) ||
+			lang(a) - lang(b) ||
+			String(a.published_at ?? '').localeCompare(String(b.published_at ?? '')),
+	)
+	const v = ok[0]
+	return { key: String(v.key), name: String(v.name ?? 'Trailer'), lang: v.iso_639_1 ?? null }
+}
+
+export async function trailer(c: Ctx, kind: 'movie' | 'tv') {
+	const id = Number(c.req.param('id'))
+	if (!Number.isInteger(id) || id <= 0) return c.json({ error: 'Ugyldig id' }, 400)
+	try {
+		const first = await tmdb(c, `/${kind}/${id}/videos`, { include_video_language: 'en,no,nb,null' }, 86400)
+		let t = pickTrailer(first.results)
+		if (!t) {
+			const d = await tmdb(c, `/${kind}/${id}`, { language: 'en-US' }, 86400)
+			const ol = String(d?.original_language ?? '')
+			if (/^[a-z]{2}$/.test(ol) && !['en', 'no', 'nb'].includes(ol)) {
+				const second = await tmdb(c, `/${kind}/${id}/videos`, { include_video_language: ol }, 86400)
+				t = pickTrailer(second.results)
+			}
+		}
+		return c.json({ trailer: t })
+	} catch {
+		return c.json({ error: 'Kunne ikke hente trailer' }, 502)
+	}
+}
