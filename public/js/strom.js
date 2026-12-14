@@ -153,7 +153,7 @@ function streamProviderLogos(m) {
 
 function streamMarks(m) {
 	return [
-		m.seen ? `<span class="rounded bg-emerald-600/80 px-1.5 py-0.5 text-[11px] font-semibold text-white">${EYE} Sett${m.my_rating ? ` · ${esc(m.my_rating)}` : ''}</span>` : '',
+		m.seen ? `<span class="rounded bg-emerald-600/80 px-1.5 py-0.5 text-[11px] font-semibold text-white">${EYE} Sett</span>` : '',
 		m.want ? `<span class="rounded bg-sky-600/80 px-1.5 py-0.5 text-[11px] font-semibold text-white">${ik('target')} Vil se</span>` : '',
 	].join(' ');
 }
