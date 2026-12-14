@@ -325,3 +325,35 @@ CREATE TABLE IF NOT EXISTS stat_goals (
   updated_at TEXT    NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (username, year)
 );
+
+-- Strømmekatalog (punkt 229): hele utvalget til hver strømmetjeneste i Norge fra TMDB discover, lagret så
+-- «Skjul sette», sortering og flere tjenester samtidig gjelder alle filmene. Fornyes når den er over ett døgn gammel.
+-- genre_ids er «|28|18|». run_id er starttiden til hentingen som sist så filmen; eldre rader slettes når en henting er ferdig.
+CREATE TABLE IF NOT EXISTS stream_catalog (
+	provider_id INTEGER NOT NULL,
+	tmdb_id INTEGER NOT NULL,
+	title TEXT NOT NULL,
+	original_title TEXT,
+	year INTEGER,
+	release_date TEXT,
+	poster_path TEXT,
+	genre_ids TEXT,
+	lang TEXT,
+	popularity REAL,
+	vote_average REAL,
+	vote_count INTEGER,
+	run_id TEXT NOT NULL,
+	PRIMARY KEY (provider_id, tmdb_id)
+);
+CREATE INDEX IF NOT EXISTS stream_catalog_tmdb ON stream_catalog (tmdb_id);
+
+-- Hvor langt hentingen av katalogen til en tjeneste har kommet (next_page = neste side som skal hentes)
+CREATE TABLE IF NOT EXISTS stream_sync (
+	provider_id INTEGER PRIMARY KEY,
+	run_id TEXT NOT NULL,
+	next_page INTEGER NOT NULL,
+	total_pages INTEGER,
+	total_results INTEGER,
+	started_at TEXT NOT NULL,
+	finished_at TEXT
+);

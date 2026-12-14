@@ -105,7 +105,7 @@
 		<section id="tab-stream" class="hidden">
 			<button id="stream-back" class="mb-3 text-sm text-slate-400 hover:text-white">← Søk</button>
 			<h2 class="text-xl font-bold"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#tv"></use></svg> Stream</h2>
-			<p class="mt-1 text-sm text-slate-400">Velg en strømmetjeneste og se alle filmene som er med i abonnementet (eller gratis) i Norge.</p>
+			<p class="mt-1 text-sm text-slate-400">Velg en eller flere strømmetjenester og se alle filmene som er med i abonnementet (eller gratis) i Norge.</p>
 			<div id="stream-providers" class="mt-3 flex flex-wrap gap-2"></div>
 			<div class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
 				<select id="stream-genre" class="min-w-0 rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-sm" title="Sjanger"></select>
@@ -115,6 +115,7 @@
 					<option value="rating">Best karakter (TMDB)</option>
 					<option value="new">Nyeste</option>
 					<option value="old">Eldste</option>
+					<option value="title">Tittel A–Å</option>
 				</select>
 				<div class="flex gap-2">
 					<label class="flex flex-1 items-center gap-2 rounded-lg bg-slate-800 border border-slate-700 px-2 text-sm text-slate-300"><input id="stream-hide-seen" type="checkbox" /> Skjul sette</label>
@@ -124,7 +125,7 @@
 			<p id="stream-status" class="mt-3 text-sm text-slate-400"></p>
 			<div id="stream-list" class="mt-3 empty:hidden"></div>
 			<button id="stream-more" class="hidden mt-3 w-full rounded-lg bg-slate-800 border border-slate-700 py-2 text-sm hover:ring-2 hover:ring-amber-400">Vis flere</button>
-			<p class="mt-4 text-xs text-slate-500">Data fra <a class="underline" href="https://www.justwatch.com/no" target="_blank" rel="noopener">JustWatch</a> via <a class="underline" href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>, oppdateres et par ganger i døgnet. Utvalget kan avvike litt fra det tjenesten viser.</p>
+			<p class="mt-4 text-xs text-slate-500">Data fra <a class="underline" href="https://www.justwatch.com/no" target="_blank" rel="noopener">JustWatch</a> via <a class="underline" href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>. Hele katalogen hentes på nytt når den er over ett døgn gammel. Utvalget kan avvike litt fra det tjenesten viser.</p>
 		</section>
 
 		<section id="tab-library" class="hidden">
