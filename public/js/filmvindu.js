@@ -626,6 +626,7 @@ async function openMovie(movie) {
 			<div class="min-w-0">
 				<h2 class="text-xl font-bold leading-tight pr-10">${esc(movie.title)}</h2>
 				<div class="text-slate-400 text-sm">${esc(movie.year ?? '')}<span id="modal-genres"></span><button type="button" id="genre-edit" class="hidden -my-3 ml-0.5 px-2 py-3 text-slate-500 hover:text-amber-300" aria-label="Rett sjangrene">✎</button></div>
+				<div id="modal-tags"></div>
 				<div id="lib-badge"></div>
 				<div id="lib-add-box"></div>
 				<div id="lib-remove-box"></div>
@@ -635,6 +636,7 @@ async function openMovie(movie) {
 		</div>
 
 		<div id="genre-editor" class="hidden"></div>
+		<div id="tag-editor" class="hidden"></div>
 
 		<div id="credits" data-for="${mt}:${movie.id}" class="mt-4 text-sm text-slate-400">Henter medvirkende…</div>
 
@@ -679,6 +681,7 @@ async function openMovie(movie) {
 	}
 
 	$('#genre-edit').addEventListener('click', () => openGenreEditor(movie, mt));
+	initModalTags(movie, mt);
 	initModalLists(movie, mt);
 	initLibAdd(movie, mt);
 	initFilmComments(movie, mt);

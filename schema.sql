@@ -377,3 +377,14 @@ CREATE TABLE IF NOT EXISTS genre_edits (
   edited_at  TEXT    NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (media_type, tmdb_id)
 );
+
+-- Tagger på filmer (punkt 254): appens egne merkelapper ved siden av sjangrene, f.eks. «Director's cut». Felles for alle brukere.
+CREATE TABLE IF NOT EXISTS film_tags (
+  media_type TEXT    NOT NULL CHECK (media_type IN ('movie', 'tv')),
+  tmdb_id    INTEGER NOT NULL,
+  tag        TEXT    NOT NULL,
+  added_by   TEXT    NOT NULL,
+  added_at   TEXT    NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (media_type, tmdb_id, tag)
+);
+CREATE INDEX IF NOT EXISTS film_tags_tag ON film_tags (tag);
