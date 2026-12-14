@@ -4,7 +4,7 @@
 /* ---------- Bibliotek (CLZ) ---------- */
 const FORMAT_FILTERS = ['4K UHD', 'Blu-ray', 'DVD', 'Digital'];
 // Bibliotek åpnes på «Alle» (fysisk og filsamling), punkt 220
-const lib = { view: 'grid', kind: '', q: '', format: '', review: false, tv: false, sort: 'title', decade: 0, director: '', genre: '', rating: '', lang: '', person: null, facets: null, lastKey: null, offset: 0, total: 0, timer: null };
+const lib = { view: 'grid', kind: '', q: '', format: '', review: false, tv: false, sort: 'title', decade: 0, director: '', genre: '', rating: '', lang: '', tag: '', person: null, facets: null, lastKey: null, offset: 0, total: 0, timer: null };
 const firstDirector = (d) => String(d ?? '').split('|')[0].trim();
 
 const fmtLabel = (f) => (f === 'Digital' ? 'Fil' : f);
@@ -162,7 +162,7 @@ function ratingFits(v, rating) {
 	return rating >= lo && rating < hi;
 }
 const facetState = {}; // nøkkel ('seen', 'want', 'list') -> { genre, dir, rating, lang }
-const facetsOf = (key) => (facetState[key] ??= { genre: '', dir: '', rating: '', lang: '' });
+const facetsOf = (key) => (facetState[key] ??= { genre: '', dir: '', rating: '', lang: '', tag: '' });
 // Norsk navn på et originalspråk (ISO 639-1, «ja» → «Japansk») fra nettleseren; ukjente koder vises som de er (punkt 219)
 let langNames = null;
 function langName(code) {
@@ -180,12 +180,14 @@ function facetFits(r, f, ratingOf, skip = '') {
 		(skip === 'genre' || !f.genre || splitNames(r.genres).includes(f.genre)) &&
 		(skip === 'dir' || !f.dir || splitNames(r.director).includes(f.dir)) &&
 		(skip === 'lang' || !f.lang || r.language === f.lang) &&
+		(skip === 'tag' || !f.tag || splitNames(r.tags).includes(f.tag)) &&
 		(skip === 'rating' || ratingFits(f.rating, ratingOf(r)))
 	);
 }
 // Nedtrekkene som HTML. genres/directors/languages: [{ name, n }]; ratingCount(v) gir antall eller null (Bibliotek teller ikke karakterer).
 // Språknedtrekket (punkt 219) vises bare når minst én film har kjent originalspråk (fra «Hent filminfo»).
-function facetSelectsHtml(f, genres, directors, ratingCount = () => null, ratingLabel = 'Alle karakterer', languages = []) {
+// Taggmenyen (punkt 254) vises bare når minst én film i listen har en tagg.
+function facetSelectsHtml(f, genres, directors, ratingCount = () => null, ratingLabel = 'Alle karakterer', languages = [], tags = []) {
 	const sel = 'min-w-0 w-full rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-sm';
 	const opt = (v, label, n, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(label)}${n != null ? ` (${n})` : ''}</option>`;
 	const keep = (list, v) => (v && !list.some((x) => x.name === v) ? [...list, { name: v, n: 0 }] : list); // valgt verdi vises selv om den gir 0
@@ -196,9 +198,13 @@ function facetSelectsHtml(f, genres, directors, ratingCount = () => null, rating
 	const langSel = l.length
 		? `<select data-facet="lang" class="${sel}" title="Originalspråk (antall filmer)">${opt('', 'Alle språk', null, !f.lang)}${l.map((x) => opt(x.name, x.label, x.n, f.lang === x.name)).join('')}</select>`
 		: '';
+	const t = keep(tags, f.tag);
+	const tagSel = t.length
+		? `<select data-facet="tag" class="${sel}" title="Tagg (antall filmer)">${opt('', 'Alle tagger', null, !f.tag)}${t.map((x) => opt(x.name, x.name, x.n, f.tag === x.name)).join('')}</select>`
+		: '';
 	return `<select data-facet="genre" class="${sel}" title="Sjanger">${opt('', 'Alle sjangre', null, !f.genre)}${g.map((x) => opt(x.name, x.label, x.n, f.genre === x.name)).join('')}</select>
 		<select data-facet="dir" class="${sel}" title="Regissør (antall filmer)">${opt('', 'Alle regissører', null, !f.dir)}${d.map((x) => opt(x.name, x.name, x.n, f.dir === x.name)).join('')}</select>
-		<select data-facet="rating" class="${sel}" title="Karakter">${opt('', ratingLabel, null, !f.rating)}<optgroup label="Grupper">${r(RATING_GROUPS)}</optgroup><optgroup label="Enkeltkarakter">${r(RATING_SINGLE)}</optgroup>${opt('none', 'Uten karakter', ratingCount('none'), f.rating === 'none')}</select>${langSel}`;
+		<select data-facet="rating" class="${sel}" title="Karakter">${opt('', ratingLabel, null, !f.rating)}<optgroup label="Grupper">${r(RATING_GROUPS)}</optgroup><optgroup label="Enkeltkarakter">${r(RATING_SINGLE)}</optgroup>${opt('none', 'Uten karakter', ratingCount('none'), f.rating === 'none')}</select>${langSel}${tagSel}`;
 }
 // Tegner nedtrekkene for en liste i nettleseren (Sett, Vil se, egne lister) og gir radene som passer.
 // Antallene i hvert nedtrekk regnes ut fra de andre valgene, så de alltid stemmer med det man får.
@@ -212,7 +218,7 @@ function renderFacets(el, key, rows, ratingOf, ratingLabel) {
 	const forRating = rows.filter((r) => facetFits(r, f, ratingOf, 'rating'));
 	const ratingCount = (v) => forRating.filter((r) => ratingFits(v, ratingOf(r))).length;
 	const langs = count('lang', (r) => (r.language ? [r.language] : []));
-	el.innerHTML = rows.length ? facetSelectsHtml(f, count('genre', (r) => splitNames(r.genres)), count('dir', (r) => splitNames(r.director)), ratingCount, ratingLabel, langs) : '';
+	el.innerHTML = rows.length ? facetSelectsHtml(f, count('genre', (r) => splitNames(r.genres)), count('dir', (r) => splitNames(r.director)), ratingCount, ratingLabel, langs, count('tag', (r) => splitNames(r.tags))) : '';
 	return rows.filter((r) => facetFits(r, f, ratingOf));
 }
 // Endring i et nedtrekk: lagres i facetState[key] og listen tegnes på nytt
@@ -296,7 +302,7 @@ function renderDecades() {
 function renderLibFacets() {
 	const el = $('#lib-facets');
 	if (!lib.facets) return void (el.innerHTML = '');
-	el.innerHTML = facetSelectsHtml({ genre: lib.genre, dir: lib.person ? '' : lib.director, rating: lib.rating, lang: lib.lang }, lib.facets.genres ?? [], lib.facets.directors ?? [], undefined, 'Alle karakterer (snitt)', lib.facets.languages ?? []);
+	el.innerHTML = facetSelectsHtml({ genre: lib.genre, dir: lib.person ? '' : lib.director, rating: lib.rating, lang: lib.lang, tag: lib.tag }, lib.facets.genres ?? [], lib.facets.directors ?? [], undefined, 'Alle karakterer (snitt)', lib.facets.languages ?? [], lib.facets.tags ?? []);
 }
 function renderDirChip() {
 	const label = lib.person ? `${(ROLE_LABEL[lib.person.role] || '').replace(/^./, (ch) => ch.toUpperCase())}: ${lib.person.name}` : lib.director ? `Regissør: ${lib.director}` : '';
@@ -429,6 +435,7 @@ async function loadLibrary(reset) {
 		if (lib.genre) params.set('genre', lib.genre);
 		if (lib.rating) params.set('rating', lib.rating);
 		if (lib.lang) params.set('lang', lib.lang);
+		if (lib.tag) params.set('tag', lib.tag);
 		if (lib.person) {
 			params.set('person', String(lib.person.id));
 			params.set('role', lib.person.role);
@@ -441,7 +448,7 @@ async function loadLibrary(reset) {
 		lib.offset += results.length;
 		$('#lib-status').textContent = lib.total
 			? `${lib.total} filmer`
-			: lib.q || lib.person || lib.director || lib.genre || lib.rating || lib.lang || lib.format || lib.decade || lib.review || lib.tv
+			: lib.q || lib.person || lib.director || lib.genre || lib.rating || lib.lang || lib.tag || lib.format || lib.decade || lib.review || lib.tv
 				? 'Ingen filmer passer søket og filtrene.'
 				: canEditLib()
 					? 'Ingen filmer i biblioteket ditt ennå. Legg til med «Legg til film» over, eller importer fra CLZ eller Plex under «Importer ▾» nederst. Andres biblioteker kan velges i menyen.'
@@ -489,7 +496,7 @@ $('#lib-q').addEventListener('input', (e) => {
 // Alle filtre tilbake til «Alle» (punkt 220): brukes når man bytter til et annet bibliotek (sitt eget eller en annens).
 // Søketekst og sortering beholdes.
 function resetLibFilters() {
-	Object.assign(lib, { kind: '', format: '', review: false, tv: false, decade: 0, director: '', genre: '', rating: '', lang: '', person: null, facets: null });
+	Object.assign(lib, { kind: '', format: '', review: false, tv: false, decade: 0, director: '', genre: '', rating: '', lang: '', tag: '', person: null, facets: null });
 }
 $('#lib-kinds').addEventListener('click', (e) => {
 	const b = e.target.closest('button');
@@ -535,6 +542,7 @@ $('#lib-facets').addEventListener('change', (e) => {
 	if (s.dataset.facet === 'genre') lib.genre = s.value;
 	else if (s.dataset.facet === 'rating') lib.rating = s.value;
 	else if (s.dataset.facet === 'lang') lib.lang = s.value;
+	else if (s.dataset.facet === 'tag') lib.tag = s.value;
 	else {
 		lib.director = s.value;
 		lib.person = null;

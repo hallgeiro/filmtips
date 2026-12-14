@@ -74,6 +74,9 @@ app.get('/api/library', async (c) => {
 	// Sjanger (punkt 180): hele navnet mellom skilletegnene, så «Drama» ikke treffer «Historical Drama»
 	const genre = (c.req.query('genre') ?? '').trim()
 	if (genre) (where.push("(' | ' || genres || ' | ') LIKE ?"), args.push(`% | ${genre} | %`))
+	// Tagg (punkt 254): filmer med taggen i film_tags
+	const tag = (c.req.query('tag') ?? '').trim()
+	if (tag) (where.push('EXISTS (SELECT 1 FROM film_tags t WHERE t.media_type = library.media_type AND t.tmdb_id = library.tmdb_id AND t.tag = ?)'), args.push(tag))
 	// Originalspråk (punkt 219): ISO 639-1 fra film_info («Hent filminfo»)
 	const lang = (c.req.query('lang') ?? '').trim()
 	if (/^[a-z]{2,3}$/.test(lang))
@@ -121,7 +124,8 @@ app.get('/api/library', async (c) => {
 	const [rows, count] = await Promise.all([
 		c.env.DB.prepare(
 			`SELECT id, owner, title, year, director, genres, formats, runtime, added_date, tmdb_id, tmdb_title, poster_path, media_type, collection, match, episode, manual,
-		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = library.tmdb_id AND r.media_type = library.media_type) AS avg_rating
+		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = library.tmdb_id AND r.media_type = library.media_type) AS avg_rating,
+		        (SELECT group_concat(t.tag, '|') FROM film_tags t WHERE t.media_type = library.media_type AND t.tmdb_id = library.tmdb_id) AS tags
 		 FROM library ${w} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
 		)
 			.bind(...args, limit, offset)
@@ -143,7 +147,7 @@ export const KIND_SQL: Record<string, string> = {
 app.get('/api/library/facets', async (c) => {
 	const kind = KIND_SQL[c.req.query('kind') ?? ''] ?? '1'
 	const owner = await viewLib(c)
-	const [dec, rows, langs] = await Promise.all([
+	const [dec, rows, langs, tags] = await Promise.all([
 		c.env.DB.prepare(`SELECT (year / 10) * 10 AS decade, COUNT(*) AS n FROM library WHERE owner = ? AND year > 0 AND ${kind} GROUP BY decade ORDER BY decade`)
 			.bind(owner)
 			.all(),
@@ -157,6 +161,13 @@ app.get('/api/library/facets', async (c) => {
 		)
 			.bind(owner)
 			.all<{ name: string; n: number }>(),
+		// Tagger (punkt 254)
+		c.env.DB.prepare(
+			`SELECT t.tag AS name, COUNT(DISTINCT library.id) AS n FROM library JOIN film_tags t ON t.media_type = library.media_type AND t.tmdb_id = library.tmdb_id
+			 WHERE owner = ? AND ${kind} GROUP BY t.tag ORDER BY n DESC, name`,
+		)
+			.bind(owner)
+			.all<{ name: string; n: number }>(),
 	])
 	const genres = new Map<string, number>()
 	const directors = new Map<string, number>()
@@ -165,7 +176,7 @@ app.get('/api/library/facets', async (c) => {
 		for (const d of new Set(String(r.director ?? '').split('|').map((x) => x.trim()).filter(Boolean))) directors.set(d, (directors.get(d) ?? 0) + r.n)
 	}
 	const sorted = (m: Map<string, number>) => [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'nb')).map(([name, n]) => ({ name, n }))
-	return c.json({ decades: dec.results, genres: sorted(genres), directors: sorted(directors), languages: langs.results })
+	return c.json({ decades: dec.results, genres: sorted(genres), directors: sorted(directors), languages: langs.results, tags: tags.results })
 })
 
 // Last ned ditt eget bibliotek som CSV (punkt 165; hele databasen kan bare admin ta kopi av og gjenopprette).

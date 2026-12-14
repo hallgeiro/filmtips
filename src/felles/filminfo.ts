@@ -28,6 +28,7 @@ export const filmInfoCols = (a: string) => `COALESCE((SELECT MAX(l.runtime) FROM
 		        COALESCE((SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = ${a}.tmdb_id AND l.media_type = ${a}.media_type AND l.director <> ''), NULLIF(fi.director, '')) AS director,
 		        COALESCE((SELECT MAX(l.genres) FROM library l WHERE l.tmdb_id = ${a}.tmdb_id AND l.media_type = ${a}.media_type AND l.genres <> ''), NULLIF(fi.genres, '')) AS genres,
 		        NULLIF(fi.language, '') AS language, fi.seasons AS seasons, fi.episodes AS episodes,
+		        (SELECT group_concat(t.tag, '|') FROM film_tags t WHERE t.media_type = ${a}.media_type AND t.tmdb_id = ${a}.tmdb_id) AS tags,
 		        fi.fetched_at AS info_at,`
 export const filmInfoJoin = (a: string) => `LEFT JOIN film_info fi ON fi.media_type = ${a}.media_type AND fi.tmdb_id = ${a}.tmdb_id`
 
