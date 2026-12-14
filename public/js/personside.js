@@ -106,7 +106,8 @@ function renderDirector() {
 
 // «Strømmes nå» (punkt 243): personens filmer og TV-serier som ligger i en lagret Stream-katalog, med tjenestens logo.
 // Bare tjenester noen har åpnet i Stream er med. Hentes etter at siden er tegnet; vises ikke når ingen er funnet.
-const dirStream = { id: null, items: null, all: false };
+// Sammenfoldet som standard (eieren 2026-12-14, punkt 256): bare én linje med antall og logoene til tjenestene; trykk folder ut.
+const dirStream = { id: null, items: null, all: false, open: false };
 function dirStreamHtml() {
 	const items = dirStream.id === dirState.data?.person?.id ? dirStream.items : null;
 	if (!items?.length) return '';
@@ -119,15 +120,22 @@ function dirStreamHtml() {
 			.join('');
 	const chip = (m) =>
 		`<button data-movie='${esc(JSON.stringify({ id: m.id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}' class="dir-film flex items-center gap-1.5 rounded-full bg-slate-800 py-1 pl-1 pr-3 text-xs text-slate-200 hover:ring-2 hover:ring-amber-400">${logos(m)}<span>${esc(m.title)}${m.year ? ` (${esc(m.year)})` : ''}${m.media_type === 'tv' ? ' · TV' : ''}</span></button>`;
-	return `<div class="mt-3 rounded-xl border border-slate-700 p-3">
-		<div class="text-sm font-semibold">${ik('tv')} Strømmes nå <span class="font-normal text-slate-400">(${items.length})</span></div>
-		<div class="mt-2 flex flex-wrap gap-1.5">${shown.map(chip).join('')}${items.length > shown.length ? `<button data-dir-stream-all class="rounded-full px-3 py-1 text-xs text-amber-300">Vis alle ${items.length}</button>` : ''}</div>
+	// Logoene til tjenestene (én gang hver) i den sammenfoldede linjen
+	const services = [...new Set(items.flatMap((m) => m.providers))].slice(0, 6);
+	const serviceLogos = logos({ providers: services });
+	return `<div class="mt-3 rounded-xl border border-slate-700">
+		<button data-dir-stream-toggle aria-expanded="${dirStream.open}" class="flex min-h-[44px] w-full items-center gap-2 px-3 py-2 text-left text-sm font-semibold">
+			${ik('tv')} Strømmes nå <span class="font-normal text-slate-400">(${items.length})</span>
+			${dirStream.open ? '' : `<span class="flex min-w-0 gap-1 overflow-hidden">${serviceLogos}</span>`}
+			<span class="ml-auto text-slate-400">${dirStream.open ? '▴' : '▾'}</span>
+		</button>
+		${dirStream.open ? `<div class="flex flex-wrap gap-1.5 px-3 pb-3">${shown.map(chip).join('')}${items.length > shown.length ? `<button data-dir-stream-all class="rounded-full px-3 py-1 text-xs text-amber-300">Vis alle ${items.length}</button>` : ''}</div>` : ''}
 	</div>`;
 }
 async function loadDirStream() {
 	const id = dirState.data?.person?.id;
 	if (!id || dirStream.id === id) return;
-	Object.assign(dirStream, { id, items: null, all: false });
+	Object.assign(dirStream, { id, items: null, all: false, open: false });
 	try {
 		if (!streamUi.providers) streamUi.providers = (await api('/api/stream/providers')).results;
 		const r = await api(`/api/stream/person/${encodeURIComponent(id)}`);
@@ -255,6 +263,11 @@ $('#modal-body').addEventListener('click', (e) => {
 		return;
 	}
 	if (e.target.closest('[data-film-back]')) return returnToDirector();
+	if (e.target.closest('[data-dir-stream-toggle]')) {
+		dirStream.open = !dirStream.open;
+		$('#dir-stream').innerHTML = dirStreamHtml();
+		return;
+	}
 	if (e.target.closest('[data-dir-stream-all]')) {
 		dirStream.all = true;
 		$('#dir-stream').innerHTML = dirStreamHtml();
