@@ -540,7 +540,35 @@ async function renderAccess() {
 					</table>
 				</div>
 				<p data-ac-status class="mt-1 text-xs text-slate-500"></p>
+				<form data-ac-new class="mt-3 border-t border-slate-700 pt-3">
+					<b class="text-slate-100">Ny bruker</b>
+					<p class="mt-1 text-xs text-slate-500">Personen velger navnet på innloggingssiden og lager PIN selv første gang. Navn kan ikke endres eller slettes senere.</p>
+					<div class="mt-2 flex flex-wrap items-center gap-2">
+						<input name="username" required maxlength="30" placeholder="Navn" autocomplete="off" class="min-w-0 flex-1 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5" />
+						<input name="initials" maxlength="4" placeholder="Initialer" autocomplete="off" class="w-24 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 uppercase" />
+					</div>
+					<div class="mt-2 flex flex-wrap gap-x-3">${areas.map((a) => `<label class="inline-flex min-h-[44px] items-center gap-1.5 cursor-pointer"><input type="checkbox" name="area" value="${a.key}" checked class="h-4 w-4 accent-amber-400" />${esc(a.label)}</label>`).join('')}</div>
+					<button class="mt-1 rounded-lg bg-amber-400 px-4 min-h-[44px] font-semibold text-slate-900">${ik('plus')} Legg til bruker</button>
+					<p data-ac-new-status class="mt-1 text-xs text-slate-500"></p>
+				</form>
 			</div>`;
+		const form = box.querySelector('[data-ac-new]');
+		form.addEventListener('submit', async (e) => {
+			e.preventDefault();
+			const status = form.querySelector('[data-ac-new-status]');
+			const boxes = [...form.querySelectorAll('[name=area]')];
+			try {
+				const r = await api('/api/admin/users', {
+					method: 'POST',
+					body: JSON.stringify({ username: form.elements.username.value, initials: form.elements.initials.value, blocked: boxes.filter((b) => !b.checked).map((b) => b.value) }),
+				});
+				await refreshConfig();
+				await renderAccess();
+				$('#access-box').querySelector('[data-ac-status]').textContent = `${r.username} er lagt til. Personen velger navnet på innloggingssiden og lager PIN.`;
+			} catch (err) {
+				status.textContent = err.message;
+			}
+		});
 	} catch (err) {
 		box.innerHTML = `<p class="mt-2 text-sm text-red-400">${esc(err.message)}</p>`;
 	}

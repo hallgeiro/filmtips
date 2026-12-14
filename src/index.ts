@@ -9,7 +9,7 @@
 // - resten kommer i samme rekkefølge som i den gamle filen
 import { Hono } from 'hono'
 import { ChatRoom } from './chat'
-import { kreverInnlogging } from './felles/tilgang'
+import { kreverInnlogging, lastBrukere } from './felles/tilgang'
 import { omradeSperre, utenBibliotek } from './felles/omrader'
 import { engelskeTitler } from './felles/titler'
 import type { Bindings } from './felles/typer'
@@ -45,6 +45,9 @@ app.use('/api/*', async (c, next) => {
 	c.res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
 	c.res.headers.set('Content-Security-Policy', "default-src 'none'; img-src 'self'; frame-ancestors 'none'")
 })
+
+// Brukere lagt til i appen (punkt 268) leses før alle ruter, også innloggingen
+app.use('/api/*', lastBrukere)
 
 // Åpne ruter: logg ut, innlogging med PIN, navn med PIN og versjon
 app.route('/', apne)
