@@ -54,7 +54,7 @@ const fmtDate = (s) =>
 	new Date(s.replace(' ', 'T') + 'Z').toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' });
 const dice = (n) => `${ik('star', 'ik-fylt')} ${String(n).replace('.', ',')}/10`;
 
-// Tekst til sammenligning i søk (punkt 245 og 248): små bokstaver, uten aksenter og tegn, som norm() i Workeren.
+// Tekst til sammenligning i søk (punkt 245 og 252): små bokstaver, uten aksenter og tegn, som norm() i Workeren.
 // «Tarzan’s», «Tarzan's» og «tarzan s» blir like, og «Amélie» finnes med «amelie».
 const textKey = (s) =>
 	String(s ?? '')

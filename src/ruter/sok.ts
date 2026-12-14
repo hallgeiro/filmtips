@@ -21,7 +21,7 @@ app.get('/api/search', async (c) => {
 })
 
 app.get('/api/search/people', async (c) => {
-	const q = plainQuery(c.req.query('q') ?? '') // «O’Connor» = «O'Connor» (punkt 248)
+	const q = plainQuery(c.req.query('q') ?? '') // «O’Connor» = «O'Connor» (punkt 252)
 	if (q.length < 3 || IMDB_RE.test(q)) return c.json({ results: [] })
 	try {
 		const d = await tmdb(c, '/search/person', { query: q, language: 'en-US', include_adult: 'false' }, 3600)
@@ -155,6 +155,15 @@ app.get('/api/director', async (c) => {
 				const cr = await tmdb(c, `/movie/${filmId}/credits`, {}, 86400)
 				const dirs = roles.flatMap((r) => peopleInRole(cr, r))
 				const person = dirs.find((p) => norm(p.name) === norm(name)) ?? dirs.find((p) => last(p.name) === last(name)) ?? (dirs.length === 1 ? dirs[0] : null)
+				if (person) id = person.id
+			} catch {}
+		}
+		if (!id && filmId && c.req.query('kind') === 'tv') {
+			// Trykket fra en TV-serie (punkt 248): finn personen blant seriens skuespillere og stab (alle sesonger)
+			try {
+				const d = await tmdb(c, `/tv/${filmId}/aggregate_credits`, {}, 86400)
+				const people = [...((d.cast ?? []) as any[]), ...((d.crew ?? []) as any[])].filter((p) => p?.id && p?.name)
+				const person = people.find((p) => norm(p.name) === norm(name)) ?? people.find((p) => last(p.name) === last(name))
 				if (person) id = person.id
 			} catch {}
 		}
