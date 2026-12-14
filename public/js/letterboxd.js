@@ -45,7 +45,8 @@ function parseLetterboxd(text, fileName) {
 		.sort((a, b) => a.pos - b.pos);
 	return { title: title.slice(0, 100), description: description.slice(0, 500), films };
 }
-const lb = { data: null, found: null };
+const lb = { data: null, found: null, src: 'lb' };
+const lbSource = () => (lb.src === 'imdb' ? 'IMDb' : 'Letterboxd');
 // Filmer som ikke ble funnet, legges i «Å rette» (200 per kall). Gir antallet som ble lagt til.
 async function saveLbUnmatched(kind, items, extra = {}) {
 	let added = 0;
@@ -188,7 +189,7 @@ async function saveLbSeen(btn) {
 			for (const k in sum) sum[k] += r[k] || 0;
 		}
 		const missing = lb.found.filter((f) => !f.hit).map((f) => ({ name: f.name, year: f.year, rating: f.rating, dates: f.dates, seen_at: f.seen_at }));
-		const fixed = missing.length ? await saveLbUnmatched('seen', missing, { source: 'Letterboxd' }).catch(() => 0) : 0;
+		const fixed = missing.length ? await saveLbUnmatched('seen', missing, { source: lbSource() }).catch(() => 0) : 0;
 		status.textContent = '';
 		closeModal(true);
 		alert(`Ferdig.\n${sum.new_seen} filmer nye som sett, ${sum.new_ratings} nye karakterer og ${sum.new_viewings} nye visninger.\n(Det som fantes fra før, er ikke endret.)${fixed ? `\n${fixed} som ikke ble funnet, er lagt i «Å rette».` : ''}`);
@@ -218,6 +219,7 @@ $('#lbw-file').addEventListener('change', async (e) => {
 	const iD = h.indexOf('Date'), iN = h.indexOf('Name'), iY = h.indexOf('Year');
 	const added = new Map(rows.filter((r) => r !== h && r[iN]).map((r) => [`${r[iN].trim().toLowerCase()}|${Number(r[iY]) || 0}`, r[iD]]));
 	d.films.forEach((f) => (f.added = added.get(`${f.name.toLowerCase()}|${f.year}`) || null));
+	lb.src = 'lb';
 	lb.mode = 'want';
 	lb.data = d;
 	lb.found = null;
@@ -240,7 +242,7 @@ async function saveLbWant(btn) {
 			added += r.added || 0;
 		}
 		const missing = lb.found.filter((f) => !f.hit).map((f) => ({ name: f.name, year: f.year, added: f.added }));
-		const fixed = missing.length ? await saveLbUnmatched('want', missing, { source: 'Letterboxd' }).catch(() => 0) : 0;
+		const fixed = missing.length ? await saveLbUnmatched('want', missing, { source: lbSource() }).catch(() => 0) : 0;
 		status.textContent = '';
 		closeModal(true);
 		alert(`Ferdig. ${added} filmer lagt på «Vil se».${items.length - added ? `\n${items.length - added} sto der fra før.` : ''}${fixed ? `\n${fixed} som ikke ble funnet, er lagt i «Å rette».` : ''}`);
@@ -261,6 +263,7 @@ $('#lbs-file').addEventListener('change', async (e) => {
 	if (!me) return alert('Velg navnet ditt øverst først.');
 	const d = await parseLbSeenFiles(files);
 	if (!d.films.length) return alert('Fant ingen filmer. Velg watched.csv, ratings.csv og/eller diary.csv fra Letterboxd-eksporten (hold Ctrl/Cmd for å velge flere).');
+	lb.src = 'lb';
 	lb.mode = 'seen';
 	lb.data = d;
 	lb.found = null;
@@ -279,6 +282,7 @@ $('#lb-file').addEventListener('change', async (e) => {
 	if (!me) return alert('Velg navnet ditt øverst først; listen blir din.');
 	const d = parseLetterboxd(await file.text(), file.name);
 	if (!d || !d.films.length) return alert('Fant ingen filmer i filen. Velg en liste fra mappen «lists» i Letterboxd-eksporten (f.eks. lists/min-liste.csv).');
+	lb.src = 'lb';
 	lb.mode = 'list';
 	lb.data = d;
 	lb.found = null;
@@ -296,13 +300,14 @@ $('#modal-body').addEventListener('click', async (e) => {
 			for (let i = 0; i < films.length; i += 8) {
 				const part = films.slice(i, i + 8);
 				const msg = `Finner filmene hos TMDB… ${i} av ${films.length}`;
+				const url = lb.src === 'imdb' ? '/api/import/imdb/match' : '/api/import/letterboxd/match'; // IMDb: oppslag på IMDb-koden
 				status.textContent = msg;
 				$('#lb-msg').textContent = msg;
 				let r;
 				try {
-					r = await api('/api/import/letterboxd/match', { method: 'POST', body: JSON.stringify({ items: part }) });
+					r = await api(url, { method: 'POST', body: JSON.stringify({ items: part }) });
 				} catch {
-					r = await api('/api/import/letterboxd/match', { method: 'POST', body: JSON.stringify({ items: part }) }); // ett nytt forsøk
+					r = await api(url, { method: 'POST', body: JSON.stringify({ items: part }) }); // ett nytt forsøk
 				}
 				part.forEach((f, j) => found.push({ ...f, hit: r.results[j]?.tmdb_id ? r.results[j] : null }));
 			}
