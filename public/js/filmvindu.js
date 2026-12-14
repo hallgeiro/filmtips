@@ -9,7 +9,7 @@ let dirScroll = 0;
 function closeModal(force = false) {
 	if (force !== true && filmFromDirector && currentModalMovie && dirState.data) return returnToDirector();
 	filmFromDirector = false;
-	$('#trailer iframe')?.remove(); // stopp traileren (punkt 258)
+	$('#trailer iframe')?.remove(); // stopp traileren (punkt 260)
 	$('#modal').classList.add('hidden');
 	document.body.classList.remove('overflow-hidden');
 	if (!$('#tab-stream').classList.contains('hidden')) refreshStreamMarks(); // Sett / Vil se kan være endret i vinduet
@@ -613,7 +613,7 @@ async function openEpisode(m) {
 	}
 }
 
-// Trailer (punkt 258): et lite bilde med ▶ under beskrivelsen. Trykk utvider det til full bredde og spiller
+// Trailer (punkt 260): et lite bilde med ▶ under beskrivelsen. Trykk utvider det til full bredde og spiller
 // traileren der (youtube-nocookie), som hos Letterboxd. «YouTube ↗» åpner videoen på YouTube.
 // Vises bare når TMDB har en trailer eller teaser på YouTube.
 function initTrailer(movie, mt) {

@@ -1,6 +1,6 @@
 # Sikkerhetshoder for sidene og filene i public/ (punkt 161). API-svarene får sine i src/index.ts.
 # CSP: bare skript fra appen selv (og strekkodeleseren fra unpkg, som lastes ved skanning), bilder fra TMDB
-# (og trailerbilder fra YouTube, punkt 258), trailere bare fra youtube-nocookie.com i en iframe,
+# (og trailerbilder fra YouTube, punkt 260), trailere bare fra youtube-nocookie.com i en iframe,
 # kall bare til appen selv, og siden kan ikke bygges inn i andre sider.
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self' https://unpkg.com/html5-qrcode@2.3.8/; style-src 'self' 'unsafe-inline'; img-src 'self' https://image.tmdb.org https://i.ytimg.com data: blob:; frame-src https://www.youtube-nocookie.com; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'

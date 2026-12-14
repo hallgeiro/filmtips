@@ -227,7 +227,7 @@ app.get('/api/tv/:id/credits', (c) => credits(c, 'tv'))
 app.get('/api/movie/:id/providers', (c) => providers(c, 'movie'))
 app.get('/api/tv/:id/providers', (c) => providers(c, 'tv'))
 
-// Trailer fra YouTube (punkt 258)
+// Trailer fra YouTube (punkt 260)
 app.get('/api/movie/:id/trailer', (c) => trailer(c, 'movie'))
 app.get('/api/tv/:id/trailer', (c) => trailer(c, 'tv'))
 

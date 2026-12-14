@@ -1,4 +1,4 @@
-import { genreEdit } from './sjangre'
+import { genreEdit, genreRules, stripGenres } from './sjangre'
 import { tmdb } from './tmdb'
 import type { Ctx } from './typer'
 
@@ -58,6 +58,12 @@ export async function filmInfoFor(c: Ctx, kind: 'movie' | 'tv', id: number): Pro
 		// Sjangre som en bruker har rettet (punkt 246), gjelder foran TMDB
 		const edit = await genreEdit(c, kind, id)
 		if (edit) value.genres = edit.genres
+		// Sjangre som er flyttet til tagger eller fjernet (punkt 258)
+		const rules = await genreRules(c)
+		const stripped = stripGenres(value.genres, rules)
+		value.genres = stripped.genres
+		for (const t of stripped.tags)
+			await c.env.DB.prepare(`INSERT OR IGNORE INTO film_tags (media_type, tmdb_id, tag, added_by) VALUES (?, ?, ?, 'regel')`).bind(kind, id, t).run().catch(() => {})
 		// Land som ISO-koder «US|GB» ('' = ingen oppgitt), originalspråk «en», TMDB-snitt 0–10 og antall stemmer
 		const countries = [...new Set(lands.map((x) => String(x ?? '').toUpperCase()).filter((x) => /^[A-Z]{2}$/.test(x)))].join('|')
 		const language = /^[a-z]{2,3}$/.test(String(d.original_language ?? '')) ? String(d.original_language) : ''

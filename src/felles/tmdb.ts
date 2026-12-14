@@ -228,7 +228,7 @@ export async function credits(c: Ctx, kind: 'movie' | 'tv') {
 	}
 }
 
-// Trailer i filmvinduet (punkt 258): beste YouTube-video fra TMDB (/videos). Trailer før teaser, offisiell før
+// Trailer i filmvinduet (punkt 260): beste YouTube-video fra TMDB (/videos). Trailer før teaser, offisiell før
 // uoffisiell, engelsk eller norsk før andre språk, og den eldste først (den opprinnelige traileren, ikke en
 // nyutgivelse). Finnes ingen på engelsk/norsk, prøves filmens originalspråk (f.eks. japansk).
 export type Trailer = { key: string; name: string; lang: string | null }

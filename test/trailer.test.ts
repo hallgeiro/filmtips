@@ -1,4 +1,4 @@
-// Trailer i filmvinduet (punkt 258): beste YouTube-video fra TMDB, med originalspråket som reserve.
+// Trailer i filmvinduet (punkt 260): beste YouTube-video fra TMDB, med originalspråket som reserve.
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { pickTrailer } from '../src/felles/tmdb'
 import { api, lagSkjema, loggInn } from './hjelp'
