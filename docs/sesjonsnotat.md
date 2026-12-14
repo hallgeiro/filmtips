@@ -6,6 +6,7 @@ Skrevet 2026-12-09, sist oppdatert ved slutten av åttende økt 2026-12-14 (punk
 
 **Claude: si dette til Hallgeir først, før noe annet.** Hold det kort, og vis to-do-listen for både Filmtip og Samler (se også `docs/todo.md` i `hallgeiro/cd-samling`).
 
+00. **Redigerbare sjangre (punkt 246, niende økt 2026-12-14):** «✎» etter sjangrene i filmvinduet, felles for alle. Tabellen `genre_edits` laget i D1 av Claude 2026-12-14 etter eierens ja (sjekket: finnes, 0 rader), deretter PR #230 slått sammen. Spør om eieren har prøvd å rette en film.
 0. **Søk på «Tarzan» (punkt 242 og 245, niende økt 2026-12-14):** 40 treff med «Vis flere treff» og ’ som ' er live (eieren: «Tarzan søket virker»). Gruppering etter treff og menyen «Rekkefølge» (punkt 245) er i egen pull request; spør om resultatene nå er lette å lese.
 1. **Gjort og slått sammen 2026-12-14 (alt etter eierens ja, «Tester» og «Workers Builds» grønne):**
    - Stream for hele katalogen i D1 (punkt 229, PR #212): «Skjul sette», sortering og flere tjenester gjelder alle filmene. **Ikke bekreftet:** spør hvor lang tid første henting tar (f.eks. Netflix) og om tallene ser riktige ut.
@@ -121,6 +122,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 | Plakatvisning på personsider (174) | ▦/☰ ved sorteringsknappene på personsiden, samme valg (`lib.view`) som resten av appen; plakatkort som i lister, med bidrag og rollenavn; årsoverskrifter bare i listevisning | Slått sammen (PR #154) 2026-12-12, «Workers Builds» grønn og ny `app.js` ute på siden (sjekket). **Ikke bekreftet av eieren** |
 | Rette hjørner på alle plakater | Også filmvinduet, radvisning, søketreff, filmkveld og ønskeliste har rette hjørner (175) | Slått sammen (PR #156) 2026-12-12, bygget grønt og ny `app.js` ute. **Ikke bekreftet av eieren** |
 | Hele plakaten i filmvinduet | Plakaten strekkes ikke lenger til tekstens høyde og beskjæres ikke; 2:3 med `self-start` (186) | Slått sammen (PR #170) 2026-12-12, bygget grønt og ny kode ute. **Ikke bekreftet av eieren** |
+| Redigerbare sjangre (246) | «✎» i filmvinduet: velg blant sjangrene i appen eller lag ny; felles for alle, overstyrer TMDB og CLZ. Ny tabell `genre_edits` | `genre_edits` laget i D1 2026-12-14 etter eierens ja, PR #230 slått sammen. Prøvd i vitest og Chromium med falsk TMDB, **ikke bekreftet live** |
 | Strømmekatalog «Stream» (222, 225) | Knappen «Stream» under søkefeltet i Søk (flyttet fra Lister i 225): velg norsk strømmetjeneste og se alle filmene der (TMDB discover, JustWatch), med sjanger, språk, sortering, «Skjul sette» og merkene Sett/Vil se | Slått sammen (PR #206 og #208) 2026-12-13 etter eierens ja; «Tester» og «Workers Builds» grønne, koden ute på filmtip.fun. **Ikke prøvd mot ekte TMDB** (Claudes nettleser er ikke logget inn); eieren bedt om å sjekke Filmoteket og NRK TV |
 | Backend delt opp (207) | `src/index.ts` delt i `src/felles/` og `src/ruter/`, koden flyttet uendret; se «Hvor ligger koden» i ARBEIDSLOGG | Slått sammen (PR #189) 2026-12-13 etter eierens ja; «Tester» og «Workers Builds» grønne, API-et svarer live (209). **Ikke bekreftet av eieren** i appen |
 | Appen delt opp (210) | `public/app.js` delt i 14 filer i `public/js/`, koden flyttet uendret; se «Hvor ligger koden (app)» i ARBEIDSLOGG | Slått sammen (PR #193) 2026-12-13 etter eierens ja; «Tester» og «Workers Builds» grønne, `js/navigasjon.js` ute på live-siden (212). Gammel og ny app gir lik HTML i Chromium. **Ikke bekreftet av eieren** |
@@ -387,6 +389,7 @@ Ingen pull requests står åpne ved slutten av sjette økt 2026-12-12 (siste: PR
 
 ## Lærdom fra økta
 
+- (2026-12-14) Sjangre leses fra `library.genres` først og så `film_info.genres` (`filmInfoCols`). En sjangerrettelse (`genre_edits`, punkt 246) skrives inn i begge; ny kode som skriver sjangre må bruke rettelsen (`genreEdit`/`applyGenreEdits` i `src/felles/sjangre.ts`), ellers forsvinner den.
 - (2026-12-14) TMDB gir 20 treff per side og rangerer etter popularitet. Vanlige ord som «Tarzan» har hundrevis av treff, så det man leter etter ligger ofte etter treff 20. Sjekk antall treff på themoviedb.org/search før du leter etter feil i tegnsettingen.
 
 - (2026-12-14) Filmtip og Samler deler profil ([profil.md](profil.md)). En endring i utseendet i den ene appen bør tas i den andre også, og begge kopiene av profil.md oppdateres. Mens `wrangler dev` kjører, kan to vitest-tester (`sett`, `strom`) gå i tidsavbrudd; kjør dem på nytt uten wrangler.

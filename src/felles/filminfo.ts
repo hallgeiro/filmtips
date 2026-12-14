@@ -1,3 +1,4 @@
+import { genreEdit } from './sjangre'
 import { tmdb } from './tmdb'
 import type { Ctx } from './typer'
 
@@ -48,6 +49,9 @@ export async function filmInfoFor(c: Ctx, kind: 'movie' | 'tv', id: number): Pro
 			lands = ((d.production_countries ?? []) as any[]).map((p) => p?.iso_3166_1)
 		}
 		const value = { director: [...new Set(names.filter(Boolean))].join('|'), runtime, genres: tmdbGenres(d.genres) }
+		// Sjangre som en bruker har rettet (punkt 246), gjelder foran TMDB
+		const edit = await genreEdit(c, kind, id)
+		if (edit) value.genres = edit.genres
 		// Land som ISO-koder «US|GB» ('' = ingen oppgitt), originalspråk «en», TMDB-snitt 0–10 og antall stemmer
 		const countries = [...new Set(lands.map((x) => String(x ?? '').toUpperCase()).filter((x) => /^[A-Z]{2}$/.test(x)))].join('|')
 		const language = /^[a-z]{2,3}$/.test(String(d.original_language ?? '')) ? String(d.original_language) : ''

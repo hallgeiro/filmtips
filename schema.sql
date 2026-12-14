@@ -363,3 +363,15 @@ CREATE TABLE IF NOT EXISTS stream_progress (
 	finished_at TEXT,
 	PRIMARY KEY (provider_id, media_type)
 );
+
+-- Sjangre rettet av brukerne (punkt 246). Gjelder for alle brukere og overstyrer CLZ og TMDB. Sjangrene skrives også inn i
+-- library.genres og film_info.genres, der appen leser dem; denne tabellen sørger for at «Hent filminfo» og CLZ-import ikke
+-- skriver over rettelsen. genres: «Drama | Crime» (engelske navn for sjangrene appen kjenner, ellers navnet slik det ble skrevet).
+CREATE TABLE IF NOT EXISTS genre_edits (
+  media_type TEXT    NOT NULL CHECK (media_type IN ('movie', 'tv')),
+  tmdb_id    INTEGER NOT NULL,
+  genres     TEXT    NOT NULL,
+  edited_by  TEXT    NOT NULL,
+  edited_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (media_type, tmdb_id)
+);
