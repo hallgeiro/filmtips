@@ -405,3 +405,12 @@ CREATE TABLE IF NOT EXISTS user_access (
   blocked    TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Brukere lagt til av admin i appen (punkt 268), i tillegg til navnene i vars.USERS i wrangler.jsonc. Navn endres eller
+-- slettes aldri (karakterer, lister, bibliotek og sett er knyttet til navnet). initials: til 📀-merket, NULL = forbokstavene.
+CREATE TABLE IF NOT EXISTS app_users (
+  username   TEXT PRIMARY KEY,
+  initials   TEXT,
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

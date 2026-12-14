@@ -37,17 +37,31 @@ export const kreverInnlogging = async (c: Ctx, next: Next) => {
 
 // Initialer til 📀-merket (vars.INITIALS i wrangler.jsonc: «Hallgeir=HO,Roy=RR»). Mangler et navn, brukes forbokstavene.
 export const getInitials = (env: Bindings): Record<string, string> => {
-	const set = new Map(
-		String(env.INITIALS ?? '')
+	const set = new Map([
+		...ekstraBrukere.filter((e) => e.initials).map((e) => [e.username, e.initials!] as [string, string]),
+		...(String(env.INITIALS ?? '')
 			.split(',')
 			.map((p) => p.split('=').map((x) => x.trim()))
-			.filter((p) => p.length === 2 && p[0] && p[1]) as [string, string][],
-	)
+			.filter((p) => p.length === 2 && p[0] && p[1]) as [string, string][]),
+	])
 	return Object.fromEntries(getUsers(env).map((u) => [u, set.get(u) ?? u.split(/\s+/).map((w) => w[0]?.toUpperCase() ?? '').join('')]))
 }
 
-export const getUsers = (env: Bindings) =>
-	(env.USERS ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+// Brukerne: navnene i vars.USERS (wrangler.jsonc) og de admin har lagt til i appen (tabellen `app_users`, punkt 268).
+// Tabellen leses av mellomvaren lastBrukere først i hver forespørsel til /api/*, så getUsers kan fortsatt være synkron.
+let ekstraBrukere: { username: string; initials: string | null }[] = []
+export const lastBrukere = async (c: Ctx, next: Next) => {
+	ekstraBrukere = await c.env.DB.prepare(`SELECT username, initials FROM app_users ORDER BY created_at, username`)
+		.all<{ username: string; initials: string | null }>()
+		.then((r) => r.results)
+		.catch(() => ekstraBrukere) // mangler tabellen (SQL ikke kjørt ennå): bare vars.USERS
+	await next()
+}
+const envUsers = (env: Bindings) => (env.USERS ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+export const getUsers = (env: Bindings) => {
+	const base = envUsers(env)
+	return [...base, ...ekstraBrukere.map((e) => e.username).filter((u) => !base.includes(u))]
+}
 
 // Admin: eget passord (secret ADMIN_PASSWORD). Gir lov til å slette andres anbefalinger.
 export async function isAdmin(c: Ctx): Promise<boolean> {

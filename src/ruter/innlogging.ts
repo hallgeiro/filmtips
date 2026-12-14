@@ -28,6 +28,29 @@ app.get('/api/admin/access', async (c) => {
 	return c.json({ areas: OMRADER, users: getUsers(c.env), blocked: await alleSperrer(c) })
 })
 
+// Admin: ny bruker (punkt 268). Lagres i `app_users`; personen velger navnet og lager PIN selv første gang.
+// Med `blocked` får brukeren bare delene som ikke er slått av (som i Tilgang). Navn kan ikke endres eller slettes her.
+export const NAVN_RE = /^[\p{L}][\p{L}\p{M} .'\-]{0,29}$/u
+app.post('/api/admin/users', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const body = await c.req.json<{ username?: string; initials?: string; blocked?: unknown }>().catch(() => ({} as { username?: string; initials?: string; blocked?: unknown }))
+	const name = String(body.username ?? '').trim().replace(/\s+/g, ' ')
+	const initials = String(body.initials ?? '').trim().toUpperCase()
+	if (!NAVN_RE.test(name) || name.endsWith('.')) return c.json({ error: 'Navnet må være 1–30 bokstaver (mellomrom, bindestrek og apostrof går også)' }, 400)
+	if (initials && !/^[\p{Lu}0-9]{1,4}$/u.test(initials)) return c.json({ error: 'Initialer: 1–4 bokstaver' }, 400)
+	if (getUsers(c.env).some((u) => u.toLowerCase() === name.toLowerCase())) return c.json({ error: `${name} finnes allerede` }, 409)
+	const blocked = Array.isArray(body.blocked) ? parseBlocked(body.blocked.join(',')) : []
+	await c.env.DB.batch([
+		c.env.DB.prepare(`INSERT INTO app_users (username, initials, created_by) VALUES (?, ?, 'admin')`).bind(name, initials || null),
+		// Gamle data for samme navn (f.eks. en tidligere PIN) skal ikke følge med
+		c.env.DB.prepare(`DELETE FROM user_pins WHERE username = ?`).bind(name),
+		...(blocked.length
+			? [c.env.DB.prepare(`INSERT OR REPLACE INTO user_access (username, blocked, updated_at) VALUES (?, ?, datetime('now'))`).bind(name, blocked.join(','))]
+			: [c.env.DB.prepare(`DELETE FROM user_access WHERE username = ?`).bind(name)]),
+	])
+	return c.json({ ok: true, username: name, initials: initials || null, blocked }, 201)
+})
+
 app.put('/api/admin/access', async (c) => {
 	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
 	const body = await c.req.json<{ username?: string; blocked?: unknown }>().catch(() => ({} as { username?: string; blocked?: unknown }))
