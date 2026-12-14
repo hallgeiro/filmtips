@@ -61,7 +61,7 @@ async function openGenreEditor(movie, mt) {
 				</div>
 				<form data-genre-new class="mt-3 flex gap-2">
 					<input name="g" maxlength="40" placeholder="Ny sjanger…" class="min-w-0 flex-1 rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400" />
-					<button class="rounded-lg border border-slate-700 px-3 py-2 text-slate-200 hover:text-white">Legg til</button>
+					<button type="button" data-genre-add class="rounded-lg border border-slate-700 px-3 py-2 text-slate-200 hover:text-white">Legg til</button>
 				</form>
 				<p data-genre-msg class="mt-2 text-xs ${bad ? 'text-red-400' : 'text-slate-500'}">${esc(msg || `${chosen.length} valgt. Trykk på en sjanger for å velge eller fjerne den.`)}</p>
 				<div class="mt-3 flex flex-wrap gap-2">
@@ -72,7 +72,23 @@ async function openGenreEditor(movie, mt) {
 			</div>`;
 	};
 	draw();
+	// Teksten i «Ny sjanger…» legges til de valgte. Gir en feilmelding (tekst) hvis navnet ikke kan brukes, ellers ''.
+	const addTyped = () => {
+		const input = box.querySelector('[data-genre-new] input');
+		const typed = input?.value ?? '';
+		if (!typed.trim()) return '';
+		const g = genreKey(typed, known());
+		if (g.length > 40) return 'Sjangernavnet er for langt (maks 40 tegn).';
+		if (!chosen.includes(g)) chosen = [...chosen, g];
+		if (!allGenresCache.some((x) => x.name === g)) allGenresCache = [...allGenresCache, { name: g, n: 0 }];
+		input.value = '';
+		return '';
+	};
 	box.onclick = async (e) => {
+		if (e.target.closest('[data-genre-add]')) {
+			const bad = addTyped();
+			return draw(bad, !!bad);
+		}
 		const chip = e.target.closest('[data-genre]');
 		if (chip) {
 			const g = chip.dataset.genre;
@@ -83,6 +99,11 @@ async function openGenreEditor(movie, mt) {
 		const save = e.target.closest('[data-genre-save]');
 		const reset = e.target.closest('[data-genre-reset]');
 		if (!save && !reset) return;
+		// Står det noe i «Ny sjanger…» uten at «Legg til» er trykket, tas det med når man lagrer
+		if (save) {
+			const bad = addTyped();
+			if (bad) return draw(bad, true);
+		}
 		if (save && !chosen.length) return draw('Velg minst én sjanger.', true);
 		(save || reset).disabled = true;
 		try {
@@ -100,13 +121,8 @@ async function openGenreEditor(movie, mt) {
 	};
 	box.onsubmit = (e) => {
 		if (!e.target.closest('[data-genre-new]')) return;
-		e.preventDefault();
-		const typed = e.target.elements.g.value;
-		if (!typed.trim()) return;
-		const g = genreKey(typed, known());
-		if (g.length > 40) return draw('Sjangernavnet er for langt (maks 40 tegn).', true);
-		if (!chosen.includes(g)) chosen = [...chosen, g];
-		if (!allGenresCache.some((x) => x.name === g)) allGenresCache = [...allGenresCache, { name: g, n: 0 }];
-		draw();
+		e.preventDefault(); // Enter i feltet = «Legg til»
+		const bad = addTyped();
+		draw(bad, !!bad);
 	};
 }
