@@ -1,4 +1,4 @@
-// Rette sjangre på en film (punkt 245): rettelsen gjelder for alle, havner i biblioteket og film_info,
+// Rette sjangre på en film (punkt 246): rettelsen gjelder for alle, havner i biblioteket og film_info,
 // og verken TMDB-henting eller CLZ-import skriver over den.
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { api, DB, lagSkjema, loggInn, loggInnAdmin } from './hjelp'

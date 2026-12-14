@@ -142,7 +142,7 @@ app.post('/api/admin/library/add', async (c) => {
 	)
 		.bind(title, year, merged, (m.genres ?? []).map((g: any) => g.name).join(' | ') || null, runtime, director, directorSortKey(director), tmdbId, title, m.poster_path ?? null, code, mt, owner)
 		.run()
-	await applyGenreEdits(c) // rettede sjangre (punkt 245)
+	await applyGenreEdits(c) // rettede sjangre (punkt 246)
 	peopleSoon(c, tmdbId, mt)
 	return c.json({ ok: true, title, year, formats: merged, existed: false })
 })
@@ -268,7 +268,7 @@ app.post('/api/admin/library/plex', async (c) => {
 			out.failed.push(i.year ? `${i.title} (${i.year})` : i.title)
 		}
 	}
-	if (out.added) await applyGenreEdits(c) // rettede sjangre (punkt 245)
+	if (out.added) await applyGenreEdits(c) // rettede sjangre (punkt 246)
 	return c.json(out)
 })
 

@@ -1,6 +1,6 @@
 import type { Ctx } from './typer'
 
-// ---------- Sjangre rettet av brukerne (punkt 245) ----------
+// ---------- Sjangre rettet av brukerne (punkt 246) ----------
 // En rettelse ligger i `genre_edits` og gjelder for alle brukere. Den skrives også inn i `library.genres` og
 // `film_info.genres`, der listene, filtrene og statistikken allerede leser sjangrene, så de trenger ingen endring.
 // TMDB-henting («Hent filminfo») og CLZ-import skriver ikke over den: de bruker rettelsen i stedet (se under).

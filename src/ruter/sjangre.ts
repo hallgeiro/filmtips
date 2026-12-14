@@ -6,7 +6,7 @@ import type { Bindings } from '../felles/typer'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
-// ---------- Rette sjangre på en film (punkt 245) ----------
+// ---------- Rette sjangre på en film (punkt 246) ----------
 // Alle innloggede kan rette, og rettelsen gjelder for alle. Se src/felles/sjangre.ts.
 
 const kindOf = (v: string) => (v === 'tv' ? 'tv' : v === 'movie' ? 'movie' : null)

@@ -49,7 +49,7 @@ export async function filmInfoFor(c: Ctx, kind: 'movie' | 'tv', id: number): Pro
 			lands = ((d.production_countries ?? []) as any[]).map((p) => p?.iso_3166_1)
 		}
 		const value = { director: [...new Set(names.filter(Boolean))].join('|'), runtime, genres: tmdbGenres(d.genres) }
-		// Sjangre som en bruker har rettet (punkt 245), gjelder foran TMDB
+		// Sjangre som en bruker har rettet (punkt 246), gjelder foran TMDB
 		const edit = await genreEdit(c, kind, id)
 		if (edit) value.genres = edit.genres
 		// Land som ISO-koder «US|GB» ('' = ingen oppgitt), originalspråk «en», TMDB-snitt 0–10 og antall stemmer

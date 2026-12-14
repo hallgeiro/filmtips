@@ -213,7 +213,7 @@ export async function credits(c: Ctx, kind: 'movie' | 'tv') {
 			cast = ((d.cast ?? []) as any[]).slice(0, 10).map((p) => ({ name: p.name, character: p.character || null }))
 		}
 		// Sjangre (punkt 180): fra film_info/TMDB (samme oppslag som i listene), «A | B» som liste
-		// Rettet av en bruker (punkt 245): gjelder foran TMDB, og `genres_by` sier hvem som rettet sist
+		// Rettet av en bruker (punkt 246): gjelder foran TMDB, og `genres_by` sier hvem som rettet sist
 		// Ellers bibliotekets sjangre først, som i listene (filminfo.ts), og så film_info/TMDB
 		const [info, edit, lib] = await Promise.all([
 			filmInfoFor(c, kind, id),

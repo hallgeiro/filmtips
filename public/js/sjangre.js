@@ -1,4 +1,4 @@
-/* ---------- Rette sjangre i filmvinduet (punkt 245) ---------- */
+/* ---------- Rette sjangre i filmvinduet (punkt 246) ---------- */
 // «✎» ved sjangrene åpner en redigering: kryss av blant sjangrene som finnes i appen, eller lag en ny.
 // Rettelsen gjelder for alle brukere og overstyrer TMDB og CLZ (se src/ruter/sjangre.ts).
 let allGenresCache = null; // [{ name, n }] fra /api/genres, hentes én gang per innlasting

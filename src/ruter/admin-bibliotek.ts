@@ -73,7 +73,7 @@ app.post('/api/admin/library/import', async (c) => {
 		}
 	}
 
-	await applyGenreEdits(c) // sjangre rettet av brukerne gjelder foran CLZ (punkt 245)
+	await applyGenreEdits(c) // sjangre rettet av brukerne gjelder foran CLZ (punkt 246)
 	const count = (k: string) => matches.filter((m) => m?.match === k).length
 	return c.json({
 		imported: items.length,
