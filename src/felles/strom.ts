@@ -36,34 +36,85 @@ export function sortProviders(raw: any[]): Provider[] {
 	return list.map(({ prio: _p, ...p }) => p)
 }
 
-export const STREAM_SORTS = ['popular', 'rating', 'new', 'old'] as const
+// Sortering i Stream (punkt 229): gjelder hele den lagrede katalogen, ikke bare det som er hentet
+export const STREAM_SORTS = ['popular', 'rating', 'new', 'old', 'title'] as const
 export type StreamSort = (typeof STREAM_SORTS)[number]
 
-// Parametere til /discover/movie. null = ugyldig tjeneste.
-export function discoverParams(q: Record<string, string | undefined>, today: string): Record<string, string> | null {
-	const provider = Number(q.provider)
-	if (!Number.isInteger(provider) || provider <= 0) return null
-	const page = Math.min(500, Math.max(1, Math.floor(Number(q.page) || 1)))
-	const sort = (STREAM_SORTS as readonly string[]).includes(q.sort ?? '') ? (q.sort as StreamSort) : 'popular'
-	const p: Record<string, string> = {
+// Hele katalogen hentes side for side fra /discover/movie (punkt 229). Sortert etter popularitet, som TMDB bare
+// oppdaterer en gang i døgnet, så rekkefølgen holder seg mens sidene hentes. TMDB gir høyst side 500 (10 000 filmer).
+export const SYNC_MAX_PAGES = 500
+export function syncParams(provider: number, page: number): Record<string, string> {
+	return {
 		watch_region: 'NO',
 		with_watch_providers: String(provider),
 		// Inkludert i abonnement, gratis (f.eks. NRK TV) eller med reklame; ikke leie og kjøp
 		with_watch_monetization_types: 'flatrate|free|ads',
 		language: 'en-US',
 		include_adult: 'false',
-		page: String(page),
+		sort_by: 'popularity.desc',
+		page: String(Math.min(SYNC_MAX_PAGES, Math.max(1, Math.floor(page)))),
 	}
-	if (sort === 'popular') p.sort_by = 'popularity.desc'
-	else if (sort === 'rating') {
-		p.sort_by = 'vote_average.desc'
-		p['vote_count.gte'] = '200' // ellers kommer filmer med to stemmer øverst
-	} else if (sort === 'new') {
-		p.sort_by = 'primary_release_date.desc'
-		p['primary_release_date.lte'] = today // ikke filmer som kommer senere
-	} else p.sort_by = 'primary_release_date.asc'
+}
+
+export type CatalogRow = {
+	tmdb_id: number
+	title: string
+	original_title: string | null
+	year: number | null
+	release_date: string | null
+	poster_path: string | null
+	genre_ids: string | null // «|28|18|», så én sjanger kan finnes med LIKE '%|18|%'
+	lang: string | null
+	popularity: number
+	vote_average: number
+	vote_count: number
+}
+
+// Ett treff fra discover som rad i stream_catalog. Tittelen vises som i søket: engelsk, eller original for nordiske filmer.
+export function catalogRow(r: any): CatalogRow | null {
+	if (!Number.isInteger(r?.id) || r.id <= 0) return null
+	const nordic = ['no', 'nb', 'nn', 'sv', 'da'].includes(String(r.original_language ?? ''))
+	const orig = String(r.original_title ?? '').trim()
+	const title = (nordic && orig) || String(r.title ?? '').trim() || orig
+	if (!title) return null
+	const date = /^\d{4}-\d{2}-\d{2}$/.test(r.release_date ?? '') ? (r.release_date as string) : null
+	const genres = ((r.genre_ids ?? []) as unknown[]).filter((g) => Number.isInteger(g))
+	return {
+		tmdb_id: r.id,
+		title: title.slice(0, 300),
+		original_title: orig ? orig.slice(0, 300) : null,
+		year: date ? Number(date.slice(0, 4)) : null,
+		release_date: date,
+		poster_path: typeof r.poster_path === 'string' && /^\/[\w.-]+$/.test(r.poster_path) ? r.poster_path : null,
+		genre_ids: genres.length ? `|${genres.join('|')}|` : null,
+		lang: typeof r.original_language === 'string' ? r.original_language.slice(0, 5) : null,
+		popularity: Number(r.popularity) || 0,
+		vote_average: Number(r.vote_average) || 0,
+		vote_count: Number(r.vote_count) || 0,
+	}
+}
+
+// Valgene i Stream fra adressen: tjenester (kommaseparert, høyst 20), sjanger, språk, sortering, skjul sette og hvor langt man har bladd
+export type StreamQuery = { providers: number[]; genre: number | null; lang: string | null; sort: StreamSort; hideSeen: boolean; offset: number }
+export function streamQuery(q: Record<string, string | undefined>): StreamQuery | null {
+	const providers = [...new Set((q.providers ?? q.provider ?? '').split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 20)
+	if (!providers.length) return null
 	const genre = Number(q.genre)
-	if (TMDB_GENRES[genre]) p.with_genres = String(genre)
-	if (q.lang && STREAM_LANGS.includes(q.lang)) p.with_original_language = q.lang
-	return p
+	return {
+		providers,
+		genre: TMDB_GENRES[genre] ? genre : null,
+		lang: q.lang && STREAM_LANGS.includes(q.lang) ? q.lang : null,
+		sort: (STREAM_SORTS as readonly string[]).includes(q.sort ?? '') ? (q.sort as StreamSort) : 'popular',
+		hideSeen: q.hide_seen === '1',
+		offset: Math.min(20000, Math.max(0, Math.floor(Number(q.offset) || 0))),
+	}
+}
+
+// ORDER BY for hver sortering. Filmer uten dato havner sist; «Best karakter» krever minst 200 stemmer for å komme øverst.
+export const SORT_SQL: Record<StreamSort, string> = {
+	popular: 'pop DESC',
+	rating: 'CASE WHEN votes >= 200 THEN 0 ELSE 1 END, vote DESC',
+	new: 'release_date IS NULL, release_date DESC',
+	old: 'release_date IS NULL, release_date ASC',
+	title: 'title COLLATE NOCASE ASC',
 }

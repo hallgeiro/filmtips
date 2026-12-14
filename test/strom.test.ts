@@ -1,7 +1,7 @@
 // Strømmekatalog «Stream» (punkt 222): rekkefølgen på tjenestene, parametrene til TMDB discover og merkene Sett / Vil se
-import { beforeAll, describe, expect, it } from 'vitest'
-import { discoverParams, sortProviders } from '../src/felles/strom'
-import { api, lagSkjema, loggInn } from './hjelp'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { catalogRow, sortProviders, streamQuery, syncParams } from '../src/felles/strom'
+import { api, DB, lagSkjema, loggInn } from './hjelp'
 
 let daniel = ''
 beforeAll(async () => {
@@ -22,15 +22,23 @@ describe('Stream', () => {
 		expect(p.filter((x) => x.main).map((x) => x.name)).toEqual(['Netflix', 'NRK TV', 'Filmoteket'])
 	})
 
-	it('discover får region, tjeneste, abonnement og filtre', () => {
-		expect(discoverParams({}, '2026-12-13')).toBeNull()
-		const p = discoverParams({ provider: '8', page: '3', sort: 'rating', genre: '18', lang: 'ja' }, '2026-12-13')!
-		expect(p).toMatchObject({ watch_region: 'NO', with_watch_providers: '8', with_watch_monetization_types: 'flatrate|free|ads', page: '3', sort_by: 'vote_average.desc', with_genres: '18', with_original_language: 'ja' })
-		const n = discoverParams({ provider: '8', page: '9999', sort: 'new', genre: '1', lang: 'xx' }, '2026-12-13')!
-		expect(n.page).toBe('500')
-		expect(n['primary_release_date.lte']).toBe('2026-12-13')
-		expect(n.with_genres).toBeUndefined()
-		expect(n.with_original_language).toBeUndefined()
+	it('discover får region, tjeneste, abonnement og side', () => {
+		expect(syncParams(8, 3)).toMatchObject({ watch_region: 'NO', with_watch_providers: '8', with_watch_monetization_types: 'flatrate|free|ads', page: '3', sort_by: 'popularity.desc' })
+		expect(syncParams(8, 9999).page).toBe('500')
+	})
+
+	it('treff fra discover blir rader i katalogen', () => {
+		expect(catalogRow({ id: 5, title: 'The Hunt', original_title: 'Jagten', original_language: 'da', release_date: '2012-05-20', genre_ids: [18, 'x'], poster_path: '/a.jpg', popularity: 3.5, vote_average: 7.9, vote_count: 900 })).toEqual({
+			tmdb_id: 5, title: 'Jagten', original_title: 'Jagten', year: 2012, release_date: '2012-05-20', poster_path: '/a.jpg', genre_ids: '|18|', lang: 'da', popularity: 3.5, vote_average: 7.9, vote_count: 900,
+		})
+		expect(catalogRow({ id: 6, title: 'X', release_date: '', poster_path: 'javascript:1' })).toMatchObject({ year: null, release_date: null, poster_path: null, genre_ids: null })
+		expect(catalogRow({ id: 'x', title: 'Y' })).toBeNull()
+	})
+
+	it('valgene leses fra adressen', () => {
+		expect(streamQuery({})).toBeNull()
+		expect(streamQuery({ providers: '8,8,1857,x', sort: 'title', genre: '18', lang: 'ja', hide_seen: '1', offset: '60' })).toEqual({ providers: [8, 1857], genre: 18, lang: 'ja', sort: 'title', hideSeen: true, offset: 60 })
+		expect(streamQuery({ provider: '8', sort: 'tull', genre: '1', lang: 'xx' })).toMatchObject({ providers: [8], genre: null, lang: null, sort: 'popular', hideSeen: false, offset: 0 })
 	})
 
 	it('uten tjeneste gir 400', async () => {
@@ -47,5 +55,82 @@ describe('Stream', () => {
 			{ id: 12, seen: false, want: true, my_rating: null },
 			{ id: 13, seen: false, want: false, my_rating: null },
 		])
+	})
+
+	describe('lagret katalog (punkt 229)', () => {
+		beforeAll(async () => {
+			const now = new Date().toISOString()
+			const ins = DB.prepare(`INSERT INTO stream_catalog (provider_id, tmdb_id, title, year, release_date, genre_ids, lang, popularity, vote_average, vote_count, run_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'r')`)
+			const rows: any[] = []
+			// 70 filmer på tjeneste 8; film 1001–1003 også på 1857, film 2001 bare på 1857
+			for (let i = 1; i <= 70; i++) rows.push(ins.bind(8, 1000 + i, `Film ${String(i).padStart(2, '0')}`, 1950 + i, `${1950 + i}-01-01`, i % 2 ? '|18|' : '|35|', i <= 5 ? 'ja' : 'en', i, 6, 300))
+			for (let i = 1; i <= 3; i++) rows.push(ins.bind(1857, 1000 + i, `Film ${String(i).padStart(2, '0')}`, 1950 + i, `${1950 + i}-01-01`, i % 2 ? '|18|' : '|35|', 'ja', i, 6, 300))
+			rows.push(ins.bind(1857, 2001, 'Ærlig talt', 2020, '2020-01-01', '|18|', 'no', 500, 8, 50))
+			rows.push(DB.prepare(`INSERT INTO stream_sync (provider_id, run_id, next_page, total_pages, total_results, started_at, finished_at) VALUES (8, 'r', 5, 4, 70, ?1, ?1)`).bind(now))
+			// Daniel har sett 62 av filmene (nr. 9–70) og gitt karakter til nr. 1
+			for (let i = 9; i <= 70; i++) rows.push(DB.prepare(`INSERT INTO seen_films (tmdb_id, media_type, title, username) VALUES (?, 'movie', 'x', 'Daniel')`).bind(1000 + i))
+			rows.push(DB.prepare(`INSERT INTO ratings (tmdb_id, media_type, title, username, rating) VALUES (1001, 'movie', 'x', 'Daniel', 7)`))
+			await DB.batch(rows)
+		})
+
+		it('«Skjul sette» gjelder hele katalogen, ikke bare de første', async () => {
+			const r = await api('/api/stream?providers=8&hide_seen=1', { cookie: daniel })
+			expect(r.status).toBe(200)
+			expect(r.data).toMatchObject({ all: 70, seen: 63, total: 7, more: false })
+			expect(r.data.results.map((m: any) => m.id)).toEqual([1008, 1007, 1006, 1005, 1004, 1003, 1002])
+			expect(r.data.catalog).toEqual([expect.objectContaining({ provider: 8, state: 'ready' })])
+		})
+
+		it('hele katalogen sorteres og blas 60 om gangen', async () => {
+			const a = await api('/api/stream?providers=8&sort=old', { cookie: daniel })
+			expect(a.data.results).toHaveLength(60)
+			expect(a.data.results[0]).toMatchObject({ id: 1001, year: '1951', seen: true, my_rating: 7 })
+			expect(a.data.more).toBe(true)
+			const b = await api('/api/stream?providers=8&sort=old&offset=60', { cookie: daniel })
+			expect(b.data.results.map((m: any) => m.id)).toEqual([1061, 1062, 1063, 1064, 1065, 1066, 1067, 1068, 1069, 1070])
+			expect(b.data.more).toBe(false)
+			const t = await api('/api/stream?providers=8,1857&sort=title&genre=18&lang=ja', { cookie: daniel })
+			expect(t.data.results.map((m: any) => [m.id, m.providers.sort((x: number, y: number) => x - y)])).toEqual([[1001, [8, 1857]], [1003, [8, 1857]], [1005, [8]]])
+		})
+
+		it('flere tjenester samtidig: hver film én gang, med tjenestene den ligger på', async () => {
+			const r = await api('/api/stream?providers=8,1857&sort=popular', { cookie: daniel })
+			expect(r.data.all).toBe(71)
+			expect(r.data.results[0]).toMatchObject({ id: 2001, title: 'Ærlig talt', providers: [1857], genres: 'Drama' })
+			expect(r.data.catalog.find((c: any) => c.provider === 1857).state).toBe('missing')
+		})
+	})
+
+	describe('henting av katalogen fra TMDB', () => {
+		afterEach(() => vi.restoreAllMocks())
+
+		it('henter alle sidene, lagrer filmene og fjerner de som er borte', async () => {
+			await DB.prepare(`INSERT INTO stream_catalog (provider_id, tmdb_id, title, run_id) VALUES (77, 9999, 'Borte', 'gammel')`).run()
+			const real = globalThis.fetch
+			const asked: number[] = []
+			vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+				const url = new URL(typeof input === 'string' ? input : input.url)
+				if (url.hostname !== 'api.themoviedb.org') return real(input, init)
+				const page = Number(url.searchParams.get('page'))
+				asked.push(page)
+				const results = [{ id: 7000 + page * 2, title: `A${page}`, release_date: '2001-01-01' }, { id: 7001 + page * 2, title: `B${page}` }]
+				return new Response(JSON.stringify({ page, total_pages: 25, total_results: 50, results }), { headers: { 'content-type': 'application/json' } })
+			})
+			let r = await api('/api/stream/sync', { body: { provider: 77 }, cookie: daniel })
+			expect(r.data).toMatchObject({ done: false, pages: 25, fetched: 21 })
+			r = await api('/api/stream/sync', { body: { provider: 77 }, cookie: daniel })
+			expect(r.data).toMatchObject({ done: true, pages: 25, fetched: 25 })
+			expect(asked.sort((a, b) => a - b)).toEqual(Array.from({ length: 25 }, (_, i) => i + 1))
+			const n = await DB.prepare(`SELECT COUNT(*) AS n, SUM(tmdb_id = 9999) AS gone FROM stream_catalog WHERE provider_id = 77`).first<{ n: number; gone: number }>()
+			expect(n).toEqual({ n: 50, gone: 0 })
+			// Ferdig og ferskt: ingen nye oppslag
+			asked.length = 0
+			r = await api('/api/stream/sync', { body: { provider: 77 }, cookie: daniel })
+			expect(r.data.done).toBe(true)
+			expect(asked).toEqual([])
+			const s = await api('/api/stream?providers=77', { cookie: daniel })
+			expect(s.data.all).toBe(50)
+			expect(s.data.catalog[0].state).toBe('ready')
+		})
 	})
 })
