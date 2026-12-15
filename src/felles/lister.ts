@@ -6,7 +6,10 @@ import type { Ctx } from './typer'
 // flytting er én spørring, og appen viser 500 om gangen.
 export const MAX_LIST_ITEMS = 10000
 const INSERT_CHUNK = 1000
-export type ListRow = { id: number; username: string; title: string; description: string | null; ranked: number; created_at: string; updated_at: string }
+export type ListRow = { id: number; username: string; title: string; description: string | null; ranked: number; locked?: number; category?: string | null; created_at: string; updated_at: string }
+// Låste referanselister (punkt 279): IMDb Top 250, Letterboxd Top 500 o.l. Filmene i listen kan ikke legges til, fjernes eller flyttes
+// (heller ikke via import) før eieren låser opp. Filmene kan fortsatt merkes (sett, vil se, karakter) og redigeres.
+export const LIST_CATEGORIES = ['Nettsteder', 'Magasiner', 'Labels', 'Priser og festivaler', 'Bøker og kritikere', 'Institusjoner', 'Andre']
 
 export const getList = (c: Ctx, id: number) => c.env.DB.prepare(`SELECT * FROM film_lists WHERE id = ?`).bind(id).first<ListRow>()
 // Eier eller admin kan endre en liste
@@ -17,19 +20,24 @@ export async function canEditList(c: Ctx, list: ListRow): Promise<boolean> {
 export const listMembers = async (c: Ctx, id: number): Promise<string[]> =>
 	(await c.env.DB.prepare(`SELECT username FROM film_list_members WHERE list_id = ? ORDER BY added_at, username`).bind(id).all<{ username: string }>()).results.map((r) => r.username)
 export async function canEditItems(c: Ctx, list: ListRow): Promise<boolean> {
+	if (list.locked) return false
 	if (await canEditList(c, list)) return true
 	const me = await getIdentity(c)
 	return !!me && (await listMembers(c, list.id)).includes(me)
 }
 export const touchList = (c: Ctx, id: number) => c.env.DB.prepare(`UPDATE film_lists SET updated_at = datetime('now') WHERE id = ?`).bind(id).run()
 
-export function listFields(b: { title?: unknown; description?: unknown; ranked?: unknown }): { title: string; description: string | null; ranked: number } | string {
+export function listFields(b: { title?: unknown; description?: unknown; ranked?: unknown; locked?: unknown; category?: unknown }): { title: string; description: string | null; ranked: number; locked: number; category: string | null } | string {
 	const title = String(b.title ?? '').trim()
 	const description = String(b.description ?? '').trim()
+	const locked = b.locked ? 1 : 0
+	const category = String(b.category ?? '').trim().replace(/\s+/g, ' ')
 	if (!title) return 'Gi listen et navn'
 	if (title.length > 100) return 'Navnet er for langt (maks 100 tegn)'
 	if (description.length > 500) return 'Beskrivelsen er for lang (maks 500 tegn)'
-	return { title, description: description || null, ranked: b.ranked ? 1 : 0 }
+	if (category.length > 40) return 'Kategorien er for lang (maks 40 tegn)'
+	// Kategori gjelder bare referanselister; uten kategori havner en låst liste under «Andre»
+	return { title, description: description || null, ranked: b.ranked ? 1 : 0, locked, category: locked ? category || 'Andre' : null }
 }
 
 type NewItem = { tmdb_id: number; media_type: string; title: string; year: string | null; poster_path: string | null }
