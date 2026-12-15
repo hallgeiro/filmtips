@@ -1,0 +1,46 @@
+// Som CLZ (2026-12-15): mapper etter format med antall, og sortering på «Lagt til» med begge datoformatene fra CLZ
+import { beforeAll, describe, expect, it } from 'vitest'
+import { api, DB, lagSkjema, loggInn } from './hjelp'
+
+let roy = ''
+beforeAll(async () => {
+	await lagSkjema()
+	roy = await loggInn('Roy')
+	await DB.batch([
+		DB.prepare(`INSERT INTO library (title, year, formats, owner, media_type, added_date, genres) VALUES ('Akira', 1988, '4K UHD|Blu-ray', 'Roy', 'movie', 'Jan 24, 2024', 'Animation')`),
+		DB.prepare(`INSERT INTO library (title, year, formats, owner, media_type, added_date) VALUES ('Brazil', 1985, 'Blu-ray|Digital', 'Roy', 'movie', '2024-06-10')`),
+		DB.prepare(`INSERT INTO library (title, year, formats, owner, media_type, added_date) VALUES ('Cure', 1997, 'DVD', 'Roy', 'movie', 'Dec 05, 2023')`),
+		DB.prepare(`INSERT INTO library (title, year, formats, owner, media_type) VALUES ('Dark', 2017, 'Digital', 'Roy', 'tv')`),
+	])
+})
+
+describe('mapper etter format', () => {
+	it('teller hvert format, kombipakker i begge', async () => {
+		const r = await api('/api/library/folders?owner=Roy', { cookie: roy })
+		expect(r.status).toBe(200)
+		expect(r.data.all).toBe(4)
+		const n = Object.fromEntries(r.data.folders.map((f: any) => [f.key, f.n]))
+		expect(n).toMatchObject({ '4K UHD': 1, 'Blu-ray': 2, DVD: 1, Digital: 2, __box: 0, __tv: 1 })
+	})
+	it('bruker de andre filtrene, men ikke format', async () => {
+		const r = await api('/api/library/folders?owner=Roy&decade=1980&format=DVD', { cookie: roy })
+		expect(r.data.all).toBe(2)
+		expect(r.data.folders.find((f: any) => f.key === 'DVD').n).toBe(0)
+	})
+})
+
+describe('sortering på «Lagt til»', () => {
+	it('nyest først, med «Jan 24, 2024» og «2024-06-10» om hverandre; uten dato sist', async () => {
+		const r = await api('/api/library?owner=Roy&sort=added_desc', { cookie: roy })
+		expect(r.data.results.map((m: any) => m.title)).toEqual(['Brazil', 'Akira', 'Cure', 'Dark'])
+	})
+	it('eldst først', async () => {
+		const r = await api('/api/library?owner=Roy&sort=added_asc', { cookie: roy })
+		expect(r.data.results.map((m: any) => m.title)).toEqual(['Cure', 'Akira', 'Brazil', 'Dark'])
+	})
+	it('radene har label, antall utgaver og språk med', async () => {
+		const r = await api('/api/library?owner=Roy', { cookie: roy })
+		expect(r.data.results[0]).toHaveProperty('n_editions')
+		expect(r.data.results[0]).toHaveProperty('language')
+	})
+})

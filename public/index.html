@@ -201,10 +201,17 @@
 					<option value="year_desc">År (nyest)</option>
 					<option value="year_asc">År (eldst)</option>
 					<option value="director">Regissør A–Å</option>
+					<option value="added_desc">Lagt til (nyest)</option>
+					<option value="added_asc">Lagt til (eldst)</option>
+					<option value="runtime_desc">Spilletid (lengst)</option>
 				</select>
 			</div>
 			<!-- Filterpanel på mobil (punkt 352, designforslag F4): filtrene ligger bak «Filter ▾» under 640 px, alltid synlige på bredere skjerm -->
-			<button id="lib-filter-toggle" type="button" aria-expanded="false" aria-controls="lib-filters" class="sm:hidden mt-2 inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-3 min-h-[40px] text-sm text-slate-200"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#sliders-horizontal"></use></svg> <span>Filter</span></button>
+			<div class="mt-2 flex flex-wrap gap-2">
+				<button id="lib-filter-toggle" type="button" aria-expanded="false" aria-controls="lib-filters" class="sm:hidden inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-3 min-h-[40px] text-sm text-slate-200"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#sliders-horizontal"></use></svg> <span>Filter</span></button>
+				<!-- Mapper etter format med antall, som CLZ (2026-12-15) -->
+				<button id="lib-folders" type="button" aria-pressed="false" class="lib-mapper inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-3 min-h-[40px] text-sm text-slate-200" title="Vis biblioteket i mapper etter format"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#folder"></use></svg> Mapper</button>
+			</div>
 			<div id="lib-filters" class="hidden sm:block">
 			<div id="lib-kinds" class="flex gap-2 mb-1 mt-2"></div>
 			<div id="lib-formats" class="flex flex-wrap gap-2 mt-3"></div>
