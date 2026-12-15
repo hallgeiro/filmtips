@@ -1,5 +1,6 @@
 import type { Bindings } from '../felles/typer'
 import { Hono } from 'hono'
+import type { Context } from 'hono'
 import { fillSearchKeys, LP_MATCH, myLib, searchKey, viewLib } from '../felles/bibliotek'
 import { getUsers } from '../felles/tilgang'
 import { groupLabels, namesOf } from '../felles/sjangergrupper'
@@ -11,14 +12,24 @@ import type { Hit } from '../felles/tmdb'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
+// «Jan 24, 2024» → «2024-01-24»; ISO-datoer brukes som de er
+const ADDED_ISO = `CASE WHEN added_date LIKE '____-__-__%' THEN substr(added_date, 1, 10)
+	ELSE substr(added_date, -4) || '-' || printf('%02d', (instr('JanFebMarAprMayJunJulAugSepOctNovDec', substr(added_date, 1, 3)) + 2) / 3) || '-' || printf('%02d', CAST(substr(added_date, 5, 2) AS INTEGER)) END`
+
 export const LIB_SORTS: Record<string, string> = {
 	title: 'title COLLATE NOCASE',
 	year_desc: '(year = 0), year DESC, title COLLATE NOCASE',
 	year_asc: '(year = 0), year ASC, title COLLATE NOCASE',
 	director: "(director_sort IS NULL OR director_sort = ''), director_sort COLLATE NOCASE, year, title COLLATE NOCASE",
+	// «Lagt til» (CLZ-ideene 2026-12-15): datoene står både som «2024-06-10» og «Jan 24, 2024» (CLZ), så de gjøres om til ÅÅÅÅ-MM-DD
+	added_desc: `(added_date IS NULL OR added_date = ''), ${ADDED_ISO} DESC, title COLLATE NOCASE`,
+	added_asc: `(added_date IS NULL OR added_date = ''), ${ADDED_ISO} ASC, title COLLATE NOCASE`,
+	runtime_desc: '(runtime IS NULL OR runtime = 0), runtime DESC, title COLLATE NOCASE',
 }
 
-app.get('/api/library', async (c) => {
+// Hvor-delen av bibliotekspørringen. folders = true (mappene etter format) tar ikke med format, box set, TV og «Å sjekke»,
+// så hver mappe kan telles med de andre filtrene (søk, tiår, sjanger, karakter, person …).
+async function libQuery(c: Context<{ Bindings: Bindings }>, folders = false) {
 	const q = plainQuery(c.req.query('q') ?? '') // ’ fra mobiltastaturet som ' (punkt 242)
 	const format = (c.req.query('format') ?? '').trim()
 	const director = (c.req.query('director') ?? '').trim()
@@ -74,7 +85,7 @@ app.get('/api/library', async (c) => {
 		}
 	}
 	if (KIND_SQL[c.req.query('kind') ?? '']) where.push(KIND_SQL[c.req.query('kind') ?? ''])
-	if (format) (where.push('formats LIKE ?'), args.push(`%${format}%`))
+	if (format && !folders) (where.push('formats LIKE ?'), args.push(`%${format}%`))
 	if (director) {
 		// Også uten aksenter, så «Shōhei Imamura» finner «Shohei Imamura» fra CLZ
 		const plain = director.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -126,16 +137,21 @@ app.get('/api/library', async (c) => {
 		where.push('(' + parts.join(' OR ') + ')')
 	}
 	const mediaType = c.req.query('media_type')
-	if (mediaType === 'movie' || mediaType === 'tv') (where.push('media_type = ?'), args.push(mediaType))
+	if (!folders && (mediaType === 'movie' || mediaType === 'tv')) (where.push('media_type = ?'), args.push(mediaType))
 	if (unmatched) where.push('tmdb_id IS NULL AND episode IS NULL AND collection = 0')
 	// Søk-fanen: filmer som ikke finnes som film hos TMDB (uten treff eller koblet til en episode), så de også kan søkes opp der
 	if (c.req.query('notmdb') === '1') where.push('tmdb_id IS NULL AND collection = 0')
 	// Box set (punkt 357 og 361): én rad per box set: rader som selv er en samling fra CLZ, og filmen et box set i Utgaver
 	// står under (library_editions med rader i edition_films), ikke alle filmene i det
-	if (c.req.query('box') === '1')
+	if (!folders && c.req.query('box') === '1')
 		where.push('(collection = 1 OR id IN (SELECT library_id FROM library_editions WHERE id IN (SELECT edition_id FROM edition_films)))')
-	if (c.req.query('review') === '1') where.push("((tmdb_id IS NULL AND episode IS NULL AND collection = 0) OR match = 'fuzzy')")
+	if (!folders && c.req.query('review') === '1') where.push("((tmdb_id IS NULL AND episode IS NULL AND collection = 0) OR match = 'fuzzy')")
 	const w = where.length ? 'WHERE ' + where.join(' AND ') : ''
+	return { w, args, orderBy, orderArgs, limit, offset }
+}
+
+app.get('/api/library', async (c) => {
+	const { w, args, orderBy, orderArgs, limit, offset } = await libQuery(c)
 
 	// Antallet telles bare for første side, og ikke når klienten ber om å slippe (count=0). Tellingen leser like mange rader som
 	// selve søket, så «Vis flere» og hurtigsøkene i Søk og Lister sparer halvparten. total = null betyr «uendret».
@@ -149,7 +165,11 @@ app.get('/api/library', async (c) => {
 					: ''
 			}
 		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = library.tmdb_id AND r.media_type = library.media_type) AS avg_rating,
-		        (SELECT group_concat(t.tag, '|') FROM film_tags t WHERE t.media_type = library.media_type AND t.tmdb_id = library.tmdb_id) AS tags
+		        (SELECT group_concat(t.tag, '|') FROM film_tags t WHERE t.media_type = library.media_type AND t.tmdb_id = library.tmdb_id) AS tags,
+		        distributor,
+		        (SELECT COUNT(*) FROM library_editions e WHERE e.library_id = library.id) AS n_editions,
+		        (SELECT fi.language FROM film_info fi WHERE fi.media_type = library.media_type AND fi.tmdb_id = library.tmdb_id) AS language,
+		        (SELECT fi.countries FROM film_info fi WHERE fi.media_type = library.media_type AND fi.tmdb_id = library.tmdb_id) AS countries
 		 FROM library ${w} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
 		)
 			.bind(...args, ...orderArgs, limit, offset)
@@ -157,6 +177,31 @@ app.get('/api/library', async (c) => {
 		wantCount ? c.env.DB.prepare(`SELECT COUNT(*) AS n FROM library ${w}`).bind(...args).first<{ n: number }>() : Promise.resolve(null),
 	])
 	return c.json({ results: rows.results, total: wantCount ? (count?.n ?? 0) : null })
+})
+
+// Mapper etter format med antall (som CLZ, 2026-12-15): «Alle», 4K UHD, Blu-ray, DVD, Fil og Box set med de andre filtrene.
+// En kombipakke (4K UHD|Blu-ray) telles i begge mappene, så summen av mappene kan være større enn «Alle».
+app.get('/api/library/folders', async (c) => {
+	const { w, args } = await libQuery(c, true)
+	const box = '(collection = 1 OR id IN (SELECT library_id FROM library_editions WHERE id IN (SELECT edition_id FROM edition_films)))'
+	const r = await c.env.DB.prepare(
+		`SELECT COUNT(*) AS n, SUM(formats LIKE '%4K UHD%') AS uhd, SUM(formats LIKE '%Blu-ray%') AS bd, SUM(formats LIKE '%DVD%') AS dvd,
+		        SUM(formats LIKE '%Digital%') AS fil, SUM(${box}) AS box, SUM(media_type = 'tv') AS tv FROM library ${w}`,
+	)
+		.bind(...args)
+		.first<Record<string, number | null>>()
+	const n = (k: string) => Number(r?.[k] ?? 0)
+	return c.json({
+		all: n('n'),
+		folders: [
+			{ key: '4K UHD', n: n('uhd') },
+			{ key: 'Blu-ray', n: n('bd') },
+			{ key: 'DVD', n: n('dvd') },
+			{ key: 'Digital', n: n('fil') },
+			{ key: '__box', n: n('box') },
+			{ key: '__tv', n: n('tv') },
+		],
+	})
 })
 
 // Tiår som finnes i biblioteket (til filterknapper)

@@ -461,7 +461,7 @@ function refreshLibBadge(movie, mt) {
 	return api(`/api/library?tmdb_id=${movie.id}&media_type=${mt}&all=1`)
 		.then(({ results }) => {
 			const el = $('#lib-badge');
-			if (el) el.innerHTML = libBadge(results.map((r) => ownedTag(r.owner, r.formats)).join('|'));
+			if (el) el.innerHTML = libBadge(results.map((r) => ownedTag(r.owner, r.formats)).join('|'), true); // formatikoner (2026-12-15)
 			initLibRemove(movie, mt, results.filter((r) => r.owner === myLibrary));
 			renderEditions(results); // utgavene (punkt 348, public/js/utgaver.js)
 		})
@@ -660,7 +660,10 @@ async function openMovie(movie) {
 	$('#modal').classList.remove('hidden');
 	document.body.classList.add('overflow-hidden');
 	$('#modal-body').parentElement.scrollTop = 0; // alltid start øverst, ikke der forrige film ble scrollet til
+	// Plakaten som uskarp bakgrunn bak toppen av filmvinduet, som blekner ut nedover (som CLZ og Samler, 2026-12-15)
+	const bgPoster = movie.poster_path ? posterSrc(movie.poster_path, 'w342') : '';
 	$('#modal-body').innerHTML = `
+		${bgPoster ? `<div class="film-bakgrunn" aria-hidden="true" style="background-image:url('${esc(bgPoster)}')"></div>` : ''}
 		${filmFromDirector && dirState.data ? `<button data-film-back class="mb-3 text-sm text-slate-400 hover:text-white">← ${esc(dirState.data.person.name)}</button>` : ''}
 		<div class="flex gap-4 pr-6">
 			<div class="w-28 shrink-0 self-start aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(movie.poster_path, movie.title, 'w342')}</div>

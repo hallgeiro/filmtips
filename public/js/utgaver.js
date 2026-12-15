@@ -143,7 +143,7 @@ function editionCard(e, canEdit, libId) {
 		<div class="rounded-lg border border-slate-700 p-3">
 			<div class="flex items-start justify-between gap-3">
 				<div class="min-w-0">
-					<div class="font-semibold">${esc(edFmt(e.format))}</div>
+					<div class="font-semibold flex flex-wrap items-center gap-1" title="${esc(edFmt(e.format))}">${fmtIcons(e.format)}</div>
 					${line ? `<div class="text-sm text-slate-300">${line}</div>` : ''}
 					${meta ? `<div class="text-xs text-slate-400">${meta}</div>` : ''}
 				</div>
