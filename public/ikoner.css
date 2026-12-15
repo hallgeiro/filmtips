@@ -136,3 +136,4 @@ html.lys .bokstav { background: rgb(var(--aksent-tekst)); color: #fff; }
 #modal-body { position: relative; isolation: isolate; }
 .film-bakgrunn { position: absolute; top: -1.25rem; left: -1.25rem; right: -1.25rem; height: 26rem; z-index: -1; background-size: cover; background-position: center 25%; filter: blur(3px); opacity: .3; pointer-events: none;
 	-webkit-mask-image: linear-gradient(to bottom, #000 0, #000 35%, transparent 100%); mask-image: linear-gradient(to bottom, #000 0, #000 35%, transparent 100%); }
+.fmt-hake { font-weight: 800; }

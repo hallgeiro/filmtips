@@ -159,7 +159,7 @@ $('#add-results').addEventListener('click', (e) => {
 	const b = e.target.closest('.add-pick');
 	if (!b) return;
 	addSel = JSON.parse(b.dataset.add);
-	addFormats = new Set(lib.kind === 'files' ? ['Digital'] : []); // forhåndsvalgt i filsamlingen
+	addFormats = new Set(lib.format === 'Digital' ? ['Digital'] : []); // forhåndsvalgt når bare Fil er valgt
 	$('#add-picked').textContent = `${addSel.title}${addSel.year ? ` (${addSel.year})` : ''}`;
 	renderAddFormats();
 	$('#add-pick').classList.remove('hidden');
