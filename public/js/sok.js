@@ -51,8 +51,7 @@ $('#home').addEventListener('click', (e) => {
 	q.value = '';
 	// Sjanger og tagg (punkt 292) nullstilles også
 	searchFacet.genres = [];
-	searchFacet.noGenres = [];
-	searchFacet.genreOpen = '';
+	searchFacet.genreOpen = false;
 	searchFacet.tag = '';
 	renderSearchFacets();
 	clearTimeout(searchTimer);
@@ -211,13 +210,11 @@ function searchGroupTitles(q) {
 // Sjanger og tagg under søkefeltet (punkt 292, erstatter filteret fra punkt 284): velges før søket og avgrenser hva det søkes i.
 // Sjanger = alle filmer i sjangeren hos TMDB (eieren valgte det 2026-12-15); uten tekst vises de mest populære.
 // Tagg = filmene med taggen i appen; uten tekst vises alle, alfabetisk. Begge kan kombineres. Valget huskes ikke etter omlasting.
-// Sjanger og «Ikke vis» (punkt 321): genres = sjangre treffene må ha (engelske navn), noGenres = sjangre som skjules.
-const searchFacet = { genres: [], noGenres: [], genreOpen: '', tag: '', imdb: '' };
+// Sjangerlisten (punkt 322): genres = de avkryssede sjangrene (engelske navn); bare treff der alle sjangrene er krysset av.
+const searchFacet = { genres: [], genreOpen: false, tag: '', imdb: '' };
 const searchGenre = {
 	get sel() { return searchFacet.genres; },
 	set sel(v) { searchFacet.genres = v; },
-	get no() { return searchFacet.noGenres; },
-	set no(v) { searchFacet.noGenres = v; },
 	get open() { return searchFacet.genreOpen; },
 	set open(v) { searchFacet.genreOpen = v; },
 };
@@ -225,9 +222,9 @@ const searchGenre = {
 // [verdi, tekst i nedtrekket, kort tekst på knappen]
 const SEARCH_IMDB = [['8-11', 'IMDb 8 og over', 'IMDb 8+'], ['7-11', 'IMDb 7 og over', 'IMDb 7+'], ['6-11', 'IMDb 6 og over', 'IMDb 6+'], ['5-11', 'IMDb 5 og over', 'IMDb 5+'], ['1-6', 'IMDb under 6', 'IMDb < 6']];
 const SEARCH_GENRES = ['Action', 'Adventure', 'Animation', 'Comedy', 'Crime', 'Documentary', 'Drama', 'Family', 'Fantasy', 'History', 'Horror', 'Music', 'Mystery', 'Romance', 'Science Fiction', 'Thriller', 'TV Movie', 'War', 'Western', 'Kids'];
-// «Kids» (Barn) finnes bare for TV-serier hos TMDB (punkt 321): som «Sjanger» gir den ingen filmer, som «Ikke vis» skjuler den barneserier
+// «Kids» (Barn) finnes bare for TV-serier hos TMDB (punkt 322): ikke krysset av = barneserier skjules
 let searchTags = [];
-const searchScoped = () => !!(searchFacet.genres.length || searchFacet.noGenres.length || searchFacet.tag || searchFacet.imdb);
+const searchScoped = () => !!(searchFacet.genres.length || searchFacet.tag || searchFacet.imdb);
 function renderSearchFacets() {
 	// Samme utseende som Filmer/TV-serier-knappene (punkt 297): en rund knapp med teksten, gul og fet med ✓ når noe er valgt.
 	// Selve nedtrekket ligger usynlig over knappen, så knappen blir like smal som teksten (et <select> blir like bredt som det lengste valget).
@@ -239,10 +236,10 @@ function renderSearchFacets() {
 		return `<label class="relative flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-sm focus-within:ring-2 focus-within:ring-amber-400 ${on ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-800 text-slate-200 hover:ring-2 hover:ring-amber-400'}" title="${title}">${on ? '✓ ' : ''}${esc(shown)}<select data-search-facet="${key}" class="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label="${title}">${options}</select></label>`;
 	};
 	$('#search-facets').innerHTML =
-		genreButtonsHtml('search', genres, searchFacet.genres, searchFacet.noGenres, searchFacet.genreOpen) +
+		genreButtonsHtml('search', genres, searchFacet.genres, searchFacet.genreOpen) +
 		chip('tag', searchFacet.tag || 'Tagg', 'Søk bare blant filmene med en tagg', opt('', 'Alle tagger', !searchFacet.tag) + tags.map((t) => opt(t.name, `${t.name}${t.n ? ` (${t.n})` : ''}`, searchFacet.tag === t.name)).join('')) +
 		chip('imdb', searchFacet.imdb ? (SEARCH_IMDB.find(([v]) => v === searchFacet.imdb)?.[2] ?? 'IMDb') : 'IMDb', 'Bare treff med denne IMDb-karakteren', opt('', 'Alle IMDb-karakterer', !searchFacet.imdb) + SEARCH_IMDB.map(([v, l]) => opt(v, l, searchFacet.imdb === v)).join(''));
-	$('#search-genre-panel').innerHTML = genrePanelHtml('search', genres, searchFacet.genres, searchFacet.noGenres, searchFacet.genreOpen);
+	$('#search-genre-panel').innerHTML = genrePanelHtml('search', genres, searchFacet.genres, searchFacet.genreOpen);
 }
 renderSearchFacets();
 api('/api/tags')
@@ -275,8 +272,7 @@ function runSearchNow() {
 }
 const searchParams = (q, page = 1) =>
 	`/api/search?kinds=${searchKinds.join(',')}&q=${encodeURIComponent(q)}` +
-	(searchFacet.genres.length ? `&genre=${encodeURIComponent(searchFacet.genres.join(','))}` : '') +
-	(searchFacet.noGenres.length ? `&no_genre=${encodeURIComponent(searchFacet.noGenres.join(','))}` : '') +
+	(searchFacet.genres.length ? `&only=${encodeURIComponent(searchFacet.genres.join(','))}` : '') +
 	(searchFacet.tag ? `&tag=${encodeURIComponent(searchFacet.tag)}` : '') +
 	(searchFacet.imdb ? `&imdb=${encodeURIComponent(searchFacet.imdb)}` : '') +
 	(page > 1 ? `&page=${page}` : '');
@@ -384,7 +380,7 @@ async function search(q) {
 		if (seq !== searchPeopleSeq) return; // et nyere søk er i gang
 		// Taggsøket sier hvor mange filmer det fant (punkt 312)
 		$('#search-status').textContent = results.length || $('#search-lib').innerHTML
-			? total != null ? `${total} ${total === 1 ? 'film' : 'filmer'} med taggen «${searchFacet.tag}»${searchFacet.genres.length || searchFacet.noGenres.length || q ? ' som passer søket' : ''}` : ''
+			? total != null ? `${total} ${total === 1 ? 'film' : 'filmer'} med taggen «${searchFacet.tag}»${searchFacet.genres.length || q ? ' som passer søket' : ''}` : ''
 			: searchScoped() ? 'Ingen treff med valgt sjanger, tagg og IMDb-karakter.' : 'Ingen treff.';
 		imdbSeed(results);
 		lastSearchResults = results;

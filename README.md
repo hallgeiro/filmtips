@@ -43,12 +43,12 @@ Alle `/api/*`-ruter krever innloggingscookie (PIN-identitet eller admin), unntat
 | `GET /api/login-info` | `{users, pinUsers}` til innloggingsskjermen (alle navn og de som har PIN) |
 | `POST /api/logout` | sletter innloggingscookien |
 | `GET /api/config` | navn, hvem som har PIN, valgt identitet og om du er admin |
-| `GET /api/search?q=[&type=multi]` | søk i TMDB (norsk). Støtter IMDb-kode/-lenke (tt1234567). `type=multi` tar med TV-serier. `genre=Action,Drama` (alle må finnes) og `no_genre=Animation,Kids` (skjules) avgrenser søket (punkt 292, 321) |
+| `GET /api/search?q=[&type=multi]` | søk i TMDB (norsk). Støtter IMDb-kode/-lenke (tt1234567). `type=multi` tar med TV-serier. `only=Action,Thriller` = bare treff der alle sjangrene er blant disse; `genre=` (alle må finnes) og `no_genre=` (skjules) virker også (punkt 292, 322) |
 | `GET /api/search/people?q=` | persontreff i Søk (fra 3 tegn): regissør, skuespiller, foto eller manus |
 | `GET /api/director?role=&id=&name=&film=&kind=` | personsiden (`role`: director, actor, photo, writer): person og filmene etter år. Med `film` finnes regissøren i filmens medvirkende i stedet for navnesøk |
 | `GET /api/movie/:id/credits`, `/api/tv/:id/credits` | regi, foto, manus og ti skuespillere til filmvinduet |
 | `GET /api/movie/:id/providers`, `/api/tv/:id/providers` | strømmetjenester i Norge |
-| `GET /api/stream/providers`, `/api/stream?providers=…&kinds=movie,tv&person=…&genre=…&no_genre=…`, `/api/stream/marks?ids=…`, `/api/stream/person/:id` | strømmekatalog «Stream»: tjenestene i Norge og alle filmene og TV-seriene der, også for én person, med sjangre som må være med eller er valgt bort (punkt 222, 229, 243, 301) |
+| `GET /api/stream/providers`, `/api/stream?providers=…&kinds=movie,tv&person=…&only=…`, `/api/stream/marks?ids=…`, `/api/stream/person/:id` | strømmekatalog «Stream»: tjenestene i Norge og alle filmene og TV-seriene der, også for én person, med sjangre som må være med eller er valgt bort (punkt 222, 229, 243, 301) |
 | `GET /api/recommendations[?tmdb_id=]` | hent anbefalinger |
 | `POST /api/recommendations` | lagre/oppdater (én per person per film) |
 | `DELETE /api/recommendations/:id?username=` | slett egen anbefaling (admin kan slette alle) |

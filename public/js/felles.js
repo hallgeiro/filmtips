@@ -80,64 +80,50 @@ function textMatch(text, q) {
 		.every((w) => t.includes(w) || tt.includes(w));
 }
 
-// Sjanger og «Ikke vis» (punkt 321, erstatter 1-2-3-trykkene fra punkt 301): to runde knapper ved siden av hverandre, brukt i
-// Søk og Stream. «Sjanger» = vis bare titler med de avkryssede sjangrene (alle må finnes), «Ikke vis» = skjul titler med noen av
-// de avkryssede. Trykk på en knapp åpner en liste med vanlige avkrysninger under raden; en sjanger kan bare være i én av listene.
-// key = hvilken side (f.eks. «search»), list = [[verdi, norsk navn]], sel/no = valgte verdier, open = 'with' | 'without' | ''.
-function genreButtonsHtml(key, list, sel, no, open) {
+// Sjangerlisten (punkt 322; før «Sjanger» + «Ikke vis» i punkt 321 og 1-2-3-trykk i punkt 301), brukt i Søk og Stream: én rund
+// knapp «Sjanger» som åpner en liste med avkrysninger under raden. Bare titler der *alle* sjangrene er krysset av, vises; titler med
+// en sjanger som ikke er krysset av, skjules. Ingen avkrysning = alt vises.
+// key = hvilken side (f.eks. «search»), list = [[verdi, norsk navn]], sel = avkryssede verdier, open = om listen er åpen.
+function genreButtonsHtml(key, list, sel, open) {
 	const name = new Map(list.map(([v, l]) => [String(v), l]));
-	const names = (vals) => vals.map((v) => name.get(String(v))).filter(Boolean);
-	const short = (arr) => (arr.length > 2 ? `${arr.slice(0, 2).join(', ')} +${arr.length - 2}` : arr.join(', '));
-	const btn = (mode, label, vals, onCls, mark) => {
-		const on = vals.length > 0;
-		const cls = on ? onCls : 'bg-slate-800 text-slate-200 hover:ring-2 hover:ring-amber-400';
-		const arrow = open === mode ? '▴' : '▾';
-		return `<button type="button" data-genre-btn="${key}:${mode}" aria-expanded="${open === mode}" title="${esc(on ? `${label}: ${names(vals).join(', ')}` : label)}" class="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-sm ${cls}">${on ? `${mark} ${esc(short(names(vals)))}` : esc(label)} <span aria-hidden="true">${arrow}</span></button>`;
-	};
-	return btn('with', 'Sjanger', sel, 'bg-amber-400 text-slate-900 font-semibold', '✓') + btn('without', 'Ikke vis', no, 'bg-red-700 text-white font-semibold', '✕');
+	const names = sel.map((v) => name.get(String(v))).filter(Boolean);
+	const on = names.length > 0;
+	const shown = names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', ');
+	const cls = on ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-800 text-slate-200 hover:ring-2 hover:ring-amber-400';
+	return `<button type="button" data-genre-btn="${key}" aria-expanded="${!!open}" title="${esc(on ? `Bare: ${names.join(', ')}` : 'Velg sjangrene du vil se')}" class="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-sm ${cls}">${on ? `✓ ${esc(shown)}` : 'Sjanger'} <span aria-hidden="true">${open ? '▴' : '▾'}</span></button>`;
 }
-function genrePanelHtml(key, list, sel, no, open) {
+function genrePanelHtml(key, list, sel, open) {
 	if (!open) return '';
-	const vals = (open === 'with' ? sel : no).map(String);
-	const other = (open === 'with' ? no : sel).map(String);
-	const head = open === 'with' ? 'Vis bare titler med disse sjangrene' : 'Ikke vis titler med disse sjangrene';
+	const vals = sel.map(String);
 	const boxes = list
-		.map(([v, l]) => {
-			const taken = other.includes(String(v));
-			return `<label class="flex items-center gap-2 py-1 text-sm ${taken ? 'text-slate-500' : 'text-slate-200'}"${taken ? ` title="Valgt under ${open === 'with' ? '«Ikke vis»' : '«Sjanger»'}"` : ''}><input type="checkbox" data-genre-box="${key}:${open}" value="${esc(v)}"${vals.includes(String(v)) ? ' checked' : ''}${taken ? ' disabled' : ''} /> ${esc(l)}</label>`;
-		})
+		.map(([v, l]) => `<label class="flex items-center gap-2 py-1 text-sm text-slate-200"><input type="checkbox" data-genre-box="${key}" value="${esc(v)}"${vals.includes(String(v)) ? ' checked' : ''} /> ${esc(l)}</label>`)
 		.join('');
 	return `<div class="mt-2 rounded-lg border border-slate-700 bg-slate-800 p-3">
-		<div class="flex items-center justify-between gap-2 text-sm"><b>${head}</b><span class="flex shrink-0 gap-3 text-xs text-slate-400"><button type="button" data-genre-clear="${key}:${open}" class="underline hover:text-white">Nullstill</button><button type="button" data-genre-close="${key}" class="underline hover:text-white">Lukk</button></span></div>
+		<div class="flex items-start justify-between gap-2 text-sm"><span><b>Kryss av sjangrene du vil se</b><br /><span class="text-xs text-slate-400">Titler med en sjanger som ikke er krysset av, vises ikke.</span></span><span class="flex shrink-0 gap-3 text-xs text-slate-400"><button type="button" data-genre-clear="${key}" class="underline hover:text-white">Nullstill</button><button type="button" data-genre-close="${key}" class="underline hover:text-white">Lukk</button></span></div>
 		<div class="mt-1 grid grid-cols-2 gap-x-3 sm:grid-cols-3">${boxes}</div>
 	</div>`;
 }
-// Felles klikk og avkrysninger for knappene og listen. state har sel, no og open; onChange(filterEndret) kalles etterpå.
+// Felles klikk og avkrysninger for knappen og listen. state har sel og open (og numeric for tall-id-er);
+// onChange(filterEndret) kalles etterpå.
 function handleGenreEvent(e, key, state, onChange) {
 	const b = e.target.closest('[data-genre-btn], [data-genre-clear], [data-genre-close], [data-genre-box]');
 	if (!b) return;
-	const [k, mode] = (b.dataset.genreBtn || b.dataset.genreClear || b.dataset.genreClose || b.dataset.genreBox).split(':');
+	const k = b.dataset.genreBtn ?? b.dataset.genreClear ?? b.dataset.genreClose ?? b.dataset.genreBox;
 	if (k !== key) return;
-	if (b.dataset.genreBtn != null) {
-		if (e.type !== 'click') return;
-		state.open = state.open === mode ? '' : mode;
-		return onChange(false);
-	}
-	if (b.dataset.genreClose != null) {
-		if (e.type !== 'click') return;
-		state.open = '';
-		return onChange(false);
-	}
-	const field = mode === 'with' ? 'sel' : 'no';
-	if (b.dataset.genreClear != null) {
-		if (e.type !== 'click' || !state[field].length) return;
-		state[field] = [];
+	if (b.dataset.genreBox != null) {
+		if (e.type !== 'change') return;
+		const v = b.value;
+		const rest = state.sel.filter((x) => String(x) !== v);
+		state.sel = b.checked ? [...rest, state.numeric ? Number(v) : v] : rest;
 		return onChange(true);
 	}
-	if (e.type !== 'change') return;
-	const v = b.value;
-	const same = (x) => String(x) === v;
-	const typed = state.numeric ? Number(v) : v;
-	state[field] = b.checked ? [...state[field].filter((x) => !same(x)), typed] : state[field].filter((x) => !same(x));
-	onChange(true);
+	if (e.type !== 'click') return;
+	if (b.dataset.genreBtn != null) state.open = !state.open;
+	else if (b.dataset.genreClose != null) state.open = false;
+	else {
+		if (!state.sel.length) return;
+		state.sel = [];
+		return onChange(true);
+	}
+	onChange(false);
 }

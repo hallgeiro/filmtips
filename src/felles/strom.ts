@@ -16,6 +16,8 @@ export const TMDB_TV_GENRES: Record<number, string> = {
 }
 export type Kind = 'movie' | 'tv'
 export const KINDS: Kind[] = ['movie', 'tv']
+// Alle sjanger-id-ene for de valgte typene (film og/eller TV), til «bare disse sjangrene» (punkt 322)
+export const genreIdsOf = (kinds: Kind[]) => [...new Set(kinds.flatMap((k) => Object.keys(k === 'tv' ? TMDB_TV_GENRES : TMDB_GENRES).map(Number)))]
 export const genreNameOf = (kind: Kind, id: number) => (kind === 'tv' ? TMDB_TV_GENRES : TMDB_GENRES)[id]
 
 // Originalspråk man kan velge (ISO 639-1, som TMDB bruker). Navnene lages i nettleseren (Intl.DisplayNames).
@@ -127,7 +129,8 @@ export function catalogRow(r: any, kind: Kind = 'movie'): CatalogRow | null {
 // sjangre, språk, sortering, skjul sette, en person (TMDB-id), ord i tittelen (punkt 276) og hvor langt man har bladd.
 // Sjangre (punkt 301): genre = sjangre som må være med (kommaseparert, alle må finnes på tittelen), no_genre = sjangre som
 // ikke får være med. Bare sjangre som finnes for de valgte typene (film/TV) godtas, høyst 20 av hver.
-export type StreamQuery = { providers: number[]; kinds: Kind[]; genres: number[]; without: number[]; lang: string | null; sort: StreamSort; hideSeen: boolean; person: number | null; title: string[][]; offset: number }
+// only (punkt 322) = én sjangerliste: bare titler der alle sjangrene er blant de avkryssede.
+export type StreamQuery = { providers: number[]; kinds: Kind[]; genres: number[]; without: number[]; only: number[]; lang: string | null; sort: StreamSort; hideSeen: boolean; person: number | null; title: string[][]; offset: number }
 export function streamQuery(q: Record<string, string | undefined>): StreamQuery | null {
 	const providers = [...new Set((q.providers ?? q.provider ?? '').split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 20)
 	if (!providers.length) return null
@@ -143,6 +146,7 @@ export function streamQuery(q: Record<string, string | undefined>): StreamQuery 
 		kinds,
 		genres,
 		without,
+		only: genreList(q.only),
 		lang: q.lang && STREAM_LANGS.includes(q.lang) ? q.lang : null,
 		sort: (STREAM_SORTS as readonly string[]).includes(q.sort ?? '') ? (q.sort as StreamSort) : 'popular',
 		hideSeen: q.hide_seen === '1',
