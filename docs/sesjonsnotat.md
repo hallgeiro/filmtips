@@ -4,7 +4,7 @@ Skrevet 2026-12-09, sist oppdatert ved slutten av økta 2026-12-15 (punkt 268–
 
 ## Designforslag 15.12.2026 (ikke bygget)
 
-Gjennomgang av filmtip.fun og samler.fun i nettleser (PC og iPhone-bredde, testbrukeren «Hallgeir Test»): prioritert liste i [designforslag.md](designforslag.md). Viktigst: regissørlenken i lister treffes ved uhell på mobil (F1), Filmkveld-banneret tar en firedel av iPhone-skjermen (F2), Sett/karakter langt ned i filmvinduet (F3), kommende filmkveld under skjemaet (F5). Hallgeir velger hva som bygges.
+Gjennomgang av filmtip.fun og samler.fun i nettleser (PC og iPhone-bredde, testbrukeren «Hallgeir Test»): prioritert liste i [designforslag.md](designforslag.md). Viktigst: regissørlenken i lister treffes ved uhell på mobil (F1), Filmkveld-banneret tar en firedel av iPhone-skjermen (F2), Sett/karakter langt ned i filmvinduet (F3), kommende filmkveld under skjemaet (F5). Hallgeir sa «Ja til alle forslag» (2026-12-15); bygges i runder i rekkefølgen i designforslag.md. Runde 1 (F1, F2, F5) er punkt 344. Fargene: Hallgeir vurderte jordfarger (tre varianter i prosjektmappen `designforslag/jordfarger-varianter.png`), men valgte 2026-12-15 å beholde dagens farger. **Ny regel:** kode-PR-er slås sammen uten å spørre når testene er grønne og D1 ikke endres, unntatt ved diskusjon eller usikkerhet om løsningen.
 
 ## Start her neste sesjon (oppdatert 2026-12-15 ved slutten av økta, etter PR #297)
 

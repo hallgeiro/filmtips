@@ -207,6 +207,8 @@
 
 		<section id="tab-nights" class="hidden">
 			<div id="nights-list-view">
+				<!-- Kommende kvelder først; skjemaet åpnes med knappen (punkt 344, designforslag F5) -->
+				<button id="night-new" type="button" class="hidden mb-3 rounded-full bg-amber-400 px-4 min-h-[40px] text-sm font-semibold text-slate-900"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#plus"></use></svg> Ny filmkveld</button>
 				<form id="night-form" class="hidden bg-slate-800 rounded-xl p-3 mb-4 space-y-2">
 					<div class="text-sm font-semibold">Ny filmkveld</div>
 					<label for="night-title" class="block text-xs text-slate-400">Tittel</label>
@@ -217,7 +219,10 @@
 					<input id="night-note" maxlength="500" placeholder="f.eks. tid og sted" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-base" />
 					<div class="text-xs text-slate-400">Hvem inviteres? De som ikke er krysset av, ser ikke kvelden.</div>
 					<div id="night-invite" class="flex flex-wrap gap-2"></div>
-					<button class="w-full rounded-lg bg-amber-400 text-slate-900 font-semibold py-2">Opprett filmkveld</button>
+					<div class="flex gap-2">
+						<button type="button" id="night-form-cancel" class="rounded-lg border border-slate-700 px-4 py-2">Avbryt</button>
+						<button class="flex-1 rounded-lg bg-amber-400 text-slate-900 font-semibold py-2">Opprett filmkveld</button>
+					</div>
 				</form>
 				<p id="nights-status" class="text-slate-400 text-sm mb-2"></p>
 				<div id="nights-list" class="space-y-2"></div>

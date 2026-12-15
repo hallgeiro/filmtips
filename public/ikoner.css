@@ -93,3 +93,15 @@
 	#to-top { bottom: 76px !important; } /* har alt margin-bottom for safe-area */
 	#import-status, #share-file { bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
 }
+
+/*
+ * Regissørnavn i lister og plakatkort på mobil (punkt 344, designforslag F1): på berøringsskjerm åpner
+ * trykk på navnet filmen, som resten av raden. Regissøren er fortsatt en lenke i filmvinduet og på PC.
+ * Gjelder navn inne i en knapp (radene og kortene er knapper); personkortene i Søk er selv knappen og påvirkes ikke.
+ */
+@media (hover: none) {
+	button [data-director] {
+		pointer-events: none;
+		text-decoration: none;
+	}
+}
