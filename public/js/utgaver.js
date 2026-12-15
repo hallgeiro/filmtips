@@ -63,6 +63,8 @@ async function renderEditions(rows) {
 			return showBoxPanel(box, Number(boxBtn.dataset.edBox), rows);
 		}
 		if (ev.target.closest('[data-ed-ask-no]')) return box.querySelector('[data-ed-ask]')?.remove();
+		// «Hent fra lenke» på en utgave (punkt 382)
+		if (shopLinkClick(ev, box, () => ((box.dataset.open = '1'), editionsChanged(rows)))) return;
 		const up = ev.target.closest('[data-img-up]');
 		if (up)
 			return lastOppUtgaveBilde(Number(up.dataset.imgUp), up.dataset.kind, up, () => {
@@ -362,6 +364,37 @@ async function showBoxPanel(box, libId, rows) {
 
 // Bilder av utgaven (punkt 358): forside, bakside og andre. Trykk på et bilde for å se det stort.
 const IMG_LABEL = { front: 'Forside', back: 'Bakside', other: 'Annet' };
+// «Hent fra lenke» på en utgave (punkt 382, eieren 2026-12-15: «mulighet å gjøre det fra Filmbildet på utgave også»):
+// knappen viser et felt for butikklenken; tomme felt og bilder hentes (POST /api/library/editions/:eid/shop). Brukes i
+// Utgaver i filmvinduet og i box set-vinduet. Gir true når klikket var for denne funksjonen.
+function shopLinkClick(ev, root, done) {
+	const shopBtn = ev.target.closest('[data-shop-link]');
+	if (shopBtn) {
+		const slot = root.querySelector(`[data-shop-slot="${shopBtn.dataset.shopLink}"]`);
+		slot.innerHTML = `<div class="mt-2 flex gap-2"><input type="url" data-shop-url placeholder="https://… (produktsiden i butikken)" class="flex-1 min-w-0 rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-base" /><button type="button" data-shop-go="${shopBtn.dataset.shopLink}" class="rounded-lg bg-amber-400 text-slate-900 font-semibold px-4 min-h-[44px]">Hent</button></div><p data-shop-msg class="mt-1 text-sm text-slate-400">Tomme felt fylles inn. Bilder hentes hvis utgaven ikke har noen.</p>`;
+		slot.querySelector('[data-shop-url]').focus();
+		return true;
+	}
+	const shopGo = ev.target.closest('[data-shop-go]');
+	if (!shopGo) return false;
+	const slot = shopGo.closest('[data-shop-slot]');
+	const url = slot.querySelector('[data-shop-url]').value.trim();
+	if (!url) return true;
+	const msg = slot.querySelector('[data-shop-msg]');
+	shopGo.disabled = true;
+	msg.textContent = 'Henter …';
+	api(`/api/library/editions/${shopGo.dataset.shopGo}/shop`, { method: 'POST', body: JSON.stringify({ url }) })
+		.then((r) => {
+			msg.textContent = `Hentet fra «${r.title}»: ${r.fields} felt fylt inn, ${r.images} bilder${r.had_images ? ' (utgaven hadde bilder fra før)' : ''}${r.errors.length ? `. ${r.errors.join('; ')}` : ''}.`;
+			setTimeout(done, 1800);
+		})
+		.catch((err) => {
+			msg.textContent = err.message;
+			shopGo.disabled = false;
+		});
+	return true;
+}
+
 function editionImages(e, canEdit) {
 	const imgs = e.images || [];
 	if (!imgs.length && !canEdit) return '';
@@ -382,7 +415,7 @@ function editionImages(e, canEdit) {
 							.join('')}</div>`
 					: ''
 			}
-			${canEdit ? `<div class="mt-1 flex flex-wrap gap-2">${upBtn('front', has('front') ? 'Ny forside' : 'Forside')}${upBtn('back', has('back') ? 'Ny bakside' : 'Bakside')}${upBtn('other', 'Annet bilde')}</div>` : ''}
+			${canEdit ? `<div class="mt-1 flex flex-wrap gap-2">${upBtn('front', has('front') ? 'Ny forside' : 'Forside')}${upBtn('back', has('back') ? 'Ny bakside' : 'Bakside')}${upBtn('other', 'Annet bilde')}<button type="button" data-shop-link="${e.id}" class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('download')} Hent fra lenke</button></div><div data-shop-slot="${e.id}"></div>` : ''}
 		</div>`;
 }
 
