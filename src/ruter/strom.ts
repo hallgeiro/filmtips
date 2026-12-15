@@ -2,7 +2,7 @@ import type { Bindings, Ctx } from '../felles/typer'
 import { Hono } from 'hono'
 import { getIdentity } from '../felles/tilgang'
 import { fillDirectors } from '../felles/filminfo'
-import { catalogRow, genreNameOf, KINDS, SORT_SQL, sortProviders, streamQuery, syncParams, SYNC_MAX_PAGES, type Kind } from '../felles/strom'
+import { catalogRow, genreIdsOf, genreNameOf, KINDS, SORT_SQL, sortProviders, streamQuery, syncParams, SYNC_MAX_PAGES, type Kind } from '../felles/strom'
 import { peopleInRole, ROLES } from '../felles/tmdb'
 import { tmdb, type Hit } from '../felles/tmdb'
 import { withLibrary } from '../felles/bibliotek'
@@ -54,6 +54,11 @@ app.get('/api/stream', async (c) => {
 	const where = [`c.provider_id IN (${ids})`, `c.media_type IN (${kinds})`]
 	// Sjangre med og uten (punkt 301): alle valgte må finnes, ingen av de bortvalgte. Titler uten sjanger regnes som «uten».
 	for (const g of q.genres) where.push(`c.genre_ids LIKE '%|${g}|%'`)
+	// Én sjangerliste (punkt 322): tittelen må ha sjangre, og ingen sjanger som ikke er krysset av
+	if (q.only.length) {
+		where.push(`c.genre_ids IS NOT NULL`)
+		for (const g of genreIdsOf(q.kinds).filter((g) => !q.only.includes(g))) where.push(`c.genre_ids NOT LIKE '%|${g}|%'`)
+	}
 	for (const g of q.without) where.push(`(c.genre_ids IS NULL OR c.genre_ids NOT LIKE '%|${g}|%')`)
 	if (q.lang) where.push(`c.lang = '${q.lang}'`)
 	// Søk på tittel (punkt 276): hvert ord (i én av variantene) må finnes i tittelen eller originaltittelen.

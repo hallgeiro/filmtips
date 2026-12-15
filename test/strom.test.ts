@@ -55,7 +55,7 @@ describe('Stream', () => {
 
 	it('valgene leses fra adressen', () => {
 		expect(streamQuery({})).toBeNull()
-		expect(streamQuery({ providers: '8,8,1857,x', sort: 'title', genre: '18', lang: 'ja', hide_seen: '1', offset: '60' })).toEqual({ providers: [8, 1857], kinds: ['movie'], genres: [18], without: [], lang: 'ja', sort: 'title', hideSeen: true, person: null, title: [], offset: 60 })
+		expect(streamQuery({ providers: '8,8,1857,x', sort: 'title', genre: '18', lang: 'ja', hide_seen: '1', offset: '60' })).toEqual({ providers: [8, 1857], kinds: ['movie'], genres: [18], without: [], only: [], lang: 'ja', sort: 'title', hideSeen: true, person: null, title: [], offset: 60 })
 		expect(streamQuery({ provider: '8', sort: 'tull', genre: '1', lang: 'xx' })).toMatchObject({ providers: [8], kinds: ['movie'], genres: [], lang: null, sort: 'popular', hideSeen: false, offset: 0 })
 		// TV-serier (punkt 243): egne sjangre, film-sjanger 28 finnes ikke for TV
 		expect(streamQuery({ providers: '8', kinds: 'tv', genre: '10765', person: '190' })).toMatchObject({ kinds: ['tv'], genres: [10765], person: 190 })
@@ -124,6 +124,19 @@ describe('Stream', () => {
 			expect(await ids('no_genre=18,35')).toEqual([])
 			expect(await ids('genre=35&no_genre=18')).toEqual([1002, 1004])
 			expect(await ids('genre=18,35')).toEqual([])
+		})
+
+		it('én sjangerliste: bare titler der alle sjangrene er krysset av (punkt 322)', async () => {
+			await DB.batch([
+				DB.prepare(`INSERT INTO stream_titles (provider_id, tmdb_id, title, year, release_date, genre_ids, lang, popularity, vote_average, vote_count, run_id) VALUES (9, 3001, 'Drama og komedie', 1990, '1990-01-01', '|18|35|', 'fi', 1, 6, 300, 'r')`),
+				DB.prepare(`INSERT INTO stream_titles (provider_id, tmdb_id, title, year, release_date, genre_ids, lang, popularity, vote_average, vote_count, run_id) VALUES (9, 3002, 'Uten sjanger', 1991, '1991-01-01', NULL, 'fi', 1, 6, 300, 'r')`),
+			])
+			const ids = async (q: string) => (await api(`/api/stream?providers=9&sort=old&lang=fi&${q}`, { cookie: daniel })).data.results.map((m: any) => m.id)
+			expect(await ids('')).toEqual([3001, 3002])
+			expect(await ids('only=18')).toEqual([])
+			expect(await ids('only=18,35')).toEqual([3001])
+			expect(await ids('only=18,35,28')).toEqual([3001])
+			expect(streamQuery({ providers: '8', kinds: 'tv', only: '10762,28,16' })).toMatchObject({ only: [10762, 16] })
 		})
 
 		it('flere tjenester samtidig: hver film én gang, med tjenestene den ligger på', async () => {
