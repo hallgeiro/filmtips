@@ -409,22 +409,80 @@ function titleLetter(t) {
 	return /\p{L}/u.test(c) ? c : '#';
 }
 
+// Overskrifter i Bibliotek (forslag F-C, eieren 2026-12-15): regissør, label, tiår, år og format, med antall filmer og
+// «Fold sammen». Nøkkelen er den samme som i /api/library/groups (GROUP_KEYS i src/ruter/bibliotek.ts).
+const GROUP_SORTS = ['director', 'label', 'decade', 'year_desc', 'year_asc', 'format'];
+const FORMAT_GROUP = { 1: '4K UHD', 2: 'Blu-ray', 3: 'DVD', 4: 'Fil', 5: 'Uten format' };
+// Navnet på overskriften ut fra nøkkelen fra serveren (null = ukjent)
+function groupName(sort, raw) {
+	if (sort === 'format') return FORMAT_GROUP[raw] ?? 'Uten format';
+	if (raw == null || raw === '') return sort === 'director' ? 'Ukjent regissør' : sort === 'label' ? 'Uten label' : 'Ukjent år';
+	return sort === 'decade' ? `${raw}-tallet` : String(raw);
+}
+function groupKeyOf(m) {
+	const firstLabel = (d) => String(d ?? '').split(' / ')[0].trim();
+	switch (lib.sort) {
+		case 'director': return groupName('director', firstDirector(m.director));
+		case 'label': return groupName('label', firstLabel(m.distributor));
+		case 'decade': return groupName('decade', m.year ? Math.floor(m.year / 10) * 10 : null);
+		case 'year_desc': case 'year_asc': return groupName('year', m.year || null);
+		case 'format': {
+			const f = String(m.formats ?? '');
+			return groupName('format', f.includes('4K UHD') ? 1 : f.includes('Blu-ray') ? 2 : f.includes('DVD') ? 3 : f.includes('Digital') ? 4 : 5);
+		}
+	}
+	return null;
+}
+// Foldet sammen: alle (fold.all) unntatt de i fold.except, eller bare de i fold.except
+const libFold = { all: false, except: new Set() };
+const isFolded = (key) => (libFold.all ? !libFold.except.has(key) : libFold.except.has(key));
+// Overskriften for en film når den hører til en ny gruppe; ellers ''. Settes på lib.groupOf, så filmen kan skjules.
 function groupHeading(m) {
 	let key = null;
 	const byYear = lib.sort === 'year_desc' || lib.sort === 'year_asc';
+	lib.groupOf = null;
 	// Plakatvisning sortert på år: ingen årsoverskrifter (med én film per år ble det én plakat per rad);
 	// årstallet står i stedet som merke på hver plakat (se libItemHtml)
 	if (byYear && lib.view !== 'list') return '';
-	if (byYear) key = m.year ? String(m.year) : 'Ukjent år';
-	else if (lib.sort === 'director') key = firstDirector(m.director) || 'Ukjent regissør';
+	if (GROUP_SORTS.includes(lib.sort)) key = groupKeyOf(m);
 	else if (lib.sort === 'title' && !lib.q && !lib.box) key = titleLetter(m.title); // A–Z-overskrifter som i CLZ (2026-12-15)
-	if (key === null || key === lib.lastKey) return '';
+	if (key === null) return '';
+	lib.groupOf = key;
+	if (key === lib.lastKey) return '';
 	lib.lastKey = key;
 	if (lib.sort === 'title')
 		return `<div class="bokstav ${lib.view === 'list' ? '' : 'col-span-full'}" id="bokstav-${key === '#' ? 'tall' : esc(key)}">${esc(key)}</div>`;
-	return lib.view === 'list'
-		? `<h3 class="bg-slate-900 px-3 py-1 text-sm font-semibold text-amber-300">${esc(key)}</h3>`
-		: `<h3 class="col-span-full text-sm font-semibold text-amber-300 mt-3 first:mt-0">${esc(key)}</h3>`;
+	const n = lib.groupCounts?.get(key);
+	const folded = isFolded(key);
+	return `<button type="button" data-gruppe="${esc(key)}" aria-expanded="${!folded}" class="gruppe-hode ${lib.view === 'list' ? '' : 'col-span-full rounded-md mt-2'}">
+		<span class="gruppe-pil">${ik('chevron-right')}</span><span class="min-w-0 flex-1 truncate">${esc(key)}</span><span class="gruppe-tall" data-gtall="${esc(key)}">${n != null ? n.toLocaleString('nb-NO') : ''}</span></button>`;
+}
+// Antallet per overskrift hentes én gang per søk/filter/sortering og fylles inn i overskriftene som står
+function loadGroupCounts() {
+	lib.groupCounts = null;
+	if (!GROUP_SORTS.includes(lib.sort)) return;
+	const p = libParams();
+	p.set('by', lib.sort);
+	const key = p.toString();
+	lib.groupKey = key;
+	api('/api/library/groups?' + key)
+		.then(({ groups }) => {
+			if (lib.groupKey !== key) return;
+			lib.groupCounts = new Map(groups.map((g) => [groupName(lib.sort === 'year_desc' || lib.sort === 'year_asc' ? 'year' : lib.sort, g.key), g.n]));
+			for (const el of $('#lib-list').querySelectorAll('[data-gtall]')) {
+				const n = lib.groupCounts.get(el.dataset.gtall);
+				el.textContent = n != null ? n.toLocaleString('nb-NO') : '';
+			}
+		})
+		.catch(() => {});
+}
+// Vis/skjul filmene under en overskrift, og «Fold sammen alle» / «Åpne alle»
+function paintFolds() {
+	for (const h of $('#lib-list').querySelectorAll('[data-gruppe]')) h.setAttribute('aria-expanded', String(!isFolded(h.dataset.gruppe)));
+	for (const el of $('#lib-list').querySelectorAll('[data-g]')) el.hidden = isFolded(el.dataset.g);
+	const btn = $('#lib-fold');
+	btn.classList.toggle('hidden', !GROUP_SORTS.includes(lib.sort) || (lib.view !== 'list' && (lib.sort === 'year_desc' || lib.sort === 'year_asc')));
+	btn.textContent = libFold.all && !libFold.except.size ? 'Åpne alle' : 'Fold sammen alle';
 }
 
 // Rutenett (kort med plakat): tittel, så «Filmtip» og «IMDb» side om side på egen linje (punkt 328), og spilletid under
@@ -456,11 +514,11 @@ function libItemHtml(m) {
 	const shown = m.tmdb_title || m.title; // engelsk tittel fra TMDB når filmen er matchet
 	const list = lib.view === 'list';
 	// Film koblet til en TV-episode (f.eks. Small Axe): åpnes i et eget, enklere filmvindu
-	const movieAttr = m.tmdb_id
+	const movieAttr = `data-lid="${m.id}" ` + (m.tmdb_id
 		? `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: shown, year: m.year || null, poster_path: m.poster_path }))}'`
 		: m.episode
 			? `data-episode='${esc(JSON.stringify({ id: m.id, episode: m.episode, title: m.title, year: m.year || null, poster_path: m.poster_path, director: m.director, formats: m.formats, runtime: m.runtime }))}'`
-			: 'disabled';
+			: 'aria-disabled="true"'); // ikke «disabled»: filmen må kunne velges i «Velg flere»
 	const hover = m.tmdb_id || m.episode ? 'hover:ring-2 hover:ring-amber-400' : 'opacity-70';
 	// Box set-filteret (punkt 362): et box set fra Utgaver vises med navnet sitt, ikke som filmen det står under
 	const boxName = lib.box && m.box_name ? m.box_name : '';
@@ -594,6 +652,7 @@ async function loadLibrary(reset) {
 	}
 	$('#lib-status').textContent = 'Henter…';
 	if (reset) loadFormatCounts();
+	if (reset) loadGroupCounts();
 	try {
 		const params = libParams();
 		params.set('limit', '60');
@@ -613,13 +672,21 @@ async function loadLibrary(reset) {
 				: canEditLib()
 					? 'Ingen filmer i biblioteket ditt ennå. Legg til med «Legg til film» over, eller importer fra CLZ eller Plex under «Importer ▾» nederst. Andres biblioteker kan velges i menyen.'
 					: 'Ingen filmer i biblioteket ennå.';
+		for (const m of results) libRowsById.set(m.id, m); // til «Velg flere» (bibliotek-velg.js)
 		$('#lib-list').insertAdjacentHTML(
 			'beforeend',
 			results
-				.map((m) => groupHeading(m) + libItemHtml(m))
+				.map((m) => {
+					const head = groupHeading(m);
+					const g = lib.groupOf;
+					// Filmen i en gruppe ligger i en usynlig ramme (display: contents), så den kan foldes sammen med overskriften
+					return head + (g && lib.sort !== 'title' ? `<div class="contents" data-g="${esc(g)}"${isFolded(g) ? ' hidden' : ''}>${libItemHtml(m)}</div>` : libItemHtml(m));
+				})
 				.join(''),
 		);
 		$('#lib-more').classList.toggle('hidden', lib.offset >= lib.total);
+		paintFolds();
+		velgTegn();
 	} catch (err) {
 		if (seq === libLoadSeq) $('#lib-status').textContent = err.message;
 	}
@@ -673,6 +740,11 @@ $('#lib-formats').addEventListener('click', (e) => {
 	loadLibrary(true);
 });
 $('#lib-more').addEventListener('click', () => loadLibrary(false));
+$('#lib-fold').addEventListener('click', () => {
+	libFold.all = !(libFold.all && !libFold.except.size);
+	libFold.except.clear();
+	paintFolds();
+});
 // Bibliotek og Søk tegnes på nytt i toggleView()
 $('#lib-view').addEventListener('click', toggleView);
 $('#search-view').addEventListener('click', toggleView);
@@ -680,6 +752,8 @@ loadLibView();
 applyLibView();
 $('#lib-sort').addEventListener('change', (e) => {
 	lib.sort = e.target.value;
+	libFold.all = false;
+	libFold.except.clear();
 	loadLibrary(true);
 });
 $('#lib-decades').addEventListener('change', (e) => {
@@ -735,6 +809,13 @@ $('#lib-dice').addEventListener('click', async () => {
 $('#lib-list').addEventListener('click', (e) => {
 	const fix = e.target.closest('.fix-btn');
 	if (fix) return openFix(JSON.parse(fix.dataset.fix));
+	const gh = e.target.closest('[data-gruppe]');
+	if (gh) {
+		const k = gh.dataset.gruppe;
+		if (libFold.except.has(k)) libFold.except.delete(k);
+		else libFold.except.add(k);
+		return paintFolds();
+	}
 	const dir = e.target.closest('[data-dir]');
 	if (dir) {
 		lib.director = dir.dataset.dir;

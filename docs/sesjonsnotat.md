@@ -439,6 +439,14 @@ Alt er slått sammen og bygget grønt («Workers Builds» og «Tester»). Ingen 
 
 ## Bestemt for neste økt, i rekkefølge
 
+**Hallgeirs valg 2026-12-15 kveld («8, 9 og 10 foreløpig»):** fra [sammenligning-med-samler.md](sammenligning-med-samler.md):
+- **8 / F-B Kjøpeønsker for utgaver** (prioritet, pristak, butikk, «Kjøpt»): D1 godkjent av Hallgeir (ny tabell `buy_wishes`), bygges etter 9 og 10.
+- **9 / F-C Overskrifter i Bibliotek** (regissør, label, tiår, format) med antall og «Fold sammen»: bygget i punkt 376.
+- **10 / F-D Velg flere og rediger samlet** (tagg, format, label, slett): bygget i punkt 375.
+
+**Senere (avslått eller utsatt av Hallgeir 2026-12-15, ta ikke opp igjen uten at han spør):** felles liste, «Hørt»-logg og «Hør på»-lenker (Samler), faste sjangre og tagger, statistikk og tilgang per bruker i Samler, «Å rette»-kø i Samler, visning Liste/Kort/Bilder (F-F), bokstavliste til høyre (F-G), duplikatfinner (F-E) og «se endringer siden en kopi» (F-H).
+
+
 0. **Strekkodeleseren finner svært sjelden filmen (eieren 2026-12-14). **Les [fysiske-utgaver.md](fysiske-utgaver.md) først (punkt 342):** UPCitemdb er svak på nordiske strekkoder; anbefalt løsning står der. På vent (eieren 2026-12-15: vanskelig å teste der han var); spør før du starter.** Gjelder også Samler (samler.fun); punktet står i `docs/todo.md` i `hallgeiro/cd-samling`, og løsningen bør deles. Gjelder «Legg til film (strekkode eller tittel)» i Bibliotek (`/api/admin/barcode/:code` i `src/ruter/legg-til.ts`). Start med å finne ut om feilen er i lesingen av koden (kamera) eller i oppslaget av koden.
 0c. ~~Fargepalett i natur- og jordfarger~~ **Gjort 2026-12-15 (punkt 359):** Hallgeir så fortsatt rosa på Mac og valgte «Mose» blant fire dempede forslag (`designforslag/jordfarger2-*.png`). Lyst utseende er mosegrønt (#4a5a3a) på #f2f1ec i begge appene; mørkt er uendret.
 0d. **Ideer fra CLZ Movies (eieren 2026-12-15, skjermbilder i chatten, «Ja» til å legge dem inn):**

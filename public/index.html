@@ -201,6 +201,9 @@
 					<option value="year_desc">År (nyest)</option>
 					<option value="year_asc">År (eldst)</option>
 					<option value="director">Regissør A–Å</option>
+					<option value="label">Label A–Å</option>
+					<option value="decade">Tiår</option>
+					<option value="format">Format</option>
 					<option value="added_desc">Lagt til (nyest)</option>
 					<option value="added_asc">Lagt til (eldst)</option>
 					<option value="runtime_desc">Spilletid (lengst)</option>
@@ -209,7 +212,9 @@
 			<!-- Filterpanel på mobil (punkt 352, designforslag F4): filtrene ligger bak «Filter ▾» under 640 px, alltid synlige på bredere skjerm -->
 			<!-- Terning (punkt 372, fra Samler): tilfeldig film blant treffene -->
 			<div class="mt-2 flex flex-wrap gap-2"><button id="lib-filter-toggle" type="button" aria-expanded="false" aria-controls="lib-filters" class="sm:hidden inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-3 min-h-[40px] text-sm text-slate-200"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#sliders-horizontal"></use></svg> <span>Filter</span></button>
-				<button id="lib-dice" type="button" class="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-3 min-h-[40px] text-sm text-slate-200" title="Trekk en tilfeldig film blant dem som vises"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#dices"></use></svg> <span>Hva skal vi se?</span></button></div>
+				<button id="lib-dice" type="button" class="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-3 min-h-[40px] text-sm text-slate-200" title="Trekk en tilfeldig film blant dem som vises"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#dices"></use></svg> <span>Hva skal vi se?</span></button>
+				<!-- «Velg flere» og samlet redigering (eieren eller admin, 2026-12-15), se public/js/bibliotek-velg.js -->
+				<button id="lib-velg" type="button" aria-pressed="false" class="hidden lib-knapp-av-pa inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-3 min-h-[40px] text-sm text-slate-200"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#check"></use></svg> Velg flere</button></div>
 			<div id="lib-filters" class="hidden sm:block">
 			<div id="lib-formats" class="flex flex-wrap gap-2 mt-3"></div>
 			<select id="lib-decades" class="hidden mt-2 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" title="Tiår"></select>
@@ -217,7 +222,7 @@
 			</div>
 			<div id="lib-dir" class="mt-2"></div>
 			<div id="lib-people" class="mt-2 space-y-2 empty:hidden"></div>
-			<p id="lib-status" class="text-slate-400 text-sm mt-3"></p>
+			<div class="mt-3 flex items-center justify-between gap-2"><p id="lib-status" class="text-slate-400 text-sm"></p><button id="lib-fold" type="button" class="hidden shrink-0 rounded-full border border-slate-700 bg-slate-800 px-3 min-h-[36px] text-sm text-slate-200">Fold sammen alle</button></div>
 			<div id="lib-list" class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-3"></div>
 			<button id="lib-more" class="hidden mt-4 w-full rounded-lg bg-slate-800 py-3 text-sm hover:bg-slate-700">Vis flere</button>
 		</section>
@@ -559,6 +564,22 @@
 		</form>
 	</div>
 
+	<!-- Linjen for «Velg flere» i Bibliotek (public/js/bibliotek-velg.js) -->
+	<div id="velg-linje" class="hidden velg-linje" role="toolbar" aria-label="Endre valgte filmer">
+		<div class="flex flex-wrap items-center gap-2">
+			<strong id="velg-antall" class="text-sm">0 valgt</strong>
+			<button type="button" data-velg="alle" class="velg-knapp">Velg alle viste</button>
+			<button type="button" data-velg="ingen" class="velg-knapp">Ingen</button>
+			<button type="button" data-panel="tagg" data-krever-valg class="velg-knapp">Tagg</button>
+			<button type="button" data-panel="format" data-krever-valg class="velg-knapp">Format</button>
+			<button type="button" data-panel="label" data-krever-valg class="velg-knapp">Label</button>
+			<button type="button" data-panel="slett" data-krever-valg class="velg-knapp text-red-400">Slett</button>
+			<button type="button" data-velg="ferdig" class="velg-knapp ml-auto font-semibold">Ferdig</button>
+		</div>
+		<div id="velg-panel" class="mt-2 empty:hidden"></div>
+		<p id="velg-status" class="mt-1 text-xs text-slate-400 empty:hidden" aria-live="polite"></p>
+	</div>
+
 	<!-- Detaljark -->
 	<div id="modal" class="hidden fixed inset-0 z-20 bg-black/70 flex items-end sm:items-center justify-center">
 		<div class="relative w-full sm:max-w-xl">
@@ -575,6 +596,7 @@
 	<script src="/js/imdbkarakter.js"></script>
 	<script src="/js/innlogging.js"></script>
 	<script src="/js/bibliotek.js"></script>
+	<script src="/js/bibliotek-velg.js"></script>
 	<script src="/js/admin-bibliotek.js"></script>
 	<script src="/js/admin-verktoy.js"></script>
 	<script src="/js/letterboxd.js"></script>
