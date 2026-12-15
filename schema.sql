@@ -183,6 +183,7 @@ CREATE TABLE IF NOT EXISTS library_editions (
   country     TEXT,                 -- landet utgaven er gitt ut i
   region      TEXT,                 -- 'A', 'B', 'Regionfri'
   discs       INTEGER,              -- antall plater
+  color       TEXT,                 -- 'Farge', 'Svart-hvitt' eller 'Farge og svart-hvitt' (punkt 354)
   released    TEXT,                 -- utgivelsesdato for utgaven (YYYY, YYYY-MM eller YYYY-MM-DD)
   barcode     TEXT,                 -- EAN/UPC for akkurat denne utgaven
   specs       TEXT,                 -- bilde og lyd, fritekst
@@ -193,6 +194,17 @@ CREATE TABLE IF NOT EXISTS library_editions (
 );
 CREATE INDEX IF NOT EXISTS idx_editions_library ON library_editions (library_id);
 CREATE INDEX IF NOT EXISTS idx_editions_barcode ON library_editions (barcode);
+-- Lagt til 2026-12-15 (punkt 354): ALTER TABLE library_editions ADD COLUMN color TEXT;
+
+-- Bokssett (punkt 354): én utgave med flere filmer, f.eks. «Radical Japan» med seks filmer og én strekkode. Utgaven står
+-- under den første filmen (library_editions.library_id); de andre filmene fra samme bibliotek kobles her, i rekkefølge.
+CREATE TABLE IF NOT EXISTS edition_films (
+  edition_id  INTEGER NOT NULL,     -- library_editions.id
+  library_id  INTEGER NOT NULL,     -- library.id (samme eier som filmen utgaven står under)
+  ord         INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (edition_id, library_id)
+);
+CREATE INDEX IF NOT EXISTS idx_edition_films_library ON edition_films (library_id);
 
 -- Filmkveld: admin oppretter kvelder, brukerne legger inn ønsker og stemmer
 CREATE TABLE IF NOT EXISTS movie_nights (

@@ -68,4 +68,60 @@ describe('utgaver', () => {
 		expect((await api('/api/admin/library/remove', { cookie: roy, body: { id: libId } })).status).toBe(200)
 		expect(await DB.prepare(`SELECT COUNT(*) AS n FROM library_editions WHERE library_id = ?`).bind(libId).first<number>('n')).toBe(0)
 	})
+
+	it('farge/svart-hvitt lagres bare med kjente verdier', async () => {
+		await DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Nadja', 1994, '4K UHD', 'Roy', 5, 'movie')`).run()
+		const id = (await DB.prepare(`SELECT id FROM library WHERE tmdb_id = 5`).first<number>('id'))!
+		const [e] = (await api(`/api/library/${id}/editions`, { cookie: roy })).data.editions
+		const r = await api(`/api/library/editions/${e.id}`, { method: 'PUT', cookie: roy, body: { ...e, color: 'Svart-hvitt', discs: 1 } })
+		expect(r.data.editions[0]).toMatchObject({ color: 'Svart-hvitt', discs: 1 })
+		const x = await api(`/api/library/editions/${e.id}`, { method: 'PUT', cookie: roy, body: { ...e, color: 'Lilla' } })
+		expect(x.data.editions[0].color).toBeNull()
+	})
 })
+
+describe('bokssett (punkt 354)', () => {
+	const ids: number[] = []
+	beforeAll(async () => {
+		for (const [t, y, tm] of [['Stolen Desire', 1958, 101], ['Pigs and Battleships', 1961, 102], ['The Insect Woman', 1963, 103]] as const) {
+			await DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES (?, ?, 'Blu-ray', 'Roy', ?, 'movie')`).bind(t, y, tm).run()
+			ids.push((await DB.prepare(`SELECT id FROM library WHERE tmdb_id = ?`).bind(tm).first<number>('id'))!)
+		}
+		await DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Annen', 2000, 'DVD', 'Daniel', 104, 'movie')`).run()
+	})
+
+	it('én utgave med flere filmer, vist i alle filmene, uten dobbel plate', async () => {
+		// Filmene har fått sin automatiske utgave først (filmvinduet åpnet)
+		for (const id of ids) await api(`/api/library/${id}/editions`, { cookie: roy })
+		const ny = await api(`/api/library/${ids[0]}/editions`, { cookie: roy, body: { format: '4K UHD|Blu-ray', label: 'Radiance', edition: 'Radical Japan: Survival and Desire', barcode: '5060974684212', discs: 6 } })
+		expect(ny.status).toBe(200)
+		const box = await api(`/api/library/editions/${ny.data.id}/films`, { method: 'PUT', cookie: roy, body: { library_ids: [ids[1], ids[2]] } })
+		expect(box.status).toBe(200)
+		const ed = box.data.editions.find((e: any) => e.id === ny.data.id)
+		expect(ed.films.map((f: any) => f.title)).toEqual(['Stolen Desire', 'Pigs and Battleships', 'The Insect Woman'])
+		const insect = await api(`/api/library/${ids[2]}/editions`, { cookie: daniel })
+		expect(insect.data.editions).toHaveLength(1) // den tomme automatiske utgaven er borte
+		expect(insect.data.editions[0]).toMatchObject({ id: ny.data.id, edition: 'Radical Japan: Survival and Desire' })
+		expect(insect.data.editions[0].films).toHaveLength(3)
+		// Filmen bokssettet står under, mister også sin tomme Blu-ray-utgave
+		expect((await api(`/api/library/${ids[0]}/editions`, { cookie: roy })).data.editions.map((e: any) => e.id)).toEqual([ny.data.id])
+		const lib = await DB.prepare(`SELECT formats, distributor FROM library WHERE id = ?`).bind(ids[2]).first()
+		expect(lib).toEqual({ formats: '4K UHD|Blu-ray', distributor: 'Radiance' })
+	})
+
+	it('bare filmer fra samme bibliotek, og bare eieren', async () => {
+		const eid = (await api(`/api/library/${ids[2]}/editions`, { cookie: roy })).data.editions[0].id
+		const annen = (await DB.prepare(`SELECT id FROM library WHERE tmdb_id = 104`).first<number>('id'))!
+		expect((await api(`/api/library/editions/${eid}/films`, { method: 'PUT', cookie: roy, body: { library_ids: [annen] } })).status).toBe(400)
+		expect((await api(`/api/library/editions/${eid}/films`, { method: 'PUT', cookie: daniel, body: { library_ids: [] } })).status).toBe(403)
+	})
+
+	it('slettes bokssettet, får filmene en vanlig utgave igjen', async () => {
+		const eid = (await api(`/api/library/${ids[2]}/editions`, { cookie: roy })).data.editions[0].id
+		expect((await api(`/api/library/editions/${eid}`, { method: 'DELETE', cookie: roy })).status).toBe(200)
+		const insect = await api(`/api/library/${ids[2]}/editions`, { cookie: roy })
+		expect(insect.data.editions.map((e: any) => [e.format, e.films])).toEqual([['4K UHD|Blu-ray', undefined]])
+		expect(await DB.prepare(`SELECT COUNT(*) AS n FROM edition_films`).first<number>('n')).toBe(0)
+	})
+})
+

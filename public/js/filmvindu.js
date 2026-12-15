@@ -463,7 +463,7 @@ function refreshLibBadge(movie, mt) {
 			const el = $('#lib-badge');
 			if (el) el.innerHTML = libBadge(results.map((r) => ownedTag(r.owner, r.formats)).join('|'));
 			initLibRemove(movie, mt, results.filter((r) => r.owner === myLibrary));
-			renderEditions(results); // utgavene (punkt 351, public/js/utgaver.js)
+			renderEditions(results); // utgavene (punkt 348, public/js/utgaver.js)
 		})
 		.catch(() => {});
 }

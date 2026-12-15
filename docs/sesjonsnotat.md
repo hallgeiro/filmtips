@@ -8,7 +8,7 @@ Gjennomgang av filmtip.fun og samler.fun i nettleser (PC og iPhone-bredde, testb
 
 ## Flere utgaver av samme film (punkt 344, 348 og 349, 15.12.2026)
 
-Eieren vil ha flere utgaver av samme film (label, format, innhold, spesifikasjoner). Forslag i [flere-utgaver.md](flere-utgaver.md) (punkt 344, PR #305). Eieren valgte «Ja, bygg forslaget». Bygget i punkt 348 (PR #310): ny D1-tabell `library_editions` (kjørt i D1 2026-12-15 etter eierens ja) og boksen «Utgaver» i filmvinduet. Ikke testet på ekte iPhone eller mot ekte D1. Neste: samme idé i Samler (Discogs har utgaver), og eventuelt filter på label i Bibliotek.
+Eieren vil ha flere utgaver av samme film (label, format, innhold, spesifikasjoner). Forslag i [flere-utgaver.md](flere-utgaver.md) (punkt 344, PR #305). Eieren valgte «Ja, bygg forslaget». Bygget i punkt 348 (PR #310): ny D1-tabell `library_editions` (kjørt i D1 2026-12-15 etter eierens ja) og boksen «Utgaver» i filmvinduet. Ikke testet på ekte iPhone eller mot ekte D1. Neste: samme idé i Samler (Discogs har utgaver), og eventuelt filter på label i Bibliotek. **Bokssett og farge/svart-hvitt (punkt 354–355, PR #314):** én utgave kan ha flere filmer (ny D1-tabell `edition_films`) og feltet «Farge» (ny kolonne `library_editions.color`). D1 kjørt 2026-12-15 etter eierens ja.
 
 ## Start her neste sesjon (oppdatert 2026-12-15 ved slutten av økta, etter PR #297)
 
@@ -427,8 +427,7 @@ Alt er slått sammen og bygget grønt («Workers Builds» og «Tester»). Ingen 
 0. **Strekkodeleseren finner svært sjelden filmen (eieren 2026-12-14). **Les [fysiske-utgaver.md](fysiske-utgaver.md) først (punkt 342):** UPCitemdb er svak på nordiske strekkoder; anbefalt løsning står der. På vent (eieren 2026-12-15: vanskelig å teste der han var); spør før du starter.** Gjelder også Samler (samler.fun); punktet står i `docs/todo.md` i `hallgeiro/cd-samling`, og løsningen bør deles. Gjelder «Legg til film (strekkode eller tittel)» i Bibliotek (`/api/admin/barcode/:code` i `src/ruter/legg-til.ts`). Start med å finne ut om feilen er i lesingen av koden (kamera) eller i oppslaget av koden.
 0c. **Fargepalett i natur- og jordfarger (eieren 2026-12-15, begge appene):** Hallgeir liker ikke den rosa kremtonen, men beholdt dagens farger etter første runde (varianter i prosjektmappen `designforslag/jordfarger-varianter.png`). Se på det igjen senere med flere forslag.
 0d. **Ideer fra CLZ Movies (eieren 2026-12-15, skjermbilder i chatten, «Ja» til å legge dem inn):**
-   - **Bokssett i utgavene:** én utgave med flere filmer, f.eks. «Radical Japan: Survival and Desire» (6 filmer, én strekkode). Trenger D1-endring (ny koblingstabell). Spør før D1 endres.
-   - **Farge / svart-hvitt** per utgave (antall plater finnes allerede, punkt 348). Trenger én ny kolonne i D1.
+   - **Bokssett og farge/svart-hvitt:** bygget i punkt 354, slått sammen (PR #314, punkt 355).
    - **Mapper etter format med antall** i Bibliotek (Alle, Blu-ray, 4K UHD, DVD, Fil, som CLZ: «4K UHD · 338»).
    - **Formatikoner** (4K-logo, Blu-ray-logo) i listeraden og i filmvinduet i stedet for tekst.
    - **Mer i listeraden i Bibliotek:** år, IMDb-karakter, spilletid og «Lagt til»-dato, og sortering på «Lagt til» (nyeste først).
