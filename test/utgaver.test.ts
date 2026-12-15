@@ -125,3 +125,43 @@ describe('bokssett (punkt 354)', () => {
 	})
 })
 
+describe('bokssett som eget valg (punkt 356)', () => {
+	let insect = 0
+	let pigs = 0
+	beforeAll(async () => {
+		await DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('The Insect Woman 2', 1963, 'Blu-ray', 'Roy', 201, 'movie'), ('Pigs 2', 1961, 'Blu-ray', 'Roy', 202, 'movie')`).run()
+		insect = (await DB.prepare(`SELECT id FROM library WHERE tmdb_id = 201`).first<number>('id'))!
+		pigs = (await DB.prepare(`SELECT id FROM library WHERE tmdb_id = 202`).first<number>('id'))!
+	})
+
+	it('nytt bokssett med én film, så velge det fra en annen film', async () => {
+		await api(`/api/library/${insect}/editions`, { cookie: roy }) // automatisk utgave først
+		expect((await api(`/api/library/${insect}/boxset`, { cookie: roy, body: { format: 'Blu-ray' } })).status).toBe(400) // navn mangler
+		const ny = await api(`/api/library/${insect}/boxset`, { cookie: roy, body: { edition: 'Radical Japan 2', label: 'Radiance', format: 'Blu-ray', barcode: '5060974684229' } })
+		expect(ny.status).toBe(200)
+		// Den tomme automatiske Blu-ray-utgaven er erstattet av bokssettet
+		expect(ny.data.editions).toHaveLength(1)
+		expect(ny.data.editions[0]).toMatchObject({ edition: 'Radical Japan 2', label: 'Radiance' })
+		expect(ny.data.editions[0].films.map((f: any) => f.title)).toEqual(['The Insect Woman 2'])
+
+		const liste = await api('/api/library/boxsets?owner=Roy', { cookie: roy })
+		expect(liste.data.boxsets.map((b: any) => b.edition)).toContain('Radical Japan 2')
+
+		const j = await api(`/api/library/editions/${ny.data.id}/join`, { cookie: roy, body: { library_id: pigs } })
+		expect(j.status).toBe(200)
+		expect(j.data.editions).toHaveLength(1)
+		expect(j.data.editions[0].films.map((f: any) => f.title)).toEqual(['The Insect Woman 2', 'Pigs 2'])
+		expect((await api(`/api/library/editions/${ny.data.id}/join`, { cookie: daniel, body: { library_id: pigs } })).status).toBe(403)
+	})
+
+	it('ta en film ut av bokssettet', async () => {
+		const eid = (await api(`/api/library/${insect}/editions`, { cookie: roy })).data.editions[0].id
+		expect((await api(`/api/library/editions/${eid}/leave`, { cookie: roy, body: { library_id: insect } })).status).toBe(400)
+		const r = await api(`/api/library/editions/${eid}/leave`, { cookie: roy, body: { library_id: pigs } })
+		expect(r.status).toBe(200)
+		expect(r.data.editions.map((e: any) => [e.format, e.films])).toEqual([['Blu-ray', undefined]]) // vanlig utgave igjen
+		const head = (await api(`/api/library/${insect}/editions`, { cookie: roy })).data.editions
+		expect(head[0].films.map((f: any) => f.title)).toEqual(['The Insect Woman 2']) // fortsatt et bokssett
+	})
+})
+
