@@ -199,12 +199,46 @@ function searchGroupTitles(q) {
 	return [`Tittelen er ${s}`, `Begynner med ${s}`, `${s} i tittelen`, 'Andre treff'];
 }
 
+// Sjanger og tagg under søkefeltet (punkt 284): filtrerer treffene som er hentet, og kan kombineres.
+// Sjangrene er TMDB sine (`genres`), taggene de som er satt i appen (`tags`). Valget står til det endres, også ved nytt søk.
+const searchFacet = { genre: '', tag: '' };
+const searchFits = (m, skip = '') =>
+	(skip === 'genre' || !searchFacet.genre || splitNames(m.genres).includes(searchFacet.genre)) &&
+	(skip === 'tag' || !searchFacet.tag || splitNames(m.tags).includes(searchFacet.tag));
+function renderSearchFacets() {
+	const count = (skip, key) => {
+		const m = new Map();
+		for (const r of lastSearchResults) if (searchFits(r, skip)) for (const n of splitNames(r[key])) m.set(n, (m.get(n) ?? 0) + 1);
+		if (searchFacet[skip] && !m.has(searchFacet[skip])) m.set(searchFacet[skip], 0); // valgt verdi vises selv om den gir 0
+		return [...m].map(([name, n]) => ({ name, n, label: skip === 'genre' ? genreName(name) : name })).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label, 'nb'));
+	};
+	const sel = 'min-w-0 w-full rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-sm';
+	const opt = (v, label, n, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(label)}${n != null ? ` (${n})` : ''}</option>`;
+	const menu = (key, all, title) => {
+		const list = count(key, key === 'genre' ? 'genres' : 'tags');
+		return list.length
+			? `<select data-search-facet="${key}" class="${sel}" title="${title}">${opt('', all, null, !searchFacet[key])}${list.map((x) => opt(x.name, x.label, x.n, searchFacet[key] === x.name)).join('')}</select>`
+			: '';
+	};
+	$('#search-facets').innerHTML = menu('genre', 'Alle sjangre', 'Sjanger (antall treff)') + menu('tag', 'Alle tagger', 'Tagg (antall treff)');
+}
+$('#search-facets').addEventListener('change', (e) => {
+	const s = e.target.closest('[data-search-facet]');
+	if (!s) return;
+	searchFacet[s.dataset.searchFacet] = s.value;
+	renderSearchResults();
+});
+
 function renderSearchResults() {
 	$('#search-legend').classList.toggle('hidden', !lastSearchResults.some((m) => m.library_formats));
-	$('#search-tools').classList.toggle('hidden', lastSearchResults.length < 2);
+	$('#search-tools').classList.toggle('hidden', lastSearchResults.length < 2 && !searchFacet.genre && !searchFacet.tag);
+	renderSearchFacets();
 	const qk = textKey(searchQuery);
 	const groups = [[], [], [], []];
-	lastSearchResults.forEach((m, i) => groups[searchGroup(m, qk)].push({ m, i }));
+	const shown = lastSearchResults.filter((m) => searchFits(m));
+	if (lastSearchResults.length && !shown.length) $('#search-status').textContent = 'Ingen av treffene passer valgt sjanger og tagg.';
+	else if ($('#search-status').textContent.startsWith('Ingen av treffene')) $('#search-status').textContent = '';
+	shown.forEach((m, i) => groups[searchGroup(m, qk)].push({ m, i }));
 	const year = (x) => Number(x.m.year) || (searchSort === 'old' ? 9999 : 0);
 	for (const g of groups) {
 		if (searchSort === 'old') g.sort((a, b) => year(a) - year(b) || a.i - b.i);

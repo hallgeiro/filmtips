@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import { withLibrary } from '../felles/bibliotek'
 import { fillDirectors } from '../felles/filminfo'
 import { norm } from '../felles/matching'
-import { asRole, plainQuery, credits, DEPT_ROLE, IMDB_RE, peopleInRole, providers, ROLE_DEPT, ROLES, searchTmdbKinds, searchTmdbPage, shownTitle, tmdb, trailer } from '../felles/tmdb'
+import { asRole, plainQuery, credits, DEPT_ROLE, IMDB_RE, peopleInRole, providers, ROLE_DEPT, ROLES, searchTmdbKinds, searchTmdbPage, shownTitle, TMDB_GENRES, tmdb, trailer } from '../felles/tmdb'
 import type { Hit, PersonHit, Role } from '../felles/tmdb'
 import type { Ctx } from '../felles/typer'
 
@@ -19,11 +19,31 @@ app.get('/api/search', async (c) => {
 		const { hits, more } = kinds
 			? await searchTmdbKinds(c, q, kinds.length ? [...kinds] : ['movie'], c.req.query('page') ?? '1')
 			: await searchTmdbPage(c, q, c.req.query('type') === 'multi' ? 'multi' : 'movie', c.req.query('page') ?? '1')
-		return c.json({ results: await fillDirectors(c, await withLibrary(c, hits), 'id'), more })
+		const results = await fillDirectors(c, await withLibrary(c, hits), 'id')
+		return c.json({ results: await withGenresAndTags(c, results), more })
 	} catch {
 		return c.json({ error: 'Søket mot TMDB feilet' }, 502)
 	}
 })
+
+// Sjangre og tagger på treffene i Søk, til nedtrekkene under søkefeltet (punkt 284): `genres` «Drama|Thriller» fra TMDB,
+// og `tags` «Criterion|4K» fra taggene i appen (film_tags). genre_ids sendes ikke videre.
+async function withGenresAndTags<T extends Hit>(c: Ctx, hits: T[]): Promise<(Omit<T, 'genre_ids'> & { genres: string; tags: string })[]> {
+	const tags = new Map<string, string[]>()
+	const ids = [...new Set(hits.map((h) => h.id))]
+	if (ids.length) {
+		const { results } = await c.env.DB.prepare(`SELECT media_type, tmdb_id, tag FROM film_tags WHERE tmdb_id IN (SELECT value FROM json_each(?)) ORDER BY tag`)
+			.bind(JSON.stringify(ids))
+			.all<{ media_type: string; tmdb_id: number; tag: string }>()
+			.catch(() => ({ results: [] as { media_type: string; tmdb_id: number; tag: string }[] }))
+		for (const r of results) tags.set(`${r.media_type}:${r.tmdb_id}`, [...(tags.get(`${r.media_type}:${r.tmdb_id}`) ?? []), r.tag])
+	}
+	return hits.map(({ genre_ids, ...h }) => ({
+		...h,
+		genres: [...new Set((genre_ids ?? []).map((g) => TMDB_GENRES[g]).filter(Boolean))].join('|'),
+		tags: (tags.get(`${h.media_type}:${h.id}`) ?? []).join('|'),
+	}))
+}
 
 app.get('/api/search/people', async (c) => {
 	const q = plainQuery(c.req.query('q') ?? '') // «O’Connor» = «O'Connor» (punkt 252)

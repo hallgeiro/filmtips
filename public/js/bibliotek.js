@@ -153,10 +153,10 @@ const genreText = (g, max = 3) => splitNames(g).slice(0, max).map(genreName).joi
 const genreLine = (g) => (genreText(g) ? `<div class="truncate text-xs text-slate-400">${esc(genreText(g))}</div>` : '');
 const splitNames = (s) => [...new Set(String(s ?? '').split('|').map((x) => x.trim()).filter(Boolean))];
 // Karakter: grupper og enkeltkarakterer som «fra-til» (til er ikke med), så halve karakterer (7,5) havner riktig.
-// Punkt 287: 10 og 9 står nå også under «Enkeltkarakter» (før var de bare grupper), og gruppene er 9–10, 7–8, 4–6 og 1–3.
+// Punkt 289: 10 og 9 står nå også under «Enkeltkarakter» (før var de bare grupper), og gruppene er 9–10, 7–8, 4–6 og 1–3.
 const RATING_GROUPS = [['9-11', '9–10'], ['7-9', '7–8'], ['4-7', '4–6'], ['1-4', '1–3']];
 const RATING_SINGLE = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => [`${n}-${n + 1}`, String(n)]);
-// Teksten i karaktermenyen: «★ 7–8 · 12 filmer», så antallet ikke blandes med karakteren (punkt 287)
+// Teksten i karaktermenyen: «★ 7–8 · 12 filmer», så antallet ikke blandes med karakteren (punkt 289)
 const ratingOptText = (label, n) => `★ ${label}${n != null ? ` · ${n} ${n === 1 ? 'film' : 'filmer'}` : ''}`;
 function ratingFits(v, rating) {
 	if (!v) return true;
@@ -196,7 +196,7 @@ function facetSelectsHtml(f, genres, directors, ratingCount = () => null, rating
 	const keep = (list, v) => (v && !list.some((x) => x.name === v) ? [...list, { name: v, n: 0 }] : list); // valgt verdi vises selv om den gir 0
 	const g = keep(genres, f.genre).map((x) => ({ ...x, label: genreName(x.name) })).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label, 'nb'));
 	const d = keep(directors, f.dir);
-	// Karakterer uten filmer (antall 0) gråes ut, så de med filmer er lettere å se (punkt 287)
+	// Karakterer uten filmer (antall 0) gråes ut, så de med filmer er lettere å se (punkt 289)
 	const r = (list) =>
 		list.map(([v, label]) => {
 			const n = ratingCount(v);

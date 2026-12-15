@@ -1,7 +1,7 @@
 // Søk mot TMDB (punkt 242): apostrof fra mobiltastaturet, 40 treff per side og «Vis flere treff»
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { plainQuery } from '../src/felles/tmdb'
-import { api, lagSkjema, loggInn } from './hjelp'
+import { api, DB, lagSkjema, loggInn } from './hjelp'
 
 let daniel = ''
 beforeAll(async () => {
@@ -92,5 +92,27 @@ describe('Søk', () => {
 		})
 		await api('/api/search/people?q=' + encodeURIComponent('Gavin O’Connor'), { cookie: daniel })
 		expect(asked).toEqual(["Gavin O'Connor"])
+	})
+
+	it('treffene får sjangre fra TMDB og tagger fra appen, til nedtrekkene i Søk (punkt 284)', async () => {
+		await DB.prepare(`INSERT INTO film_tags (media_type, tmdb_id, tag, added_by) VALUES ('movie', 11, 'Criterion', 'Daniel'), ('movie', 11, '4K', 'Daniel')`).run()
+		const real = globalThis.fetch
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+			const url = new URL(typeof input === 'string' ? input : input.url)
+			if (url.hostname !== 'api.themoviedb.org') return real(input, init)
+			if (url.pathname !== '/3/search/movie') return new Response('{}', { headers: { 'content-type': 'application/json' } })
+			const results = [
+				{ id: 11, title: 'Seven Samurai', release_date: '1954-04-26', genre_ids: [28, 18] },
+				{ id: 12, title: 'Seven', release_date: '1995-09-22', genre_ids: [80, 9648, 53, 99999] },
+			]
+			return new Response(JSON.stringify({ page: 1, total_pages: 1, results }), { headers: { 'content-type': 'application/json' } })
+		})
+		const r = await api('/api/search?q=Seven', { cookie: daniel })
+		const byId = Object.fromEntries(r.data.results.map((h: any) => [h.id, h]))
+		expect(byId[11].genres).toBe('Action|Drama')
+		expect(byId[11].tags).toBe('4K|Criterion')
+		expect(byId[12].genres).toBe('Crime|Mystery|Thriller')
+		expect(byId[12].tags).toBe('')
+		expect(byId[11].genre_ids).toBeUndefined()
 	})
 })
