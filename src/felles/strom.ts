@@ -21,14 +21,14 @@ export const genreNameOf = (kind: Kind, id: number) => (kind === 'tv' ? TMDB_TV_
 // Originalspråk man kan velge (ISO 639-1, som TMDB bruker). Navnene lages i nettleseren (Intl.DisplayNames).
 export const STREAM_LANGS = ['en', 'no', 'sv', 'da', 'fi', 'is', 'fr', 'de', 'it', 'es', 'pt', 'nl', 'pl', 'ru', 'ja', 'ko', 'zh', 'cn', 'hi', 'fa', 'tr', 'ar']
 
-// De mest brukte tjenestene i Norge vises som knapper øverst (punkt 276: de 10 mest populære); resten vises når man
+// De mest brukte tjenestene i Norge vises som knapper øverst (punkt 276: de 10 mest populære, 12 med MUBI og YouTube Premium i punkt 278); resten vises når man
 // krysser av for «Vis alle tjenester». Kjente abonnementstjenester (MAIN) kommer først, sortert etter JustWatch sin
-// rekkefølge for Norge (display_priorities.NO); er det færre enn 10, fylles det på med de neste i den rekkefølgen.
+// rekkefølge for Norge (display_priorities.NO); er det færre enn 12, fylles det på med de neste i den rekkefølgen.
 // Varianter med reklame eller som «kanal» hos en annen tjeneste (f.eks. «Netflix Standard with Ads», «… Amazon Channel»)
-// regnes ikke med blant de 10.
-const MAIN = [/^netflix$/i, /^nrk/i, /^viaplay$/i, /^(hbo )?max$/i, /^hbo max$/i, /^amazon prime video$/i, /^disney ?(plus|\+)$/i, /^filmoteket/i, /^skyshowtime$/i, /^tv ?2 play$/i, /^apple tv\+?$/i, /^mubi$/i]
+// regnes ikke med blant de 12.
+const MAIN = [/^netflix$/i, /^nrk/i, /^viaplay$/i, /^(hbo )?max$/i, /^hbo max$/i, /^amazon prime video$/i, /^disney ?(plus|\+)$/i, /^filmoteket/i, /^skyshowtime$/i, /^tv ?2 play$/i, /^apple tv\+?$/i, /^mubi$/i, /^youtube premium$/i]
 const VARIANT = /with ads|channel|kids|basic/i
-export const TOP_COUNT = 10
+export const TOP_COUNT = 12
 
 export type Provider = { id: number; name: string; logo_path: string | null; top: boolean }
 
