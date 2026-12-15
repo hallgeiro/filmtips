@@ -1,9 +1,11 @@
-# Flere utgaver av samme film (forslag, ikke bygget)
+# Flere utgaver av samme film (bygget i punkt 345)
 
 Skrevet 2026-12-15 (punkt 344). Eierens ønske: «muligheten for forskjellige releaser fra forskjellige
 labels», f.eks. Mulholland Drive i 4K UHD fra både Canal+ (StudioCanal) og Criterion, «men forskjellig
-innhold og spesifikasjoner». Start i Filmtip, samme idé i Samler senere. **Ingenting er endret i D1 eller
-koden ennå. Eieren velger før noe bygges.**
+innhold og spesifikasjoner». Start i Filmtip, samme idé i Samler senere. Eieren valgte «Ja, bygg forslaget»
+2026-12-15; bygget i punkt 345. Endringer fra forslaget: ingen fremmednøkkel (utgavene slettes i koden når filmen
+fjernes, og sikkerhetskopien kan legges tilbake i vilkårlig rekkefølge), og gamle data kopieres ikke med SQL: en film
+får sin første utgave første gang filmvinduet viser den.
 
 ## Slik er det i dag
 
@@ -24,7 +26,7 @@ Hver fysiske utgave blir en rad under den:
 ```sql
 CREATE TABLE IF NOT EXISTS library_editions (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  library_id  INTEGER NOT NULL REFERENCES library(id) ON DELETE CASCADE,
+  library_id  INTEGER NOT NULL,     -- library.id
   format      TEXT    NOT NULL,     -- '4K UHD', 'Blu-ray', 'DVD', 'Digital' (en kombipakke: '4K UHD|Blu-ray')
   label       TEXT,                 -- utgiver/label: 'Criterion', 'StudioCanal', 'Arrow', 'Second Sight'
   edition     TEXT,                 -- navn på utgaven: 'Criterion Collection #1072', 'Steelbook', 'Limited Edition'
@@ -54,20 +56,19 @@ Hvorfor slik:
 
 ## Eksisterende data
 
-Ved oppstart lages én utgave per film fra det som står i dag (`format` = `formats`, `label` = `distributor`,
-`barcode` = `barcode`). Det er 6 683 rader. SQL-en kjøres i D1-konsollen etter eierens ja, og en
-sikkerhetskopi tas først. Rader med «A / B» i utgiver (12 stk.) kan eieren dele i to utgaver for hånd.
+Første gang en film vises i filmvinduet, lages én utgave fra det som står i dag (`format` = `formats`,
+`label` = `distributor`, `barcode` = `barcode`). Ingen kopiering av de 6 683 radene i D1 trengs. Rader med «A / B» i utgiver (12 stk.) kan eieren dele i to utgaver for hånd.
 
 CLZ-importen endres så den ikke rører utgaver som er lagt inn eller rettet for hånd. (Om importen skal lage
 én utgave per CLZ-rad i stedet for å slå sammen, kan avgjøres senere.)
 
 ## Slik ser det ut i appen
 
-- **Filmvinduet:** ny boks «📀 Mine utgaver» med ett kort per utgave: format, label, utgavenavn, land/region,
+- **Filmvinduet:** ny boks «Utgaver» med ett kort per utgave: format, label, utgavenavn, land/region,
   plater, og «Bilde og lyd» og «Ekstramateriale» som kan foldes ut. Knappen «+ Legg til utgave» og
   «Rediger» / «Slett» per utgave (bare eieren av biblioteket).
-- **Bibliotek:** merket viser antall når det er flere (f.eks. «4K ×2»). Filteret «Label» (Criterion,
-  Arrow …) kan komme senere.
+- **Bibliotek:** uendret i første omgang. Antall per format («4K ×2») og filteret «Label» (Criterion, Arrow …)
+  kan komme senere.
 - **Hjelp-siden** og `docs/bruksanvisning.md` oppdateres når det er bygget.
 
 ## Samler senere

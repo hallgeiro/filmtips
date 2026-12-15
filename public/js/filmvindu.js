@@ -463,6 +463,7 @@ function refreshLibBadge(movie, mt) {
 			const el = $('#lib-badge');
 			if (el) el.innerHTML = libBadge(results.map((r) => ownedTag(r.owner, r.formats)).join('|'));
 			initLibRemove(movie, mt, results.filter((r) => r.owner === myLibrary));
+			renderEditions(results); // utgavene (punkt 345, public/js/utgaver.js)
 		})
 		.catch(() => {});
 }
@@ -679,6 +680,7 @@ async function openMovie(movie) {
 
 		<div id="genre-editor" class="hidden"></div>
 		<div id="tag-editor" class="hidden"></div>
+		<div id="editions" data-for="${mt}:${movie.id}"></div>
 
 		<div id="credits" data-for="${mt}:${movie.id}" class="mt-4 text-sm text-slate-400">Henter medvirkende…</div>
 
