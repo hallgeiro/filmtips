@@ -59,6 +59,8 @@ Eieren vil ha flere utgaver av samme film (label, format, innhold, spesifikasjon
 
 Samler (repo `hallgeiro/cd-samling`) har eget sesjonsnotat i `docs/sesjonsnotat.md` der.
 
+- **Punkt 379 (Radiance-import):** butikken krever User-Agent; uten den fikk alle box set 403 og ble stående uten forside og tekst. Rettet. Eieren må åpne et Radiance-box set eller trykke «Hent fra Radiance» på nytt.
+
 ## Oppsummering 2026-12-15 (punkt 268–333, PR #251–297)
 
 Skrevet ved pausen 2026-12-15 etter eierens ønske: «dokumenter underveis alltid og lag en oppsummering som kan brukes neste gang, gjør dette alltid». **Regel fra nå:** hver tråd dokumenterer i samme PR som endringen, og ved hver pause/slutt på økta skrives en slik oppsummering her (hva som er live, hva som gjenstår, neste steg).

@@ -296,6 +296,8 @@ describe('opplysninger og bilder fra Radiance (punkt 377)', () => {
 		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
 			const url = new URL(typeof input === 'string' ? input : input.url)
 			if (url.hostname === 'www.radiancefilms.co.uk') {
+				// Som den ekte butikken: 403 uten User-Agent
+				if (!new Headers(init?.headers).get('user-agent')) return new Response('nei', { status: 403 })
 				kall.push(url.pathname)
 				return Response.json({ product: { title: 'Radiance-settet (LE)', body_html: BODY, images: [{ src: 'https://cdn.shopify.com/a.jpg' }, { src: 'https://cdn.shopify.com/b.png?v=1' }, { src: 'https://evil.example/c.jpg' }] } })
 			}
