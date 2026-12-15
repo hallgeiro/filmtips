@@ -207,7 +207,9 @@
 				</select>
 			</div>
 			<!-- Filterpanel på mobil (punkt 352, designforslag F4): filtrene ligger bak «Filter ▾» under 640 px, alltid synlige på bredere skjerm -->
-			<button id="lib-filter-toggle" type="button" aria-expanded="false" aria-controls="lib-filters" class="sm:hidden mt-2 inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-3 min-h-[40px] text-sm text-slate-200"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#sliders-horizontal"></use></svg> <span>Filter</span></button>
+			<!-- Terning (punkt 372, fra Samler): tilfeldig film blant treffene -->
+			<div class="mt-2 flex flex-wrap gap-2"><button id="lib-filter-toggle" type="button" aria-expanded="false" aria-controls="lib-filters" class="sm:hidden inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-3 min-h-[40px] text-sm text-slate-200"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#sliders-horizontal"></use></svg> <span>Filter</span></button>
+				<button id="lib-dice" type="button" class="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-3 min-h-[40px] text-sm text-slate-200" title="Trekk en tilfeldig film blant dem som vises"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#dices"></use></svg> <span>Hva skal vi se?</span></button></div>
 			<div id="lib-filters" class="hidden sm:block">
 			<div id="lib-formats" class="flex flex-wrap gap-2 mt-3"></div>
 			<select id="lib-decades" class="hidden mt-2 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" title="Tiår"></select>
@@ -370,6 +372,7 @@
 						<option value="year">År (nyeste)</option>
 						<option value="rating">Snittkarakter</option>
 					</select>
+					<button id="want-dice" type="button" class="rounded-lg bg-slate-800 border border-slate-700 px-3 text-lg" title="Hva skal vi se i kveld? Trekk en tilfeldig film blant dem som vises" aria-label="Hva skal vi se i kveld? Trekk en tilfeldig film"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#dices"></use></svg></button>
 					<button id="want-view" type="button" class="rounded-lg bg-slate-800 border border-slate-700 px-3 text-lg" title="Bytt mellom bildegalleri og liste"></button>
 				</div>
 				<input id="want-q" type="search" placeholder="Søk i listen…" autocomplete="off"

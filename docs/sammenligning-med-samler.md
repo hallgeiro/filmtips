@@ -28,7 +28,7 @@ uskarp coverbakgrunn, «Ny versjon»-knapp, «Til toppen», nattlig sikkerhetsko
 
 | # | Hva | Hvorfor | Omfang | Nytte |
 |---|---|---|---|---|
-| F-A | **Terning: «Hva skal vi se i kveld?»** Tilfeldig film fra det du ser på nå (Bibliotek, Vil se eller en liste, med filtrene) | Populært i Samler; enkelt og morsomt, passer filmkveld | liten | ★★★ |
+| F-A | ✅ **Gjort 15.12.2026 (punkt 372).** **Terning: «Hva skal vi se i kveld?»** Tilfeldig film fra det du ser på nå (Bibliotek, Vil se eller en liste, med filtrene) | Populært i Samler; enkelt og morsomt, passer filmkveld | liten | ★★★ |
 | F-B | **Kjøpeønsker for utgaver** (som Ønskeliste i Samler: prioritet, pristak, butikk, «Kjøpt» flytter til biblioteket) | «Vil se» er å se, ikke å kjøpe; nyttig for 4K/Criterion-jakt | middels–stor, D1 | ★★★ |
 | F-C | **Mapper som overskrifter i Bibliotek** (regissør, label, tiår, format), med «Fold sammen» | Bla som i CLZ; Samler har det | middels | ★★ |
 | F-D | **Velg flere + samlet redigering** i Bibliotek (admin): format, label, tagg, slett | Rydding av mange filmer på en gang | middels | ★★ |

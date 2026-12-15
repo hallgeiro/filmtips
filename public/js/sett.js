@@ -265,6 +265,7 @@ function renderWant() {
 	if (wantState.sort === 'title') rows = [...rows].sort((a, b) => a.title.localeCompare(b.title, 'nb'));
 	else if (wantState.sort === 'year') rows = [...rows].sort((a, b) => String(b.year ?? '').localeCompare(String(a.year ?? '')));
 	else if (wantState.sort === 'rating') rows = [...rows].sort((a, b) => (b.avg_rating || 0) - (a.avg_rating || 0));
+	wantState.shown = rows; // terningen trekker blant disse
 	const own = wantState.user === me;
 	$('#want-status').textContent = all.length
 		? `${wantState.user} vil se ${all.length} ${all.length === 1 ? 'film' : 'filmer'}${rows.length < all.length ? ` · ${rows.length} treff` : ''}`
@@ -327,6 +328,13 @@ $('#want-q').addEventListener('input', (e) => {
 	wantState.q = e.target.value.trim();
 	wantState.limit = 200;
 	renderWant();
+});
+// Terning (fra Samler): åpner en tilfeldig film blant dem som vises nå (søk og filtre gjelder)
+$('#want-dice').addEventListener('click', () => {
+	const rows = wantState.shown || [];
+	if (!rows.length) return void ($('#want-status').textContent = 'Ingen filmer å trekke blant.');
+	const m = rows[Math.floor(Math.random() * rows.length)];
+	openMovie({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path });
 });
 $('#want-list').addEventListener('click', async (e) => {
 	if (e.target.closest('#want-more')) return ((wantState.limit += 200), renderWant());

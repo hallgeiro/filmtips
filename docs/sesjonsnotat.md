@@ -7,7 +7,7 @@ Skrevet 2026-12-09, sist oppdatert ved slutten av økta 2026-12-15 (punkt 268–
 Eieren vil kunne flytte appene til en annen vert. Vurdering og plan i [portabilitet.md](portabilitet.md) (samme i Samler). Eieren valgte steg 1 (punkt 371): chatmeldingene og årsmålene er med i sikkerhetskopien, «Gjenopprett» viser alle tabellene, og et skript på Droplet-en (i `hallgeiro/cd-samling`, `proxy/kopi/`) henter kopiene og bildene ut av Cloudflare hver natt og lager `filmtip.db`. **Venter på eieren:** R2-lesenøkkel og oppsett i Droplet-konsollen etter `docs/kopi-utenfor-cloudflare.md` i cd-samling. Ikke prøvd mot ekte R2 eller på Droplet-en. Steg 2 (plattformlag, Node/Docker) venter.
 
 
-**Sammenligning Filmtip ↔ Samler (2026-12-15, Hallgeirs ønske):** prioritert liste over hva den ene appen kan hente fra den andre i [sammenligning-med-samler.md](sammenligning-med-samler.md) (samme fil i Samler). Ikke bygget; Hallgeir velger hva som kommer først.
+**Sammenligning Filmtip ↔ Samler (2026-12-15, Hallgeirs ønske):** prioritert liste over hva den ene appen kan hente fra den andre i [sammenligning-med-samler.md](sammenligning-med-samler.md) (samme fil i Samler). Hallgeir valgte S-A (Hjelp i Samler, gjort), så «begge»: F-A terningen i Filmtip (punkt 372, gjort) og S-B karakter fra flere i Samler.
 
 ## Designforslag 15.12.2026 (ikke bygget)
 
