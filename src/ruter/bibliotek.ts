@@ -27,7 +27,8 @@ app.get('/api/library', async (c) => {
 	// ids: kommaliste med TMDB-id-er (filmer), f.eks. filmene til en skuespiller fra personsiden. json_each gir én bundet verdi.
 	const ids = (c.req.query('ids') ?? '').split(',').map((x) => Math.trunc(Number(x))).filter((x) => x > 0).slice(0, 500)
 	const unmatched = c.req.query('unmatched') === '1'
-	const orderBy = LIB_SORTS[c.req.query('sort') ?? ''] ?? LIB_SORTS.title
+	let orderBy = LIB_SORTS[c.req.query('sort') ?? ''] ?? LIB_SORTS.title
+	const orderArgs: string[] = []
 	const limit = Math.min(Math.max(Number(c.req.query('limit')) || 60, 1), 200)
 	const offset = Math.max(Number(c.req.query('offset')) || 0, 0)
 
@@ -64,6 +65,12 @@ app.get('/api/library', async (c) => {
 			for (const w of words) args.push(`%${w}%`)
 			args.push(`%${q}%`)
 			for (const w of words) args.push(`%${w}%`)
+		}
+		// Treff i tittelen først, så regissør, så treff via medvirkende; valgt sortering innenfor hver gruppe (eieren 2026-12-15:
+		// «mulholland» ga Bad Boys og Crimes of the Future, med skuespilleren Declan Mulholland, før Mulholland Drive)
+		if (!imdb) {
+			orderBy = `CASE WHEN title LIKE ? OR tmdb_title LIKE ? THEN 0 WHEN director LIKE ? THEN 1 ELSE 2 END, ${orderBy}`
+			orderArgs.push(`%${q}%`, `%${q}%`, `%${q}%`)
 		}
 	}
 	if (KIND_SQL[c.req.query('kind') ?? '']) where.push(KIND_SQL[c.req.query('kind') ?? ''])
@@ -136,7 +143,7 @@ app.get('/api/library', async (c) => {
 		        (SELECT group_concat(t.tag, '|') FROM film_tags t WHERE t.media_type = library.media_type AND t.tmdb_id = library.tmdb_id) AS tags
 		 FROM library ${w} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
 		)
-			.bind(...args, limit, offset)
+			.bind(...args, ...orderArgs, limit, offset)
 			.all(),
 		wantCount ? c.env.DB.prepare(`SELECT COUNT(*) AS n FROM library ${w}`).bind(...args).first<{ n: number }>() : Promise.resolve(null),
 	])
