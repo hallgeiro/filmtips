@@ -53,3 +53,11 @@ describe('blu-ray.com (punkt 384)', () => {
 		expect(p.images).toEqual([`https://images.static-bluray.com/movies/covers/${ID}_front.jpg`, `https://images.static-bluray.com/movies/covers/${ID}_back.jpg`])
 	})
 })
+
+describe('årstall fra butikker (punkt 390)', () => {
+	it('flere år blir et spenn', async () => {
+		const { parsePage, pageLines } = await import('../src/felles/butikk')
+		const info = parsePage(pageLines('<p>Year of Production</p><p>1989 1990 1991 1994</p>'), '')
+		expect(info.years).toBe('1989–1994')
+	})
+})

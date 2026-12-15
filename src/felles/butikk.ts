@@ -208,7 +208,11 @@ export function isoDate(v: string): string | undefined {
 function setFact(info: ShopInfo, k: FactKey, v: string) {
 	v = v.trim()
 	if (!v || /^(tbc|tba|n\/a|-)$/i.test(v)) return
-	if (k === 'years') info.years ??= v.replace(/(\d)\s*-\s*(\d)/g, '$1–$2').slice(0, 20)
+	if (k === 'years') {
+		// Flere år («1989 1990 1991 1994», Arrow-box set) blir et spenn: «1989–1994» (punkt 390)
+		const ys = v.match(/\b(19|20)\d{2}\b/g)?.map(Number) ?? []
+		info.years ??= ys.length > 1 && !/\d\s*[-–]\s*\d/.test(v) ? `${Math.min(...ys)}–${Math.max(...ys)}` : v.replace(/(\d)\s*-\s*(\d)/g, '$1–$2').slice(0, 20)
+	}
 	else if (k === 'country') info.country ??= v.slice(0, 40)
 	else if (k === 'cert') info.cert ??= v.slice(0, 20)
 	else if (k === 'region') info.region ??= v.replace(/^region[\s-]*/i, '').slice(0, 20)
