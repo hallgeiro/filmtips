@@ -10,7 +10,7 @@ const v = (navn) => `rgb(var(--${navn}) / <alpha-value>)`
 
 /** @type {import('tailwindcss').Config} */
 export default {
-	content: ['./public/index.html', './public/js/*.js', './public/chat.js'],
+	content: ['./public/index.html', './public/hjelp.html', './public/js/*.js', './public/chat.js'],
 	theme: {
 		extend: {
 			backgroundColor: {

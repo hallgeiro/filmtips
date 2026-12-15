@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<meta name="theme-color" content="#0f172a" />
+	<title>Hjelp – Filmtip</title>
+	<!-- Bruksanvisning for familie og venner (punkt 273). Lenket fra innloggingen og bunnen av appen.
+	     Dette er hovedversjonen av bruksanvisningen; rett her når funksjoner endres. Følger lyst/mørkt utseende. -->
+	<link rel="icon" type="image/png" sizes="192x192" href="/ikon/ikon-192.png" />
+	<script src="/tema.js"></script>
+	<link rel="stylesheet" href="/tailwind.css" />
+	<link rel="stylesheet" href="/lys.css" />
+	<link rel="stylesheet" href="/ikoner.css" />
+	<style>
+		.hjelp { max-width: 46rem; margin: 0 auto; padding: 1.25rem 1rem 4rem; line-height: 1.6; color: rgb(var(--tekst)); }
+		.hjelp .tilbake { display: inline-block; margin-bottom: 1rem; font-weight: 600; color: rgb(var(--aksent-tekst)); text-decoration: none; }
+		.hjelp h1 { font-size: 1.6rem; font-weight: 700; color: rgb(var(--tekst-sterk)); margin: 0 0 .75rem; }
+		.hjelp h2 { font-size: 1.2rem; font-weight: 700; color: rgb(var(--tekst-sterk)); margin: 2rem 0 .5rem; padding-top: .75rem; border-top: 1px solid rgb(var(--kant)); }
+		.hjelp p { margin: .5rem 0; }
+		.hjelp ul, .hjelp ol { margin: .5rem 0 .5rem 1.4rem; }
+		.hjelp ul { list-style: disc; }
+		.hjelp ol { list-style: decimal; }
+		.hjelp li { margin: .25rem 0; }
+		.hjelp a { color: rgb(var(--aksent-tekst)); text-decoration: underline; }
+		.hjelp code { font-size: .9em; padding: 0 .25rem; border-radius: .25rem; background: rgb(var(--flate-felt)); }
+		.hjelp table { width: 100%; border-collapse: collapse; margin: .75rem 0; font-size: .95rem; }
+		.hjelp th, .hjelp td { text-align: left; vertical-align: top; padding: .4rem .5rem; border-bottom: 1px solid rgb(var(--kant)); }
+		.hjelp th { color: rgb(var(--tekst-sterk)); }
+		.hjelp nav ul { list-style: none; margin-left: 0; display: flex; flex-wrap: wrap; gap: .35rem .9rem; }
+	</style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen">
+<main class="hjelp">
+<a class="tilbake" href="/">← Tilbake til Filmtip</a>
+<h1>Slik bruker du Filmtip</h1>
+<p>Filmtip er en felles filmapp for familie og venner: dere anbefaler filmer til hverandre, holder rede på
+hva dere har sett og vil se, lager lister og planlegger filmkvelder. Appen ligger på
+<strong><a href="https://filmtip.fun">https://filmtip.fun</a></strong>.</p>
+<nav aria-label="Innhold"><ul><li><a href="#kom-i-gang">Kom i gang</a></li><li><a href="#fanene-nederst">Fanene nederst</a></li><li><a href="#soke-etter-en-film">Søke etter en film</a></li><li><a href="#anbefale-og-gi-karakter">Anbefale og gi karakter</a></li><li><a href="#sett-og-vil-se">«Sett» og «🎯 Vil se»</a></li><li><a href="#lister">Lister</a></li><li><a href="#importere-fra-letterboxd-eller-imdb">Importere fra Letterboxd eller IMDb</a></li><li><a href="#a-rette">«🛠 Å rette»</a></li><li><a href="#filmkveld">Filmkveld</a></li><li><a href="#bibliotek">Bibliotek</a></li><li><a href="#lyst-eller-morkt-utseende">Lyst eller mørkt utseende</a></li><li><a href="#for-admin-hallgeir">For admin (Hallgeir)</a></li><li><a href="#sporsmal">Spørsmål</a></li></ul></nav>
+<h2 id="kom-i-gang">Kom i gang</h2>
+<ol>
+<li>Åpne <a href="https://filmtip.fun">https://filmtip.fun</a> i nettleseren på mobil, nettbrett eller PC.</li>
+<li><strong>Legg appen på hjemskjermen</strong> (anbefales på mobil):<ul>
+<li>iPhone/iPad (Safari): Del-knappen → «Legg til på Hjem-skjerm».</li>
+<li>Android (Chrome): ⋮ → «Legg til på startskjermen» eller «Installer app».</li>
+</ul>
+</li>
+<li><strong>Logg inn:</strong> velg navnet ditt i listen og skriv PIN-koden (6 siffer). Første gang lager du PIN-koden
+selv og skriver den to ganger. Har du glemt den, spør Hallgeir, så nullstiller han den.</li>
+<li>Du forblir innlogget på den enheten til du trykker «Logg ut» øverst.</li>
+</ol>
+<p>Mangler navnet ditt? Hallgeir legger deg til som bruker.</p>
+<h2 id="fanene-nederst">Fanene nederst</h2>
+<table>
+<thead>
+<tr>
+<th>Fane</th>
+<th>Hva du gjør der</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Søk</strong></td>
+<td>Finn filmer og serier, se hvor de strømmes i Norge, og se hva andre har anbefalt.</td>
+</tr>
+<tr>
+<td><strong>Bibliotek</strong></td>
+<td>Filmsamlingene (DVD, Blu-ray, 4K og filer) til dem som har lagt inn sin.</td>
+</tr>
+<tr>
+<td><strong>Lister</strong></td>
+<td>Dine og andres filmlister, «Sett» og «🎯 Vil se».</td>
+</tr>
+<tr>
+<td><strong>Filmkveld</strong></td>
+<td>Planlegg en filmkveld: ønsk filmer, stem og meld deg på.</td>
+</tr>
+<tr>
+<td><strong>Statistikk</strong></td>
+<td>Tall og oversikter over det dere har sett og anbefalt.</td>
+</tr>
+<tr>
+<td><strong>Chat</strong></td>
+<td>Skriv med de andre, og del filmer i meldingene.</td>
+</tr>
+</tbody></table>
+<p>En rød prikk på en fane betyr at det er noe nytt der.</p>
+<h2 id="soke-etter-en-film">Søke etter en film</h2>
+<ul>
+<li>Skriv tittelen (norsk, engelsk eller originaltittel) i Søk. Du kan også lime inn en IMDb-lenke eller -kode.</li>
+<li>Trykk på en film for å åpne <strong>filmvinduet</strong>: beskrivelse, trailer, skuespillere, hvor du kan se den i Norge,
+anbefalinger og kommentarer.</li>
+<li>Står det en grønn merkelapp «I biblioteket», finnes filmen i en av samlingene (initialene viser hvem sin).</li>
+<li>Trykk på en skuespiller eller regissør for å se <strong>personsiden</strong> med andre filmer de har vært med i.</li>
+</ul>
+<h2 id="anbefale-og-gi-karakter">Anbefale og gi karakter</h2>
+<ol>
+<li>Åpne filmen og trykk <strong>«Anbefal denne filmen»</strong>.</li>
+<li>Gi karakter fra 1 til 10 og skriv gjerne en kort kommentar.</li>
+<li>Anbefalingen vises for alle. Du kan endre eller fjerne karakteren din senere.</li>
+</ol>
+<p>En film du har gitt karakter, regnes som sett.</p>
+<h2 id="sett-og-vil-se">«Sett» og «🎯 Vil se»</h2>
+<ul>
+<li><strong>Sett:</strong> i filmvinduet trykker du «＋ Legg til visning» og velger når og hvordan du så den (kino,
+strømming, plate …). Du kan legge inn flere visninger av samme film.</li>
+<li><strong>Vil se:</strong> trykk «🎯 Vil se» i filmvinduet. Filmen forsvinner av seg selv fra listen når du merker den som sett.</li>
+<li>Begge finner du under <strong>Lister</strong>.</li>
+</ul>
+<h2 id="lister">Lister</h2>
+<ul>
+<li><strong>«➕ Ny liste»</strong> i Lister lager en ny liste. Velg om den skal være nummerert (rangert) eller ikke.</li>
+<li>Legg til filmer fra filmvinduet («Legg til i liste») eller fra søket inne i listen.</li>
+<li><strong>Plakatveggen</strong> viser alle listene. Bruk filterknappene, søkefeltet og sorteringen for å finne frem.</li>
+<li><strong>▦/☰</strong> bytter mellom plakater og rader.</li>
+<li><strong>Samarbeid:</strong> i en liste du har laget, kan du legge til andre, så kan de også legge inn filmer.
+Du kan forlate en liste andre har lagt deg til i.</li>
+</ul>
+<h2 id="importere-fra-letterboxd-eller-imdb">Importere fra Letterboxd eller IMDb</h2>
+<p>Har du historikken din på Letterboxd eller IMDb, kan du hente den inn i Lister → <strong>«Importer ▾»</strong>.</p>
+<p><strong>Letterboxd:</strong></p>
+<ol>
+<li>Gå til letterboxd.com (PC er enklest) → profilbildet → Settings → Data → «Export your data».
+Du får en ZIP-fil. Pakk den ut.</li>
+<li><strong>Én liste:</strong> «Importer ▾» → Letterboxd «Én liste…» → velg en fil i mappen <code>lists</code>.</li>
+<li><strong>Vil se:</strong> «Importer ▾» → Letterboxd «Vil se…» → velg <code>watchlist.csv</code>.</li>
+<li><strong>Sett, karakterer og dagbok:</strong> «Importer ▾» → «Sett, karakterer og dagbok…» → velg <code>watched.csv</code>,
+<code>ratings.csv</code> og <code>diary.csv</code> samtidig (Ctrl/Cmd + klikk). Det tar omtrent ett minutt per 250 filmer;
+la siden stå åpen.</li>
+</ol>
+<p><strong>IMDb:</strong> eksporter en liste, watchlist eller karakterene dine som CSV fra IMDb, og velg «Importer ▾» →
+IMDb «Liste, watchlist eller karakterer…».</p>
+<p>Det som finnes fra før, endres ikke.</p>
+<h2 id="a-rette">«🛠 Å rette»</h2>
+<p>Filmer som ikke ble funnet ved import, havner i <strong>«🛠 Å rette»</strong> øverst i Lister. Søk dem opp én og én og
+velg riktig film, eller trykk «Hopp over».</p>
+<h2 id="filmkveld">Filmkveld</h2>
+<ol>
+<li>En kveld opprettes med tittel og dato.</li>
+<li><strong>Meld deg på:</strong> ✅ Kommer, 🤔 Kanskje eller ❌ Kan ikke. Trykk på samme knapp igjen for å angre.</li>
+<li><strong>Ønsk filmer:</strong> «＋ Ønsk» og søk opp filmen (høyst 3 ønsker per person). Filmer som finnes i biblioteket, er merket.</li>
+<li><strong>Stem</strong> med 👍 på andres ønsker. Ditt eget ønske har allerede din stemme.</li>
+<li>Hallgeir velger vinneren, og kvelden avsluttes.</li>
+</ol>
+<h2 id="bibliotek">Bibliotek</h2>
+<ul>
+<li>Viser filmsamlingene til dem som har lagt inn sin. Bytt mellom <strong>fysisk bibliotek</strong> og <strong>filsamling</strong> øverst.</li>
+<li>Sorter på tittel, år eller regissør, og filtrer på format, tiår og sjanger/tagger.</li>
+<li>Trykk på en film for å se den i filmvinduet.</li>
+</ul>
+<h2 id="lyst-eller-morkt-utseende">Lyst eller mørkt utseende</h2>
+<p>Knappen nederst på siden bytter mellom lyst og mørkt utseende. Valget huskes på enheten.</p>
+<h2 id="for-admin-hallgeir">For admin (Hallgeir)</h2>
+<ul>
+<li><strong>Admin-knappen</strong> øverst gir tilgang til admin-verktøyene (krever admin-passord).</li>
+<li><strong>🔒 Tilgang:</strong> legg til brukere, nullstill PIN og bestem hvem som har bibliotek.</li>
+<li><strong>Bibliotek:</strong> «Legg til film» (strekkode eller tittel), «Rett match», «Hent medvirkende», «📺 TV» og
+import fra CLZ.</li>
+<li><strong>Sjangre → tagger:</strong> rydd i sjangre og tagger.</li>
+<li><strong>Filmkveld:</strong> opprett, velg vinner, åpne igjen og slett kvelder.</li>
+<li><strong>Sikkerhetskopi ▾</strong> nederst: last ned en kopi av og til og legg den på PC eller i Google Drive.</li>
+</ul>
+<h2 id="sporsmal">Spørsmål</h2>
+<p>Spør Hallgeir, eller skriv i Chat.</p>
+<p><a class="tilbake" href="/">← Tilbake til Filmtip</a></p>
+</main>
+</body>
+</html>
