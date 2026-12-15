@@ -100,13 +100,16 @@ export type CatalogRow = {
 // Ett treff fra discover som rad i stream_titles. Tittelen vises som i søket: engelsk, eller original for nordiske titler.
 // TV-serier har name, original_name og first_air_date i stedet for title, original_title og release_date.
 // SQL for sjangerlisten (punkt 322/327/329) på stream_titles c: per type minst én av de valgte gruppenes TMDB-id-er
-// (fra punkt 329 «minst én», før måtte alle titlens sjangre være valgt). Typer der ingen av de valgte gruppene finnes
-// (Skrekk for TV), gir ingen treff.
-export function onlySql(only: string[], kinds: Kind[]): string {
+// (fra punkt 329 «minst én», før måtte alle titlens sjangre være valgt), og ingen id fra gruppene i hide («Skjul titler med»,
+// punkt 330). Tom only = alle. Typer der ingen av de valgte gruppene finnes (Skrekk for TV), gir ingen treff.
+export function onlySql(only: string[], kinds: Kind[], hide: string[] = []): string {
 	const part = (k: Kind) => {
 		const allowed = [...new Set(only.flatMap((l) => idsOf(l, k)))]
-		if (!allowed.length) return ''
-		return `(c.media_type = '${k}' AND (${allowed.map((id) => `c.genre_ids LIKE '%|${id}|%'`).join(' OR ')}))`
+		if (only.length && !allowed.length) return ''
+		const forbidden = [...new Set(hide.flatMap((l) => idsOf(l, k)))]
+		const any = allowed.length ? ` AND (${allowed.map((id) => `c.genre_ids LIKE '%|${id}|%'`).join(' OR ')})` : ''
+		const none = forbidden.map((id) => ` AND (c.genre_ids IS NULL OR c.genre_ids NOT LIKE '%|${id}|%')`).join('')
+		return `(c.media_type = '${k}'${any}${none})`
 	}
 	return `(${kinds.map(part).filter(Boolean).join(' OR ') || '0'})`
 }
@@ -141,9 +144,9 @@ export function catalogRow(r: any, kind: Kind = 'movie'): CatalogRow | null {
 // sjangre, språk, sortering, skjul sette, en person (TMDB-id), ord i tittelen (punkt 276) og hvor langt man har bladd.
 // Sjangre (punkt 301): genre = sjangre som må være med (kommaseparert, alle må finnes på tittelen), no_genre = sjangre som
 // ikke får være med. Bare sjangre som finnes for de valgte typene (film/TV) godtas, høyst 20 av hver.
-// only (punkt 322, med de felles sjangrene fra punkt 327) = én sjangerliste: bare titler der alle sjangrene er blant de
-// avkryssede. Verdiene er etikettene i src/felles/sjangergrupper.ts («Action og eventyr»).
-export type StreamQuery = { providers: number[]; kinds: Kind[]; genres: number[]; without: number[]; only: string[]; lang: string | null; sort: StreamSort; hideSeen: boolean; person: number | null; title: string[][]; offset: number }
+// only (punkt 322/327/329) = sjangerlisten «Vis»: titler med minst én av de avkryssede; hide (punkt 330) = «Skjul titler med».
+// Verdiene er etikettene i src/felles/sjangergrupper.ts («Action og eventyr»).
+export type StreamQuery = { providers: number[]; kinds: Kind[]; genres: number[]; without: number[]; only: string[]; hide: string[]; lang: string | null; sort: StreamSort; hideSeen: boolean; person: number | null; title: string[][]; offset: number }
 export function streamQuery(q: Record<string, string | undefined>): StreamQuery | null {
 	const providers = [...new Set((q.providers ?? q.provider ?? '').split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 20)
 	if (!providers.length) return null
@@ -160,6 +163,7 @@ export function streamQuery(q: Record<string, string | undefined>): StreamQuery 
 		genres,
 		without,
 		only: parseLabels(q.only),
+		hide: parseLabels(q.hide).filter((l) => !parseLabels(q.only).includes(l)),
 		lang: q.lang && STREAM_LANGS.includes(q.lang) ? q.lang : null,
 		sort: (STREAM_SORTS as readonly string[]).includes(q.sort ?? '') ? (q.sort as StreamSort) : 'popular',
 		hideSeen: q.hide_seen === '1',

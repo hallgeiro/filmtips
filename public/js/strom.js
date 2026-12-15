@@ -9,8 +9,8 @@ const STREAM_LANGS = ['en', 'no', 'sv', 'da', 'fi', 'is', 'fr', 'de', 'it', 'es'
 // title = tekst i søkefeltet (søk på tittel, punkt 276); showAll = vis alle tjenestene, ikke bare de 12 mest populære.
 // Avkrysningen «Velg alle 12» (punkt 278) velger eller fjerner alle de 12 mest populære tjenestene på én gang.
 // genres = de avkryssede sjangrene (punkt 322: bare titler der alle sjangrene er krysset av; før én sjanger i genre, og
-// «med/uten» i punkt 301 og 321). genreOpen = om sjangerlisten er åpen.
-const streamUi = { providers: null, sel: [], kinds: ['movie'], person: null, title: '', showAll: false, genres: [], genreOpen: false, lang: '', sort: 'popular', hideSeen: false, items: [], total: 0, all: 0, seen: 0, more: false, catalog: [], sync: {}, loading: false, seq: 0, lastKey: null };
+// «med/uten» i punkt 301 og 321; minst én fra punkt 329). hideGenres = «Skjul titler med» (punkt 330). genreOpen = om sjangerlisten er åpen.
+const streamUi = { providers: null, sel: [], kinds: ['movie'], person: null, title: '', showAll: false, genres: [], hideGenres: [], genreOpen: false, lang: '', sort: 'popular', hideSeen: false, items: [], total: 0, all: 0, seen: 0, more: false, catalog: [], sync: {}, loading: false, seq: 0, lastKey: null };
 try {
 	const saved = JSON.parse(localStorage.getItem('filmtips_stream') || '{}');
 	if (!Array.isArray(saved.sel)) saved.sel = saved.provider ? [saved.provider] : []; // lagret før punkt 229: én tjeneste
@@ -18,13 +18,14 @@ try {
 	if (!Array.isArray(saved.kinds) || !saved.kinds.length) saved.kinds = ['movie'];
 	if (!Array.isArray(saved.genres)) saved.genres = saved.genre ? [Number(saved.genre)] : []; // lagret før punkt 301: én sjanger
 	delete saved.noGenres; // fra punkt 301/321
+	if (!Array.isArray(saved.hideGenres)) saved.hideGenres = [];
 	delete saved.genre;
 	Object.assign(streamUi, saved);
 } catch {}
 const saveStreamUi = () => {
 	try {
-		const { sel, kinds, genres, lang, sort, hideSeen, showAll } = streamUi;
-		localStorage.setItem('filmtips_stream', JSON.stringify({ sel, kinds, genres, lang, sort, hideSeen, showAll }));
+		const { sel, kinds, genres, hideGenres, lang, sort, hideSeen, showAll } = streamUi;
+		localStorage.setItem('filmtips_stream', JSON.stringify({ sel, kinds, genres, hideGenres, lang, sort, hideSeen, showAll }));
 	} catch {}
 };
 const tall = (n) => Number(n).toLocaleString('nb-NO');
@@ -84,6 +85,8 @@ function streamGenreList() {
 const streamGenre = {
 	get sel() { return streamUi.genres; },
 	set sel(v) { streamUi.genres = v; },
+	get hide() { return streamUi.hideGenres; },
+	set hide(v) { streamUi.hideGenres = v; },
 	get open() { return streamUi.genreOpen; },
 	set open(v) { streamUi.genreOpen = v; },
 };
@@ -91,8 +94,9 @@ function renderStreamGenres() {
 	const list = streamGenreList();
 	const ok = new Set(list.map(([id]) => id));
 	streamUi.genres = streamUi.genres.filter((g) => ok.has(g)); // lagret før punkt 327 som TMDB-id-er: tas bort
-	$('#stream-genre').innerHTML = genreButtonsHtml('stream', list, streamUi.genres, streamUi.genreOpen);
-	$('#stream-genre-panel').innerHTML = genrePanelHtml('stream', list, streamUi.genres, streamUi.genreOpen);
+	streamUi.hideGenres = streamUi.hideGenres.filter((g) => ok.has(g));
+	$('#stream-genre').innerHTML = genreButtonsHtml('stream', list, streamUi.genres, streamUi.genreOpen, streamUi.hideGenres);
+	$('#stream-genre-panel').innerHTML = genrePanelHtml('stream', list, streamUi.genres, streamUi.genreOpen, streamUi.hideGenres);
 }
 
 async function loadStream() {
@@ -218,6 +222,7 @@ async function fetchStream(reset) {
 		if (streamUi.person) q.set('person', streamUi.person.id);
 		if (streamUi.title) q.set('q', streamUi.title);
 		if (streamUi.genres.length) q.set('only', streamUi.genres.join(','));
+		if (streamUi.hideGenres.length) q.set('hide', streamUi.hideGenres.join(','));
 		if (streamUi.lang) q.set('lang', streamUi.lang);
 		if (streamUi.hideSeen) q.set('hide_seen', '1');
 		const d = await api(`/api/stream?${q}`);
@@ -380,7 +385,7 @@ function renderStreamStatus() {
 	]
 		.filter(Boolean)
 		.join(' ');
-	const filtered = (streamUi.title ? ` med «${streamUi.title}» i tittelen` : '') + (streamUi.person ? ` med ${streamUi.person.name}` : '') + (streamUi.genres.length || streamUi.lang ? ' med dette filteret' : '');
+	const filtered = (streamUi.title ? ` med «${streamUi.title}» i tittelen` : '') + (streamUi.person ? ` med ${streamUi.person.name}` : '') + (streamUi.genres.length || streamUi.hideGenres.length || streamUi.lang ? ' med dette filteret' : '');
 	const [one, many] = streamUi.kinds.length > 1 ? ['tittel', 'titler'] : streamUi.kinds[0] === 'tv' ? ['TV-serie', 'TV-serier'] : ['film', 'filmer'];
 	let text;
 	if (!streamUi.all) text = syncing.length ? '' : `${names}: ingen ${many}${filtered}.${streamUi.person && !streamUi.title ? '' : streamUi.title ? ' Prøv et annet ord, eller flere tjenester.' : ' Prøv et annet filter.'}`;

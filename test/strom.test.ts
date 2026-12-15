@@ -55,7 +55,7 @@ describe('Stream', () => {
 
 	it('valgene leses fra adressen', () => {
 		expect(streamQuery({})).toBeNull()
-		expect(streamQuery({ providers: '8,8,1857,x', sort: 'title', genre: '18', lang: 'ja', hide_seen: '1', offset: '60' })).toEqual({ providers: [8, 1857], kinds: ['movie'], genres: [18], without: [], only: [], lang: 'ja', sort: 'title', hideSeen: true, person: null, title: [], offset: 60 })
+		expect(streamQuery({ providers: '8,8,1857,x', sort: 'title', genre: '18', lang: 'ja', hide_seen: '1', offset: '60' })).toEqual({ providers: [8, 1857], kinds: ['movie'], genres: [18], without: [], only: [], hide: [], lang: 'ja', sort: 'title', hideSeen: true, person: null, title: [], offset: 60 })
 		expect(streamQuery({ provider: '8', sort: 'tull', genre: '1', lang: 'xx' })).toMatchObject({ providers: [8], kinds: ['movie'], genres: [], lang: null, sort: 'popular', hideSeen: false, offset: 0 })
 		// TV-serier (punkt 243): egne sjangre, film-sjanger 28 finnes ikke for TV
 		expect(streamQuery({ providers: '8', kinds: 'tv', genre: '10765', person: '190' })).toMatchObject({ kinds: ['tv'], genres: [10765], person: 190 })
@@ -144,7 +144,13 @@ describe('Stream', () => {
 			expect(await ids('only=Drama,Krim og thriller')).toEqual([3002])
 			expect(await ids('only=Komedie')).toEqual([3001])
 			expect(await ids('only=Komedie,Krim og thriller')).toEqual([3001, 3002])
+			// «Skjul titler med» (punkt 330): rettede sjangre går foran, titler uten sjanger skjules ikke
+			expect(await ids('hide=Komedie')).toEqual([3002])
+			expect(await ids('only=Komedie,Krim og thriller&hide=Drama')).toEqual([3001])
 			await DB.prepare(`DELETE FROM genre_edits`).run()
+			expect(await ids('hide=Komedie')).toEqual([3002])
+			expect(await ids('only=Drama&hide=Komedie')).toEqual([])
+			expect(await ids('only=Drama&hide=Western')).toEqual([3001])
 			expect(streamQuery({ providers: '8', kinds: 'tv', only: 'skrekk,Barn og familie,xx,Thriller' })).toMatchObject({ only: ['Skrekk', 'Barn og familie', 'Krim og thriller'] })
 		})
 

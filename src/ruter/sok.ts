@@ -22,8 +22,9 @@ app.get('/api/search', async (c) => {
 	const genres = names(c.req.query('genre'))
 	const noGenres = names(c.req.query('no_genre')).filter((g) => !genres.includes(g))
 	// Én sjangerliste (punkt 322) med de felles sjangrene (punkt 327): only = de avkryssede etikettene («Krim og thriller»);
-	// treffene må ha minst én kjent sjanger, og alle må være blant dem
+	// treffene må ha minst én av dem (punkt 329). hide = «Skjul titler med» (punkt 330): ingen av disse.
 	const only = parseLabels(c.req.query('only'))
+	const hide = parseLabels(c.req.query('hide')).filter((l) => !only.includes(l))
 	const tag = (c.req.query('tag') ?? '').trim()
 	// IMDb-karakter (punkt 300): «8-11» = 8 og over, «1-6» = under 6. Treffene får `imdb` ({ imdb, rating, votes }) uansett.
 	const im = /^(\d{1,2})-(\d{1,2})$/.exec(c.req.query('imdb') ?? '')
@@ -34,9 +35,9 @@ app.get('/api/search', async (c) => {
 		const results = await withImdb(c, await withGenresAndTags(c, await fillDirectors(c, await withLibrary(c, hits), 'id')), imdb)
 		return c.json({ results, more, ...(next ? { next } : {}), ...(total != null && !imdb ? { total } : {}) })
 	}
-	if (genres.length || noGenres.length || only.length || tag) {
+	if (genres.length || noGenres.length || only.length || hide.length || tag) {
 		try {
-			const r = await scopedSearch(c, q, kinds?.length ? [...kinds] : ['movie'], genres, noGenres, tag, page, only)
+			const r = await scopedSearch(c, q, kinds?.length ? [...kinds] : ['movie'], genres, noGenres, tag, page, only, hide)
 			return done(r.hits, r.more, r.next, r.total)
 		} catch {
 			return c.json({ error: 'Søket mot TMDB feilet' }, 502)
@@ -128,7 +129,7 @@ const PER_PAGE = 40
 // - Sjanger og tekst: vanlig TMDB-søk, bare treffene i sjangeren; leser inntil 5 sider om gangen til det er minst 20 treff.
 // Punkt 321: flere sjangre (alle må finnes) og sjangre som skjules (noGenres). En type (film/TV) som mangler en av de valgte
 // sjangrene, gir ingen treff; sjangre som skjules og ikke finnes for typen, ignoreres.
-async function scopedSearch(c: Ctx, q: string, kinds: ('movie' | 'tv')[], genres: string[], noGenres: string[], tag: string, page: number, only: string[] = []): Promise<{ hits: Hit[]; more: boolean; next: number; total?: number }> {
+async function scopedSearch(c: Ctx, q: string, kinds: ('movie' | 'tv')[], genres: string[], noGenres: string[], tag: string, page: number, only: string[] = [], hide: string[] = []): Promise<{ hits: Hit[]; more: boolean; next: number; total?: number }> {
 	const genreId = (kind: 'movie' | 'tv', genre: string) => {
 		if (kind === 'tv') return TV_GENRE[genre] ?? Number(Object.entries(TMDB_GENRES).find(([id, n]) => n === genre && Number(id) >= 10759)?.[0] ?? 0)
 		return Number(Object.entries(TMDB_GENRES).find(([id, n]) => n === genre && (Number(id) < 10759 || Number(id) === 10770))?.[0] ?? 0)
@@ -168,7 +169,7 @@ async function scopedSearch(c: Ctx, q: string, kinds: ('movie' | 'tv')[], genres
 			.filter((r) => !words.length || words.every((w) => searchKey(`${r.title} ${r.tmdb_title ?? ''}`).includes(w)))
 			.filter((r) => {
 				const gs = r.genres.toLowerCase().split('|')
-				if (only.length && !onlyFits(knownGroups(r.genres), only)) return false
+				if ((only.length || hide.length) && !onlyFits(knownGroups(r.genres), only, hide)) return false
 				return want.every((g) => gs.includes(g)) && !skip.some((g) => gs.includes(g))
 			})
 			.sort((a, b) => String(a.title).localeCompare(String(b.title), 'nb'))
@@ -179,11 +180,11 @@ async function scopedSearch(c: Ctx, q: string, kinds: ('movie' | 'tv')[], genres
 	// «only»: TMDB-id-ene til de valgte gruppene, minst én (with_genres med |; punkt 329, før også without_genres for resten).
 	// Sjangre rettet i filmvinduet (genre_edits) går foran TMDB sine.
 	const onlyIds = (k: 'movie' | 'tv') => [...new Set(only.flatMap((l) => idsOf(l, k)))]
-	const withoutIds = (k: 'movie' | 'tv') => [...new Set([...noGenres.map((g) => genreId(k, g)).filter(Boolean)])]
+	const withoutIds = (k: 'movie' | 'tv') => [...new Set([...noGenres.map((g) => genreId(k, g)).filter(Boolean), ...hide.flatMap((l) => idsOf(l, k))])]
 	const ks = kinds.filter((k) => !withIds(k).includes(0) && (!only.length || onlyIds(k).length))
 	if (!ks.length) return { hits: [], more: false, next: page }
 	const edited = new Map<string, string>()
-	if (only.length) {
+	if (only.length || hide.length) {
 		const { results } = await c.env.DB.prepare(`SELECT media_type, tmdb_id, genres FROM genre_edits LIMIT 5000`)
 			.all<{ media_type: string; tmdb_id: number; genres: string }>()
 			.catch(() => ({ results: [] as { media_type: string; tmdb_id: number; genres: string }[] }))
@@ -191,11 +192,12 @@ async function scopedSearch(c: Ctx, q: string, kinds: ('movie' | 'tv')[], genres
 	}
 	const fits = (h: Hit) => {
 		const ids = h.genre_ids ?? []
-		if (only.length) {
+		if (only.length || hide.length) {
 			const k = h.media_type as 'movie' | 'tv'
 			const own = edited.get(`${k}:${h.id}`)
 			const groups = own != null ? knownGroups(own) : [...new Set(ids.map((id) => groupOfId(k, id)).filter((g): g is string => !!g))]
-			if (!onlyFits(groups, only)) return false
+			if (!onlyFits(groups, only, hide)) return false
+			return withIds(k).every((g) => ids.includes(g)) && !noGenres.map((g) => genreId(k, g)).some((g) => ids.includes(g))
 		}
 		return withIds(h.media_type as 'movie' | 'tv').every((g) => ids.includes(g)) && !withoutIds(h.media_type as 'movie' | 'tv').some((g) => ids.includes(g))
 	}
