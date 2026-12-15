@@ -7,7 +7,7 @@ import { norm } from '../felles/matching'
 import { asRole, plainQuery, credits, DEPT_ROLE, IMDB_RE, peopleInRole, providers, ROLE_DEPT, ROLES, hitFrom, searchTmdbKinds, searchTmdbPage, shownTitle, TMDB_GENRES, tmdb, trailer } from '../felles/tmdb'
 import type { Hit, PersonHit, Role } from '../felles/tmdb'
 import type { Ctx } from '../felles/typer'
-import { allIds, groupOfId, idsOf, knownGroups, onlyFits, parseLabels } from '../felles/sjangergrupper'
+import { groupOfId, idsOf, knownGroups, onlyFits, parseLabels } from '../felles/sjangergrupper'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -176,10 +176,10 @@ async function scopedSearch(c: Ctx, q: string, kinds: ('movie' | 'tv')[], genres
 		return { hits: hits.slice((page - 1) * TAG_PAGE, page * TAG_PAGE), more: hits.length > page * TAG_PAGE, next: page + 1, total: hits.length }
 	}
 	const withIds = (k: 'movie' | 'tv') => [...new Set(genres.map((g) => genreId(k, g)))]
-	// «only»: TMDB-id-ene til de valgte gruppene (minst én, with_genres med |) og ingen fra de andre gruppene (without_genres).
+	// «only»: TMDB-id-ene til de valgte gruppene, minst én (with_genres med |; punkt 329, før også without_genres for resten).
 	// Sjangre rettet i filmvinduet (genre_edits) går foran TMDB sine.
 	const onlyIds = (k: 'movie' | 'tv') => [...new Set(only.flatMap((l) => idsOf(l, k)))]
-	const withoutIds = (k: 'movie' | 'tv') => [...new Set([...noGenres.map((g) => genreId(k, g)).filter(Boolean), ...(only.length ? allIds(k).filter((id) => !onlyIds(k).includes(id)) : [])])]
+	const withoutIds = (k: 'movie' | 'tv') => [...new Set([...noGenres.map((g) => genreId(k, g)).filter(Boolean)])]
 	const ks = kinds.filter((k) => !withIds(k).includes(0) && (!only.length || onlyIds(k).length))
 	if (!ks.length) return { hits: [], more: false, next: page }
 	const edited = new Map<string, string>()

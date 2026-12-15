@@ -1,4 +1,4 @@
-import { allIds, idsOf, parseLabels } from './sjangergrupper'
+import { idsOf, parseLabels } from './sjangergrupper'
 
 // Strømmekatalog (punkt 222): hele utvalget til én strømmetjeneste i Norge, fra TMDB discover (data fra JustWatch).
 // Filmer og TV-serier (punkt 243) hentes og lagres hver for seg.
@@ -99,15 +99,14 @@ export type CatalogRow = {
 
 // Ett treff fra discover som rad i stream_titles. Tittelen vises som i søket: engelsk, eller original for nordiske titler.
 // TV-serier har name, original_name og first_air_date i stedet for title, original_title og release_date.
-// SQL for «bare disse sjangrene» (punkt 322/327) på stream_titles c: per type minst én av de valgte gruppenes TMDB-id-er og
-// ingen id fra de andre gruppene. Id-er som ikke hører til noen gruppe (f.eks. TV Movie), teller ikke. Typer der ingen
-// av de valgte gruppene finnes (Skrekk for TV), gir ingen treff.
+// SQL for sjangerlisten (punkt 322/327/329) på stream_titles c: per type minst én av de valgte gruppenes TMDB-id-er
+// (fra punkt 329 «minst én», før måtte alle titlens sjangre være valgt). Typer der ingen av de valgte gruppene finnes
+// (Skrekk for TV), gir ingen treff.
 export function onlySql(only: string[], kinds: Kind[]): string {
 	const part = (k: Kind) => {
 		const allowed = [...new Set(only.flatMap((l) => idsOf(l, k)))]
 		if (!allowed.length) return ''
-		const forbidden = allIds(k).filter((id) => !allowed.includes(id))
-		return `(c.media_type = '${k}' AND (${allowed.map((id) => `c.genre_ids LIKE '%|${id}|%'`).join(' OR ')})${forbidden.map((id) => ` AND c.genre_ids NOT LIKE '%|${id}|%'`).join('')})`
+		return `(c.media_type = '${k}' AND (${allowed.map((id) => `c.genre_ids LIKE '%|${id}|%'`).join(' OR ')}))`
 	}
 	return `(${kinds.map(part).filter(Boolean).join(' OR ') || '0'})`
 }

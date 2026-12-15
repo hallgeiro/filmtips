@@ -107,8 +107,8 @@ const genreGroupOf = (name) => genreGroupMap.get(String(name ?? '').trim().toLow
 const genreGroups = (genres) => [...new Set((Array.isArray(genres) ? genres : String(genres ?? '').split('|')).map((x) => String(x).trim()).filter(Boolean).map((x) => genreGroupOf(x) ?? x))];
 
 // Sjangerlisten (punkt 322; før «Sjanger» + «Ikke vis» i punkt 321 og 1-2-3-trykk i punkt 301), brukt i Søk og Stream: én rund
-// knapp «Sjanger» som åpner en liste med avkrysninger under raden. Bare titler der *alle* sjangrene er krysset av, vises; titler med
-// en sjanger som ikke er krysset av, skjules. Ingen avkrysning = alt vises.
+// knapp «Sjanger» som åpner en liste med avkrysninger under raden. Titler med minst én av de avkryssede sjangrene vises
+// (punkt 329; før måtte alle titlens sjangre være krysset av). Ingen avkrysning = alt vises.
 // key = hvilken side (f.eks. «search»), list = [[verdi, norsk navn]], sel = avkryssede verdier, open = om listen er åpen.
 function genreButtonsHtml(key, list, sel, open) {
 	const name = new Map(list.map(([v, l]) => [String(v), l]));
@@ -125,7 +125,7 @@ function genrePanelHtml(key, list, sel, open) {
 		.map(([v, l]) => `<label class="flex items-center gap-2 py-1 text-sm text-slate-200"><input type="checkbox" data-genre-box="${key}" value="${esc(v)}"${vals.includes(String(v)) ? ' checked' : ''} /> ${esc(l)}</label>`)
 		.join('');
 	return `<div class="mt-2 rounded-lg border border-slate-700 bg-slate-800 p-3">
-		<div class="flex items-start justify-between gap-2 text-sm"><span><b>Kryss av sjangrene du vil se</b><br /><span class="text-xs text-slate-400">Titler med en sjanger som ikke er krysset av, vises ikke.</span></span><span class="flex shrink-0 gap-3 text-xs text-slate-400"><button type="button" data-genre-clear="${key}" class="underline hover:text-white">Nullstill</button><button type="button" data-genre-close="${key}" class="underline hover:text-white">Lukk</button></span></div>
+		<div class="flex items-start justify-between gap-2 text-sm"><span><b>Kryss av sjangrene du vil se</b><br /><span class="text-xs text-slate-400">Titler med minst én av sjangrene du krysser av, vises.</span></span><span class="flex shrink-0 gap-3 text-xs text-slate-400"><button type="button" data-genre-clear="${key}" class="underline hover:text-white">Nullstill</button><button type="button" data-genre-close="${key}" class="underline hover:text-white">Lukk</button></span></div>
 		<div class="mt-1 grid grid-cols-2 gap-x-3 sm:grid-cols-3">${boxes}</div>
 	</div>`;
 }

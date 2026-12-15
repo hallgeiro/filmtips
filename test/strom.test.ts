@@ -126,7 +126,7 @@ describe('Stream', () => {
 			expect(await ids('genre=18,35')).toEqual([])
 		})
 
-		it('én sjangerliste: bare titler der alle sjangrene er krysset av (punkt 322)', async () => {
+		it('én sjangerliste: titler med minst én avkrysset sjanger (punkt 322/329)', async () => {
 			await DB.batch([
 				DB.prepare(`INSERT INTO stream_titles (provider_id, tmdb_id, title, year, release_date, genre_ids, lang, popularity, vote_average, vote_count, run_id) VALUES (9, 3001, 'Drama og komedie', 1990, '1990-01-01', '|18|35|', 'fi', 1, 6, 300, 'r')`),
 				DB.prepare(`INSERT INTO stream_titles (provider_id, tmdb_id, title, year, release_date, genre_ids, lang, popularity, vote_average, vote_count, run_id) VALUES (9, 3002, 'Uten sjanger', 1991, '1991-01-01', NULL, 'fi', 1, 6, 300, 'r')`),
@@ -134,14 +134,16 @@ describe('Stream', () => {
 			const ids = async (q: string) => (await api(`/api/stream?providers=9&sort=old&lang=fi&${q}`, { cookie: daniel })).data.results.map((m: any) => m.id)
 			expect(await ids('')).toEqual([3001, 3002])
 			// De felles sjangrene (punkt 327) som verdier
-			expect(await ids('only=Drama')).toEqual([])
+			// Minst én (punkt 329): Drama alene gir dramakomedien (som The Abandons med bare Western)
+			expect(await ids('only=Drama')).toEqual([3001])
 			expect(await ids('only=Drama,Komedie')).toEqual([3001])
-			expect(await ids('only=Drama,Komedie,Western')).toEqual([3001])
+			expect(await ids('only=Western')).toEqual([])
 			// Sjangre rettet i filmvinduet går foran katalogen
 			await DB.prepare(`INSERT INTO genre_edits (media_type, tmdb_id, genres, edited_by) VALUES ('movie', 3002, 'Drama | Police', 'Roy'), ('movie', 3001, 'Comedy', 'Roy')`).run()
-			expect(await ids('only=Drama')).toEqual([])
+			expect(await ids('only=Drama')).toEqual([3002])
 			expect(await ids('only=Drama,Krim og thriller')).toEqual([3002])
 			expect(await ids('only=Komedie')).toEqual([3001])
+			expect(await ids('only=Komedie,Krim og thriller')).toEqual([3001, 3002])
 			await DB.prepare(`DELETE FROM genre_edits`).run()
 			expect(streamQuery({ providers: '8', kinds: 'tv', only: 'skrekk,Barn og familie,xx,Thriller' })).toMatchObject({ only: ['Skrekk', 'Barn og familie', 'Krim og thriller'] })
 		})
