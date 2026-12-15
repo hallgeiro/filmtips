@@ -145,6 +145,31 @@ function extrasList(text) {
 		.join('')}</ul>`;
 }
 
+// Merknaden (punkt 387): «Kilde: <lenke>»-linjer (og rene lenker) legges i en egen nedtrekksmeny «Kilde»
+function noteHtml(note, cls = 'mt-1') {
+	const src = [];
+	const text = [];
+	for (const l of String(note || '').split('\n')) {
+		const m = /^\s*(?:kilde:\s*)?(https:\/\/\S+)\s*$/i.exec(l);
+		if (m) src.push(m[1]);
+		else if (l.trim()) text.push(l);
+	}
+	const host = (u) => {
+		try {
+			return new URL(u).hostname.replace(/^www\./, '');
+		} catch {
+			return u;
+		}
+	};
+	return `${text.length ? `<p class="text-sm text-slate-400 ${cls}" style="white-space:pre-line">${esc(text.join('\n'))}</p>` : ''}${
+		src.length
+			? `<details class="${cls}"><summary class="text-sm text-amber-300 cursor-pointer">Kilde${src.length > 1 ? ` (${src.length})` : ''}</summary><ul class="mt-1 space-y-1 text-sm">${src
+					.map((u) => `<li><a href="${esc(u)}" target="_blank" rel="noopener" class="text-sky-300 underline break-all">${esc(host(u))}</a></li>`)
+					.join('')}</ul></details>`
+			: ''
+	}`;
+}
+
 function editionCard(e, canEdit, libId) {
 	const line = [e.label, e.edition].filter(Boolean).map(esc).join(' · ');
 	const meta = [e.country, e.region ? `Region ${e.region}` : '', e.discs ? `${e.discs} ${e.discs === 1 ? 'plate' : 'plater'}` : '', e.color, e.years, e.cert ? `Aldersgrense ${e.cert}` : '', e.released, e.catalog, e.barcode ? `EAN ${e.barcode}` : '', e.limited]
@@ -178,7 +203,7 @@ function editionCard(e, canEdit, libId) {
 			${block('Omtale', e.description)}
 			${block('Bilde og lyd', e.specs)}
 			${e.extras ? `<details class="mt-1"><summary class="text-sm text-amber-300 cursor-pointer">Ekstramateriale</summary>${extrasList(e.extras)}</details>` : ''}
-			${e.note ? `<p class="text-sm text-slate-400 mt-1">${esc(e.note)}</p>` : ''}
+			${noteHtml(e.note)}
 		</div>`;
 }
 
