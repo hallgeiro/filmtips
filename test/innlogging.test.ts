@@ -86,4 +86,35 @@ describe('admin', () => {
 		expect((await api('/api/admin/login', { body: { password: 'test-admin-passord' }, cookie, ip })).status).toBe(429)
 		expect((await api('/api/admin/login', { body: { password: 'test-admin-passord' }, cookie, ip: nyIp() })).status).toBe(200)
 	})
+
+	// Punkt 325: admin varer 7 dager, gjelder bare for navnet som skrev passordet, og fjernes ved utlogging
+	it('admin-økten varer 7 dager, følger navnet og avsluttes ved utlogging', async () => {
+		const hallgeir = await loggInn('Hallgeir')
+		const r = await api('/api/admin/login', { body: { password: 'test-admin-passord' }, cookie: hallgeir, ip: nyIp() })
+		expect(r.status).toBe(200)
+		const adminCookie = r.cookie.split('; ').find((x) => x.startsWith('filmtips_admin='))!
+		const [exp, sig] = adminCookie.slice('filmtips_admin='.length).split('.')
+		expect(Math.abs(Number(exp) - (Math.floor(Date.now() / 1000) + 7 * 24 * 3600))).toBeLessThan(5)
+		expect(sig).toMatch(/^[0-9a-f]{64}$/)
+		expect(r.data.admin_until).toBe(Number(exp))
+		expect((await api('/api/config', { cookie: r.cookie })).data.admin).toBe(true)
+		// samme admin-cookie hos en annen innlogget person gir ikke admin
+		const eirik = await loggInn('Eirik', '246810')
+		expect((await api('/api/config', { cookie: `${eirik}; ${adminCookie}` })).data.admin).toBe(false)
+		// admin-cookie uten navn og PIN gir ikke innlogging
+		expect((await api('/api/config', { cookie: adminCookie })).status).toBe(401)
+		// endret utløp (forlenget økt) avvises
+		expect((await api('/api/config', { cookie: `${hallgeir}; filmtips_admin=${Number(exp) + 86400}.${sig}` })).data.admin).toBe(false)
+		// gammel admin-cookie uten utløp godtas ikke
+		expect((await api('/api/config', { cookie: `${hallgeir}; filmtips_admin=${sig}` })).data.admin).toBe(false)
+		// vanlig utlogging fjerner også admin-cookien
+		const ut = await fetchLogout(r.cookie)
+		expect(ut.some((c) => c.startsWith('filmtips_admin=;'))).toBe(true)
+	})
 })
+
+async function fetchLogout(cookie: string): Promise<string[]> {
+	const { SELF } = await import('cloudflare:test')
+	const res = await SELF.fetch('https://filmtips.test/api/logout', { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: '{}' })
+	return res.headers.getSetCookie()
+}

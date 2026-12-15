@@ -1,12 +1,13 @@
 import type { Bindings } from '../felles/typer'
 import { Hono } from 'hono'
 import { deleteCookie } from 'hono/cookie'
-import { checkPin, getPinRow, getUsers, hashPin, IDENTITY_COOKIE, PIN_RE, setIdentityCookie, toHex } from '../felles/tilgang'
+import { ADMIN_COOKIE, checkPin, getPinRow, getUsers, hashPin, IDENTITY_COOKIE, PIN_RE, setIdentityCookie, toHex } from '../felles/tilgang'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
 app.post('/api/logout', (c) => {
 	deleteCookie(c, IDENTITY_COOKIE, { path: '/' })
+	deleteCookie(c, ADMIN_COOKIE, { path: '/' }) // admin-økten avsluttes også, så neste person på enheten ikke er admin (punkt 325)
 	return c.json({ ok: true })
 })
 

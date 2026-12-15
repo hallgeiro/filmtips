@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import { setCookie, deleteCookie } from 'hono/cookie'
 import { myLib } from '../felles/bibliotek'
 import { alleSperrer, mineSperrer, OMRADER, parseBlocked } from '../felles/omrader'
-import { ADMIN_COOKIE, ADMIN_LABEL, adminKeys, checkPin, COOKIE_MAX_AGE, getIdentity, getInitials, getPinRow, getUsers, hashPin, isAdmin, lockText, loginSucceeded, PIN_RE, reserveAttempt, safeEqual, sessionToken, setIdentityCookie, toHex } from '../felles/tilgang'
+import { ADMIN_COOKIE, ADMIN_MAX_AGE, adminKeys, adminToken, checkPin, getIdentity, getInitials, getPinRow, getUsers, hashPin, isAdmin, lockText, loginSucceeded, PIN_RE, reserveAttempt, safeEqual, setIdentityCookie, toHex } from '../felles/tilgang'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -120,14 +120,17 @@ app.post('/api/admin/login', async (c) => {
 		return c.json({ error: `Feil admin-passord (${slot.left} forsøk igjen)` }, 401)
 	}
 	await loginSucceeded(c, keys)
-	setCookie(c, ADMIN_COOKIE, await sessionToken(c.env.ADMIN_PASSWORD, ADMIN_LABEL), {
+	const name = await getIdentity(c)
+	if (!name) return c.json({ error: 'Logg inn med navn og PIN først' }, 401)
+	const exp = Math.floor(Date.now() / 1000) + ADMIN_MAX_AGE
+	setCookie(c, ADMIN_COOKIE, await adminToken(c.env.ADMIN_PASSWORD, name, exp), {
 		httpOnly: true,
 		secure: new URL(c.req.url).protocol === 'https:',
 		sameSite: 'Lax',
 		path: '/',
-		maxAge: COOKIE_MAX_AGE,
+		maxAge: ADMIN_MAX_AGE,
 	})
-	return c.json({ ok: true })
+	return c.json({ ok: true, admin_until: exp })
 })
 
 app.post('/api/admin/logout', (c) => {
