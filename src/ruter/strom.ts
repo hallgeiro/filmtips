@@ -57,16 +57,16 @@ app.get('/api/stream', async (c) => {
 	for (const g of q.genres) where.push(`c.genre_ids LIKE '%|${g}|%'`)
 	// Én sjangerliste (punkt 322) med de felles sjangrene (punkt 327). Sjangre rettet i filmvinduet (genre_edits) går foran
 	// TMDB sine: titler med rettelse tas med eller utelates etter de rettede sjangrene.
-	if (q.only.length) {
+	if (q.only.length || q.hide.length) {
 		const edits = await c.env.DB.prepare(`SELECT media_type, tmdb_id, genres FROM genre_edits LIMIT 5000`)
 			.all<{ media_type: string; tmdb_id: number; genres: string }>()
 			.catch(() => ({ results: [] as { media_type: string; tmdb_id: number; genres: string }[] }))
 		const key = (r: { media_type: string; tmdb_id: number }) => `'${r.media_type === 'tv' ? 'tv' : 'movie'}:${Math.trunc(Number(r.tmdb_id))}'`
 		const ok = edits.results.filter((r) => q.kinds.includes(r.media_type as Kind))
-		const pass = ok.filter((r) => onlyFits(knownGroups(r.genres), q.only)).map(key)
-		const fail = ok.filter((r) => !onlyFits(knownGroups(r.genres), q.only)).map(key)
+		const pass = ok.filter((r) => onlyFits(knownGroups(r.genres), q.only, q.hide)).map(key)
+		const fail = ok.filter((r) => !onlyFits(knownGroups(r.genres), q.only, q.hide)).map(key)
 		const k = `(c.media_type || ':' || c.tmdb_id)`
-		const byIds = `${fail.length ? `${k} NOT IN (${fail.join(',')}) AND ` : ''}${onlySql(q.only, q.kinds)}`
+		const byIds = `${fail.length ? `${k} NOT IN (${fail.join(',')}) AND ` : ''}${onlySql(q.only, q.kinds, q.hide)}`
 		where.push(pass.length ? `(${k} IN (${pass.join(',')}) OR (${byIds}))` : `(${byIds})`)
 	}
 	for (const g of q.without) where.push(`(c.genre_ids IS NULL OR c.genre_ids NOT LIKE '%|${g}|%')`)

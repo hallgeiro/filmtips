@@ -133,8 +133,10 @@ describe('Søk', () => {
 		expect(await titles('tag=Criterion&genre=Action,Western')).toEqual([])
 		expect(await titles('tag=Criterion&no_genre=Western')).toEqual(['Seven Samurai'])
 		expect(await titles('tag=Criterion&no_genre=Drama,Western')).toEqual([])
-		// Én sjangerliste (punkt 322) med de felles sjangrene (punkt 327): alle sjangrene må være krysset av
-		expect(await titles(`tag=Criterion&only=${encodeURIComponent('Action og eventyr')}`)).toEqual([])
+		// Én sjangerliste (punkt 322) med de felles sjangrene (punkt 327): minst én må være krysset av (punkt 331)
+		expect(await titles(`tag=Criterion&only=${encodeURIComponent('Action og eventyr')}`)).toEqual(['Seven Samurai'])
+		expect(await titles('tag=Criterion&only=Komedie')).toEqual([])
+		expect(await titles(`tag=Criterion&only=${encodeURIComponent('Action og eventyr,Western')}&hide=Drama`)).toEqual(['Stagecoach'])
 		expect(await titles(`tag=Criterion&only=${encodeURIComponent('Action og eventyr,Drama,Western')}`)).toEqual(['Seven Samurai', 'Stagecoach'])
 		expect(await titles('tag=Criterion&only=Western,Skrekk')).toEqual(['Stagecoach'])
 		expect(await titles('tag=Ukjent')).toEqual([])
@@ -196,7 +198,7 @@ describe('Søk', () => {
 		expect(await titles('genre=Action,Ukjent')).toEqual(['Hard Target', 'Hard Boiled Kids'])
 	})
 
-	it('én sjangerliste i Søk: bare treff der alle sjangrene er krysset av (punkt 322)', async () => {
+	it('én sjangerliste i Søk: treff med minst én avkrysset sjanger (punkt 322/331)', async () => {
 		const real = globalThis.fetch
 		const asked: string[] = []
 		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
@@ -214,18 +216,23 @@ describe('Søk', () => {
 				] })
 			return json({})
 		})
-		// De felles sjangrene (punkt 327): minst én av gruppenes id-er (with_genres med |), ingen fra de andre (without_genres)
+		// De felles sjangrene (punkt 327): minst én av gruppenes id-er (with_genres med |)
 		const only = encodeURIComponent('Action og eventyr,Krim og thriller')
 		const r = await api(`/api/search?kinds=movie&only=${only}`, { cookie: daniel })
 		expect([...new Set(r.data.results.map((h: any) => h.id))]).toEqual([51])
 		const [movie] = asked
 		expect(movie.startsWith('/3/discover/movie:28|12|80|53|9648:')).toBe(true)
-		const without = movie.split(':')[2].split(',').map(Number)
-		expect(without).toContain(16)
-		expect(without).not.toContain(28)
-		expect(without).not.toContain(53)
+		// Minst én (punkt 331): ingen without_genres
+		expect(movie.split(':')[2]).toBe('null')
 		const titles = async (qs: string) => (await api('/api/search?kinds=movie&q=hard&' + qs, { cookie: daniel })).data.results.map((h: any) => h.title)
-		expect(await titles(`only=${only}`)).toEqual(['Hard Target'])
-		expect(await titles(`only=${only},Animasjon`)).toEqual(['Hard Target', 'Hard Kids'])
+		expect(await titles(`only=${only}`)).toEqual(['Hard Target', 'Hard Kids'])
+		expect(await titles('only=Animasjon')).toEqual(['Hard Kids'])
+		expect(await titles('only=Komedie')).toEqual([])
+		// «Skjul titler med» (punkt 332)
+		expect(await titles(`only=${only}&hide=Animasjon`)).toEqual(['Hard Target'])
+		expect(await titles('hide=Animasjon')).toEqual(['Hard Target'])
+		asked.length = 0
+		await api(`/api/search?kinds=movie&only=${encodeURIComponent('Action og eventyr')}&hide=${encodeURIComponent('Animasjon,Barn og familie')}`, { cookie: daniel })
+		expect(asked[0]).toBe('/3/discover/movie:28|12:16,10751')
 	})
 })

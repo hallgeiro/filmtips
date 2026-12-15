@@ -55,7 +55,7 @@ describe('Stream', () => {
 
 	it('valgene leses fra adressen', () => {
 		expect(streamQuery({})).toBeNull()
-		expect(streamQuery({ providers: '8,8,1857,x', sort: 'title', genre: '18', lang: 'ja', hide_seen: '1', offset: '60' })).toEqual({ providers: [8, 1857], kinds: ['movie'], genres: [18], without: [], only: [], lang: 'ja', sort: 'title', hideSeen: true, person: null, title: [], offset: 60 })
+		expect(streamQuery({ providers: '8,8,1857,x', sort: 'title', genre: '18', lang: 'ja', hide_seen: '1', offset: '60' })).toEqual({ providers: [8, 1857], kinds: ['movie'], genres: [18], without: [], only: [], hide: [], lang: 'ja', sort: 'title', hideSeen: true, person: null, title: [], offset: 60 })
 		expect(streamQuery({ provider: '8', sort: 'tull', genre: '1', lang: 'xx' })).toMatchObject({ providers: [8], kinds: ['movie'], genres: [], lang: null, sort: 'popular', hideSeen: false, offset: 0 })
 		// TV-serier (punkt 243): egne sjangre, film-sjanger 28 finnes ikke for TV
 		expect(streamQuery({ providers: '8', kinds: 'tv', genre: '10765', person: '190' })).toMatchObject({ kinds: ['tv'], genres: [10765], person: 190 })
@@ -126,7 +126,7 @@ describe('Stream', () => {
 			expect(await ids('genre=18,35')).toEqual([])
 		})
 
-		it('én sjangerliste: bare titler der alle sjangrene er krysset av (punkt 322)', async () => {
+		it('én sjangerliste: titler med minst én avkrysset sjanger (punkt 322/331)', async () => {
 			await DB.batch([
 				DB.prepare(`INSERT INTO stream_titles (provider_id, tmdb_id, title, year, release_date, genre_ids, lang, popularity, vote_average, vote_count, run_id) VALUES (9, 3001, 'Drama og komedie', 1990, '1990-01-01', '|18|35|', 'fi', 1, 6, 300, 'r')`),
 				DB.prepare(`INSERT INTO stream_titles (provider_id, tmdb_id, title, year, release_date, genre_ids, lang, popularity, vote_average, vote_count, run_id) VALUES (9, 3002, 'Uten sjanger', 1991, '1991-01-01', NULL, 'fi', 1, 6, 300, 'r')`),
@@ -134,15 +134,23 @@ describe('Stream', () => {
 			const ids = async (q: string) => (await api(`/api/stream?providers=9&sort=old&lang=fi&${q}`, { cookie: daniel })).data.results.map((m: any) => m.id)
 			expect(await ids('')).toEqual([3001, 3002])
 			// De felles sjangrene (punkt 327) som verdier
-			expect(await ids('only=Drama')).toEqual([])
+			// Minst én (punkt 331): Drama alene gir dramakomedien (som The Abandons med bare Western)
+			expect(await ids('only=Drama')).toEqual([3001])
 			expect(await ids('only=Drama,Komedie')).toEqual([3001])
-			expect(await ids('only=Drama,Komedie,Western')).toEqual([3001])
+			expect(await ids('only=Western')).toEqual([])
 			// Sjangre rettet i filmvinduet går foran katalogen
 			await DB.prepare(`INSERT INTO genre_edits (media_type, tmdb_id, genres, edited_by) VALUES ('movie', 3002, 'Drama | Police', 'Roy'), ('movie', 3001, 'Comedy', 'Roy')`).run()
-			expect(await ids('only=Drama')).toEqual([])
+			expect(await ids('only=Drama')).toEqual([3002])
 			expect(await ids('only=Drama,Krim og thriller')).toEqual([3002])
 			expect(await ids('only=Komedie')).toEqual([3001])
+			expect(await ids('only=Komedie,Krim og thriller')).toEqual([3001, 3002])
+			// «Skjul titler med» (punkt 332): rettede sjangre går foran, titler uten sjanger skjules ikke
+			expect(await ids('hide=Komedie')).toEqual([3002])
+			expect(await ids('only=Komedie,Krim og thriller&hide=Drama')).toEqual([3001])
 			await DB.prepare(`DELETE FROM genre_edits`).run()
+			expect(await ids('hide=Komedie')).toEqual([3002])
+			expect(await ids('only=Drama&hide=Komedie')).toEqual([])
+			expect(await ids('only=Drama&hide=Western')).toEqual([3001])
 			expect(streamQuery({ providers: '8', kinds: 'tv', only: 'skrekk,Barn og familie,xx,Thriller' })).toMatchObject({ only: ['Skrekk', 'Barn og familie', 'Krim og thriller'] })
 		})
 
