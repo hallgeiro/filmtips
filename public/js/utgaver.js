@@ -170,7 +170,7 @@ function editionCard(e, canEdit, libId) {
 function showEditionForm(box, libId, e, rows) {
 	const slot = box.querySelector(`[data-ed-form-for="${libId}"]`) || box.querySelector('[data-ed-form-for]');
 	const owner = (rows.find((r) => r.id === libId) || rows.find((r) => r.owner === myLibrary) || rows[0]).owner;
-	let films = (e?.films || []).slice(1).map((f) => ({ id: f.library_id, title: f.title, year: f.year }));
+	let films = (e?.films || []).filter((f) => f.library_id !== e.library_id).map((f) => ({ id: f.library_id, title: f.title, year: f.year }));
 	if (!slot) return;
 	const valgt = new Set(String(e?.format ?? '').split('|').filter(Boolean));
 	const v = (k) => esc(e?.[k] ?? '');
@@ -265,7 +265,7 @@ function showEditionForm(box, libId, e, rows) {
 		try {
 			const r = await api(e ? `/api/library/editions/${e.id}` : `/api/library/${libId}/editions`, { method: e ? 'PUT' : 'POST', body: JSON.stringify(body) });
 			const eid = e ? e.id : r.id;
-			const before = (e?.films || []).slice(1).map((f) => f.library_id).join(',');
+			const before = (e?.films || []).filter((f) => f.library_id !== e.library_id).map((f) => f.library_id).join(',');
 			if (eid && films.map((f) => f.id).join(',') !== before)
 				await api(`/api/library/editions/${eid}/films`, { method: 'PUT', body: JSON.stringify({ library_ids: films.map((f) => f.id) }) });
 			box.dataset.open = '1';
