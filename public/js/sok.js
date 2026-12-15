@@ -358,9 +358,12 @@ async function search(q) {
 		.catch(() => {});
 	$('#search-more').innerHTML = '';
 	try {
-		const { results, more, next } = await api(searchParams(q));
+		const { results, more, next, total } = await api(searchParams(q));
 		if (seq !== searchPeopleSeq) return; // et nyere søk er i gang
-		$('#search-status').textContent = results.length || $('#search-lib').innerHTML ? '' : searchScoped() ? 'Ingen treff med valgt sjanger, tagg og IMDb-karakter.' : 'Ingen treff.';
+		// Taggsøket sier hvor mange filmer det fant (punkt 312)
+		$('#search-status').textContent = results.length || $('#search-lib').innerHTML
+			? total != null ? `${total} ${total === 1 ? 'film' : 'filmer'} med taggen «${searchFacet.tag}»${searchFacet.genre || q ? ' som passer søket' : ''}` : ''
+			: searchScoped() ? 'Ingen treff med valgt sjanger, tagg og IMDb-karakter.' : 'Ingen treff.';
 		imdbSeed(results);
 		lastSearchResults = results;
 		searchQuery = q;

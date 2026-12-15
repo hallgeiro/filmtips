@@ -129,6 +129,7 @@ describe('Søk', () => {
 		expect(await titles('tag=Criterion&genre=Western')).toEqual(['Stagecoach'])
 		expect(await titles('tag=Criterion&genre=Horror')).toEqual([])
 		expect(await titles('tag=Ukjent')).toEqual([])
+		expect((await api('/api/search?kinds=movie&tag=Criterion', { cookie: daniel })).data.total).toBe(2) // punkt 312
 	})
 
 	it('søk innenfor sjanger: populære fra discover uten tekst, ellers bare treff i sjangeren (punkt 292)', async () => {
