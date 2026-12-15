@@ -345,7 +345,6 @@ function streamItemHtml(m) {
 			formats: m.library_formats,
 			runtime: rtOf(m),
 			genres: m.genres,
-			dim: m.seen && !m.want,
 			notes:
 				(m.original_title && m.original_title !== m.title ? `<div class="text-xs text-slate-500">${esc(m.original_title)}</div>` : '') +
 				(marks || logos ? `<div class="flex flex-wrap items-center gap-1">${marks}${logos}</div>` : ''),
