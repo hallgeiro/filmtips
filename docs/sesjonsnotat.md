@@ -17,6 +17,10 @@ Gjennomgang av filmtip.fun og samler.fun i nettleser (PC og iPhone-bredde, testb
 
 Filmvinduet viser plakaten og bildene av utgavene som en stripe med prikker; trykk gir stort bilde med piler og ✕ (`public/js/bildevisning.js`, `visBilder`/`bildeStripe`, også for box set-vinduet). «Bilde» under plakaten laster opp forside, bakside eller andre bilder til en av dine utgaver (R2 `filmtips-bilder`, ingen D1). Ikke testet på ekte iPhone. Spør Hallgeir om det fungerer med ekte bilder.
 
+## Kjøpeønsker (punkt 378, 15.12.2026)
+
+«Vil kjøpe» i filmvinduet og «Kjøpeønsker» i Bibliotek: ønsket utgave (format, label, utgave) med prioritet, pristak og butikk. «Kjøpt» legger filmen i biblioteket som en utgave og sletter ønsket. Ny tabell `buy_wishes` (laget i D1 etter Hallgeirs ja), API `/api/library/buy` i `src/ruter/kjopeonsker.ts`, klient `public/js/kjopeonsker.js`. Alle ser alle ønskelister (som bibliotekene), bare eieren endrer. **Ikke testet:** på ekte iPhone og av Hallgeir.
+
 ## CLZ-ideene i Bibliotek (punkt 363, 15.12.2026)
 
 Som Samler PR 44/47/50: formatraden med ikon, antall og avkrysning (punkt 365 og 367; raden Fysisk/Filsamling/Alle er fjernet; egen «Mapper»-visning fra punkt 363 ble fjernet fordi den viste det samme som formatraden), A–Z-overskrifter ved sortering på tittel, formatikoner, label/utgaver/språk/land i listeraden, sortering «Lagt til» og «Spilletid», og plakaten som uskarp bakgrunn bak toppen av filmvinduet. Ny rute `GET /api/library/folders`. Ingen D1-endring. Testet i vitest og Chromium med lokale data, ikke på ekte iPhone eller med hele biblioteket. Slått sammen (PR #322, punkt 364) og ute. Spør Hallgeir om mappene og ikonene ser riktige ut, og om bakgrunnen er for sterk/svak.
@@ -440,9 +444,9 @@ Alt er slått sammen og bygget grønt («Workers Builds» og «Tester»). Ingen 
 ## Bestemt for neste økt, i rekkefølge
 
 **Hallgeirs valg 2026-12-15 kveld («8, 9 og 10 foreløpig»):** fra [sammenligning-med-samler.md](sammenligning-med-samler.md):
-- **8 / F-B Kjøpeønsker for utgaver** (prioritet, pristak, butikk, «Kjøpt»): D1 godkjent av Hallgeir (ny tabell `buy_wishes`), bygges etter 9 og 10.
-- **9 / F-C Overskrifter i Bibliotek** (regissør, label, tiår, format) med antall og «Fold sammen»: bygget i punkt 376.
-- **10 / F-D Velg flere og rediger samlet** (tagg, format, label, slett): bygget i punkt 375.
+- **8 / F-B Kjøpeønsker for utgaver** (prioritet, pristak, butikk, «Kjøpt»): bygget i punkt 378. Tabellen `buy_wishes` er laget i D1 etter Hallgeirs ja. Ikke testet av Hallgeir ennå.
+- **9 / F-C Overskrifter i Bibliotek** (regissør, label, tiår, format) med antall og «Fold sammen»: bygget i punkt 376, live (PR #341).
+- **10 / F-D Velg flere og rediger samlet** (tagg, format, label, slett): bygget i punkt 375, live (PR #341).
 
 **Senere (avslått eller utsatt av Hallgeir 2026-12-15, ta ikke opp igjen uten at han spør):** felles liste, «Hørt»-logg og «Hør på»-lenker (Samler), faste sjangre og tagger, statistikk og tilgang per bruker i Samler, «Å rette»-kø i Samler, visning Liste/Kort/Bilder (F-F), bokstavliste til høyre (F-G), duplikatfinner (F-E) og «se endringer siden en kopi» (F-H).
 

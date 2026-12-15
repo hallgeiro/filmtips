@@ -189,3 +189,24 @@ body.velger .lib-item { cursor: pointer; }
 .gruppe-hode[aria-expanded="true"] .gruppe-pil .ik { transform: rotate(90deg); }
 .gruppe-tall { flex: none; min-width: 2.2em; padding: 1px 8px; border-radius: 999px; background: rgb(var(--tekst-dempet)); color: rgb(var(--flate-kort)); font-size: .8rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
 .gruppe-tall:empty { display: none; }
+
+/* Kjøpeønsker (punkt 378): i den visningen skjules filtrene og filmlisten i Bibliotek */
+#tab-library.kjop-pa #lib-filters,
+#tab-library.kjop-pa #lib-dir,
+#tab-library.kjop-pa #lib-people,
+#tab-library.kjop-pa #lib-status,
+#tab-library.kjop-pa #lib-fold,
+#tab-library.kjop-pa #lib-list,
+#tab-library.kjop-pa #lib-more,
+#tab-library.kjop-pa #lib-velg,
+#tab-library.kjop-pa #lib-dice,
+#tab-library.kjop-pa #lib-filter-toggle,
+#tab-library.kjop-pa #lib-tools,
+#tab-library.kjop-pa #lib-add,
+#tab-library.kjop-pa #lib-q,
+#tab-library.kjop-pa #lib-view,
+#tab-library.kjop-pa #lib-sort { display: none !important; }
+.prio { display: inline-block; border-radius: 9999px; padding: 0 0.45rem; font-size: 0.7rem; font-weight: 600; line-height: 1.25rem; }
+.prio-1 { background: #b91c1c; color: #fff; }
+.prio-2 { background: #b45309; color: #fff; }
+.prio-3 { background: #475569; color: #fff; }

@@ -1,5 +1,5 @@
 import { applyGenreEdits } from '../felles/sjangre'
-import type { Bindings } from '../felles/typer'
+import type { Bindings, Ctx } from '../felles/typer'
 import { Hono } from 'hono'
 import { libRowDenied, myLib, peopleSoon } from '../felles/bibliotek'
 import { directorSortKey, matchTitle } from '../felles/matching'
@@ -98,18 +98,36 @@ app.post('/api/admin/library/add', async (c) => {
 	const owner = await myLib(c)
 	if (!owner) return c.json({ error: 'Logg inn med navn og PIN for å endre biblioteket ditt' }, 403)
 	const b = await c.req.json<{ tmdb_id?: number; media_type?: string; formats?: string[]; barcode?: string }>().catch(() => null)
-	const tmdbId = Number(b?.tmdb_id)
-	const mt: 'movie' | 'tv' = b?.media_type === 'tv' ? 'tv' : 'movie'
-	const formats = [...new Set((b?.formats ?? []).filter((f) => FORMATS.includes(f)))]
-	const barcode = String(b?.barcode ?? '').replace(/\D/g, '')
-	if (!Number.isInteger(tmdbId) || tmdbId <= 0) return c.json({ error: 'Ugyldig tittel' }, 400)
-	if (!formats.length) return c.json({ error: 'Velg minst ett format' }, 400)
+	const r = await addToLibrary(c, owner, Number(b?.tmdb_id), b?.media_type === 'tv' ? 'tv' : 'movie', b?.formats ?? [], String(b?.barcode ?? ''))
+	if ('error' in r) return c.json({ error: r.error }, r.status)
+	const { id, ...out } = r
+	return c.json({ ok: true, ...out })
+})
+
+export type AddResult = { id: number; title: string; year: number; formats: string; existed: boolean } | { error: string; status: 400 | 404 }
+
+// Legger en TMDB-tittel i biblioteket til `owner`, eller legger formatene til raden som finnes. Brukes av «Legg til i mitt
+// bibliotek» og «Kjøpt» i kjøpeønsker (punkt 378). `fallback`: tittel, år og plakat hvis TMDB ikke svarer (bare kjøpeønsker).
+export async function addToLibrary(
+	c: Ctx,
+	owner: string,
+	tmdbId: number,
+	mt: 'movie' | 'tv',
+	fmts: string[],
+	barcodeIn = '',
+	fallback?: { title: string; year: number; poster_path: string | null },
+): Promise<AddResult> {
+	const formats = [...new Set(fmts.filter((f) => FORMATS.includes(f)))]
+	const barcode = barcodeIn.replace(/\D/g, '')
+	if (!Number.isInteger(tmdbId) || tmdbId <= 0) return { error: 'Ugyldig tittel', status: 400 }
+	if (!formats.length) return { error: 'Velg minst ett format', status: 400 }
 
 	let m: any
 	try {
 		m = await tmdb(c, `/${mt}/${tmdbId}`, { language: 'en-US', ...(mt === 'movie' ? { append_to_response: 'credits' } : {}) })
 	} catch {
-		return c.json({ error: 'Fant ikke tittelen i TMDB' }, 404)
+		if (!fallback) return { error: 'Fant ikke tittelen i TMDB', status: 404 }
+		m = mt === 'tv' ? { name: fallback.title, first_air_date: `${fallback.year}`, poster_path: fallback.poster_path } : { title: fallback.title, release_date: `${fallback.year}`, poster_path: fallback.poster_path }
 	}
 	const title = String((mt === 'tv' ? m.name : m.title) ?? '').slice(0, 200)
 	const year = Number(String((mt === 'tv' ? m.first_air_date : m.release_date) ?? '').slice(0, 4)) || 0
@@ -135,10 +153,10 @@ app.post('/api/admin/library/add', async (c) => {
 			.bind(merged, code, tmdbId, title, m.poster_path ?? null, mt, director, directorSortKey(director), row.id)
 			.run()
 		peopleSoon(c, tmdbId, mt)
-		return c.json({ ok: true, title, year, formats: merged, existed: true })
+		return { id: row.id, title, year, formats: merged, existed: true }
 	}
 	const merged = formats.sort().join('|')
-	await c.env.DB.prepare(
+	const ins = await c.env.DB.prepare(
 		`INSERT INTO library (title, year, formats, genres, runtime, director, director_sort, tmdb_id, tmdb_title, poster_path, barcode, media_type, match, owner)
 		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'exact', ?)`,
 	)
@@ -146,8 +164,8 @@ app.post('/api/admin/library/add', async (c) => {
 		.run()
 	await applyGenreEdits(c) // rettede sjangre (punkt 246)
 	peopleSoon(c, tmdbId, mt)
-	return c.json({ ok: true, title, year, formats: merged, existed: false })
-})
+	return { id: Number(ins.meta.last_row_id), title, year, formats: merged, existed: false }
+}
 
 // ---------- Plex-import (admin) ----------
 // Eieren lagrer Plex-listen som XML (`/library/sections/<nr>/all?includeGuids=1`) og velger filen under Admin.

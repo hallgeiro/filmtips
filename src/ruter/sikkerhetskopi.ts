@@ -13,6 +13,8 @@ export const BACKUP_TABLES = [
 	'film_lists', 'film_list_items', 'film_list_members', 'movie_nights', 'wishes', 'wish_votes', 'night_rsvps', 'night_invites', 'watchlist', 'import_fix', 'genre_edits', 'film_tags', 'genre_rules', 'user_access', 'app_users',
 	// Årsmål i Statistikk (punkt 371): manglet i kopien før
 	'stat_goals',
+	// Kjøpeønsker (punkt 378)
+	'buy_wishes',
 	// Medvirkende (punkt 159): stor (over 100 000 rader), men uten den må alt hentes fra TMDB på nytt etter en gjenoppretting
 	'library_people',
 ]

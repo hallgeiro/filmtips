@@ -714,6 +714,7 @@ async function openMovie(movie) {
 				<div id="lib-badge"></div>
 				<div id="lib-add-box"></div>
 				<div id="lib-remove-box"></div>
+				<div id="buy-box"></div>
 				<button type="button" id="share-chat" class="mt-2 inline-flex items-center gap-1 rounded-full border border-slate-700 px-3 py-1 text-sm text-slate-300 hover:text-white">${ik('message-circle')} Del i chat</button>
 				${movie.overview ? `<p id="overview" class="text-sm text-slate-300 mt-2" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden">${esc(movie.overview)}</p><button type="button" id="overview-more" class="hidden mt-1 text-sm text-amber-300 hover:underline">Mer ▾</button>` : ''}
 			</div>
@@ -778,6 +779,7 @@ async function openMovie(movie) {
 	initModalTags(movie, mt);
 	initModalLists(movie, mt);
 	initLibAdd(movie, mt);
+	initBuyBox(movie, mt); // kjøpeønsker (punkt 378, public/js/kjopeonsker.js)
 	initFilmComments(movie, mt);
 	initTrailer(movie, mt);
 	imdbFilmvindu(mt, movie.id);

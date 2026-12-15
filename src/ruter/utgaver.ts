@@ -149,7 +149,7 @@ export async function editionsFor(c: Ctx, libId: number): Promise<Edition[]> {
 }
 
 // Sammendraget i `library`: alle formatene og utgiverne fra utgavene, også box set filmen er med i
-async function syncLibrary(c: Ctx, libId: number) {
+export async function syncLibrary(c: Ctx, libId: number) {
 	const rows = (
 		await c.env.DB.prepare(
 			`SELECT format, label FROM library_editions WHERE library_id = ?1
