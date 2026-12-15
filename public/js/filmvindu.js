@@ -463,7 +463,7 @@ function refreshLibBadge(movie, mt) {
 			const el = $('#lib-badge');
 			if (el) el.innerHTML = libBadge(results.map((r) => ownedTag(r.owner, r.formats)).join('|'));
 			initLibRemove(movie, mt, results.filter((r) => r.owner === myLibrary));
-			renderEditions(results); // utgavene (punkt 346, public/js/utgaver.js)
+			renderEditions(results); // utgavene (punkt 347, public/js/utgaver.js)
 		})
 		.catch(() => {});
 }
@@ -672,25 +672,27 @@ async function openMovie(movie) {
 				<div id="lib-add-box"></div>
 				<div id="lib-remove-box"></div>
 				<button type="button" id="share-chat" class="mt-2 inline-flex items-center gap-1 rounded-full border border-slate-700 px-3 py-1 text-sm text-slate-300 hover:text-white">${ik('message-circle')} Del i chat</button>
-				${movie.overview ? `<p id="overview" class="text-sm text-slate-300 mt-2" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:10;overflow:hidden">${esc(movie.overview)}</p><button type="button" id="overview-more" class="hidden mt-1 text-sm text-amber-300 hover:underline">Mer ▾</button>` : ''}
+				${movie.overview ? `<p id="overview" class="text-sm text-slate-300 mt-2" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden">${esc(movie.overview)}</p><button type="button" id="overview-more" class="hidden mt-1 text-sm text-amber-300 hover:underline">Mer ▾</button>` : ''}
 			</div>
 		</div>
-
-		<div id="trailer" data-for="${mt}:${movie.id}"></div>
 
 		<div id="genre-editor" class="hidden"></div>
 		<div id="tag-editor" class="hidden"></div>
 		<div id="editions" data-for="${mt}:${movie.id}"></div>
 
-		<div id="credits" data-for="${mt}:${movie.id}" class="mt-4 text-sm text-slate-400">Henter medvirkende…</div>
-
-		<h3 class="font-semibold mt-5 mb-2">Hvor kan du se den i Norge?</h3>
-		<div id="providers" class="text-sm text-slate-400">Henter…</div>
-
+		<!-- Det man gjør oftest (sett, vil se, karakter, lister) står rett under tittelen (punkt 346, designforslag F3);
+		     trailer og medvirkende kommer etter. Før måtte man forbi trailer og fem skuespillere. -->
 		<h3 class="font-semibold mt-5 mb-2">Karakter</h3>
 		<div id="ratings" class="text-sm text-slate-400">Henter…</div>
 
 		${kan('lists') ? '<h3 class="font-semibold mt-5 mb-2">Mine lister</h3><div id="modal-lists" class="text-sm text-slate-400">Henter…</div>' : ''}
+
+		<h3 class="font-semibold mt-5 mb-2">Hvor kan du se den i Norge?</h3>
+		<div id="providers" class="text-sm text-slate-400">Henter…</div>
+
+		<div id="trailer" class="mt-4" data-for="${mt}:${movie.id}"></div>
+
+		<div id="credits" data-for="${mt}:${movie.id}" class="mt-4 text-sm text-slate-400">Henter medvirkende…</div>
 
 		<h3 class="font-semibold mt-5 mb-1">Kommentarer</h3>
 		<p class="text-xs text-slate-500 mb-2">Skriv hva du synes uten å anbefale filmen. Alle ser kommentaren, og bare du kan slette den.</p>

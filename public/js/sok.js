@@ -125,6 +125,7 @@ function clearSearch() {
 	lastSearchResults = [];
 	searchMore = false;
 	searchPeopleSeq++;
+	$('#search-lib').before($('#search-people')); // personene kan stå inne i #results (punkt 346)
 	$('#results').innerHTML = '';
 	$('#search-people').innerHTML = '';
 	$('#search-lib').innerHTML = '';
@@ -291,6 +292,8 @@ function renderSearchResults() {
 		else if (searchSort === 'new') g.sort((a, b) => year(b) - year(a) || a.i - b.i);
 	}
 	const used = groups.filter((g) => g.length);
+	// Personene flyttes ut før listen tegnes på nytt (ellers forsvinner de med innerHTML), og settes inn igjen under
+	$('#search-lib').before($('#search-people'));
 	// Overskrifter bare når treffene faktisk deler seg i flere grupper
 	const titles = searchGroupTitles(searchQuery.trim());
 	$('#results').innerHTML = groups
@@ -299,9 +302,15 @@ function renderSearchResults() {
 				? ''
 				: (used.length > 1
 						? `<h3 class="col-span-full px-3 py-2 text-sm font-semibold text-amber-300">${esc(titles[n])} <span class="font-normal text-slate-400">· ${g.length}</span></h3>`
-						: '') + g.map((x) => searchItemHtml(x.m)).join(''),
+						: '') +
+					g.map((x) => searchItemHtml(x.m)).join('') +
+					(n === 0 ? '<div data-people-slot class="col-span-full empty:hidden"></div>' : ''),
 		)
 		.join('');
+	// Treffer søket en tittel eksakt, står de filmene først og personene rett under dem («alien» → filmen Alien,
+	// «kubrick» → filmene som heter Kubrick, så Stanley Kubrick). Ellers står personene øverst (punkt 346, designforslag F7).
+	const slot = $('#results [data-people-slot]');
+	if (slot) slot.append($('#search-people'));
 	$('#search-more').innerHTML = searchMore
 		? `<button id="search-more-btn" class="w-full py-3 text-sm text-amber-300 hover:text-amber-200">Vis flere treff</button>`
 		: '';

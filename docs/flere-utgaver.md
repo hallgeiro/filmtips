@@ -1,9 +1,9 @@
-# Flere utgaver av samme film (bygget i punkt 346)
+# Flere utgaver av samme film (bygget i punkt 347)
 
 Skrevet 2026-12-15 (punkt 344). Eierens ønske: «muligheten for forskjellige releaser fra forskjellige
 labels», f.eks. Mulholland Drive i 4K UHD fra både Canal+ (StudioCanal) og Criterion, «men forskjellig
 innhold og spesifikasjoner». Start i Filmtip, samme idé i Samler senere. Eieren valgte «Ja, bygg forslaget»
-2026-12-15; bygget i punkt 346. Endringer fra forslaget: ingen fremmednøkkel (utgavene slettes i koden når filmen
+2026-12-15; bygget i punkt 347. Endringer fra forslaget: ingen fremmednøkkel (utgavene slettes i koden når filmen
 fjernes, og sikkerhetskopien kan legges tilbake i vilkårlig rekkefølge), og gamle data kopieres ikke med SQL: en film
 får sin første utgave første gang filmvinduet viser den.
 

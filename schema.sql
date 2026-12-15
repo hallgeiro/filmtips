@@ -172,7 +172,7 @@ CREATE INDEX IF NOT EXISTS idx_library_title_year ON library (title, year);
 CREATE INDEX IF NOT EXISTS idx_library_barcode ON library (barcode);
 -- Eksisterende database uten kolonnene: ALTER TABLE library ADD COLUMN barcode TEXT; ALTER TABLE library ADD COLUMN director_sort TEXT; ALTER TABLE library ADD COLUMN media_type TEXT NOT NULL DEFAULT 'movie'; ALTER TABLE library ADD COLUMN collection INTEGER NOT NULL DEFAULT 0;
 
--- Flere utgaver av samme film (punkt 346, docs/flere-utgaver.md): én rad per fysisk utgave under filmen i `library`.
+-- Flere utgaver av samme film (punkt 347, docs/flere-utgaver.md): én rad per fysisk utgave under filmen i `library`.
 -- library.formats og library.distributor er et sammendrag av utgavene. Rader uten utgave får en ved første visning.
 CREATE TABLE IF NOT EXISTS library_editions (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
