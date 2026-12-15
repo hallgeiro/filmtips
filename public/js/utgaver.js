@@ -10,7 +10,7 @@ const edFmt = (f) => String(f ?? '').split('|').filter(Boolean).map((x) => (x ==
 async function renderEditions(rows) {
 	const box = document.getElementById('editions');
 	if (!box) return;
-	if (!rows.length) return (box.innerHTML = '');
+	if (!rows.length) return (box.innerHTML = ''), setFilmImages([]);
 	const forFilm = box.dataset.for;
 	let lists;
 	try {
@@ -19,6 +19,7 @@ async function renderEditions(rows) {
 		return (box.innerHTML = ''); // tabellen finnes ikke ennå, eller ingen tilgang
 	}
 	if (box.dataset.for !== forFilm) return; // et annet filmvindu er åpnet i mellomtiden
+	setFilmImages(lists); // bildestripen øverst i filmvinduet (public/js/filmvindu.js)
 	const own = (r) => r.owner === myLibrary || isAdmin;
 	const many = rows.length > 1 || rows[0].owner !== myLibrary;
 	const n = lists.reduce((s, l) => s + l.editions.length, 0);
@@ -63,28 +64,16 @@ async function renderEditions(rows) {
 		}
 		if (ev.target.closest('[data-ed-ask-no]')) return box.querySelector('[data-ed-ask]')?.remove();
 		const up = ev.target.closest('[data-img-up]');
-		if (up) {
-			// Ett skjult filfelt per trykk; kameraet eller bildebiblioteket på mobil
-			const inp = document.createElement('input');
-			inp.type = 'file';
-			inp.accept = 'image/*';
-			inp.onchange = async () => {
-				const file = inp.files?.[0];
-				if (!file) return;
-				up.textContent = 'Laster opp…';
-				try {
-					const blob = await shrinkForEdition(file);
-					const res = await fetch(`/api/library/editions/${up.dataset.imgUp}/images?kind=${up.dataset.kind}`, { method: 'POST', headers: { 'content-type': blob.type }, body: blob });
-					const data = await res.json().catch(() => ({}));
-					if (!res.ok) throw new Error(data.error || 'Noe gikk galt');
-					box.dataset.open = '1';
-					editionsChanged(rows);
-				} catch (err) {
-					up.textContent = err.message;
-				}
-			};
-			inp.click();
-			return;
+		if (up)
+			return lastOppUtgaveBilde(Number(up.dataset.imgUp), up.dataset.kind, up, () => {
+				box.dataset.open = '1';
+				editionsChanged(rows);
+			});
+		// Trykk på et lite bilde: stort bilde med piler mellom bildene av utgaven (public/js/bildevisning.js)
+		const view = ev.target.closest('[data-img-view]');
+		if (view) {
+			const fig = [...view.closest('[data-img-list]').querySelectorAll('[data-img-view]')];
+			return visBilder(fig.map((f) => ({ src: f.dataset.imgView, label: f.dataset.label })), fig.indexOf(view));
 		}
 		const imgDel = ev.target.closest('[data-img-del]');
 		if (imgDel) {
@@ -377,10 +366,10 @@ function editionImages(e, canEdit) {
 		<div class="mt-2">
 			${
 				imgs.length
-					? `<div class="flex gap-2 overflow-x-auto pb-1">${imgs
+					? `<div data-img-list class="flex gap-2 overflow-x-auto pb-1">${imgs
 							.map(
 								(i) => `<figure class="shrink-0 text-center">
-								<a href="${esc(i.url)}" target="_blank" rel="noopener"><img src="${esc(i.url)}" alt="${IMG_LABEL[i.kind]}" loading="lazy" class="rounded border border-slate-700" style="height:7rem;width:auto"></a>
+								<button type="button" data-img-view="${esc(i.url)}" data-label="${IMG_LABEL[i.kind]}" class="block cursor-zoom-in" aria-label="${IMG_LABEL[i.kind]}: vis stort"><img src="${esc(i.url)}" alt="${IMG_LABEL[i.kind]}" loading="lazy" class="rounded border border-slate-700" style="height:7rem;width:auto"></button>
 								<figcaption class="text-xs text-slate-400">${IMG_LABEL[i.kind]}${canEdit ? ` <button type="button" data-img-del="${esc(i.url)}" class="px-1 text-slate-400 hover:text-white" aria-label="Slett bildet">${ik('x')}</button>` : ''}</figcaption>
 							</figure>`,
 							)
@@ -389,6 +378,31 @@ function editionImages(e, canEdit) {
 			}
 			${canEdit ? `<div class="mt-1 flex flex-wrap gap-2">${upBtn('front', has('front') ? 'Ny forside' : 'Forside')}${upBtn('back', has('back') ? 'Ny bakside' : 'Bakside')}${upBtn('other', 'Annet bilde')}</div>` : ''}
 		</div>`;
+}
+
+// Last opp et bilde av en utgave (forside, bakside eller annet) fra kameraet eller bildebiblioteket. btn viser fremdrift og feil.
+// Brukes i Utgaver og fra «Bilde» under plakaten i filmvinduet.
+function lastOppUtgaveBilde(eid, kind, btn, done) {
+	const inp = document.createElement('input');
+	inp.type = 'file';
+	inp.accept = 'image/*';
+	inp.onchange = async () => {
+		const file = inp.files?.[0];
+		if (!file) return;
+		const was = btn.innerHTML;
+		btn.textContent = 'Laster opp…';
+		try {
+			const blob = await shrinkForEdition(file);
+			const res = await fetch(`/api/library/editions/${eid}/images?kind=${kind}`, { method: 'POST', headers: { 'content-type': blob.type }, body: blob });
+			const data = await res.json().catch(() => ({}));
+			if (!res.ok) throw new Error(data.error || 'Noe gikk galt');
+			btn.innerHTML = was;
+			done();
+		} catch (err) {
+			btn.textContent = err.message;
+		}
+	};
+	inp.click();
 }
 
 // Gjør bildet mindre i nettleseren (maks 1600 px på den lengste siden, JPEG) før opplasting
