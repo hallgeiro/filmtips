@@ -85,7 +85,9 @@ async function libQuery(c: Context<{ Bindings: Bindings }>, folders = false) {
 		}
 	}
 	if (KIND_SQL[c.req.query('kind') ?? '']) where.push(KIND_SQL[c.req.query('kind') ?? ''])
-	if (format && !folders) (where.push('formats LIKE ?'), args.push(`%${format}%`))
+	// Flere formater med komma (avkrysning, 2026-12-15): «4K UHD,Blu-ray» gir filmer med minst ett av dem
+	const fmts = format.split(',').map((f) => f.trim()).filter(Boolean).slice(0, 6)
+	if (fmts.length && !folders) (where.push('(' + fmts.map(() => 'formats LIKE ?').join(' OR ') + ')'), args.push(...fmts.map((f) => `%${f}%`)))
 	if (director) {
 		// Også uten aksenter, så «Shōhei Imamura» finner «Shohei Imamura» fra CLZ
 		const plain = director.normalize('NFD').replace(/[\u0300-\u036f]/g, '')

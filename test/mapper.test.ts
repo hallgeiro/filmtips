@@ -44,3 +44,10 @@ describe('sortering på «Lagt til»', () => {
 		expect(r.data.results[0]).toHaveProperty('language')
 	})
 })
+
+describe('flere formater (avkrysning)', () => {
+	it('format=4K UHD,DVD gir filmer med minst ett av dem', async () => {
+		const r = await api('/api/library?owner=Roy&format=' + encodeURIComponent('4K UHD,DVD'), { cookie: roy })
+		expect(r.data.results.map((m: any) => m.title).sort()).toEqual(['Akira', 'Cure'])
+	})
+})
