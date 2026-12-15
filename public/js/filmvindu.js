@@ -93,7 +93,7 @@ async function initModalLists(movie, mt, message = '', keepOpen = false) {
 		<div class="space-y-1">${others
 			.map(
 				(l) => `<button type="button" data-ml-open="${l.id}" class="flex w-full items-center justify-between gap-3 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-left text-sm hover:border-amber-400">
-			<span class="min-w-0 break-words"><span class="text-slate-100">${l.locked ? `${ik('lock')} ` : ''}${esc(l.title)}</span> <span class="text-slate-400">· ${esc(l.locked ? l.category || 'Andre' : l.username)}${l.ranked ? ` · nr. ${l.item_rank}` : ''}</span></span>
+			<span class="min-w-0 break-words"><span class="text-slate-100">${l.locked ? `${ik('trophy')} ` : ''}${esc(l.title)}</span> <span class="text-slate-400">· ${esc(l.locked ? l.category || 'Andre' : l.username)}${l.ranked ? ` · nr. ${l.item_rank}` : ''}</span></span>
 			<span class="shrink-0 font-semibold text-amber-300">Åpne →</span>
 		</button>`,
 			)
