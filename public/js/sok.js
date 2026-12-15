@@ -214,13 +214,18 @@ const SEARCH_GENRES = ['Action', 'Adventure', 'Animation', 'Comedy', 'Crime', 'D
 let searchTags = [];
 const searchScoped = () => !!(searchFacet.genre || searchFacet.tag);
 function renderSearchFacets() {
-	const sel = 'min-w-0 w-full rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-sm';
+	// Samme utseende som Filmer/TV-serier-knappene (punkt 294): en rund knapp med teksten, gul og fet med ✓ når noe er valgt.
+	// Selve nedtrekket ligger usynlig over knappen, så knappen blir like smal som teksten (et <select> blir like bredt som det lengste valget).
 	const opt = (v, label, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(label)}</option>`;
 	const genres = SEARCH_GENRES.map((g) => ({ g, label: genreName(g) })).sort((a, b) => a.label.localeCompare(b.label, 'nb'));
 	const tags = searchFacet.tag && !searchTags.some((t) => t.name === searchFacet.tag) ? [...searchTags, { name: searchFacet.tag, n: 0 }] : searchTags;
+	const chip = (key, shown, title, options) => {
+		const on = !!searchFacet[key];
+		return `<label class="relative flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-sm focus-within:ring-2 focus-within:ring-amber-400 ${on ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-800 text-slate-200 hover:ring-2 hover:ring-amber-400'}" title="${title}">${on ? '✓ ' : ''}${esc(shown)}<select data-search-facet="${key}" class="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label="${title}">${options}</select></label>`;
+	};
 	$('#search-facets').innerHTML =
-		`<select data-search-facet="genre" class="${sel}" title="Søk bare i en sjanger">${opt('', 'Alle sjangre', !searchFacet.genre)}${genres.map((x) => opt(x.g, x.label, searchFacet.genre === x.g)).join('')}</select>` +
-		`<select data-search-facet="tag" class="${sel}" title="Søk bare blant filmene med en tagg">${opt('', 'Alle tagger', !searchFacet.tag)}${tags.map((t) => opt(t.name, `${t.name}${t.n ? ` (${t.n})` : ''}`, searchFacet.tag === t.name)).join('')}</select>`;
+		chip('genre', searchFacet.genre ? genreName(searchFacet.genre) : 'Sjanger', 'Søk bare i en sjanger', opt('', 'Alle sjangre', !searchFacet.genre) + genres.map((x) => opt(x.g, x.label, searchFacet.genre === x.g)).join('')) +
+		chip('tag', searchFacet.tag || 'Tagg', 'Søk bare blant filmene med en tagg', opt('', 'Alle tagger', !searchFacet.tag) + tags.map((t) => opt(t.name, `${t.name}${t.n ? ` (${t.n})` : ''}`, searchFacet.tag === t.name)).join(''));
 }
 renderSearchFacets();
 api('/api/tags')
@@ -233,6 +238,7 @@ $('#search-facets').addEventListener('change', (e) => {
 	const s = e.target.closest('[data-search-facet]');
 	if (!s) return;
 	searchFacet[s.dataset.searchFacet] = s.value;
+	renderSearchFacets();
 	runSearchNow();
 });
 // Søker med det som står i feltet nå, eller tømmer treffene når det verken er tekst eller sjanger/tagg
