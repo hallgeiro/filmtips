@@ -1,4 +1,4 @@
-// Box set som egen enhet (punkt 369). Eieren 2026-12-15: «box set må være sin egen enhet der Insect Woman er en av flere
+// Box set som egen enhet (punkt 370). Eieren 2026-12-15: «box set må være sin egen enhet der Insect Woman er en av flere
 // filmer». Box set-raden i Bibliotek og «Åpne box set» i filmvinduet åpner dette vinduet: forsiden som hovedbilde, navn,
 // label, format, plater, EAN, bildene og filmene i rekkefølge (trykk åpner filmen). Bruker samme #modal som filmvinduet.
 // Avhenger av bildevisning.js (visBilder), utgaver.js (editionImages, lastOppUtgaveBilde, IMG_LABEL) og filmvindu.js (openMovie, closeModal).

@@ -240,7 +240,7 @@ describe('box set i riktig rekkefølge og med navn i filteret (punkt 362)', () =
 })
 
 
-describe('box set som egen enhet (punkt 369)', () => {
+describe('box set som egen enhet (punkt 370)', () => {
 	it('eget box set-vindu med filmene, bildene og hvem som kan endre; forsiden for raden', async () => {
 		const f = await api('/api/library?owner=Roy&box=1&limit=200', { cookie: roy })
 		const row = f.data.results.find((m: any) => m.box_name === 'Samlingen')

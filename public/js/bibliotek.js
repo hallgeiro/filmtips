@@ -465,7 +465,7 @@ function libItemHtml(m) {
 	// Box set-filteret (punkt 362): et box set fra Utgaver vises med navnet sitt, ikke som filmen det står under
 	const boxName = lib.box && m.box_name ? m.box_name : '';
 	const title = boxName || shown;
-	// Box set som egen enhet (punkt 369): forsiden som bilde, og trykk åpner box set-vinduet, ikke filmen det står under
+	// Box set som egen enhet (punkt 370): forsiden som bilde, og trykk åpner box set-vinduet, ikke filmen det står under
 	const box = boxName && m.box_info ? JSON.parse(m.box_info) : null;
 	const boxId = box?.id || 0;
 	const attr = boxId ? `data-boxset="${esc(boxId)}"` : movieAttr;
@@ -718,7 +718,7 @@ $('#lib-list').addEventListener('click', (e) => {
 		return;
 	}
 	const bx = e.target.closest('.lib-item[data-boxset]');
-	if (bx) return openBoxSet(Number(bx.dataset.boxset)); // punkt 369
+	if (bx) return openBoxSet(Number(bx.dataset.boxset)); // punkt 370
 	const ep = e.target.closest('.lib-item[data-episode]');
 	if (ep) return openEpisode(JSON.parse(ep.dataset.episode));
 	const b = e.target.closest('.lib-item[data-movie]');
