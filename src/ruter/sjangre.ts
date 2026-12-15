@@ -105,7 +105,7 @@ export const RULE_SUGGESTIONS: { genre: string; tag: string | null }[] = [
 	{ genre: 'Western Noir', tag: 'Film noir' },
 	{ genre: 'Silent', tag: 'Stumfilm' },
 	{ genre: 'Anime', tag: 'Anime' },
-	{ genre: 'Adult', tag: 'Voksen' },
+	{ genre: 'Adult', tag: 'Adult' }, // «Adult», ikke «Voksen» (eieren 2026-12-15)
 	{ genre: 'Giallo', tag: 'Giallo' },
 	{ genre: 'Samurai', tag: 'Samurai' },
 	{ genre: 'Martial Arts', tag: 'Kampsport' },

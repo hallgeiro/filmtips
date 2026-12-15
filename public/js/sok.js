@@ -333,20 +333,50 @@ function renderSearchPeople(people, target = '#search-people') {
 		if (g && g.all && g.all.id === p.id && p.role !== 'all') g.roles.push(p);
 		else groups.push(p.role === 'all' ? { all: p, roles: [] } : { single: p });
 	}
-	$(target).innerHTML = groups
-		.map((g) =>
+	if (!groups.length) return void ($(target).innerHTML = '');
+	// Punkt 338: bare de to første personene vises, resten med «Vis alle»; «Skjul» legger alle bort (huskes på enheten)
+	const hidden = peopleHidden();
+	const head = `<div class="flex items-center gap-3 text-sm"><span class="font-semibold text-amber-300">Personer <span class="font-normal text-slate-400">· ${groups.length}</span></span>
+			<button data-people-toggle class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-slate-200 ring-1 ring-slate-700 hover:ring-amber-400">${hidden ? 'Vis ▾' : 'Skjul ▴'}</button></div>`;
+	const cards = groups.map((g, i) =>
+		`<div ${i >= PEOPLE_SHOWN ? 'data-people-extra class="hidden"' : ''}>${
 			g.single
 				? personCard(g.single)
 				: `<div data-person-group>
 				${personCard(g.all, g.roles)}
 				<div data-roles class="mt-2 ml-6 hidden space-y-2">${g.roles.map((r) => personCard(r)).join('')}</div>
-			</div>`,
-		)
-		.join('');
+			</div>`
+		}</div>`,
+	);
+	const extra = groups.length - PEOPLE_SHOWN;
+	$(target).innerHTML =
+		head +
+		(hidden
+			? ''
+			: `<div class="space-y-2">${cards.join('')}</div>` +
+				(extra > 0 ? `<button data-people-more class="w-full py-1 text-sm text-amber-300 hover:text-amber-200">Vis ${extra} ${extra === 1 ? 'person' : 'personer'} til ▾</button>` : ''));
+	$(target)._people = people;
 }
+// Personene i Søk, Bibliotek og Stream (punkt 338): to vises, resten med «Vis … til»; «Skjul» gjelder til man trykker «Vis»
+const PEOPLE_SHOWN = 2;
+const peopleHidden = () => localStorage.getItem('filmtips_skjul_personer') === '1';
+const setPeopleHidden = (v) => {
+	try {
+		localStorage.setItem('filmtips_skjul_personer', v ? '1' : '0');
+	} catch {}
+};
 // «Vis bidrag ▾» / «Skjul bidrag ▴» i Søk og Bibliotek
 for (const sel of ['#search-people', '#lib-people']) {
 	$(sel).addEventListener('click', (e) => {
+		if (e.target.closest('[data-people-toggle]')) {
+			setPeopleHidden(!peopleHidden());
+			return renderSearchPeople($(sel)._people ?? [], sel);
+		}
+		const more = e.target.closest('[data-people-more]');
+		if (more) {
+			$(sel).querySelectorAll('[data-people-extra]').forEach((x) => x.classList.remove('hidden'));
+			return more.remove();
+		}
 		const t = e.target.closest('[data-roles-toggle]');
 		if (!t) return;
 		const box = t.closest('[data-person-group]').querySelector('[data-roles]');
@@ -357,6 +387,22 @@ for (const sel of ['#search-people', '#lib-people']) {
 	$(sel).addEventListener('keydown', (e) => {
 		if (e.key === 'Enter' && e.target.matches('div[data-director]')) e.target.click();
 	});
+}
+
+// Antall treff over listen (punkt 312 for tagg, punkt 340 for sjanger og ellers): «1 234 TV-serier i sjangeren», «Viser 20 treff»
+let searchTotal = null;
+function renderSearchStatus() {
+	const n = lastSearchResults.length;
+	const [one, many] = searchKinds.length > 1 ? ['tittel', 'titler'] : searchKinds[0] === 'tv' ? ['TV-serie', 'TV-serier'] : ['film', 'filmer'];
+	const count = (x) => `${Number(x).toLocaleString('nb-NO')} ${x === 1 ? one : many}`;
+	const shown = n < searchTotal ? `, viser ${n.toLocaleString('nb-NO')}` : '';
+	let text;
+	if (!n && !$('#search-lib').innerHTML) text = searchScoped() ? 'Ingen treff med valgt sjanger, tagg og IMDb-karakter.' : 'Ingen treff.';
+	else if (searchTotal != null && searchFacet.tag) text = `${count(searchTotal)} med taggen «${searchFacet.tag}»${searchFacet.genres.length || searchFacet.hideGenres.length || searchQuery ? ' som passer søket' : ''}${shown}.`;
+	else if (searchTotal != null) text = `Ca. ${count(searchTotal)} med valgte sjangre${shown}.`;
+	else if (n) text = `Viser ${count(n)}${searchMore ? ' (flere under)' : ''}.`;
+	else text = '';
+	$('#search-status').textContent = text;
 }
 
 async function search(q) {
@@ -380,15 +426,13 @@ async function search(q) {
 	try {
 		const { results, more, next, total } = await api(searchParams(q));
 		if (seq !== searchPeopleSeq) return; // et nyere søk er i gang
-		// Taggsøket sier hvor mange filmer det fant (punkt 312)
-		$('#search-status').textContent = results.length || $('#search-lib').innerHTML
-			? total != null ? `${total} ${total === 1 ? 'film' : 'filmer'} med taggen «${searchFacet.tag}»${searchFacet.genres.length || searchFacet.hideGenres.length || q ? ' som passer søket' : ''}` : ''
-			: searchScoped() ? 'Ingen treff med valgt sjanger, tagg og IMDb-karakter.' : 'Ingen treff.';
 		imdbSeed(results);
 		lastSearchResults = results;
 		searchQuery = q;
 		searchPage = next ?? 2; // neste side for «Vis flere treff»
 		searchMore = !!more;
+		searchTotal = total ?? null;
+		renderSearchStatus();
 		renderSearchResults();
 	} catch (err) {
 		$('#search-status').textContent = err.message;
@@ -415,6 +459,7 @@ $('#search-more').addEventListener('click', async (e) => {
 		lastSearchResults = [...lastSearchResults, ...results.filter((m) => !seen.has(`${m.media_type}:${m.id}`))];
 		searchPage = next ?? searchPage + 1;
 		searchMore = !!more && results.length > 0;
+		renderSearchStatus();
 		renderSearchResults();
 	} catch (err) {
 		btn.disabled = false;

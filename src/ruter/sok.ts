@@ -208,14 +208,16 @@ async function scopedSearch(c: Ctx, q: string, kinds: ('movie' | 'tv')[], genres
 			ks.flatMap((k) =>
 				Array.from({ length: per }, (_, i) =>
 					tmdb(c, `/discover/${k}`, { ...(withIds(k).length ? { with_genres: withIds(k).join(',') } : only.length ? { with_genres: onlyIds(k).join('|') } : {}), ...(withoutIds(k).length ? { without_genres: withoutIds(k).join(',') } : {}), sort_by: 'popularity.desc', include_adult: 'false', language: 'en-US', page: String(per * (page - 1) + i + 1) }, 86400)
-						.then((d) => ({ hits: ((d.results ?? []) as any[]).map((x) => ({ ...hitFrom(x, k), pop: Number(x.popularity) || 0 })).filter(fits), total: Number(d.total_pages) || 0, per }))
-						.catch(() => ({ hits: [] as Hit[], total: 0, per })),
+						.then((d) => ({ hits: ((d.results ?? []) as any[]).map((x) => ({ ...hitFrom(x, k), pop: Number(x.popularity) || 0 })).filter(fits), total: Number(d.total_pages) || 0, per, kind: k, count: Number(d.total_results) || 0 }))
+						.catch(() => ({ hits: [] as Hit[], total: 0, per, kind: k, count: 0 })),
 				),
 			),
 		)
 		const pop = (h: Hit) => (h as any).pop ?? 0
 		const hits = parts.flatMap((p) => p.hits).sort((a, b) => pop(b) - pop(a))
-		return { hits, more: parts.some((p) => p.total > per * page), next: page + 1 }
+		// Antall titler i sjangeren hos TMDB (punkt 340), vist over listen i Søk. Omtrentlig: rettede sjangre i appen er ikke med.
+		const count = ks.reduce((n, k) => n + Math.max(0, ...parts.filter((p) => p.kind === k).map((p) => p.count)), 0)
+		return { hits, more: parts.some((p) => p.total > per * page), next: page + 1, total: count }
 	}
 	// Tekst og sjanger: vanlig søk, bare treffene som passer sjangervalget
 	const out: Hit[] = []

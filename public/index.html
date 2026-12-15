@@ -20,6 +20,10 @@
 	<style>
 		/* Egen tøm-knapp (×) i søkefeltene; skjul nettleserens egen, som ikke vises på mobil */
 		input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+		/* iPhone (punkt 337): Safari zoomer inn når man trykker i et felt med skrift under 16 px, og blir stående zoomet, så
+		   siden kuttes til høyre (f.eks. Stream). 16 px på mobil hindrer det; tekststørrelsen justeres heller ikke på tvers. */
+		html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+		@media (max-width: 640px) { input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea { font-size: 16px !important; } }
 		/* Stjernevelger for karakter: 10 stjerner, halve steg. Dra vannrett; loddrett dra ruller siden som vanlig.
 		   Stjernene deler bredden, så raden får plass på mobil (ca. 30 px per stjerne på 390 px). */
 		.star-row { display: flex; width: 100%; max-width: 440px; gap: 3px; padding: 4px 0; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
