@@ -416,3 +416,22 @@ CREATE TABLE IF NOT EXISTS app_users (
   created_by TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- IMDb-karakterer (punkt 295): snitt og antall stemmer fra IMDbs ikke-kommersielle datasett (title.ratings.tsv.gz), hentet
+-- hver natt (src/felles/imdb.ts). imdb_ids: TMDB-id → IMDb-id fra TMDB ('' = TMDB har ingen). imdb_ratings: bare titler i
+-- imdb_ids og titler med minst 10 000 stemmer (ikke hele datasettet). Raden '_hentet' sier når datasettet sist ble lest
+-- (votes = antall rader lagret). Lagt til 2026-12-15 (SQL i docs/migreringer/2026-12-15-imdb.sql).
+CREATE TABLE IF NOT EXISTS imdb_ids (
+  media_type TEXT    NOT NULL CHECK (media_type IN ('movie', 'tv')),
+  tmdb_id    INTEGER NOT NULL,
+  imdb_id    TEXT    NOT NULL,
+  fetched_at TEXT    NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (media_type, tmdb_id)
+);
+CREATE INDEX IF NOT EXISTS idx_imdb_ids_imdb ON imdb_ids (imdb_id);
+CREATE TABLE IF NOT EXISTS imdb_ratings (
+  imdb_id    TEXT    PRIMARY KEY,
+  rating     REAL    NOT NULL,
+  votes      INTEGER NOT NULL,
+  updated_at TEXT    NOT NULL DEFAULT (datetime('now'))
+);

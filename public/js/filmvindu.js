@@ -664,6 +664,7 @@ async function openMovie(movie) {
 			<div class="min-w-0">
 				<h2 class="text-xl font-bold leading-tight pr-10">${esc(movie.title)}</h2>
 				<div class="text-slate-400 text-sm">${esc(movie.year ?? '')}<span id="modal-genres"></span><button type="button" id="genre-edit" class="hidden -my-3 ml-0.5 px-2 py-3 text-slate-500 hover:text-amber-300" aria-label="Rett sjangrene">✎</button></div>
+				<div id="modal-imdb"></div>
 				<div id="modal-tags"></div>
 				<div id="lib-badge"></div>
 				<div id="lib-add-box"></div>
@@ -725,6 +726,7 @@ async function openMovie(movie) {
 	initLibAdd(movie, mt);
 	initFilmComments(movie, mt);
 	initTrailer(movie, mt);
+	imdbFilmvindu(mt, movie.id);
 
 	// Karakteren settes i «Karakter» over. Anbefalingen bruker den samme karakteren.
 	let rating = 0;
