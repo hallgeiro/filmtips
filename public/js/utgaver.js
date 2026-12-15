@@ -3,6 +3,7 @@
 // som har filmen. Eieren av biblioteket kan legge til, endre og slette utgaver.
 
 const ED_FORMATS = ['4K UHD', 'Blu-ray', 'DVD', 'Digital'];
+let edAskBox = null; // «mt:id» for filmen som nettopp ble lagt til i biblioteket: spør om bokssett (punkt 356)
 const edFmt = (f) => String(f ?? '').split('|').filter(Boolean).map((x) => (x === 'Digital' ? 'Fil' : x)).join(' + ');
 
 // rows: radene fra /api/library?tmdb_id=…&all=1 (alle bibliotekene som har filmen)
@@ -21,8 +22,11 @@ async function renderEditions(rows) {
 	const own = (r) => r.owner === myLibrary || isAdmin;
 	const many = rows.length > 1 || rows[0].owner !== myLibrary;
 	const n = lists.reduce((s, l) => s + l.editions.length, 0);
+	// Spørsmålet etter «Legg til i mitt bibliotek» (punkt 356): er filmen del av et bokssett?
+	const ask = edAskBox === forFilm ? lists.find((l) => l.row.owner === myLibrary && !l.editions.some((e) => e.films)) : null;
+	edAskBox = null;
 	box.innerHTML = `
-		<details class="mt-4 rounded-lg bg-slate-900 border border-slate-700" ${n > 1 || box.dataset.open === '1' ? 'open' : ''}>
+		<details class="mt-4 rounded-lg bg-slate-900 border border-slate-700" ${n > 1 || ask || rows.some((r) => r.owner === myLibrary) || box.dataset.open === '1' ? 'open' : ''}>
 			<summary class="flex items-center justify-between gap-3 px-3 py-2 text-sm cursor-pointer select-none">
 				<span class="font-semibold">${ik('disc-3')} Utgaver · ${n}</span><span class="text-slate-400">${ik('chevron-down')}</span>
 			</summary>
@@ -31,8 +35,9 @@ async function renderEditions(rows) {
 					.map(
 						({ row, editions }) => `
 					${many ? `<div class="text-xs uppercase tracking-wide text-slate-400 mt-2">${esc(row.owner)}</div>` : ''}
-					${editions.map((e) => editionCard(e, own(row))).join('')}
-					${own(row) ? `<button type="button" data-ed-new="${row.id}" class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('plus')} Legg til utgave</button>` : ''}
+					${ask && ask.row === row ? `<div data-ed-ask class="rounded-lg border border-slate-700 bg-slate-800 p-3 text-sm"><div class="font-semibold">Er filmen del av et bokssett?</div><div class="mt-2 flex flex-wrap gap-2"><button type="button" data-ed-box="${row.id}" class="min-h-[40px] rounded-full bg-emerald-600 px-3 font-semibold text-white">${ik('plus')} Ja, legg i bokssett</button><button type="button" data-ed-ask-no class="min-h-[40px] px-3 text-slate-400 underline">Nei</button></div></div>` : ''}
+					${editions.map((e) => editionCard(e, own(row), row.id)).join('')}
+					${own(row) ? `<div class="flex flex-wrap gap-2"><button type="button" data-ed-new="${row.id}" class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('plus')} Legg til utgave</button><button type="button" data-ed-box="${row.id}" class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('plus')} Legg i bokssett</button></div>` : ''}
 					<div data-ed-form-for="${row.id}"></div>`,
 					)
 					.join('')}
@@ -51,6 +56,24 @@ async function renderEditions(rows) {
 			return;
 		}
 		if (neu) return showEditionForm(box, Number(neu.dataset.edNew), null, rows);
+		const boxBtn = ev.target.closest('[data-ed-box]');
+		if (boxBtn) {
+			box.querySelector('[data-ed-ask]')?.remove();
+			return showBoxPanel(box, Number(boxBtn.dataset.edBox), rows);
+		}
+		if (ev.target.closest('[data-ed-ask-no]')) return box.querySelector('[data-ed-ask]')?.remove();
+		const leave = ev.target.closest('[data-ed-leave]');
+		if (leave) {
+			if (leave.dataset.sure !== '1') return (leave.dataset.sure = '1'), (leave.textContent = 'Trykk igjen for å ta den ut');
+			try {
+				await api(`/api/library/editions/${leave.dataset.edLeave}/leave`, { method: 'POST', body: JSON.stringify({ library_id: Number(leave.dataset.lib) }) });
+				box.dataset.open = '1';
+				editionsChanged(rows);
+			} catch (err) {
+				leave.textContent = err.message;
+			}
+			return;
+		}
 		if (edit) {
 			const e = lists.flatMap((l) => l.editions).find((x) => x.id === Number(edit.dataset.edEdit));
 			return e && showEditionForm(box, e.library_id, e, rows);
@@ -72,7 +95,7 @@ async function renderEditions(rows) {
 	};
 }
 
-function editionCard(e, canEdit) {
+function editionCard(e, canEdit, libId) {
 	const line = [e.label, e.edition].filter(Boolean).map(esc).join(' · ');
 	const meta = [e.country, e.region ? `Region ${e.region}` : '', e.discs ? `${e.discs} ${e.discs === 1 ? 'plate' : 'plater'}` : '', e.color, e.released, e.barcode ? `EAN ${e.barcode}` : '']
 		.filter(Boolean)
@@ -91,8 +114,8 @@ function editionCard(e, canEdit) {
 				${canEdit ? `<button type="button" data-ed-edit="${e.id}" class="-my-2 px-2 py-2 text-slate-400 hover:text-amber-300" aria-label="Rediger utgaven">${ik('pencil')}</button>` : ''}
 			</div>
 			${
-				e.films?.length > 1
-					? `<div class="mt-2 text-sm"><div class="text-slate-400">Bokssett · ${e.films.length} filmer</div><ol class="mt-1 space-y-1">${e.films
+				e.films
+					? `<div class="mt-2 text-sm"><div class="text-slate-400">Bokssett · ${e.films.length} ${e.films.length === 1 ? 'film' : 'filmer'}</div><ol class="mt-1 space-y-1">${e.films
 							.map(
 								(f, i) =>
 									`<li class="flex gap-2"><span class="text-slate-400">${i + 1}</span>${f.tmdb_id ? `<button type="button" data-ed-film="${i}" data-ed-of="${e.id}" class="text-left text-amber-300 hover:underline">${esc(f.title)}</button>` : `<span>${esc(f.title)}</span>`}<span class="ml-auto text-slate-400">${esc(f.year || '')}</span></li>`,
@@ -100,6 +123,7 @@ function editionCard(e, canEdit) {
 							.join('')}</ol></div>`
 					: ''
 			}
+			${canEdit && e.films && e.library_id !== libId ? `<button type="button" data-ed-leave="${e.id}" data-lib="${libId}" class="mt-1 min-h-[40px] text-sm text-red-300 underline">Ta filmen ut av bokssettet</button>` : ''}
 			${block('Bilde og lyd', e.specs)}
 			${block('Ekstramateriale', e.extras)}
 			${e.note ? `<p class="text-sm text-slate-400 mt-1">${esc(e.note)}</p>` : ''}
@@ -224,4 +248,82 @@ function editionsChanged() {
 		refreshLibBadge(currentModalMovie, mt);
 	}
 	if (!$('#tab-library').classList.contains('hidden')) loadLibrary(true);
+}
+
+// «Legg i bokssett» (punkt 356): velg et bokssett i biblioteket, eller lag et nytt med navn, label, format og strekkode
+async function showBoxPanel(box, libId, rows) {
+	const slot = box.querySelector(`[data-ed-form-for="${libId}"]`);
+	if (!slot) return;
+	const owner = (rows.find((r) => r.id === libId) || rows[0]).owner;
+	slot.innerHTML = '<p class="text-sm text-slate-400">Henter bokssettene…</p>';
+	let boxsets = [];
+	try {
+		boxsets = (await api(`/api/library/boxsets?owner=${encodeURIComponent(owner)}`)).boxsets.filter((b) => !b.films?.some((f) => f.library_id === libId));
+	} catch {}
+	const valgt = new Set(['Blu-ray']);
+	const fmtBtn = (f) =>
+		`<button type="button" data-bx-fmt="${esc(f)}" aria-pressed="${valgt.has(f)}" class="rounded-full px-3 min-h-[40px] text-sm ${valgt.has(f) ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-800 border border-slate-700 text-slate-300'}">${f === 'Digital' ? 'Fil (digital)' : esc(f)}</button>`;
+	const field = (k, label, extra = '') =>
+		`<label class="block text-sm text-slate-400">${label}<input data-bx="${k}" ${extra} class="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 px-3 min-h-[40px] text-slate-100"></label>`;
+	slot.innerHTML = `
+		<div class="rounded-lg border border-slate-700 bg-slate-800 p-3 space-y-3">
+			<div class="font-semibold text-sm">Legg i bokssett</div>
+			${
+				boxsets.length
+					? `<div class="space-y-2"><div class="text-sm text-slate-400">Velg et bokssett du har:</div>${boxsets
+							.map(
+								(b) =>
+									`<button type="button" data-bx-join="${b.id}" class="block w-full text-left rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 min-h-[40px]"><span class="font-semibold">${esc(b.edition || 'Bokssett uten navn')}</span><span class="block text-xs text-slate-400">${[b.label, edFmt(b.format), `${b.films?.length || 1} ${(b.films?.length || 1) === 1 ? 'film' : 'filmer'}`].filter(Boolean).map(esc).join(' · ')}</span></button>`,
+							)
+							.join('')}</div>`
+					: '<p class="text-sm text-slate-400">Du har ingen bokssett ennå. Lag et nytt under.</p>'
+			}
+			<div class="space-y-2">
+				<div class="text-sm text-slate-400">${boxsets.length ? 'Eller lag et nytt bokssett:' : 'Nytt bokssett:'}</div>
+				${field('edition', 'Navn på bokssettet', 'placeholder="Radical Japan 2"')}
+				${field('label', 'Label / utgiver', 'placeholder="Radiance"')}
+				<div class="flex flex-wrap gap-2">${ED_FORMATS.map(fmtBtn).join('')}</div>
+				<div class="grid grid-cols-2 gap-2">
+					${field('discs', 'Antall plater', 'inputmode="numeric"')}
+					${field('barcode', 'Strekkode', 'inputmode="numeric"')}
+				</div>
+				<div class="flex flex-wrap items-center gap-4">
+					<button type="button" data-bx-new class="rounded-lg bg-emerald-600 font-semibold px-4 min-h-[40px]">Lag bokssett</button>
+					<button type="button" data-bx-cancel class="text-slate-400 underline min-h-[40px]">Avbryt</button>
+				</div>
+			</div>
+			<p data-bx-error class="text-red-400 text-sm hidden"></p>
+		</div>`;
+	const fail = (m) => {
+		const el = slot.querySelector('[data-bx-error]');
+		el.textContent = m;
+		el.classList.remove('hidden');
+	};
+	slot.onclick = async (ev) => {
+		ev.stopPropagation();
+		const fb = ev.target.closest('[data-bx-fmt]');
+		if (fb) {
+			const f = fb.dataset.bxFmt;
+			valgt.has(f) ? valgt.delete(f) : valgt.add(f);
+			fb.outerHTML = fmtBtn(f);
+			return;
+		}
+		if (ev.target.closest('[data-bx-cancel]')) return (slot.innerHTML = '');
+		const join = ev.target.closest('[data-bx-join]');
+		try {
+			if (join) await api(`/api/library/editions/${join.dataset.bxJoin}/join`, { method: 'POST', body: JSON.stringify({ library_id: libId }) });
+			else if (ev.target.closest('[data-bx-new]')) {
+				if (!valgt.size) return fail('Velg minst ett format.');
+				const body = { format: [...valgt].join('|') };
+				slot.querySelectorAll('[data-bx]').forEach((el) => (body[el.dataset.bx] = el.value));
+				if (!String(body.edition).trim()) return fail('Skriv navnet på bokssettet.');
+				await api(`/api/library/${libId}/boxset`, { method: 'POST', body: JSON.stringify(body) });
+			} else return;
+			box.dataset.open = '1';
+			editionsChanged(rows);
+		} catch (err) {
+			fail(err.message);
+		}
+	};
+	slot.querySelector('input')?.focus();
 }

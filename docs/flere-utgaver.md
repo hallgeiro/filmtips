@@ -83,3 +83,9 @@ Eieren 2026-12-15 («Ja, begge deler»), etter skjermbilder fra CLZ av «Radical
 `edition_films (edition_id, library_id, ord)`. Alle filmene viser utgaven med filmlisten. Kolonnen
 `library_editions.color` har «Farge», «Svart-hvitt» eller «Farge og svart-hvitt».
 
+## Bokssett som eget valg (punkt 356)
+
+Eieren syntes det var vanskelig å legge til filmer fra redigeringsskjemaet. Nå er det en egen knapp «Legg i bokssett»
+i Utgaver: velg et bokssett i biblioteket eller lag et nytt. Appen spør også etter «Legg til i mitt bibliotek».
+Et bokssett kjennes på at det har rader i `edition_films`; filmen det står under har en merkerad med `ord` 0.
+

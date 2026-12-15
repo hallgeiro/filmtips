@@ -562,6 +562,7 @@ function initLibAdd(movie, mt) {
 					renderSearchResults();
 				}
 				if (!$('#tab-library').classList.contains('hidden')) loadLibrary(true);
+				if (!r.existed) edAskBox = `${mt}:${movie.id}`; // spør om bokssett i Utgaver (punkt 356, public/js/utgaver.js)
 				return draw(`<p class="text-sm text-emerald-300 mt-2">✓ ${r.existed ? 'Oppdatert' : 'Lagt til'} i ${canEditLib() ? 'biblioteket' : 'ditt bibliotek'}: ${esc(r.formats.split('|').map(fmtLabel).join(' · '))}</p>`);
 			} catch (err) {
 				$('#lib-add-error').textContent = err.message;
