@@ -22,7 +22,7 @@ export const GENRE_SPLIT: Record<string, string[]> = {
 export const tmdbGenres = (list: any[] | undefined): string =>
 	[...new Set(((list ?? []) as any[]).flatMap((g) => GENRE_SPLIT[g?.name] ?? [String(g?.name ?? '').trim()]).filter(Boolean))].join(' | ')
 
-// Kolonnene runtime, director, genres, language (originalspråk fra film_info, punkt 219), imdb_rating (IMDb-snitt, punkt 299) og info_at til listespørringer (Sett, Vil se, lister): biblioteket først, så film_info.
+// Kolonnene runtime, director, genres, language (originalspråk fra film_info, punkt 219), imdb_rating (IMDb-snitt, punkt 300) og info_at til listespørringer (Sett, Vil se, lister): biblioteket først, så film_info.
 // Tabellaliaset `a` må ha tmdb_id og media_type, og spørringen må ha `filmInfoJoin(a)`.
 export const filmInfoCols = (a: string) => `COALESCE((SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = ${a}.tmdb_id AND l.media_type = ${a}.media_type), fi.runtime) AS runtime,
 		        COALESCE((SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = ${a}.tmdb_id AND l.media_type = ${a}.media_type AND l.director <> ''), NULLIF(fi.director, '')) AS director,

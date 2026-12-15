@@ -210,7 +210,7 @@ function searchGroupTitles(q) {
 // Sjanger = alle filmer i sjangeren hos TMDB (eieren valgte det 2026-12-15); uten tekst vises de mest populære.
 // Tagg = filmene med taggen i appen; uten tekst vises alle, alfabetisk. Begge kan kombineres. Valget huskes ikke etter omlasting.
 const searchFacet = { genre: '', tag: '', imdb: '' };
-// IMDb-karakter (punkt 299): avgrenser treffene; alene (uten tekst, sjanger og tagg) vises titlene med best IMDb-karakter først
+// IMDb-karakter (punkt 300): avgrenser treffene; alene (uten tekst, sjanger og tagg) vises titlene med best IMDb-karakter først
 // [verdi, tekst i nedtrekket, kort tekst på knappen]
 const SEARCH_IMDB = [['8-11', 'IMDb 8 og over', 'IMDb 8+'], ['7-11', 'IMDb 7 og over', 'IMDb 7+'], ['6-11', 'IMDb 6 og over', 'IMDb 6+'], ['5-11', 'IMDb 5 og over', 'IMDb 5+'], ['1-6', 'IMDb under 6', 'IMDb < 6']];
 const SEARCH_GENRES = ['Action', 'Adventure', 'Animation', 'Comedy', 'Crime', 'Documentary', 'Drama', 'Family', 'Fantasy', 'History', 'Horror', 'Music', 'Mystery', 'Romance', 'Science Fiction', 'Thriller', 'TV Movie', 'War', 'Western'];

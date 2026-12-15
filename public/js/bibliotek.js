@@ -164,7 +164,7 @@ function ratingFits(v, rating) {
 	const [lo, hi] = v.split('-').map(Number);
 	return rating >= lo && rating < hi;
 }
-// IMDb-karakter i samme meny (punkt 299): verdiene har «imdb:» foran og sammenlignes med `imdb_rating` på raden (fra serveren)
+// IMDb-karakter i samme meny (punkt 300): verdiene har «imdb:» foran og sammenlignes med `imdb_rating` på raden (fra serveren)
 const IMDB_GROUPS = [['imdb:8-11', 'IMDb 8–10'], ['imdb:7-8', 'IMDb 7–7,9'], ['imdb:6-7', 'IMDb 6–6,9'], ['imdb:1-6', 'IMDb under 6']];
 const ratingValFits = (v, r, ratingOf) => (String(v).startsWith('imdb:') ? ratingFits(v.slice(5), r.imdb_rating) : ratingFits(v, ratingOf(r)));
 const facetState = {}; // nøkkel ('seen', 'want', 'list') -> { genre, dir, rating, lang }

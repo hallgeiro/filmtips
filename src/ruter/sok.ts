@@ -18,7 +18,7 @@ app.get('/api/search', async (c) => {
 	// Søk innenfor en sjanger og/eller tagg (punkt 292): valgt før søket, og søketeksten kan være tom
 	const genre = (c.req.query('genre') ?? '').trim()
 	const tag = (c.req.query('tag') ?? '').trim()
-	// IMDb-karakter (punkt 299): «8-11» = 8 og over, «1-6» = under 6. Treffene får `imdb` ({ imdb, rating, votes }) uansett.
+	// IMDb-karakter (punkt 300): «8-11» = 8 og over, «1-6» = under 6. Treffene får `imdb` ({ imdb, rating, votes }) uansett.
 	const im = /^(\d{1,2})-(\d{1,2})$/.exec(c.req.query('imdb') ?? '')
 	const imdb = im ? { lo: Number(im[1]), hi: Number(im[2]) } : null
 	const page = Math.max(1, Math.trunc(Number(c.req.query('page'))) || 1)
@@ -54,7 +54,7 @@ app.get('/api/search', async (c) => {
 	}
 })
 
-// IMDb-karakter på treffene i Søk (punkt 299), og bare treffene i intervallet når `imdb` er valgt
+// IMDb-karakter på treffene i Søk (punkt 300), og bare treffene i intervallet når `imdb` er valgt
 async function withImdb<T>(c: Ctx, hits: (T & { id?: number; media_type?: string })[], imdb: { lo: number; hi: number } | null): Promise<(T & { imdb: ImdbRating | null })[]> {
 	const keys = hits.map((h) => ({ kind: (h.media_type === 'tv' ? 'tv' : 'movie') as 'movie' | 'tv', id: Number(h.id) }))
 	const r = keys.length ? await ratingsFor(c.env, keys, 40).catch(() => ({}) as Record<string, ImdbRating>) : {}
@@ -62,7 +62,7 @@ async function withImdb<T>(c: Ctx, hits: (T & { id?: number; media_type?: string
 	return imdb ? out.filter((h) => h.imdb?.rating != null && h.imdb.rating >= imdb.lo && h.imdb.rating < imdb.hi) : out
 }
 
-// Bare IMDb-karakter valgt i Søk (punkt 299): titler med kjent TMDB-id (filmene i appen og titler som er vist før) og
+// Bare IMDb-karakter valgt i Søk (punkt 300): titler med kjent TMDB-id (filmene i appen og titler som er vist før) og
 // IMDb-karakter i intervallet, best først. 40 per side; tittel og plakat fra TMDB (hurtigbufret et døgn).
 async function imdbScope(c: Ctx, kinds: ('movie' | 'tv')[], imdb: { lo: number; hi: number }, page: number): Promise<{ hits: Hit[]; more: boolean; next: number }> {
 	const { results } = await c.env.DB.prepare(

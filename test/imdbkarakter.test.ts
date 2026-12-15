@@ -91,7 +91,7 @@ describe('IMDb-karakterer i appen', () => {
 	})
 })
 
-// Punkt 299: IMDb-karakter i karaktermenyen i lister (imdb_rating på radene) og som nedtrekk i Søk
+// Punkt 300: IMDb-karakter i karaktermenyen i lister (imdb_rating på radene) og som nedtrekk i Søk
 describe('IMDb-karakter som filter', () => {
 	function mockTmdb() {
 		const real = globalThis.fetch
