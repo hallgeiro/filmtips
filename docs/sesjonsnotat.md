@@ -1,8 +1,8 @@
 # Sesjonsnotat
 
-Skrevet 2026-12-09, sist oppdatert ved slutten av økta 2026-12-14 (punkt 240–267: søk, Stream med TV-serier og personer, sjangre og tagger, trailer og tilgang per bruker). Eieren avslutter økta her. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
+Skrevet 2026-12-09, sist oppdatert ved slutten av økta 2026-12-15 (punkt 268–333, PR #251–297: Hjelp-side, Stream, Søk med sjanger/tagg/IMDb, 14 felles sjangre, referanselister, IMDb-karakterer, admin-passord). Les «Oppsummering 2026-12-15» rett under «Start her» først. Eieren tok pause her. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
 
-## Start her neste sesjon (oppdatert 2026-12-14 ved slutten av økta, etter PR #247)
+## Start her neste sesjon (oppdatert 2026-12-15 ved slutten av økta, etter PR #297)
 
 **Claude: si dette til Hallgeir først, før noe annet.** Hold det kort, og vis to-do-listen for både Filmtip og Samler (se også `docs/todo.md` i `hallgeiro/cd-samling`).
 
@@ -27,9 +27,48 @@ Skrevet 2026-12-09, sist oppdatert ved slutten av økta 2026-12-14 (punkt 240–
 5. **Vis to-do-listen** i «Bestemt for neste økt» og spør hva som er viktigst. Strekkodeleseren står øverst.
 6. **Profilregel:** endres farger, topp, faner eller ikoner i Filmtip, skal Samler følge etter (og omvendt). Se [profil.md](profil.md). Admin-passordet (`ADMIN_PASSWORD`) er det samme i begge appene.
 7. **TV-serier i Søk (punkt 275, 2026-12-15):** knappene Filmer / TV-serier under søkefeltet. Slått sammen 2026-12-15 (PR #256, punkt 283). Spør om eieren har prøvd det live.
-8. Sjekk at ingen pull requests står åpne (`gh api repos/hallgeiro/filmtips/pulls`). Ved slutten av økta var alle slått sammen (siste: PR #247 og dokumentasjons-PR-en etter den).
+8. Sjekk at ingen pull requests står åpne (`gh api repos/hallgeiro/filmtips/pulls`). Ved pausen 2026-12-15 var alle slått sammen (siste: PR #297 og dokumentasjons-PR-en etter den).
 
 Samler (repo `hallgeiro/cd-samling`) har eget sesjonsnotat i `docs/sesjonsnotat.md` der.
+
+## Oppsummering 2026-12-15 (punkt 268–333, PR #251–297)
+
+Skrevet ved pausen 2026-12-15 etter eierens ønske: «dokumenter underveis alltid og lag en oppsummering som kan brukes neste gang, gjør dette alltid». **Regel fra nå:** hver tråd dokumenterer i samme PR som endringen, og ved hver pause/slutt på økta skrives en slik oppsummering her (hva som er live, hva som gjenstår, neste steg).
+
+**Live i dag (slått sammen, «Tester» og «Workers Builds» grønne; ikke bekreftet av eieren der ikke annet står).** Ingen pull requests står åpne.
+
+| Område | Punkt | PR |
+|---|---|---|
+| Logoen lukker Tilgang-vinduet | 270 | #251 |
+| Hjelp-side i appen (`public/hjelp.html`, «Hjelp» nederst og på innloggingen) | 272–274 | #253, #254 |
+| TV-serier i Søk (Filmer / TV-serier) | 275, 283 | #256 |
+| Stream: søk på tittel, «Vis alle tjenester», 12 tjenester og «Velg alle 12» | 276, 278 | #257, #260 |
+| Låste referanselister i Lister (kategorier, ikon åpen bok) | 279, 285, 310, 320 | #259, #263, #276, #287 |
+| Sjanger og tagg sammen i Bibliotek | 281 | #262 |
+| Sjanger og tagg i Søk, valgt *før* søket, som knapper ved Filmer/TV-serier; taggsøk viser alle filmene | 284, 292, 297, 312 | #265, #271, #275, #280 |
+| Lukkekrysset i filmvinduet dekker ikke rullefeltet | 287 | #267 |
+| Karaktermenyen lettere å lese | 290 | #268 |
+| Bibliotek med én stor plakat rettet | 294 | #274 |
+| IMDb-karakterer automatisk (nattlig) og som filter i Søk og lister | 295, 300 | #273, #279 |
+| Sette filmer dempes ikke lenger i Stream | 314 | #285 |
+| Admin-passord: 7 dager, «Admin ✓» viser/skjuler linjen, «Logg ut av admin» (også i Samler) | 325 | #290 |
+| Filmtip-karakter før IMDb i egne kolonner, IMDb i hele Stream | 329 | #295 |
+| Sjangre: 1-2-3-trykk (301) → én sjangerliste (322) → 14 felles sjangre for film og TV (327) → «Vis titler med» minst én + «Skjul titler med» (331–332) | 301, 322, 327, 331–332 | #281, #288, #292, #294 |
+
+**Sjangrene slik de er nå (viktig for neste økt):** 14 grupper i `src/felles/sjangergrupper.ts` og `public/js/felles.js` (`GENRE_GROUPS`). Sjangrene lagres som før (engelske navn / TMDB-id-er) og oversettes ved visning, telling og filtrering, så import gir ingen konflikter. Rettede sjangre (`genre_edits`) går foran TMDB-katalogen i Stream og Søk. Sjangerpanelet i Stream og Søk: «Vis titler med» (minst én, tom = alle) og «Skjul titler med» (ingen av disse); API-parametrene er `only` og `hide` (etiketter). 22 undersjangre (Film noir, Anime, Biografi …) er forslag under Admin → «Sjangre → tagger».
+
+**Gjenstår for eieren (spør om dette først):**
+1. Trykke «Bruk alle forslagene» under Admin → «Sjangre → tagger» (22 undersjangre blir tagger og beholder treffene). Ikke bekreftet gjort.
+2. Teste sjangerlisten i Stream: «Western» under Vis skal gi The Abandons; «Action og eventyr» + Skjul «Animasjon» og «Barn og familie» skal gi actionserier uten barneserier.
+3. Bekrefte live: Filmtip-/IMDb-merkene i kolonner (329), admin-passordet (325, alle må skrive passordet én gang), referanselistene, IMDb-filteret, Stream med 12 tjenester, Hjelp-siden.
+4. Strekkodeleseren står fortsatt på vent (punkt 0 i «Bestemt for neste økt»).
+
+**Neste steg (forslag, eieren velger):** se «Bestemt for neste økt». Ingen D1-endring står ute. Hjelp-siden mangler bare en setning om «Vis alle tjenester» i Stream (egen liten PR, spør før sammenslåing).
+
+**Lærdom fra 2026-12-15:**
+- Sjangerfilteret ble endret fire ganger samme dag (301 → 322 → 327 → 331–332). Vis eieren et konkret eksempel med ekte data (f.eks. The Abandons: Drama + Western) før en regel velges; «alle avkryssede» og «bare avkryssede» skjulte serier eieren ventet å se.
+- Andre tråder slår sammen mens en PR venter. Sjekk `mergeable_state` (dirty = konflikt) før du venter på CI: GitHub kjører ikke «tester» på en PR med konflikt. Slå `origin/main` inn i grenen og gi punktene nye numre.
+- Live-siden (`filmtip.fun`) nås ikke fra skyøkta; «Workers Builds» grønn på `main` er det Claude kan sjekke.
 
 ## Hva prosjektet er
 
@@ -473,14 +512,14 @@ Ingen pull requests står åpne ved slutten av sjette økt 2026-12-12 (siste: PR
 
 ## Oppstartsprompt til neste økt
 
-Skrevet ved slutten av femte økt 2026-12-11, oppdatert ved slutten av økta 2026-12-14 (etter PR #247). Kopier blokken under inn som første melding i en ny økt.
+Skrevet ved slutten av femte økt 2026-12-11, oppdatert ved pausen 2026-12-15 (etter PR #297). Kopier blokken under inn som første melding i en ny økt.
 
 ```
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtip.fun (appen heter «Filmtip» for brukerne, punkt 214; gammel adresse https://filmtips.hallgeirolsen.com virker fortsatt).
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–267). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
-2. Sjekk hvilke pull requests som står åpne (gh api repos/hallgeiro/filmtips/pulls). Ved slutten av forrige økt var alle slått sammen (siste PR #247 og dokumentasjons-PR-en etter den).
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–334). Les «Oppsummering 2026-12-15» øverst i sesjonsnotatet. Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+2. Sjekk hvilke pull requests som står åpne (gh api repos/hallgeiro/filmtips/pulls). Ved pausen 2026-12-15 var alle slått sammen (siste PR #297 og dokumentasjons-PR-en etter den).
 3. Følg «Start her neste sesjon» øverst i sesjonsnotatet først. Høyst to oppgaver (tråder) samtidig. Vis to-do-listen for Filmtip og Samler fra «Bestemt for neste økt» (strekkodeleseren står øverst, og gjelder begge appene) og spør hva som er viktigst. Feile TMDB-treff og TV-titlene retter jeg selv.
 
 SLIK ER DET SATT OPP
@@ -514,7 +553,7 @@ SLIK ER DET SATT OPP
 
 VIKTIG
 - Jeg har ikke terminal på jobb-PC-en. Alt jeg skal gjøre må være klikk i nettleser, GitHub eller Cloudflare. Plex-filer hentes på Macen hjemme; Plex-tokenet skal aldri i chatten.
-- Dokumenter underveis: nytt punkt i ARBEIDSLOGG.md, schema.sql ved databaseendring, og docs/sesjonsnotat.md (status, neste økt, lærdom og ny oppstartsprompt) ved slutten av økta. «Virker live» skrives først når jeg har bekreftet.
+- Dokumenter underveis, alltid, i samme PR som endringen: nytt punkt i ARBEIDSLOGG.md, schema.sql ved databaseendring, Hjelp-siden (public/hjelp.html) når noe synlig endres, og docs/sesjonsnotat.md. Ved hver pause og slutt på økta: skriv en oppsummering øverst i sesjonsnotatet (live, gjenstår, neste steg) og oppdater oppstartsprompten. «Virker live» skrives først når jeg har bekreftet.
 - Vis meg en plan før endringer i mange filer, og en skisse (skjermbilde) før synlige endringer. Gi meg valg når noe er uklart.
 - Korte, konkrete svar med mine gjøremål punktvis.
 ```

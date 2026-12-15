@@ -17,6 +17,9 @@ Samme regler som i `hallgeiro/om-sorg`. Eieren ønsker dette hver gang:
   `ARBEIDSLOGG.md`, `schema.sql` ved databaseendring, og `docs/sesjonsnotat.md` etter en større
   endring og alltid ved slutten av en økt («Status nå», «Hva som ikke er testet», «Bestemt for
   neste økt», «Lærdom»).
+- **Oppsummering ved hver pause og slutt på økta (eieren 2026-12-15, «gjør dette alltid»):** skriv
+  «Oppsummering <dato>» øverst i `docs/sesjonsnotat.md` (live i dag med PR-numre, hva som gjenstår for
+  eieren, neste steg, lærdom), og oppdater Hjelp-siden (`public/hjelp.html`) når noe synlig er endret.
 - **Hold oppstartsprompten nederst i `docs/sesjonsnotat.md` oppdatert**, slik at neste økt kan
   fortsette uten å spørre om det samme igjen.
 - Skriv aldri at noe er dokumentert eller gjort uten at det er det. Skriv «virker live» først
