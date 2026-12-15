@@ -1,4 +1,4 @@
-// Flere utgaver av samme film (punkt 345): utgavene under en bibliotekrad, sammendraget i library og tilgang.
+// Flere utgaver av samme film (punkt 346): utgavene under en bibliotekrad, sammendraget i library og tilgang.
 import { beforeAll, describe, expect, it } from 'vitest'
 import { api, DB, lagSkjema, loggInn } from './hjelp'
 

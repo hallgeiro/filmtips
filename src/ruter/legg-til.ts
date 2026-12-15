@@ -90,7 +90,7 @@ app.post('/api/admin/library/remove', async (c) => {
 		} else stmts.push(c.env.DB.prepare(`DELETE FROM library WHERE id = ?`).bind(r.id), c.env.DB.prepare(`DELETE FROM covers WHERE library_id = ?`).bind(r.id), c.env.DB.prepare(`DELETE FROM library_people WHERE media_type = 'episode' AND tmdb_id = ?`).bind(r.id))
 	}
 	await c.env.DB.batch(stmts)
-	for (const r of rows) await removeEditionFormat(c, r.id, format && r.formats.split('|').some((f) => f && f !== format) ? format : null) // utgavene (punkt 345)
+	for (const r of rows) await removeEditionFormat(c, r.id, format && r.formats.split('|').some((f) => f && f !== format) ? format : null) // utgavene (punkt 346)
 	return c.json({ ok: true, formats: [...remaining].sort().join('|'), removed: rows.length })
 })
 

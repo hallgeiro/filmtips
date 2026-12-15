@@ -5,7 +5,7 @@ import { FORMATS } from './legg-til'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
-// ---------- Flere utgaver av samme film (punkt 345, forslag i docs/flere-utgaver.md) ----------
+// ---------- Flere utgaver av samme film (punkt 346, forslag i docs/flere-utgaver.md) ----------
 // Eieren 2026-12-15: «forskjellige releaser fra forskjellige labels», f.eks. Mulholland Drive i 4K fra både StudioCanal og
 // Criterion med ulikt innhold. Filmen er fortsatt én rad i `library`; hver fysiske utgave er en rad i `library_editions`.
 // `library.formats` og `library.distributor` holdes som et sammendrag av utgavene, så merker og filtre virker som før.
