@@ -46,6 +46,41 @@ describe('Søk', () => {
 		expect(r.data.more).toBe(false) // side 5 av 5
 		expect(asked.sort()).toEqual(['en-US:5:Tarzan', 'en-US:6:Tarzan']) // norsk søk bare på første side
 	})
+	it('TV-serier med avkrysning (punkt 275): bare TV, eller film og TV flettet etter popularitet', async () => {
+		const real = globalThis.fetch
+		const asked: string[] = []
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+			const url = new URL(typeof input === 'string' ? input : input.url)
+			if (url.hostname !== 'api.themoviedb.org') return real(input, init)
+			const kind = url.pathname === '/3/search/tv' ? 'tv' : url.pathname === '/3/search/movie' ? 'movie' : ''
+			if (!kind) return new Response('{}', { headers: { 'content-type': 'application/json' } })
+			const page = Number(url.searchParams.get('page'))
+			asked.push(`${kind}:${url.searchParams.get('language')}:${page}`)
+			const results = Array.from({ length: 20 }, (_, i) =>
+				kind === 'tv'
+					? { id: 9000 + page * 100 + i, name: `Lost ${page}-${i}`, first_air_date: '2004-09-22', popularity: 50 - i * 2 }
+					: { id: page * 100 + i, title: `Lost film ${page}-${i}`, release_date: '2001-01-01', popularity: 49 - i * 2 },
+			)
+			return new Response(JSON.stringify({ page, total_pages: 3, results }), { headers: { 'content-type': 'application/json' } })
+		})
+		let r = await api('/api/search?kinds=tv&q=Lost', { cookie: daniel })
+		expect(r.status).toBe(200)
+		expect(r.data.results).toHaveLength(40)
+		expect(r.data.results.every((h: any) => h.media_type === 'tv')).toBe(true)
+		expect(r.data.more).toBe(true)
+		expect(asked.sort()).toEqual(['tv:en-US:1', 'tv:en-US:2', 'tv:nb-NO:1'])
+
+		asked.length = 0
+		r = await api('/api/search?kinds=movie,tv&q=Lost', { cookie: daniel })
+		expect(r.data.results).toHaveLength(40)
+		expect(r.data.results.slice(0, 2).map((h: any) => h.media_type)).toEqual(['tv', 'movie'])
+		expect(asked.sort()).toEqual(['movie:en-US:1', 'movie:nb-NO:1', 'tv:en-US:1', 'tv:nb-NO:1'])
+
+		asked.length = 0
+		r = await api('/api/search?kinds=movie,tv&page=3&q=Lost', { cookie: daniel })
+		expect(r.data.more).toBe(false) // side 3 av 3
+		expect(asked.sort()).toEqual(['movie:en-US:3', 'tv:en-US:3'])
+	})
 	it('personsøket sender også vanlig apostrof til TMDB (punkt 252)', async () => {
 		const real = globalThis.fetch
 		const asked: string[] = []

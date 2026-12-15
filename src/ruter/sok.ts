@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import { withLibrary } from '../felles/bibliotek'
 import { fillDirectors } from '../felles/filminfo'
 import { norm } from '../felles/matching'
-import { asRole, plainQuery, credits, DEPT_ROLE, IMDB_RE, peopleInRole, providers, ROLE_DEPT, ROLES, searchTmdbPage, shownTitle, TMDB_GENRES, tmdb, trailer } from '../felles/tmdb'
+import { asRole, plainQuery, credits, DEPT_ROLE, IMDB_RE, peopleInRole, providers, ROLE_DEPT, ROLES, searchTmdbKinds, searchTmdbPage, shownTitle, TMDB_GENRES, tmdb, trailer } from '../felles/tmdb'
 import type { Hit, PersonHit, Role } from '../felles/tmdb'
 import type { Ctx } from '../felles/typer'
 
@@ -13,7 +13,12 @@ app.get('/api/search', async (c) => {
 	const q = plainQuery(c.req.query('q') ?? '')
 	if (q.length < 2) return c.json({ results: [] })
 	try {
-		const { hits, more } = await searchTmdbPage(c, q, c.req.query('type') === 'multi' ? 'multi' : 'movie', c.req.query('page') ?? '1')
+		// kinds=movie,tv fra Søk-fanen (punkt 275); ellers som før: type=multi (film + TV, én side) eller bare filmer
+		const kq = c.req.query('kinds')
+		const kinds = kq != null ? (['movie', 'tv'] as const).filter((k) => kq.split(',').includes(k)) : null
+		const { hits, more } = kinds
+			? await searchTmdbKinds(c, q, kinds.length ? [...kinds] : ['movie'], c.req.query('page') ?? '1')
+			: await searchTmdbPage(c, q, c.req.query('type') === 'multi' ? 'multi' : 'movie', c.req.query('page') ?? '1')
 		const results = await fillDirectors(c, await withLibrary(c, hits), 'id')
 		return c.json({ results: await withGenresAndTags(c, results), more })
 	} catch {
