@@ -152,9 +152,12 @@ const genreName = (g) => GENRE_NO[g] || g;
 const genreText = (g, max = 3) => splitNames(g).slice(0, max).map(genreName).join(' · ');
 const genreLine = (g) => (genreText(g) ? `<div class="truncate text-xs text-slate-400">${esc(genreText(g))}</div>` : '');
 const splitNames = (s) => [...new Set(String(s ?? '').split('|').map((x) => x.trim()).filter(Boolean))];
-// Karakter: grupper og enkeltkarakterer som «fra-til» (til er ikke med), så halve karakterer (7,5) havner riktig
-const RATING_GROUPS = [['10-11', '10'], ['9-10', '9'], ['7-9', '7–8'], ['4-7', '4–6'], ['1-4', '1–3']];
-const RATING_SINGLE = [8, 7, 6, 5, 4, 3, 2, 1].map((n) => [`${n}-${n + 1}`, String(n)]);
+// Karakter: grupper og enkeltkarakterer som «fra-til» (til er ikke med), så halve karakterer (7,5) havner riktig.
+// Punkt 287: 10 og 9 står nå også under «Enkeltkarakter» (før var de bare grupper), og gruppene er 9–10, 7–8, 4–6 og 1–3.
+const RATING_GROUPS = [['9-11', '9–10'], ['7-9', '7–8'], ['4-7', '4–6'], ['1-4', '1–3']];
+const RATING_SINGLE = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => [`${n}-${n + 1}`, String(n)]);
+// Teksten i karaktermenyen: «★ 7–8 · 12 filmer», så antallet ikke blandes med karakteren (punkt 287)
+const ratingOptText = (label, n) => `★ ${label}${n != null ? ` · ${n} ${n === 1 ? 'film' : 'filmer'}` : ''}`;
 function ratingFits(v, rating) {
 	if (!v) return true;
 	if (v === 'none') return !rating;
@@ -193,7 +196,13 @@ function facetSelectsHtml(f, genres, directors, ratingCount = () => null, rating
 	const keep = (list, v) => (v && !list.some((x) => x.name === v) ? [...list, { name: v, n: 0 }] : list); // valgt verdi vises selv om den gir 0
 	const g = keep(genres, f.genre).map((x) => ({ ...x, label: genreName(x.name) })).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label, 'nb'));
 	const d = keep(directors, f.dir);
-	const r = (list) => list.map(([v, label]) => opt(v, label, ratingCount(v), f.rating === v)).join('');
+	// Karakterer uten filmer (antall 0) gråes ut, så de med filmer er lettere å se (punkt 287)
+	const r = (list) =>
+		list.map(([v, label]) => {
+			const n = ratingCount(v);
+			return opt(v, ratingOptText(label, n), null, f.rating === v).replace('<option', n === 0 && f.rating !== v ? '<option disabled' : '<option');
+		}).join('');
+	const nNone = ratingCount('none');
 	const l = keep(languages, f.lang).map((x) => ({ ...x, label: langName(x.name) })).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label, 'nb'));
 	const langSel = l.length
 		? `<select data-facet="lang" class="${sel}" title="Originalspråk (antall filmer)">${opt('', 'Alle språk', null, !f.lang)}${l.map((x) => opt(x.name, x.label, x.n, f.lang === x.name)).join('')}</select>`
@@ -204,7 +213,7 @@ function facetSelectsHtml(f, genres, directors, ratingCount = () => null, rating
 		: '';
 	return `<select data-facet="genre" class="${sel}" title="Sjanger">${opt('', 'Alle sjangre', null, !f.genre)}${g.map((x) => opt(x.name, x.label, x.n, f.genre === x.name)).join('')}</select>
 		<select data-facet="dir" class="${sel}" title="Regissør (antall filmer)">${opt('', 'Alle regissører', null, !f.dir)}${d.map((x) => opt(x.name, x.name, x.n, f.dir === x.name)).join('')}</select>
-		<select data-facet="rating" class="${sel}" title="Karakter">${opt('', ratingLabel, null, !f.rating)}<optgroup label="Grupper">${r(RATING_GROUPS)}</optgroup><optgroup label="Enkeltkarakter">${r(RATING_SINGLE)}</optgroup>${opt('none', 'Uten karakter', ratingCount('none'), f.rating === 'none')}</select>${langSel}${tagSel}`;
+		<select data-facet="rating" class="${sel}" title="Karakter">${opt('', ratingLabel, null, !f.rating)}<optgroup label="Grupper">${r(RATING_GROUPS)}</optgroup><optgroup label="Enkeltkarakter">${r(RATING_SINGLE)}</optgroup>${opt('none', `Uten karakter${nNone != null ? ` · ${nNone} ${nNone === 1 ? 'film' : 'filmer'}` : ''}`, null, f.rating === 'none')}</select>${langSel}${tagSel}`;
 }
 // Tegner nedtrekkene for en liste i nettleseren (Sett, Vil se, egne lister) og gir radene som passer.
 // Antallene i hvert nedtrekk regnes ut fra de andre valgene, så de alltid stemmer med det man får.
