@@ -16,7 +16,6 @@ uskarp coverbakgrunn, «Ny versjon»-knapp, «Til toppen», nattlig sikkerhetsko
 |---|---|---|---|---|
 | S-A | ✅ **Gjort 15.12.2026.** **Hjelp-side** (`hjelp.html`) med bruksanvisning, lenket fra profilmenyen | Samler har ingen bruksanvisning; Filmtip har det, og prosjektregelen sier Hjelp skal oppdateres hver økt | liten–middels | ★★★ |
 | S-B | ✅ **Gjort 15.12.2026.** **Karakter og kommentar fra flere** på et album (som «Anbefal» i Filmtip), synlig i andres bibliotek | I dag bare egne stjerner; familien kan anbefale musikk til hverandre | middels, D1 | ★★★ |
-| S-C | **«Hørt»-logg** med dato (som «Sett»/visninger), og «Vil høre» | Huske hva du har hørt og når; gir bedre statistikk | middels, D1 | ★★ |
 | S-D | **Rød prikk for nytt** på fanene (nye album hos andre, nye lister) | Ser at noe har skjedd uten å lete | liten–middels | ★★ |
 | S-F | **Faste sjangre + tagger** (rydde MusicBrainz/Discogs-sjangre til en kort liste, smalere stiler som tagger) | Sjangermenyen blir kortere og mer nyttig | middels | ★★ |
 | S-G | **Statistikk som i Filmtip** (år-oversikt, faner, varmekart, «Ditt år») | Samlers statistikk er enklere | middels | ★ |
@@ -36,7 +35,7 @@ uskarp coverbakgrunn, «Ny versjon»-knapp, «Til toppen», nattlig sikkerhetsko
 | F-G | **Bokstavlist til høyre** for å hoppe (A–Å) i lange lister på mobil | Filmtip har bokstavoverskrifter, men ikke hopp | liten | ★ |
 | F-H | **«Se endringer siden en kopi»** (hva som er lagt til/endret siden siste sikkerhetskopi) | Trygghet før større importer | middels | ★ |
 
-Forslag S-E («Hør på»-lenker) er tatt bort etter Hallgeirs ønske 2026-12-15.
+Forslag S-C («Hørt»-logg) og S-E («Hør på»-lenker) er tatt bort etter Hallgeirs ønske 2026-12-15.
 
 ## Anbefalt rekkefølge
 
@@ -44,4 +43,4 @@ Forslag S-E («Hør på»-lenker) er tatt bort etter Hallgeirs ønske 2026-12-15
 2. **F-A Terning i Filmtip** (liten, synlig glede).
 3. **S-B Karakter og kommentar fra flere i Samler** (gjør Samler sosial som Filmtip).
 4. **F-B Kjøpeønsker i Filmtip** (størst nytte for samleren, men størst jobb).
-5. Deretter F-C, S-C, F-D/F-E og resten etter ønske.
+5. Deretter F-C, F-D/F-E og resten etter ønske.
