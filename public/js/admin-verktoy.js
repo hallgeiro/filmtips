@@ -231,7 +231,7 @@ $('#fill-info').addEventListener('click', async () => {
 	}
 });
 
-/* ---------- IMDb-karakterer (admin, punkt 292) ---------- */
+/* ---------- IMDb-karakterer (admin, punkt 294) ---------- */
 // Skjer av seg selv hver natt (800 nye IMDb-id-er per natt). Knappen henter IMDb-id for alle filmer som mangler, 40 om gangen,
 // og leser så IMDbs datasett med en gang.
 $('#fill-imdb').addEventListener('click', async () => {

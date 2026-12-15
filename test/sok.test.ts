@@ -115,4 +115,45 @@ describe('Søk', () => {
 		expect(byId[12].tags).toBe('')
 		expect(byId[11].genre_ids).toBeUndefined()
 	})
+
+	it('søk innenfor tagg: filmene med taggen, tekst og sjanger avgrenser (punkt 292)', async () => {
+		await DB.batch([
+			DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type, genres) VALUES ('Seven Samurai', 1954, 'Blu-ray', 'Daniel', 11, 'movie', 'Action | Drama')`),
+			DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type, genres) VALUES ('Stagecoach', 1939, 'Blu-ray', 'Daniel', 21, 'movie', 'Western')`),
+			DB.prepare(`INSERT INTO film_tags (media_type, tmdb_id, tag, added_by) VALUES ('movie', 21, 'Criterion', 'Daniel')`),
+		])
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('{}', { headers: { 'content-type': 'application/json' } }))
+		const titles = async (qs: string) => (await api('/api/search?kinds=movie&' + qs, { cookie: daniel })).data.results.map((h: any) => h.title)
+		expect(await titles('tag=Criterion')).toEqual(['Seven Samurai', 'Stagecoach'])
+		expect(await titles('tag=Criterion&q=stage')).toEqual(['Stagecoach'])
+		expect(await titles('tag=Criterion&genre=Western')).toEqual(['Stagecoach'])
+		expect(await titles('tag=Criterion&genre=Horror')).toEqual([])
+		expect(await titles('tag=Ukjent')).toEqual([])
+	})
+
+	it('søk innenfor sjanger: populære fra discover uten tekst, ellers bare treff i sjangeren (punkt 292)', async () => {
+		const real = globalThis.fetch
+		const asked: string[] = []
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+			const url = new URL(typeof input === 'string' ? input : input.url)
+			if (url.hostname !== 'api.themoviedb.org') return real(input, init)
+			const json = (b: unknown) => new Response(JSON.stringify(b), { headers: { 'content-type': 'application/json' } })
+			if (url.pathname.startsWith('/3/discover/')) {
+				asked.push(`${url.pathname}:${url.searchParams.get('with_genres')}:${url.searchParams.get('page')}`)
+				return json({ page: 1, total_pages: 1, results: [{ id: 31, title: 'Unforgiven', release_date: '1992-08-07', genre_ids: [37], popularity: 50 }] })
+			}
+			if (url.pathname === '/3/search/movie')
+				return json({ page: 1, total_pages: 1, results: [
+					{ id: 32, title: 'True Grit', release_date: '2010-12-22', genre_ids: [37, 18] },
+					{ id: 33, title: 'True Romance', release_date: '1993-09-10', genre_ids: [80] },
+				] })
+			return json({})
+		})
+		let r = await api('/api/search?kinds=movie,tv&genre=Western', { cookie: daniel })
+		expect(r.data.results.map((h: any) => `${h.media_type}:${h.id}`).sort()).toEqual(['movie:31', 'tv:31'])
+		expect(asked.sort()).toEqual(['/3/discover/movie:37:1', '/3/discover/tv:37:1'])
+		r = await api('/api/search?kinds=movie&genre=Western&q=true', { cookie: daniel })
+		expect(r.data.results.map((h: any) => h.title)).toEqual(['True Grit'])
+		expect(r.data.next).toBe(2)
+	})
 })

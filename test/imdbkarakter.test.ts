@@ -1,4 +1,4 @@
-// IMDb-karakterer (punkt 292): datasettet leses som strøm, bare titler i appen og populære titler lagres, og /api/imdb
+// IMDb-karakterer (punkt 294): datasettet leses som strøm, bare titler i appen og populære titler lagres, og /api/imdb
 // slår opp IMDb-id hos TMDB for titler som mangler.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'

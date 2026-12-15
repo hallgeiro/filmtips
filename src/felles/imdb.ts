@@ -1,7 +1,7 @@
 import { tmdb } from './tmdb'
 import type { Bindings, Ctx } from './typer'
 
-// ---------- IMDb-karakterer (punkt 292) ----------
+// ---------- IMDb-karakterer (punkt 294) ----------
 // Snittkarakter og antall stemmer fra IMDbs egne datasett (title.ratings.tsv.gz på datasets.imdbws.com, oppdateres daglig).
 // Datasettet er til personlig og ikke-kommersiell bruk, og kilden skal oppgis: «Information courtesy of IMDb
 // (https://www.imdb.com). Used with permission.» (står på Hjelp-siden og i filmvinduet).

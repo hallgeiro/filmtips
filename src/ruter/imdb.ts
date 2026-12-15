@@ -5,7 +5,7 @@ import type { Bindings } from '../felles/typer'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
-// ---------- IMDb-karakterer (punkt 292), se src/felles/imdb.ts ----------
+// ---------- IMDb-karakterer (punkt 294), se src/felles/imdb.ts ----------
 // GET /api/imdb?k=movie:603,tv:1399 → { ratings: { «movie:603»: { imdb, rating, votes } } }. Høyst 300 titler per kall.
 app.get('/api/imdb', async (c) => {
 	const keys: { kind: 'movie' | 'tv'; id: number }[] = []

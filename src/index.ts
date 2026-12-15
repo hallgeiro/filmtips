@@ -90,7 +90,7 @@ app.notFound((c) => (c.req.path.startsWith('/api/') ? c.json({ error: 'Ikke funn
 
 export default {
 	fetch: app.fetch,
-	// To nattjobber (wrangler.jsonc): sikkerhetskopi 17 2 * * * og IMDb-karakterer 41 4 * * * (punkt 292)
+	// To nattjobber (wrangler.jsonc): sikkerhetskopi 17 2 * * * og IMDb-karakterer 41 4 * * * (punkt 294)
 	scheduled: (event: ScheduledEvent, env: Bindings, ctx: ExecutionContext) =>
 		ctx.waitUntil(event.cron === IMDB_CRON ? nightlyImdb(env) : nightlyBackup(env)),
 }

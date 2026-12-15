@@ -1,4 +1,4 @@
-/* ---------- IMDb-karakterer (punkt 292) ----------
+/* ---------- IMDb-karakterer (punkt 294) ----------
    Snittkarakter og antall stemmer fra IMDbs datasett, hentet hver natt av Workeren (src/felles/imdb.ts).
    Kortene og radene (filmRow, gridTitle) har en tom <span class="imdb-slot">. Når nye kort kommer på siden, samles
    filmene (data-movie / data-stream-movie på knappen rundt) og hentes med ett kall til /api/imdb, og merket settes inn.

@@ -48,10 +48,14 @@ $('#home').addEventListener('click', (e) => {
 	listsSub = 'lists';
 	nightId = null;
 	const q = $('#q');
-	if (q.value) {
-		q.value = '';
-		q.dispatchEvent(new Event('input', { bubbles: true }));
-	}
+	q.value = '';
+	// Sjanger og tagg (punkt 292) nullstilles også
+	searchFacet.genre = '';
+	searchFacet.tag = '';
+	renderSearchFacets();
+	clearTimeout(searchTimer);
+	clearSearch();
+	q.dispatchEvent(new Event('input', { bubbles: true })); // skjuler ✕ i feltet
 	setTab('search');
 	window.scrollTo({ top: 0 });
 });
@@ -102,27 +106,30 @@ $('#search-kinds').addEventListener('click', (e) => {
 		localStorage.setItem('filmtips_sok_typer', searchKinds.join(','));
 	} catch {}
 	renderSearchKinds();
-	const q = $('#q').value.trim();
-	if (q.length >= 2) search(q);
+	runSearchNow();
 });
 
 $('#q').addEventListener('input', (e) => {
 	clearTimeout(searchTimer);
 	const q = e.target.value.trim();
-	if (q.length < 2) {
-		lastSearchResults = [];
-		searchMore = false;
-		searchPeopleSeq++;
-		$('#results').innerHTML = '';
-		$('#search-people').innerHTML = '';
-		$('#search-lib').innerHTML = '';
-		$('#search-more').innerHTML = '';
-		$('#search-tools').classList.add('hidden');
-		$('#search-status').textContent = '';
+	if (q.length < 2 && searchScoped()) {
+		searchTimer = setTimeout(() => search(q), 350); // tomt felt: alle i sjangeren/taggen
 		return;
 	}
-	searchTimer = setTimeout(() => search(q), 350);
+	if (q.length < 2) clearSearch();
+	else searchTimer = setTimeout(() => search(q), 350);
 });
+function clearSearch() {
+	lastSearchResults = [];
+	searchMore = false;
+	searchPeopleSeq++;
+	$('#results').innerHTML = '';
+	$('#search-people').innerHTML = '';
+	$('#search-lib').innerHTML = '';
+	$('#search-more').innerHTML = '';
+	$('#search-tools').classList.add('hidden');
+	$('#search-status').textContent = '';
+}
 
 function posterTag(path, title, size = 'w342') {
 	return path
@@ -199,46 +206,54 @@ function searchGroupTitles(q) {
 	return [`Tittelen er ${s}`, `Begynner med ${s}`, `${s} i tittelen`, 'Andre treff'];
 }
 
-// Sjanger og tagg under søkefeltet (punkt 284): filtrerer treffene som er hentet, og kan kombineres.
-// Sjangrene er TMDB sine (`genres`), taggene de som er satt i appen (`tags`). Valget står til det endres, også ved nytt søk.
+// Sjanger og tagg under søkefeltet (punkt 292, erstatter filteret fra punkt 284): velges før søket og avgrenser hva det søkes i.
+// Sjanger = alle filmer i sjangeren hos TMDB (eieren valgte det 2026-12-15); uten tekst vises de mest populære.
+// Tagg = filmene med taggen i appen; uten tekst vises alle, alfabetisk. Begge kan kombineres. Valget huskes ikke etter omlasting.
 const searchFacet = { genre: '', tag: '' };
-const searchFits = (m, skip = '') =>
-	(skip === 'genre' || !searchFacet.genre || splitNames(m.genres).includes(searchFacet.genre)) &&
-	(skip === 'tag' || !searchFacet.tag || splitNames(m.tags).includes(searchFacet.tag));
+const SEARCH_GENRES = ['Action', 'Adventure', 'Animation', 'Comedy', 'Crime', 'Documentary', 'Drama', 'Family', 'Fantasy', 'History', 'Horror', 'Music', 'Mystery', 'Romance', 'Science Fiction', 'Thriller', 'TV Movie', 'War', 'Western'];
+let searchTags = [];
+const searchScoped = () => !!(searchFacet.genre || searchFacet.tag);
 function renderSearchFacets() {
-	const count = (skip, key) => {
-		const m = new Map();
-		for (const r of lastSearchResults) if (searchFits(r, skip)) for (const n of splitNames(r[key])) m.set(n, (m.get(n) ?? 0) + 1);
-		if (searchFacet[skip] && !m.has(searchFacet[skip])) m.set(searchFacet[skip], 0); // valgt verdi vises selv om den gir 0
-		return [...m].map(([name, n]) => ({ name, n, label: skip === 'genre' ? genreName(name) : name })).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label, 'nb'));
-	};
 	const sel = 'min-w-0 w-full rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-sm';
-	const opt = (v, label, n, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(label)}${n != null ? ` (${n})` : ''}</option>`;
-	const menu = (key, all, title) => {
-		const list = count(key, key === 'genre' ? 'genres' : 'tags');
-		return list.length
-			? `<select data-search-facet="${key}" class="${sel}" title="${title}">${opt('', all, null, !searchFacet[key])}${list.map((x) => opt(x.name, x.label, x.n, searchFacet[key] === x.name)).join('')}</select>`
-			: '';
-	};
-	$('#search-facets').innerHTML = menu('genre', 'Alle sjangre', 'Sjanger (antall treff)') + menu('tag', 'Alle tagger', 'Tagg (antall treff)');
+	const opt = (v, label, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(label)}</option>`;
+	const genres = SEARCH_GENRES.map((g) => ({ g, label: genreName(g) })).sort((a, b) => a.label.localeCompare(b.label, 'nb'));
+	const tags = searchFacet.tag && !searchTags.some((t) => t.name === searchFacet.tag) ? [...searchTags, { name: searchFacet.tag, n: 0 }] : searchTags;
+	$('#search-facets').innerHTML =
+		`<select data-search-facet="genre" class="${sel}" title="Søk bare i en sjanger">${opt('', 'Alle sjangre', !searchFacet.genre)}${genres.map((x) => opt(x.g, x.label, searchFacet.genre === x.g)).join('')}</select>` +
+		`<select data-search-facet="tag" class="${sel}" title="Søk bare blant filmene med en tagg">${opt('', 'Alle tagger', !searchFacet.tag)}${tags.map((t) => opt(t.name, `${t.name}${t.n ? ` (${t.n})` : ''}`, searchFacet.tag === t.name)).join('')}</select>`;
 }
+renderSearchFacets();
+api('/api/tags')
+	.then(({ tags }) => {
+		searchTags = tags ?? [];
+		renderSearchFacets();
+	})
+	.catch(() => {});
 $('#search-facets').addEventListener('change', (e) => {
 	const s = e.target.closest('[data-search-facet]');
 	if (!s) return;
 	searchFacet[s.dataset.searchFacet] = s.value;
-	renderSearchResults();
+	runSearchNow();
 });
+// Søker med det som står i feltet nå, eller tømmer treffene når det verken er tekst eller sjanger/tagg
+function runSearchNow() {
+	clearTimeout(searchTimer);
+	const q = $('#q').value.trim();
+	if (q.length >= 2 || searchScoped()) search(q);
+	else clearSearch();
+}
+const searchParams = (q, page = 1) =>
+	`/api/search?kinds=${searchKinds.join(',')}&q=${encodeURIComponent(q)}` +
+	(searchFacet.genre ? `&genre=${encodeURIComponent(searchFacet.genre)}` : '') +
+	(searchFacet.tag ? `&tag=${encodeURIComponent(searchFacet.tag)}` : '') +
+	(page > 1 ? `&page=${page}` : '');
 
 function renderSearchResults() {
 	$('#search-legend').classList.toggle('hidden', !lastSearchResults.some((m) => m.library_formats));
-	$('#search-tools').classList.toggle('hidden', lastSearchResults.length < 2 && !searchFacet.genre && !searchFacet.tag);
-	renderSearchFacets();
+	$('#search-tools').classList.toggle('hidden', lastSearchResults.length < 2);
 	const qk = textKey(searchQuery);
 	const groups = [[], [], [], []];
-	const shown = lastSearchResults.filter((m) => searchFits(m));
-	if (lastSearchResults.length && !shown.length) $('#search-status').textContent = 'Ingen av treffene passer valgt sjanger og tagg.';
-	else if ($('#search-status').textContent.startsWith('Ingen av treffene')) $('#search-status').textContent = '';
-	shown.forEach((m, i) => groups[searchGroup(m, qk)].push({ m, i }));
+	lastSearchResults.forEach((m, i) => groups[searchGroup(m, qk)].push({ m, i }));
 	const year = (x) => Number(x.m.year) || (searchSort === 'old' ? 9999 : 0);
 	for (const g of groups) {
 		if (searchSort === 'old') g.sort((a, b) => year(a) - year(b) || a.i - b.i);
@@ -316,12 +331,14 @@ for (const sel of ['#search-people', '#lib-people']) {
 async function search(q) {
 	$('#search-status').textContent = 'Søker…';
 	const seq = ++searchPeopleSeq;
-	api('/api/search/people?q=' + encodeURIComponent(q))
+	$('#search-people').innerHTML = '';
+	$('#search-lib').innerHTML = '';
+	// Personer og «Bare i biblioteket» bare i vanlig søk, ikke innenfor en sjanger eller tagg
+	if (!searchScoped() && q.length >= 2) api('/api/search/people?q=' + encodeURIComponent(q))
 		.then(({ results }) => seq === searchPeopleSeq && renderSearchPeople(results))
 		.catch(() => {});
 	// Filmer i biblioteket som ikke finnes som film hos TMDB (f.eks. Small Axe-filmene), på tittel, regissør eller medvirkende
-	$('#search-lib').innerHTML = '';
-	if (kan('library')) api('/api/library?notmdb=1&count=0&limit=12&q=' + encodeURIComponent(q))
+	if (kan('library') && !searchScoped() && q.length >= 2) api('/api/library?notmdb=1&count=0&limit=12&q=' + encodeURIComponent(q))
 		.then(({ results }) => {
 			if (seq !== searchPeopleSeq || !results.length) return;
 			const wrap = lib.view === 'list' ? 'space-y-2' : 'grid grid-cols-2 sm:grid-cols-3 gap-3';
@@ -330,12 +347,12 @@ async function search(q) {
 		.catch(() => {});
 	$('#search-more').innerHTML = '';
 	try {
-		const { results, more } = await api(`/api/search?kinds=${searchKinds.join(',')}&q=${encodeURIComponent(q)}`);
+		const { results, more, next } = await api(searchParams(q));
 		if (seq !== searchPeopleSeq) return; // et nyere søk er i gang
-		$('#search-status').textContent = results.length || $('#search-lib').innerHTML ? '' : 'Ingen treff.';
+		$('#search-status').textContent = results.length || $('#search-lib').innerHTML ? '' : searchScoped() ? 'Ingen treff i valgt sjanger og tagg.' : 'Ingen treff.';
 		lastSearchResults = results;
 		searchQuery = q;
-		searchPage = 1;
+		searchPage = next ?? 2; // neste side for «Vis flere treff»
 		searchMore = !!more;
 		renderSearchResults();
 	} catch (err) {
@@ -356,11 +373,11 @@ $('#search-more').addEventListener('click', async (e) => {
 	btn.disabled = true;
 	btn.textContent = 'Henter…';
 	try {
-		const { results, more } = await api(`/api/search?kinds=${searchKinds.join(',')}&q=${encodeURIComponent(searchQuery)}&page=${searchPage + 1}`);
+		const { results, more, next } = await api(searchParams(searchQuery, searchPage));
 		if (seq !== searchPeopleSeq) return;
 		const seen = new Set(lastSearchResults.map((m) => `${m.media_type}:${m.id}`));
 		lastSearchResults = [...lastSearchResults, ...results.filter((m) => !seen.has(`${m.media_type}:${m.id}`))];
-		searchPage++;
+		searchPage = next ?? searchPage + 1;
 		searchMore = !!more && results.length > 0;
 		renderSearchResults();
 	} catch (err) {
