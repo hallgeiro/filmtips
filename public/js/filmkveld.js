@@ -43,16 +43,31 @@ function renderNightBanner() {
 	const hidden = hiddenNights();
 	const shown = onNights ? [] : pendingNights.filter((x) => !hidden.includes(x.n.id));
 	$('#night-banner').classList.toggle('hidden', !shown.length);
+	// Én kort linje (punkt 345, designforslag F2): hele linjen åpner kvelden, ✕ skjuler den. Før tok varselet en firedel av iPhone-skjermen.
 	$('#night-banner').innerHTML = shown
-		.map(
-			({ n, todo }) => `
-		<div class="rounded-xl bg-amber-400/15 border border-amber-400/40 p-3 text-sm">
-			<div>${ik('clapperboard')} <b>Filmkveld: ${esc(n.title)}</b> <span class="text-slate-300">${esc(nightDate(n.date))} · ${nightWhen(n.date)}</span></div>
-			<div class="text-slate-300 mt-1">${todo.map((t) => esc(t.charAt(0).toUpperCase() + t.slice(1))).join('. ')}.</div>
-			<div class="mt-2 flex gap-4"><button data-banner-open="${n.id}" class="rounded-full bg-amber-400 text-slate-900 font-semibold px-4 min-h-[40px]">Åpne</button><button data-banner-hide="${n.id}" class="text-slate-400 underline min-h-[40px]">Skjul</button></div>
-		</div>`,
-		)
+		.map(({ n, todo }) => {
+			const full = todo.map((t) => t.charAt(0).toUpperCase() + t.slice(1)).join('. ') + '.';
+			const ask = nightAsk(todo);
+			return `
+		<div class="flex items-center gap-1 rounded-xl bg-amber-400/15 border border-amber-400/40 text-sm">
+			<button data-banner-open="${n.id}" title="${esc(full)}" class="flex min-h-[40px] min-w-0 flex-1 items-center gap-1.5 px-3 text-left">
+				${ik('clapperboard')}<b class="shrink-0">Filmkveld</b><span class="hidden truncate sm:inline">«${esc(n.title)}»</span><span class="shrink-0 text-slate-300">${nightWhen(n.date)}</span>
+				<span class="ml-auto shrink-0 font-semibold text-amber-300 whitespace-nowrap">${esc(ask)} →</span>
+			</button>
+			<button data-banner-hide="${n.id}" aria-label="Skjul varselet" title="Skjul" class="min-h-[40px] shrink-0 px-3 text-slate-400">✕</button>
+		</div>`;
+		})
 		.join('');
+}
+
+// Kort handling til varselet: «Svar», «Stem», «Svar og stem», «Foreslå film»
+function nightAsk(todo) {
+	const svar = todo.some((t) => t.startsWith('du har ikke svart'));
+	const stem = todo.some((t) => t.includes('ikke stemt'));
+	const foreslaa = todo.some((t) => t.includes('foreslå den første'));
+	const del = [svar ? 'Svar' : '', stem ? 'stem' : foreslaa ? 'foreslå film' : ''].filter(Boolean);
+	const txt = del.join(' og ');
+	return txt.charAt(0).toUpperCase() + txt.slice(1);
 }
 
 $('#night-banner').addEventListener('click', (e) => {
@@ -299,8 +314,27 @@ function readInvites(root) {
 }
 const invitedText = (invited) => (invited?.length ? `Bare for ${invited.join(', ')}` : '');
 
+// Skjemaet for ny kveld er lukket til «Ny filmkveld» trykkes, eller når det ikke finnes noen kvelder (punkt 345)
+let nightFormOpen = false;
+function showNightForm(hasNights) {
+	const canCreate = Boolean(isAdmin || me);
+	const open = canCreate && (nightFormOpen || !hasNights);
+	$('#night-form').classList.toggle('hidden', !open);
+	$('#night-new').classList.toggle('hidden', !canCreate || open);
+	$('#night-form-cancel').classList.toggle('hidden', !hasNights);
+}
+$('#night-new').addEventListener('click', () => {
+	nightFormOpen = true;
+	showNightForm(true);
+	$('#night-title').focus();
+});
+$('#night-form-cancel').addEventListener('click', () => {
+	nightFormOpen = false;
+	showNightForm(true);
+});
+
 async function loadNights() {
-	$('#night-form').classList.toggle('hidden', !(isAdmin || me));
+	showNightForm(true);
 	// Bygges på nytt bare når navnet er byttet, så avkrysningen ikke nullstilles når listen hentes på nytt
 	if ($('#night-invite').dataset.me !== me) {
 		$('#night-invite').innerHTML = inviteBoxesHtml(users);
@@ -312,6 +346,7 @@ async function loadNights() {
 	$('#nights-status').textContent = 'Henter…';
 	try {
 		const { results } = await api('/api/nights');
+		showNightForm(results.length > 0);
 		$('#nights-status').textContent = results.length ? '' : isAdmin ? 'Ingen filmkvelder ennå. Opprett den første over.' : me ? 'Ingen filmkvelder ennå. Foreslå den første over.' : 'Ingen filmkvelder ennå.';
 		$('#nights-list').innerHTML = results
 			.map(
@@ -350,6 +385,7 @@ $('#night-form').addEventListener('submit', async (e) => {
 		});
 		$('#night-title').value = '';
 		$('#night-note').value = '';
+		nightFormOpen = false;
 		$('#night-invite').innerHTML = inviteBoxesHtml(users);
 		openNight(r.id);
 	} catch (err) {
