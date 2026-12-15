@@ -67,7 +67,7 @@ function renderTheme() {
 	const light = document.documentElement.classList.contains('lys');
 	$('#theme').innerHTML = light ? `${ik('moon')} Mørkt utseende` : `${ik('sun')} Lyst utseende`;
 	$('#theme').title = light ? 'Bytt til mørkt utseende' : 'Bytt til lyst utseende';
-	$('#profile-theme').innerHTML = $('#theme').innerHTML; // samme knapp i profilmenyen (punkt 348)
+	$('#profile-theme').innerHTML = $('#theme').innerHTML; // samme knapp i profilmenyen (punkt 351)
 	document.querySelector('meta[name=theme-color]').content = light ? '#f7f7f5' : '#0f172a';
 }
 $('#profile-theme').addEventListener('click', () => $('#theme').click());
