@@ -8,7 +8,7 @@ Gjennomgang av filmtip.fun og samler.fun i nettleser (PC og iPhone-bredde, testb
 
 ## CLZ-ideene i Bibliotek (punkt 363, 15.12.2026)
 
-Som Samler PR 44/47/50: knappen **Mapper** (format med antall), A–Z-overskrifter ved sortering på tittel, formatikoner, label/utgaver/språk/land i listeraden, sortering «Lagt til» og «Spilletid», og plakaten som uskarp bakgrunn bak toppen av filmvinduet. Ny rute `GET /api/library/folders`. Ingen D1-endring. Testet i vitest og Chromium med lokale data, ikke på ekte iPhone eller med hele biblioteket. Spør Hallgeir om mappene og ikonene ser riktige ut, og om bakgrunnen er for sterk/svak.
+Som Samler PR 44/47/50: knappen **Mapper** (format med antall), A–Z-overskrifter ved sortering på tittel, formatikoner, label/utgaver/språk/land i listeraden, sortering «Lagt til» og «Spilletid», og plakaten som uskarp bakgrunn bak toppen av filmvinduet. Ny rute `GET /api/library/folders`. Ingen D1-endring. Testet i vitest og Chromium med lokale data, ikke på ekte iPhone eller med hele biblioteket. Slått sammen (PR #322, punkt 364) og ute. Spør Hallgeir om mappene og ikonene ser riktige ut, og om bakgrunnen er for sterk/svak.
 
 ## Flere utgaver av samme film (punkt 344, 348 og 349, 15.12.2026)
 
