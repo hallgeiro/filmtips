@@ -79,3 +79,51 @@ function textMatch(text, q) {
 		.filter(Boolean)
 		.every((w) => t.includes(w) || tt.includes(w));
 }
+
+// Sjangerlisten (punkt 322; før «Sjanger» + «Ikke vis» i punkt 321 og 1-2-3-trykk i punkt 301), brukt i Søk og Stream: én rund
+// knapp «Sjanger» som åpner en liste med avkrysninger under raden. Bare titler der *alle* sjangrene er krysset av, vises; titler med
+// en sjanger som ikke er krysset av, skjules. Ingen avkrysning = alt vises.
+// key = hvilken side (f.eks. «search»), list = [[verdi, norsk navn]], sel = avkryssede verdier, open = om listen er åpen.
+function genreButtonsHtml(key, list, sel, open) {
+	const name = new Map(list.map(([v, l]) => [String(v), l]));
+	const names = sel.map((v) => name.get(String(v))).filter(Boolean);
+	const on = names.length > 0;
+	const shown = names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', ');
+	const cls = on ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-800 text-slate-200 hover:ring-2 hover:ring-amber-400';
+	return `<button type="button" data-genre-btn="${key}" aria-expanded="${!!open}" title="${esc(on ? `Bare: ${names.join(', ')}` : 'Velg sjangrene du vil se')}" class="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-sm ${cls}">${on ? `✓ ${esc(shown)}` : 'Sjanger'} <span aria-hidden="true">${open ? '▴' : '▾'}</span></button>`;
+}
+function genrePanelHtml(key, list, sel, open) {
+	if (!open) return '';
+	const vals = sel.map(String);
+	const boxes = list
+		.map(([v, l]) => `<label class="flex items-center gap-2 py-1 text-sm text-slate-200"><input type="checkbox" data-genre-box="${key}" value="${esc(v)}"${vals.includes(String(v)) ? ' checked' : ''} /> ${esc(l)}</label>`)
+		.join('');
+	return `<div class="mt-2 rounded-lg border border-slate-700 bg-slate-800 p-3">
+		<div class="flex items-start justify-between gap-2 text-sm"><span><b>Kryss av sjangrene du vil se</b><br /><span class="text-xs text-slate-400">Titler med en sjanger som ikke er krysset av, vises ikke.</span></span><span class="flex shrink-0 gap-3 text-xs text-slate-400"><button type="button" data-genre-clear="${key}" class="underline hover:text-white">Nullstill</button><button type="button" data-genre-close="${key}" class="underline hover:text-white">Lukk</button></span></div>
+		<div class="mt-1 grid grid-cols-2 gap-x-3 sm:grid-cols-3">${boxes}</div>
+	</div>`;
+}
+// Felles klikk og avkrysninger for knappen og listen. state har sel og open (og numeric for tall-id-er);
+// onChange(filterEndret) kalles etterpå.
+function handleGenreEvent(e, key, state, onChange) {
+	const b = e.target.closest('[data-genre-btn], [data-genre-clear], [data-genre-close], [data-genre-box]');
+	if (!b) return;
+	const k = b.dataset.genreBtn ?? b.dataset.genreClear ?? b.dataset.genreClose ?? b.dataset.genreBox;
+	if (k !== key) return;
+	if (b.dataset.genreBox != null) {
+		if (e.type !== 'change') return;
+		const v = b.value;
+		const rest = state.sel.filter((x) => String(x) !== v);
+		state.sel = b.checked ? [...rest, state.numeric ? Number(v) : v] : rest;
+		return onChange(true);
+	}
+	if (e.type !== 'click') return;
+	if (b.dataset.genreBtn != null) state.open = !state.open;
+	else if (b.dataset.genreClose != null) state.open = false;
+	else {
+		if (!state.sel.length) return;
+		state.sel = [];
+		return onChange(true);
+	}
+	onChange(false);
+}

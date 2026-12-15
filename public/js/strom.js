@@ -18,22 +18,23 @@ const STREAM_LANGS = ['en', 'no', 'sv', 'da', 'fi', 'is', 'fr', 'de', 'it', 'es'
 // sync er nøklet på «type:tjeneste», f.eks. «tv:8».
 // title = tekst i søkefeltet (søk på tittel, punkt 276); showAll = vis alle tjenestene, ikke bare de 12 mest populære.
 // Avkrysningen «Velg alle 12» (punkt 278) velger eller fjerner alle de 12 mest populære tjenestene på én gang.
-// genres = sjangre som må være med, noGenres = sjangre som er valgt bort (punkt 301; før én sjanger i genre).
-const streamUi = { providers: null, sel: [], kinds: ['movie'], person: null, title: '', showAll: false, genres: [], noGenres: [], genreOpen: false, lang: '', sort: 'popular', hideSeen: false, items: [], total: 0, all: 0, seen: 0, more: false, catalog: [], sync: {}, loading: false, seq: 0, lastKey: null };
+// genres = de avkryssede sjangrene (punkt 322: bare titler der alle sjangrene er krysset av; før én sjanger i genre, og
+// «med/uten» i punkt 301 og 321). genreOpen = om sjangerlisten er åpen.
+const streamUi = { providers: null, sel: [], kinds: ['movie'], person: null, title: '', showAll: false, genres: [], genreOpen: false, lang: '', sort: 'popular', hideSeen: false, items: [], total: 0, all: 0, seen: 0, more: false, catalog: [], sync: {}, loading: false, seq: 0, lastKey: null };
 try {
 	const saved = JSON.parse(localStorage.getItem('filmtips_stream') || '{}');
 	if (!Array.isArray(saved.sel)) saved.sel = saved.provider ? [saved.provider] : []; // lagret før punkt 229: én tjeneste
 	delete saved.provider;
 	if (!Array.isArray(saved.kinds) || !saved.kinds.length) saved.kinds = ['movie'];
 	if (!Array.isArray(saved.genres)) saved.genres = saved.genre ? [Number(saved.genre)] : []; // lagret før punkt 301: én sjanger
-	if (!Array.isArray(saved.noGenres)) saved.noGenres = [];
+	delete saved.noGenres; // fra punkt 301/321
 	delete saved.genre;
 	Object.assign(streamUi, saved);
 } catch {}
 const saveStreamUi = () => {
 	try {
-		const { sel, kinds, genres, noGenres, lang, sort, hideSeen, showAll } = streamUi;
-		localStorage.setItem('filmtips_stream', JSON.stringify({ sel, kinds, genres, noGenres, lang, sort, hideSeen, showAll }));
+		const { sel, kinds, genres, lang, sort, hideSeen, showAll } = streamUi;
+		localStorage.setItem('filmtips_stream', JSON.stringify({ sel, kinds, genres, lang, sort, hideSeen, showAll }));
 	} catch {}
 };
 const tall = (n) => Number(n).toLocaleString('nb-NO');
@@ -91,33 +92,20 @@ function streamGenreList() {
 	return [...genres].map(([id, name]) => [id, genreName(name)]).sort((a, b) => a[1].localeCompare(b[1], 'nb'));
 }
 
-// Sjangre med og uten (punkt 301): hver sjanger er en knapp som trykkes rundt nøytral → med (✓, gul) → uten (✕, rød) → nøytral.
-// Knappen i filterraden oppsummerer valget, f.eks. «Action, uten Animasjon, Barn».
+// Sjangerlisten (punkt 322, felles med Søk: genreButtonsHtml i felles.js). Sjangre som ikke finnes for valgt type (film/TV), tas bort.
+const streamGenre = {
+	numeric: true,
+	get sel() { return streamUi.genres; },
+	set sel(v) { streamUi.genres = v; },
+	get open() { return streamUi.genreOpen; },
+	set open(v) { streamUi.genreOpen = v; },
+};
 function renderStreamGenres() {
 	const list = streamGenreList();
 	const ok = new Set(list.map(([id]) => id));
 	streamUi.genres = streamUi.genres.map(Number).filter((id) => ok.has(id));
-	streamUi.noGenres = streamUi.noGenres.map(Number).filter((id) => ok.has(id) && !streamUi.genres.includes(id));
-	const label = new Map(list);
-	const names = (ids) => ids.map((id) => label.get(id)).sort((a, b) => a.localeCompare(b, 'nb')).join(', ');
-	const on = streamUi.genres.length, off = streamUi.noGenres.length;
-	const summary = [on ? names(streamUi.genres) : off ? 'Alle' : 'Alle sjangre', off ? `uten ${names(streamUi.noGenres)}` : ''].filter(Boolean).join(', ');
-	const btn = $('#stream-genre');
-	btn.textContent = `${summary} ${streamUi.genreOpen ? '▴' : '▾'}`;
-	btn.title = `Sjangre: ${summary}`;
-	btn.setAttribute('aria-expanded', String(streamUi.genreOpen));
-	btn.classList.toggle('ring-2', on + off > 0);
-	btn.classList.toggle('ring-amber-400', on + off > 0);
-	$('#stream-genre-panel').classList.toggle('hidden', !streamUi.genreOpen);
-	$('#stream-genre-chips').innerHTML = list
-		.map(([id, name]) => {
-			const state = streamUi.genres.includes(id) ? 'med' : streamUi.noGenres.includes(id) ? 'uten' : '';
-			const cls = state === 'med' ? 'bg-amber-400 text-slate-900 font-semibold' : state === 'uten' ? 'bg-red-700 text-white font-semibold' : 'bg-slate-700 text-slate-200 hover:ring-2 hover:ring-amber-400';
-			const mark = state === 'med' ? '✓ ' : state === 'uten' ? '✕ ' : '';
-			const aria = state === 'med' ? 'tatt med' : state === 'uten' ? 'valgt bort' : 'ikke valgt';
-			return `<button type="button" data-stream-genre="${id}" aria-label="${esc(name)}: ${aria}" class="rounded-full px-3 py-1 text-sm ${cls}">${mark}${esc(name)}</button>`;
-		})
-		.join('');
+	$('#stream-genre').innerHTML = genreButtonsHtml('stream', list, streamUi.genres, streamUi.genreOpen);
+	$('#stream-genre-panel').innerHTML = genrePanelHtml('stream', list, streamUi.genres, streamUi.genreOpen);
 }
 
 async function loadStream() {
@@ -242,8 +230,7 @@ async function fetchStream(reset) {
 		const q = new URLSearchParams({ providers: streamUi.sel.join(','), kinds: streamUi.kinds.join(','), sort: streamUi.sort, offset: String(streamUi.items.length) });
 		if (streamUi.person) q.set('person', streamUi.person.id);
 		if (streamUi.title) q.set('q', streamUi.title);
-		if (streamUi.genres.length) q.set('genre', streamUi.genres.join(','));
-		if (streamUi.noGenres.length) q.set('no_genre', streamUi.noGenres.join(','));
+		if (streamUi.genres.length) q.set('only', streamUi.genres.join(','));
 		if (streamUi.lang) q.set('lang', streamUi.lang);
 		if (streamUi.hideSeen) q.set('hide_seen', '1');
 		const d = await api(`/api/stream?${q}`);
@@ -406,7 +393,7 @@ function renderStreamStatus() {
 	]
 		.filter(Boolean)
 		.join(' ');
-	const filtered = (streamUi.title ? ` med «${streamUi.title}» i tittelen` : '') + (streamUi.person ? ` med ${streamUi.person.name}` : '') + (streamUi.genres.length || streamUi.noGenres.length || streamUi.lang ? ' med dette filteret' : '');
+	const filtered = (streamUi.title ? ` med «${streamUi.title}» i tittelen` : '') + (streamUi.person ? ` med ${streamUi.person.name}` : '') + (streamUi.genres.length || streamUi.lang ? ' med dette filteret' : '');
 	const [one, many] = streamUi.kinds.length > 1 ? ['tittel', 'titler'] : streamUi.kinds[0] === 'tv' ? ['TV-serie', 'TV-serier'] : ['film', 'filmer'];
 	let text;
 	if (!streamUi.all) text = syncing.length ? '' : `${names}: ingen ${many}${filtered}.${streamUi.person && !streamUi.title ? '' : streamUi.title ? ' Prøv et annet ord, eller flere tjenester.' : ' Prøv et annet filter.'}`;
@@ -443,36 +430,16 @@ $('#stream-show-all').addEventListener('change', (e) => {
 	saveStreamUi();
 	renderStreamControls();
 });
-$('#stream-genre').addEventListener('click', () => {
-	streamUi.genreOpen = !streamUi.genreOpen;
-	renderStreamGenres();
-});
-$('#stream-genre-close').addEventListener('click', () => {
-	streamUi.genreOpen = false;
-	renderStreamGenres();
-});
-$('#stream-genre-clear').addEventListener('click', () => {
-	if (!streamUi.genres.length && !streamUi.noGenres.length) return;
-	streamUi.genres = [];
-	streamUi.noGenres = [];
-	saveStreamUi();
-	renderStreamGenres();
-	fetchStream(true);
-});
-// Nøytral → med → uten → nøytral. Panelet holdes åpent, så flere sjangre kan velges etter hverandre.
-$('#stream-genre-chips').addEventListener('click', (e) => {
-	const b = e.target.closest('[data-stream-genre]');
-	if (!b) return;
-	const id = Number(b.dataset.streamGenre);
-	if (streamUi.genres.includes(id)) {
-		streamUi.genres = streamUi.genres.filter((x) => x !== id);
-		streamUi.noGenres = [...streamUi.noGenres, id];
-	} else if (streamUi.noGenres.includes(id)) streamUi.noGenres = streamUi.noGenres.filter((x) => x !== id);
-	else streamUi.genres = [...streamUi.genres, id];
-	saveStreamUi();
-	renderStreamGenres();
-	fetchStream(true);
-});
+for (const el of ['#stream-genre', '#stream-genre-panel'])
+	for (const type of ['click', 'change'])
+		$(el).addEventListener(type, (e) =>
+			handleGenreEvent(e, 'stream', streamGenre, (changed) => {
+				renderStreamGenres();
+				if (!changed) return;
+				saveStreamUi();
+				fetchStream(true);
+			}),
+		);
 for (const [id, key] of [['#stream-lang', 'lang'], ['#stream-sort', 'sort']]) {
 	$(id).addEventListener('change', (e) => {
 		streamUi[key] = e.target.value;

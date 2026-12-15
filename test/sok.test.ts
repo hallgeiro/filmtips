@@ -128,6 +128,15 @@ describe('Søk', () => {
 		expect(await titles('tag=Criterion&q=stage')).toEqual(['Stagecoach'])
 		expect(await titles('tag=Criterion&genre=Western')).toEqual(['Stagecoach'])
 		expect(await titles('tag=Criterion&genre=Horror')).toEqual([])
+		// Flere sjangre og «Ikke vis» (punkt 322)
+		expect(await titles('tag=Criterion&genre=Action,Drama')).toEqual(['Seven Samurai'])
+		expect(await titles('tag=Criterion&genre=Action,Western')).toEqual([])
+		expect(await titles('tag=Criterion&no_genre=Western')).toEqual(['Seven Samurai'])
+		expect(await titles('tag=Criterion&no_genre=Drama,Western')).toEqual([])
+		// Én sjangerliste (punkt 322): alle sjangrene må være krysset av
+		expect(await titles('tag=Criterion&only=Action')).toEqual([])
+		expect(await titles('tag=Criterion&only=Action,Drama,Western')).toEqual(['Seven Samurai', 'Stagecoach'])
+		expect(await titles('tag=Criterion&only=Western,Horror')).toEqual(['Stagecoach'])
 		expect(await titles('tag=Ukjent')).toEqual([])
 		expect((await api('/api/search?kinds=movie&tag=Criterion', { cookie: daniel })).data.total).toBe(2) // punkt 312
 	})
@@ -156,5 +165,65 @@ describe('Søk', () => {
 		r = await api('/api/search?kinds=movie&genre=Western&q=true', { cookie: daniel })
 		expect(r.data.results.map((h: any) => h.title)).toEqual(['True Grit'])
 		expect(r.data.next).toBe(2)
+	})
+
+	it('flere sjangre og «Ikke vis» i Søk (punkt 322)', async () => {
+		const real = globalThis.fetch
+		const asked: string[] = []
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+			const url = new URL(typeof input === 'string' ? input : input.url)
+			if (url.hostname !== 'api.themoviedb.org') return real(input, init)
+			const json = (b: unknown) => new Response(JSON.stringify(b), { headers: { 'content-type': 'application/json' } })
+			if (url.pathname.startsWith('/3/discover/')) {
+				asked.push(`${url.pathname}:${url.searchParams.get('with_genres')}:${url.searchParams.get('without_genres')}`)
+				return json({ page: 1, total_pages: 1, results: [{ id: 41, title: 'Die Hard', release_date: '1988-07-15', genre_ids: [28, 53], popularity: 50 }] })
+			}
+			if (url.pathname === '/3/search/movie')
+				return json({ page: 1, total_pages: 1, results: [
+					{ id: 42, title: 'Hard Target', release_date: '1993-08-20', genre_ids: [28, 53] },
+					{ id: 43, title: 'Hard Boiled Kids', release_date: '2001-01-01', genre_ids: [28, 16] },
+					{ id: 44, title: 'Hardly Romance', release_date: '2002-01-01', genre_ids: [10749] },
+				] })
+			return json({})
+		})
+		// Uten tekst: populære hos TMDB med og uten sjangrene; TV får sine egne id-er, og Kids (bare TV) ignoreres for film
+		await api('/api/search?kinds=movie,tv&genre=Action&no_genre=Animation,Kids', { cookie: daniel })
+		expect(asked.sort()).toEqual(['/3/discover/movie:28:16', '/3/discover/tv:10759:16,10762'])
+		const titles = async (qs: string) => (await api('/api/search?kinds=movie&q=hard&' + qs, { cookie: daniel })).data.results.map((h: any) => h.title)
+		expect(await titles('no_genre=Animation')).toEqual(['Hard Target', 'Hardly Romance'])
+		expect(await titles('genre=Action&no_genre=Animation')).toEqual(['Hard Target'])
+		expect(await titles('genre=Action,Thriller')).toEqual(['Hard Target'])
+		expect(await titles('genre=Action,Ukjent')).toEqual(['Hard Target', 'Hard Boiled Kids'])
+	})
+
+	it('én sjangerliste i Søk: bare treff der alle sjangrene er krysset av (punkt 322)', async () => {
+		const real = globalThis.fetch
+		const asked: string[] = []
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+			const url = new URL(typeof input === 'string' ? input : input.url)
+			if (url.hostname !== 'api.themoviedb.org') return real(input, init)
+			const json = (b: unknown) => new Response(JSON.stringify(b), { headers: { 'content-type': 'application/json' } })
+			if (url.pathname.startsWith('/3/discover/')) {
+				asked.push(`${url.pathname}:${url.searchParams.get('with_genres')}:${url.searchParams.get('without_genres')}`)
+				return json({ page: 1, total_pages: 1, results: [{ id: 51, title: 'Ren action', release_date: '1990-01-01', genre_ids: [28], popularity: 9 }, { id: 52, title: 'Ingen sjanger', release_date: '1990-01-01', genre_ids: [], popularity: 8 }] })
+			}
+			if (url.pathname === '/3/search/movie')
+				return json({ page: 1, total_pages: 1, results: [
+					{ id: 53, title: 'Hard Target', release_date: '1993-08-20', genre_ids: [28, 53] },
+					{ id: 54, title: 'Hard Kids', release_date: '2001-01-01', genre_ids: [28, 16] },
+				] })
+			return json({})
+		})
+		const r = await api('/api/search?kinds=movie&only=Action,Thriller', { cookie: daniel })
+		expect([...new Set(r.data.results.map((h: any) => h.id))]).toEqual([51])
+		const [movie] = asked
+		expect(movie.startsWith('/3/discover/movie:null:')).toBe(true)
+		const without = movie.split(':')[2].split(',').map(Number)
+		expect(without).toContain(16)
+		expect(without).not.toContain(28)
+		expect(without).not.toContain(53)
+		const titles = async (qs: string) => (await api('/api/search?kinds=movie&q=hard&' + qs, { cookie: daniel })).data.results.map((h: any) => h.title)
+		expect(await titles('only=Action,Thriller')).toEqual(['Hard Target'])
+		expect(await titles('only=Action,Thriller,Animation')).toEqual(['Hard Target', 'Hard Kids'])
 	})
 })

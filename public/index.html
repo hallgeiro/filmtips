@@ -105,6 +105,8 @@
 				<div id="search-kinds" class="flex shrink-0 gap-1.5"></div>
 				<div id="search-facets" class="flex shrink-0 gap-1.5"></div>
 			</div>
+			<!-- Sjangerlisten med avkrysninger (punkt 322) -->
+			<div id="search-genre-panel" class="empty:hidden"></div>
 			<button id="search-stream" class="mt-2 w-full rounded-lg border border-amber-400/40 bg-slate-800 px-3 py-2 text-left text-sm text-slate-200 hover:ring-2 hover:ring-amber-400"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#tv"></use></svg> <b>Stream</b> <span class="text-slate-400">– alle filmene og seriene på Netflix, NRK TV, Viaplay …</span> <span class="float-right text-amber-300">→</span></button>
 			<p id="search-status" class="text-slate-400 text-sm mt-3"></p>
 			<p id="search-legend" class="hidden text-xs text-emerald-300 mt-1"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#disc-3"></use></svg> med initialer = hvem som har filmen i biblioteket sitt (oransje/gul = ditt eget)</p>
@@ -136,6 +138,8 @@
 			<!-- Filmer og/eller TV-serier, søk på tittel (punkt 276) og én persons titler (punkt 243) -->
 			<div class="mt-3 flex flex-wrap items-center gap-2">
 				<div id="stream-kinds" class="flex gap-2"></div>
+				<!-- «Sjanger» med avkrysninger (punkt 322); listen åpnes i #stream-genre-panel -->
+				<div id="stream-genre" class="flex gap-2"></div>
 				<div class="relative min-w-[12rem] flex-1">
 					<div id="stream-person-chip"></div>
 					<label for="stream-person" class="sr-only">Søk på tittel, regissør eller skuespiller</label>
@@ -143,9 +147,8 @@
 					<div id="stream-person-hits" class="absolute left-0 right-0 z-20 mt-1 overflow-hidden rounded-lg border border-slate-700 bg-slate-800 shadow-lg empty:hidden"></div>
 				</div>
 			</div>
-			<div class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
-				<!-- Sjangre med og uten (punkt 301): knappen åpner panelet under, der hver sjanger trykkes mellom nøytral, med (✓) og uten (✕) -->
-				<button id="stream-genre" type="button" aria-expanded="false" aria-controls="stream-genre-panel" class="min-w-0 truncate rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-left text-sm" title="Sjangre">Alle sjangre</button>
+			<div id="stream-genre-panel" class="empty:hidden"></div>
+			<div class="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
 				<select id="stream-lang" class="min-w-0 rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-sm" title="Originalspråk"></select>
 				<select id="stream-sort" class="min-w-0 rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-sm" title="Sorter">
 					<option value="popular">Mest populære</option>
@@ -154,17 +157,10 @@
 					<option value="old">Eldste</option>
 					<option value="title">Tittel A–Å</option>
 				</select>
-				<div class="flex gap-2">
+				<div class="col-span-2 flex gap-2 sm:col-span-1">
 					<label class="flex flex-1 items-center gap-2 rounded-lg bg-slate-800 border border-slate-700 px-2 text-sm text-slate-300"><input id="stream-hide-seen" type="checkbox" /> Skjul sette</label>
 					<button id="stream-view" type="button" class="rounded-lg bg-slate-800 border border-slate-700 px-3 text-lg" title="Bytt mellom bildegalleri og liste"></button>
 				</div>
-			</div>
-			<div id="stream-genre-panel" class="hidden mt-2 rounded-lg border border-slate-700 bg-slate-800 p-3">
-				<div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-					<span>Trykk én gang for å ta med sjangeren (✓), to ganger for å velge den bort (✕), tre ganger for å nullstille.</span>
-					<span class="flex gap-3"><button id="stream-genre-clear" type="button" class="underline hover:text-white">Nullstill</button><button id="stream-genre-close" type="button" class="underline hover:text-white">Lukk</button></span>
-				</div>
-				<div id="stream-genre-chips" class="mt-2 flex flex-wrap gap-2"></div>
 			</div>
 			<p id="stream-status" class="mt-3 text-sm text-slate-400"></p>
 			<div id="stream-list" class="mt-3 empty:hidden"></div>
