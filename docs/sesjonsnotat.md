@@ -486,6 +486,8 @@ Alt er slått sammen og bygget grønt («Workers Builds» og «Tester»). Ingen 
 - **9 / F-C Overskrifter i Bibliotek** (regissør, label, tiår, format) med antall og «Fold sammen»: bygget i punkt 376, live (PR #341).
 - **10 / F-D Velg flere og rediger samlet** (tagg, format, label, slett): bygget i punkt 375, live (PR #341).
 
+**Ny på to-do (eieren 2026-12-15 kl. 21.59, ikke bygg før han ber om det):** «Knytt utgave til min film»: alle med eget bibliotek skal kunne koble en eksisterende utgave (med hentede opplysninger og bilder) til filmen i sitt bibliotek uten å hente på nytt, f.eks. når to brukere har The Dead Mother. Mulig løsning: knapp «Jeg har denne også» på en annens utgave som kopierer raden (og R2-bildene) til eget bibliotek, eller en felles utgave koblet via `edition_films`. Trolig D1-endring hvis den skal deles: spør først.
+
 **Senere (avslått eller utsatt av Hallgeir 2026-12-15, ta ikke opp igjen uten at han spør):** felles liste, «Hørt»-logg og «Hør på»-lenker (Samler), faste sjangre og tagger, statistikk og tilgang per bruker i Samler, «Å rette»-kø i Samler, visning Liste/Kort/Bilder (F-F), bokstavliste til høyre (F-G), duplikatfinner (F-E) og «se endringer siden en kopi» (F-H).
 
 
