@@ -152,7 +152,7 @@ describe('Søk', () => {
 			const json = (b: unknown) => new Response(JSON.stringify(b), { headers: { 'content-type': 'application/json' } })
 			if (url.pathname.startsWith('/3/discover/')) {
 				asked.push(`${url.pathname}:${url.searchParams.get('with_genres')}:${url.searchParams.get('page')}`)
-				return json({ page: 1, total_pages: 1, results: [{ id: 31, title: 'Unforgiven', release_date: '1992-08-07', genre_ids: [37], popularity: 50 }] })
+				return json({ page: 1, total_pages: 1, total_results: url.pathname.endsWith('/tv') ? 87 : 1, results: [{ id: 31, title: 'Unforgiven', release_date: '1992-08-07', genre_ids: [37], popularity: 50 }] })
 			}
 			if (url.pathname === '/3/search/movie')
 				return json({ page: 1, total_pages: 1, results: [
@@ -164,8 +164,10 @@ describe('Søk', () => {
 		let r = await api('/api/search?kinds=movie,tv&genre=Western', { cookie: daniel })
 		expect(r.data.results.map((h: any) => `${h.media_type}:${h.id}`).sort()).toEqual(['movie:31', 'tv:31'])
 		expect(asked.sort()).toEqual(['/3/discover/movie:37:1', '/3/discover/tv:37:1'])
+		expect(r.data.total).toBe(88) // antall over listen (punkt 340): TV-serier + filmer i sjangeren
 		r = await api('/api/search?kinds=movie&genre=Western&q=true', { cookie: daniel })
 		expect(r.data.results.map((h: any) => h.title)).toEqual(['True Grit'])
+		expect(r.data.total).toBeUndefined() // tekst + sjanger: antallet er ukjent, klienten viser «Viser …»
 		expect(r.data.next).toBe(2)
 	})
 

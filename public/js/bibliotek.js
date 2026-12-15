@@ -145,7 +145,7 @@ const GENRE_NO = {
 	Action: 'Action', Adventure: 'Eventyr', Animation: 'Animasjon', Anime: 'Anime', Biography: 'Biografi', Children: 'Barn', Kids: 'Barn',
 	Comedy: 'Komedie', Concert: 'Konsert', Crime: 'Krim', Documentary: 'Dokumentar', Drama: 'Drama', Family: 'Familie', Fantasy: 'Fantasy',
 	'Film Noir': 'Film noir', Foreign: 'Ikke-engelskspråklig', History: 'Historie', Horror: 'Skrekk', 'Martial Arts': 'Kampsport', Music: 'Musikk',
-	Musical: 'Musikal', Mystery: 'Mysterium', News: 'Nyheter', Politics: 'Politikk', Reality: 'Reality', Religious: 'Religion', Romance: 'Romantikk',
+	Musical: 'Musikal', Mystery: 'Mystery', News: 'Nyheter', Politics: 'Politikk', Reality: 'Reality', Religious: 'Religion', Romance: 'Romantikk',
 	'Science Fiction': 'Science fiction', Silent: 'Stumfilm', Soap: 'Såpe', 'Special Interest': 'Spesialinteresse', Sports: 'Sport',
 	Suspense: 'Spenning', Talk: 'Talkshow', 'Action & Adventure': 'Action og eventyr', 'Sci-Fi & Fantasy': 'Science fiction og fantasy',
 	'War & Politics': 'Krig og politikk', Thriller: 'Thriller', 'TV Movie': 'TV-film', Tv: 'TV', War: 'Krig', Western: 'Western',

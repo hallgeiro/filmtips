@@ -143,18 +143,32 @@ $('#stream-person').addEventListener('input', (e) => {
 			const r = await api(`/api/search/people?q=${encodeURIComponent(q)}`);
 			if ($('#stream-person').value.trim() !== q || streamUi.person) return;
 			const seen = new Set();
-			const people = r.results.filter((p) => !seen.has(p.id) && seen.add(p.id)).slice(0, 5);
-			box.innerHTML = people.length
-				? `<p class="px-3 pt-2 text-xs text-slate-400">Personer – trykk for å se titlene deres. Listen under viser titler med «${esc(q)}».</p>` +
-					people
-						.map((p) => `<button data-stream-person='${esc(JSON.stringify({ id: p.id, name: p.name }))}' class="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-slate-700">
-						<span class="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-slate-700">${p.profile_path ? `<img src="${IMG}w92${esc(p.profile_path)}" alt="" class="h-full w-full object-cover" />` : ''}</span>
-						<span class="min-w-0"><b>${esc(p.name)}</b>${p.known_for?.length ? `<span class="block truncate text-xs text-slate-400">${esc(p.known_for.join(', '))}</span>` : ''}</span></button>`)
-						.join('')
-				: '';
+			streamPeople = { q, people: r.results.filter((p) => !seen.has(p.id) && seen.add(p.id)).slice(0, 5), all: false };
+			renderStreamPeople();
 		} catch {}
 	}, 300);
 });
+// Personforslagene (punkt 338): to vises, resten med «Vis … til»; «Skjul» legger dem bort (samme valg som i Søk)
+let streamPeople = { q: '', people: [], all: false };
+function renderStreamPeople() {
+	const { q, people, all } = streamPeople;
+	const box = $('#stream-person-hits');
+	if (!people.length) return void (box.innerHTML = '');
+	const hidden = peopleHidden();
+	const extra = people.length - PEOPLE_SHOWN;
+	box.innerHTML =
+		`<div class="flex items-center gap-2 px-3 pt-2 text-xs text-slate-400"><span class="min-w-0 flex-1">${hidden ? `Personer · ${people.length}` : `Personer – trykk for å se titlene deres. Listen under viser titler med «${esc(q)}».`}</span>
+			<button data-stream-people-toggle class="shrink-0 rounded-full bg-slate-700 px-2.5 py-1 text-xs text-slate-200 hover:text-amber-300">${hidden ? 'Vis ▾' : 'Skjul ▴'}</button></div>` +
+		(hidden
+			? '<div class="h-2"></div>'
+			: (all ? people : people.slice(0, PEOPLE_SHOWN))
+					.map((p) => `<button data-stream-person='${esc(JSON.stringify({ id: p.id, name: p.name }))}' class="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-slate-700">
+						<span class="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-slate-700">${p.profile_path ? `<img src="${IMG}w92${esc(p.profile_path)}" alt="" class="h-full w-full object-cover" />` : ''}</span>
+						<span class="min-w-0"><b>${esc(p.name)}</b>${p.known_for?.length ? `<span class="block truncate text-xs text-slate-400">${esc(p.known_for.join(', '))}</span>` : ''}</span></button>`)
+					.join('') +
+				(!all && extra > 0 ? `<button data-stream-people-more class="w-full px-3 py-2 text-left text-sm text-amber-300 hover:bg-slate-700">Vis ${extra} ${extra === 1 ? 'person' : 'personer'} til ▾</button>` : ''));
+}
+
 // Enter eller Esc lukker personforslagene og søker med en gang
 $('#stream-person').addEventListener('keydown', (e) => {
 	if (e.key !== 'Enter' && e.key !== 'Escape') return;
@@ -168,6 +182,14 @@ $('#stream-person').addEventListener('keydown', (e) => {
 	}
 });
 $('#stream-person-hits').addEventListener('click', (e) => {
+	if (e.target.closest('[data-stream-people-toggle]')) {
+		setPeopleHidden(!peopleHidden());
+		return renderStreamPeople();
+	}
+	if (e.target.closest('[data-stream-people-more]')) {
+		streamPeople.all = true;
+		return renderStreamPeople();
+	}
 	const b = e.target.closest('[data-stream-person]');
 	if (!b) return;
 	streamUi.person = JSON.parse(b.dataset.streamPerson);
