@@ -113,11 +113,41 @@ app.post('/api/admin/restore/table', async (c) => {
 // Nattlig kopi til R2 (Cron Trigger i wrangler.jsonc). Beholder de siste BACKUP_KEEP.
 export async function nightlyBackup(env: Bindings) {
 	if (!env.BACKUP) return
+	await backupImages(env).catch(() => 0) // bildene først; en feil her stopper ikke D1-kopien
 	const key = `natt/${new Date().toISOString().slice(0, 10)}.json`
 	await env.BACKUP.put(key, await makeBackup(env), { httpMetadata: { contentType: 'application/json' } })
 	const list = await env.BACKUP.list({ prefix: 'natt/' })
 	const old = list.objects.map((o) => o.key).sort().slice(0, -BACKUP_KEEP)
 	if (old.length) await env.BACKUP.delete(old)
+}
+
+// Bildene av utgaver og box set (punkt 358 og 360): kopieres fra R2-bøtta filmtips-bilder (IMAGES) til sikkerhetskopibøtta
+// under `bilder/` med samme navn. Bildenavnene har tiden i seg og endres aldri, så bare nye bilder kopieres. Bilder som er
+// slettet i appen, blir liggende i kopien (trygt ved uhell). Høyst `max` kopier per natt, resten tas neste natt.
+export async function backupImages(env: Bindings, max = 500): Promise<number> {
+	if (!env.BACKUP || !env.IMAGES) return 0
+	const have = new Set<string>()
+	let cursor: string | undefined
+	do {
+		const l = await env.BACKUP.list({ prefix: 'bilder/', cursor })
+		l.objects.forEach((o) => have.add(o.key.slice('bilder/'.length)))
+		cursor = l.truncated ? l.cursor : undefined
+	} while (cursor)
+	let copied = 0
+	cursor = undefined
+	do {
+		const l = await env.IMAGES.list({ cursor })
+		for (const o of l.objects) {
+			if (copied >= max) return copied
+			if (have.has(o.key)) continue
+			const obj = await env.IMAGES.get(o.key)
+			if (!obj) continue
+			await env.BACKUP.put('bilder/' + o.key, obj.body, { httpMetadata: obj.httpMetadata })
+			copied++
+		}
+		cursor = l.truncated ? l.cursor : undefined
+	} while (cursor)
+	return copied
 }
 
 

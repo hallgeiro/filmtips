@@ -173,6 +173,7 @@ describe('Box set-filter i Bibliotek (punkt 357)', () => {
 		expect(titles).toContain('The Insect Woman 2')
 		expect(titles).not.toContain('Pigs 2') // tatt ut igjen
 		expect(titles).not.toContain('Nadja')
+		expect(titles).not.toContain('Pigs and Battleships') // med i Radical Japan, men box setet står under Stolen Desire (én rad per box set)
 	})
 })
 
