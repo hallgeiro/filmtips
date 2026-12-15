@@ -60,10 +60,19 @@
 	<div id="app" class="hidden max-w-3xl mx-auto px-4 pb-16">
 		<header class="sticky top-0 z-10 bg-slate-900/95 backdrop-blur py-3 flex items-center gap-3">
 			<h1 class="text-xl font-bold shrink-0"><a id="home" href="/" title="Til start"><svg class="ik ik-logo" aria-hidden="true"><use href="/ikoner.svg#clapperboard"></use></svg> Filmtip</a></h1>
-			<select id="user" class="ml-auto min-w-0 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm">
-			</select>
-			<button id="admin" class="text-slate-400 hover:text-slate-200 text-sm" title="Admin"></button>
-			<button id="logout" class="text-slate-400 hover:text-slate-200 text-sm" title="Logg ut">Logg ut</button>
+			<!-- Profilmeny (punkt 351, designforslag F6): rund knapp med initialene; navn, admin, utseende, hjelp og utlogging inni.
+			     Samme i Samler. Elementene beholder id-ene sine, så logikken i innlogging.js og sok.js er uendret. -->
+			<details id="profile-menu" class="foot-menu relative ml-auto">
+				<summary class="flex h-10 min-w-[2.5rem] cursor-pointer list-none items-center justify-center rounded-full bg-amber-400 px-2 text-sm font-bold text-slate-900" aria-label="Profil og innstillinger" title="Profil og innstillinger"><span id="profile-initials">?</span></summary>
+				<div class="absolute right-0 top-full z-30 mt-2 flex w-64 flex-col gap-1 rounded-xl bg-slate-800 p-2 text-sm shadow-lg ring-1 ring-slate-700">
+					<label for="user" class="px-2 pt-1 text-xs text-slate-400">Logget inn som</label>
+					<select id="user" class="min-w-0 rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-base"></select>
+					<button id="admin" class="rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-slate-700" title="Admin"></button>
+					<button id="profile-theme" type="button" class="rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-slate-700"></button>
+					<a href="/hjelp.html" class="rounded-lg px-3 py-2 text-slate-200 hover:bg-slate-700"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#circle-help"></use></svg> Hjelp</a>
+					<button id="logout" class="rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-slate-700" title="Logg ut"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#log-out"></use></svg> Logg ut</button>
+				</div>
+			</details>
 		</header>
 
 		<div id="admin-bar" class="hidden mb-3 text-sm text-slate-400 flex flex-wrap items-center gap-2">
@@ -390,9 +399,10 @@
 
 		<footer class="mt-10 text-xs text-slate-500 space-y-1">
 			<div class="mb-2 flex flex-wrap items-center gap-2">
-				<button id="theme" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300" title="Bytt utseende"></button>
+				<!-- Utseende og Hjelp ligger i profilmenyen øverst (punkt 351); knappen her er skjult, men brukes av logikken -->
+				<button id="theme" class="hidden rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300" title="Bytt utseende"></button>
 				<!-- Bruksanvisning (punkt 273) -->
-				<a id="help-link" href="/hjelp.html" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#circle-help"></use></svg> Hjelp</a>
+				<a id="help-link" href="/hjelp.html" class="hidden rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#circle-help"></use></svg> Hjelp</a>
 				<!-- Admin: sikkerhetskopi og import som menyer her nede, i stedet for i admin-raden øverst -->
 				<details id="backup-menu" class="foot-menu admin-only hidden relative">
 					<summary class="cursor-pointer list-none rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#save"></use></svg> Sikkerhetskopi ▾</summary>

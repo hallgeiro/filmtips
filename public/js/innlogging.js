@@ -74,7 +74,7 @@ $('#logout').addEventListener('click', async () => {
 // Utlogging av admin skjer med «Logg ut av admin» i linjen, ved vanlig «Logg ut», eller av seg selv etter 7 dager.
 const adminBarOn = () => localStorage.getItem('ft_admin_bar') !== '0';
 function renderAdmin() {
-	$('#admin').textContent = isAdmin ? 'Admin ✓' : 'Admin';
+	$('#admin').innerHTML = `${ik('lock')} ${isAdmin ? (adminBarOn() ? 'Admin ✓ · skjul admin-linjen' : 'Admin ✓ · vis admin-linjen') : 'Admin'}`;
 	$('#admin').title = isAdmin ? (adminBarOn() ? 'Skjul admin-linjen' : 'Vis admin-linjen') : 'Logg inn som admin';
 	$('#admin-bar').classList.toggle('hidden', !isAdmin || !adminBarOn());
 }
@@ -108,6 +108,7 @@ async function adminChange(fn) {
 
 /* ---------- Navn og PIN ---------- */
 function renderUser() {
+	$('#profile-initials').textContent = me ? ownerIni(me) : '?';
 	$('#user').innerHTML =
 		`<option value="">Velg navn…</option>` + users.map((u) => `<option ${u === me ? 'selected' : ''}>${esc(u)}</option>`).join('');
 	$('#admin-bar').classList.toggle('hidden', !isAdmin || !adminBarOn());
