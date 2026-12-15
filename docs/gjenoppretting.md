@@ -36,6 +36,10 @@ Time Travel finnes bare som kommando (`wrangler d1 time-travel restore filmtips 
 knapp i dashbordet. Si fra til Claude med tidspunktet (norsk tid) og hva som skjedde. Claude trenger da et
 Cloudflare API-token med D1-tilgang for å gjøre det for deg; ellers må det gjøres fra en maskin med terminal.
 
+## Kopi utenfor Cloudflare
+
+Fra punkt 371 kan Droplet-en hos DigitalOcean hente de nattlige kopiene og bildene hver natt og lage en vanlig SQLite-fil (`/var/lib/kopi/filmtip/filmtip.db`). Oppsett og sjekk: `docs/kopi-utenfor-cloudflare.md` i `hallgeiro/cd-samling`. Chatmeldingene er med i kopiene (feltet `chat`), men legges ikke tilbake av «Gjenopprett».
+
 ## Sjekk av og til
 
 - Etter «⬇ Last ned» viser appen hvor mange nattlige kopier som finnes og datoen for den siste. Er den eldre enn et

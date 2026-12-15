@@ -11,6 +11,14 @@ beforeAll(async () => {
 const antall = async (t: string) => (await DB.prepare(`SELECT count(*) AS n FROM ${t}`).first<{ n: number }>())!.n
 
 describe('sikkerhetskopi', () => {
+	it('tar med årsmålene og chatmeldingene (punkt 371)', async () => {
+		await DB.prepare(`INSERT INTO stat_goals (username, year, films) VALUES ('Hallgeir', 2026, 150)`).run()
+		const r = await api('/api/admin/backup', { cookie: admin })
+		expect(r.status).toBe(200)
+		expect(r.data.tables.stat_goals).toEqual([expect.objectContaining({ username: 'Hallgeir', year: 2026, films: 150 })])
+		expect(Array.isArray(r.data.chat)).toBe(true)
+	})
+
 	it('tar med medvirkende, også over flere bolker', async () => {
 		await leggIBibliotek('Hallgeir', 'Heat')
 		// 25 000 medvirkende: mer enn én bolk på 20 000

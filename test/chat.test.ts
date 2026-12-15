@@ -1,7 +1,7 @@
 // Chatten (punkt 187): WebSocket til Durable Object-et, historikk, pålogget, «skriver …», deling av film og sletting
 import { SELF } from 'cloudflare:test'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { api, lagSkjema, loggInn } from './hjelp'
+import { api, lagSkjema, loggInn, loggInnAdmin } from './hjelp'
 
 let daniel = ''
 let eirik = ''
@@ -78,6 +78,11 @@ describe('Chat', () => {
 		expect(h.more).toBe(false)
 		e2.ws.close()
 		d.ws.close()
+
+		// Meldingene er med i sikkerhetskopien (punkt 371)
+		const kopi = await api('/api/admin/backup', { cookie: await loggInnAdmin() })
+		expect(kopi.data.chat.map((x: any) => x.text)).toEqual(['Hei, filmkveld på lørdag?', '', ''])
+		expect(kopi.data.chat[0]).toMatchObject({ user: 'Eirik' })
 	})
 
 	it('bare den som skrev (eller admin) kan slette', async () => {

@@ -11,6 +11,8 @@ const app = new Hono<{ Bindings: Bindings }>()
 export const BACKUP_TABLES = [
 	'library', 'library_editions', 'edition_films', 'covers', 'recommendations', 'rec_comments', 'film_comments', 'ratings', 'seen_films', 'viewings',
 	'film_lists', 'film_list_items', 'film_list_members', 'movie_nights', 'wishes', 'wish_votes', 'night_rsvps', 'night_invites', 'watchlist', 'import_fix', 'genre_edits', 'film_tags', 'genre_rules', 'user_access', 'app_users',
+	// Årsmål i Statistikk (punkt 371): manglet i kopien før
+	'stat_goals',
 	// Medvirkende (punkt 159): stor (over 100 000 rader), men uten den må alt hentes fra TMDB på nytt etter en gjenoppretting
 	'library_people',
 ]
@@ -39,7 +41,16 @@ export async function makeBackup(env: Bindings): Promise<string> {
 			tables[t] = [] // tabellen finnes ikke (ennå)
 		}
 	}
-	return JSON.stringify({ app: 'filmtips', format: 1, created: new Date().toISOString(), note: 'user_pins er ikke med', tables })
+	// Chatmeldingene ligger i Durable Object-et, ikke i D1 (punkt 371). Med i kopien som `chat` (utenfor `tables`, så
+	// «Gjenopprett» ikke prøver å legge dem i D1). En feil her stopper ikke resten av kopien.
+	const chat = await chatMessages(env).catch(() => null)
+	return JSON.stringify({ app: 'filmtips', format: 1, created: new Date().toISOString(), note: 'user_pins er ikke med', tables, chat })
+}
+
+export async function chatMessages(env: Bindings): Promise<unknown[] | null> {
+	if (!env.CHAT) return null
+	const res = await env.CHAT.get(env.CHAT.idFromName('felles')).fetch('https://chat.intern/eksport')
+	return res.ok ? ((await res.json()) as unknown[]) : null
 }
 
 // Lokal kopi: admin laster ned filen (knappen «Last ned sikkerhetskopi»)

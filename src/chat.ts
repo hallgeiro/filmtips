@@ -50,6 +50,11 @@ export class ChatRoom extends DurableObject<object> {
 	}
 
 	async fetch(req: Request): Promise<Response> {
+		// Alle meldingene til sikkerhetskopien (punkt 371). Objektet kan bare nås fra Workeren, så ingen innlogging trengs her.
+		if (new URL(req.url).pathname === '/eksport') {
+			const rows = this.sql.exec<Row>(`SELECT * FROM messages ORDER BY id`).toArray()
+			return Response.json(rows)
+		}
 		const user = req.headers.get('x-chat-user')
 		if (!user) return new Response('Mangler navn', { status: 403 })
 		if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response('Forventer WebSocket', { status: 426 })

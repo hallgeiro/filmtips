@@ -39,6 +39,8 @@ og hele klienten i `public/`.
 
 ### Steg 1: Eksport ut av Cloudflare (minst arbeid, størst nytte nå)
 
+**Valgt av eieren 2026-12-15 og bygget (punkt 371).** Chatmeldingene og årsmålene er med i kopien, og alle tabellene kan gjenopprettes. Kopien utenfor Cloudflare ble enklere enn punkt 3 under: et skript på Droplet-en henter de nattlige kopiene og bildene rett fra R2 med en lesenøkkel (ingen ny rute i appen). Oppskrift: `docs/kopi-utenfor-cloudflare.md` i `hallgeiro/cd-samling`. PIN-ene er fortsatt ikke med. Venter på at eieren setter det opp.
+
 Mål: alle data i åpne formater, også et sted utenfor Cloudflare.
 
 1. **Full eksport for admin**: ny knapp «⬇ Full eksport» som gir én fil med *alle* tabeller (også de som mangler i
