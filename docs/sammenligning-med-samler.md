@@ -14,7 +14,7 @@ uskarp coverbakgrunn, «Ny versjon»-knapp, «Til toppen», nattlig sikkerhetsko
 
 | # | Hva | Hvorfor | Omfang | Nytte |
 |---|---|---|---|---|
-| S-A | **Hjelp-side** (`hjelp.html`) med bruksanvisning, lenket fra profilmenyen | Samler har ingen bruksanvisning; Filmtip har det, og prosjektregelen sier Hjelp skal oppdateres hver økt | liten–middels | ★★★ |
+| S-A | ✅ **Gjort 15.12.2026.** **Hjelp-side** (`hjelp.html`) med bruksanvisning, lenket fra profilmenyen | Samler har ingen bruksanvisning; Filmtip har det, og prosjektregelen sier Hjelp skal oppdateres hver økt | liten–middels | ★★★ |
 | S-B | **Karakter og kommentar fra flere** på et album (som «Anbefal» i Filmtip), synlig i andres bibliotek | I dag bare egne stjerner; familien kan anbefale musikk til hverandre | middels, D1 | ★★★ |
 | S-C | **«Hørt»-logg** med dato (som «Sett»/visninger), og «Vil høre» | Huske hva du har hørt og når; gir bedre statistikk | middels, D1 | ★★ |
 | S-D | **Rød prikk for nytt** på fanene (nye album hos andre, nye lister) | Ser at noe har skjedd uten å lete | liten–middels | ★★ |
