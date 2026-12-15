@@ -22,7 +22,7 @@ app.get('/api/search', async (c) => {
 	const im = /^(\d{1,2})-(\d{1,2})$/.exec(c.req.query('imdb') ?? '')
 	const imdb = im ? { lo: Number(im[1]), hi: Number(im[2]) } : null
 	const page = Math.max(1, Math.trunc(Number(c.req.query('page'))) || 1)
-	// total: antall filmer i taggsøket (punkt 301); gjelder bare uten IMDb-filter, som kan ta bort treff
+	// total: antall filmer i taggsøket (punkt 303); gjelder bare uten IMDb-filter, som kan ta bort treff
 	const done = async (hits: Hit[], more: boolean, next?: number, total?: number) => {
 		const results = await withImdb(c, await withGenresAndTags(c, await fillDirectors(c, await withLibrary(c, hits), 'id')), imdb)
 		return c.json({ results, more, ...(next ? { next } : {}), ...(total != null && !imdb ? { total } : {}) })
@@ -107,7 +107,7 @@ const TV_GENRE: Record<string, number> = {
 	Action: 10759, Adventure: 10759, Animation: 16, Comedy: 35, Crime: 80, Documentary: 99, Drama: 18, Family: 10751, Fantasy: 10765,
 	Mystery: 9648, 'Science Fiction': 10765, War: 10768, Western: 37,
 }
-// Taggsøket viser alle filmene på én gang (punkt 301: Criterion har 269 filmer; med 40 per side så det ut som noen manglet)
+// Taggsøket viser alle filmene på én gang (punkt 303: Criterion har 269 filmer; med 40 per side så det ut som noen manglet)
 const TAG_PAGE = 500
 const PER_PAGE = 40
 
