@@ -505,7 +505,7 @@ async function applyProduct(c: Ctx, e: Edition, p: Product, opt: { text: boolean
 		const keys = Object.keys(info).filter((k) => k !== 'description' && SHOP_FIELDS.includes(k) && info[k] && !(e as any)[k])
 		const sets = [...keys.map((k) => `${k} = ?`), 'description = ?']
 		await c.env.DB.prepare(`UPDATE library_editions SET ${sets.join(', ')} WHERE id = ?`)
-			.bind(...keys.map((k) => info[k]), p.info.description || e.description || '–', e.id)
+			.bind(...keys.map((k) => info[k]), e.description || p.info.description || '–', e.id)
 			.run()
 		filled = 1
 	}
@@ -587,6 +587,43 @@ app.post('/api/library/shop-preview', async (c) => {
 	} catch (err) {
 		return c.json({ error: `Kunne ikke hente siden: ${(err as Error).message}` }, 502)
 	}
+})
+
+
+// Hent fra lenke for en utgave som finnes (punkt 382, eieren 2026-12-15: «mulighet å gjøre det fra Filmbildet på utgave
+// også»): tomme felt fylles inn, bilder hentes hvis utgaven ikke har noen, og lenken legges i merknaden («Kilde: …»).
+app.post('/api/library/editions/:eid/shop', async (c) => {
+	const row = await editionRow(c, idOf(c.req.param('eid')))
+	if (!row) return c.json({ error: 'Fant ikke utgaven' }, 404)
+	const denied = await libRowDenied(c, row.library_id)
+	if (denied) return denied
+	const b = await c.req.json<{ url?: string }>().catch(() => null)
+	const u = storeUrl(String(b?.url ?? ''))
+	if (!u) return c.json({ error: 'Lim inn en produktlenke som begynner med https://' }, 400)
+	let p: Product
+	try {
+		p = await fetchProduct(u)
+	} catch (err) {
+		return c.json({ error: `Kunne ikke hente siden: ${(err as Error).message}` }, 502)
+	}
+	const e = (await c.env.DB.prepare(`SELECT ${COLS} FROM library_editions WHERE id = ?`).bind(row.id).first<Edition>())!
+	if (!(e.note ?? '').includes(u.toString())) {
+		const note = [e.note, `Kilde: ${u.toString()}`].filter(Boolean).join('\n').slice(0, TEXT_LIMITS.note)
+		await c.env.DB.prepare(`UPDATE library_editions SET note = ? WHERE id = ?`).bind(note, e.id).run()
+	}
+	const before = JSON.stringify(e)
+	const hasImages = !!c.env.IMAGES && (await listImages(c, e.id)).length > 0
+	let res = { filled: 0, saved: 0 }
+	const errors: string[] = []
+	try {
+		res = await applyProduct(c, e, p, { text: true, images: !hasImages })
+	} catch (err) {
+		errors.push((err as Error).message)
+	}
+	const after = await c.env.DB.prepare(`SELECT ${COLS} FROM library_editions WHERE id = ?`).bind(e.id).first<Edition>()
+	const fields = SHOP_FIELDS.concat('description').filter((k) => !(e as any)[k] && (after as any)?.[k] && (after as any)[k] !== '–').length
+	await syncLibrary(c, row.library_id)
+	return c.json({ ok: true, title: p.title, fields, images: res.saved, had_images: hasImages, errors, unchanged: before === JSON.stringify(after) })
 })
 
 // …og legg den inn: én film gir en vanlig utgave, flere gir et box set. Lenken lagres i merknaden («Kilde: …»).

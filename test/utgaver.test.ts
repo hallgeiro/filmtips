@@ -368,6 +368,14 @@ describe('utgave fra butikklenke (punkt 381)', () => {
 		expect(a.data).toMatchObject({ boxset: false, filled: 1, images: 2 })
 		const ed = (await api(`/api/library/${await id(601)}/editions`, { cookie: roy })).data.editions.find((e: any) => e.id === a.data.id)
 		expect(ed).toMatchObject({ format: '4K UHD', label: 'Arrow Films', cert: '12', years: '1971', discs: 1, barcode: '5027035031507', note: `Kilde: ${arrow}` })
+		// Hent fra lenke på en utgave som finnes (punkt 382): egen omtale beholdes, tomme felt og bilder fylles inn
+		const egen = await api(`/api/library/${await id(601)}/editions`, { method: 'POST', cookie: roy, body: { format: 'Blu-ray', label: 'Criterion', description: 'Egen tekst', note: 'Kjøpt 2020' } })
+		expect((await api(`/api/library/editions/${egen.data.id}/shop`, { method: 'POST', cookie: daniel, body: { url: arrow } })).status).toBe(403)
+		const h = (await api(`/api/library/editions/${egen.data.id}/shop`, { method: 'POST', cookie: roy, body: { url: arrow } })).data
+		expect(h).toMatchObject({ images: 2, had_images: false })
+		expect(h.fields).toBeGreaterThanOrEqual(5)
+		const eg = (await api(`/api/library/${await id(601)}/editions`, { cookie: roy })).data.editions.find((e: any) => e.id === egen.data.id)
+		expect(eg).toMatchObject({ label: 'Criterion', description: 'Egen tekst', cert: '12', years: '1971', note: `Kjøpt 2020\nKilde: ${arrow}` })
 		// Eureka med to filmer blir et box set
 		const eu = 'https://eurekavideo.co.uk/movie/deadly-masters-four-films-by-joseph-kuo/'
 		const b = await api('/api/library/shop-add', { method: 'POST', cookie: roy, body: { url: eu, library_ids: [await id(602), await id(603)], format: 'Blu-ray', label: 'Eureka', edition: 'Deadly Masters' } })

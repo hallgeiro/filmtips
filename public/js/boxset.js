@@ -131,6 +131,7 @@ function renderBoxSet({ boxset: e, owner, can_edit }) {
 			return;
 		}
 		if (ev.target.closest('[data-box-edit]') && can_edit) return showBoxForm(e);
+		if (can_edit && shopLinkClick(ev, $('#modal-body'), () => boxSetChanged(e.id))) return; // punkt 382
 		const shop = ev.target.closest('[data-shop-all]');
 		if (shop && can_edit) return shopImportAll(shop, e.id);
 		const up = ev.target.closest('[data-img-up]');
