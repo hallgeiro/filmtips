@@ -523,7 +523,8 @@
 	<!-- Detaljark -->
 	<div id="modal" class="hidden fixed inset-0 z-20 bg-black/70 flex items-end sm:items-center justify-center">
 		<div class="relative w-full sm:max-w-xl">
-			<button id="modal-close" class="absolute top-2 right-2 z-10 w-11 h-11 rounded-full bg-slate-700 shadow-lg flex items-center justify-center text-slate-200 hover:text-white" aria-label="Lukk"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#x"></use></svg></button>
+			<!-- Krysset står 24 px inn, så det ikke dekker rullefeltet på PC (punkt 287) -->
+			<button id="modal-close" class="absolute top-2 right-6 z-10 w-11 h-11 rounded-full bg-slate-700 shadow-lg flex items-center justify-center text-slate-200 hover:text-white" aria-label="Lukk"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#x"></use></svg></button>
 			<div class="bg-slate-800 max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-2xl sm:rounded-2xl p-5">
 				<div id="modal-body"></div>
 			</div>
