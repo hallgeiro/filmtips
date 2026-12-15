@@ -13,6 +13,7 @@ Skrevet 2026-12-09, sist oppdatert ved slutten av økta 2026-12-14 (punkt 240–
 4b. **Stream: søk på tittel og «Vis alle tjenester» (punkt 276)** ble slått sammen 2026-12-15 (PR #257). Oppfølgingen med 12 tjenester og «Velg alle 12» (punkt 278) ble slått sammen samme dag (PR #260). Spør om eieren har prøvd med ekte data.
 4c. **Låste referanselister (punkt 279):** underfane «🔒 Referanselister» i Lister, gruppert etter kategori; «Rediger» → «Lås som referanseliste» låser en liste (ingen kan legge til, fjerne eller flytte filmer; sett, vil se og karakter virker). De to nye kolonnene i D1 (`film_lists.locked` og `film_lists.category`) ble kjørt 2026-12-15 etter eierens ja, og PR #259 slått sammen. Ikke bekreftet live av eieren; spør om eieren har låst IMDb Top 250 og Letterboxd Top 500.
 4d. **Sjanger og tagg sammen i Bibliotek (punkt 281):** menyene under søkefeltet i Bibliotek teller nå med hverandres valg, så sjanger + tagg (og språk) kan kombineres og tallene stemmer. Eieren skrev «i Søk», men bekreftet på beslutningskortet at det gjaldt Bibliotek. PR #262 slått sammen 2026-12-15 (punkt 282). Spør om tallene stemmer med ekte data.
+4e. **Sjanger og tagg i Søk-fanen (punkt 283):** menyene «Alle sjangre» og «Alle tagger» under søkefeltet i Søk, kan kombineres. Det var dette eieren egentlig ønsket (punkt 281 gjaldt Bibliotek). Spør om pull requesten er slått sammen og om det virker med ekte søk.
 5. **Vis to-do-listen** i «Bestemt for neste økt» og spør hva som er viktigst. Strekkodeleseren står øverst.
 6. **Profilregel:** endres farger, topp, faner eller ikoner i Filmtip, skal Samler følge etter (og omvendt). Se [profil.md](profil.md). Admin-passordet (`ADMIN_PASSWORD`) er det samme i begge appene.
 7. Sjekk at ingen pull requests står åpne (`gh api repos/hallgeiro/filmtips/pulls`). Ved slutten av økta var alle slått sammen (siste: PR #247 og dokumentasjons-PR-en etter den).
@@ -223,6 +224,7 @@ Samme tekst står i appen under «Slik henter du filene fra Letterboxd» i Liste
 
 ## Hva som ikke er testet mot virkeligheten
 
+- Sjanger og tagg i Søk (punkt 283): bare vitest og Chromium med falske søketreff, ikke ekte TMDB eller live.
 - Sjanger og tagg sammen i Bibliotek (punkt 281): bare vitest og Chromium mot lokal `wrangler dev` med tre filmer, ikke ekte data eller live.
 - Grupper og «Rekkefølge» i Søk (punkt 245): bekreftet av eieren i gallerivisning; listevisningen er ikke sett.
 - Filtrene i Lister, Sett og Vil se med `textMatch()` (punkt 252): ikke prøvd med ekte data.
