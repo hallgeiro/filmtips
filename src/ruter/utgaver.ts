@@ -496,7 +496,11 @@ app.get('/api/library/edition-images/:eid/:name', async (c) => {
 // hvor mange som gjenstår, så klienten kaller igjen.
 
 // Fyll inn én utgave fra et hentet produkt. description settes alltid (også «–»), så utgaven ikke prøves igjen og igjen.
-async function applyProduct(c: Ctx, e: Edition, p: Product, opt: { text: boolean; images: boolean }) {
+// Hvilken type et butikkbilde er: «…_back.jpg» er bakside, det første er forside, resten «annet» (punkt 386)
+const imgKind = (src: string, i: number): (typeof IMG_KINDS)[number] =>
+	/slipback|_slip\./i.test(src) ? 'other' : /[_-]back[_.-]/i.test(src) ? 'back' : i === 0 ? 'front' : 'other'
+
+async function applyProduct(c: Ctx, e: Edition, p: Product, opt: { text: boolean; images: boolean; have?: string[] }) {
 	let filled = 0
 	let saved = 0
 	if (opt.text) {
@@ -510,9 +514,17 @@ async function applyProduct(c: Ctx, e: Edition, p: Product, opt: { text: boolean
 		filled = 1
 	}
 	if (opt.images && c.env.IMAGES) {
+		// Bare typer utgaven mangler: har den forside, hentes ikke ny forside, osv. (punkt 386)
+		const have = new Set(opt.have ?? [])
 		let n = 0
-		for (const src of p.images.slice(0, MAX_IMAGES * 2)) {
+		let skipped = 0
+		for (const [i, src] of p.images.slice(0, MAX_IMAGES * 2).entries()) {
 			if (n >= MAX_IMAGES) break
+			const kind = imgKind(src, i)
+			if (have.has(kind)) {
+				skipped++
+				continue
+			}
 			let u: URL
 			try {
 				u = new URL(src)
@@ -527,11 +539,10 @@ async function applyProduct(c: Ctx, e: Edition, p: Product, opt: { text: boolean
 			if (!ext) continue
 			const buf = await img.arrayBuffer()
 			if (!buf.byteLength || buf.byteLength > MAX_IMG_BYTES) continue
-			const kind = n === 0 ? 'front' : 'other'
 			await c.env.IMAGES.put(`${imgPrefix(e.id)}${kind}-${Date.now()}${String(n).padStart(2, '0')}.${ext}`, buf, { httpMetadata: { contentType: type } })
 			n++
 		}
-		if (!n && p.images.length) throw new Error('fant ingen bilder som kunne lagres')
+		if (!n && p.images.length > skipped) throw new Error('fant ingen bilder som kunne lagres')
 		saved = n
 	}
 	return { filled, saved }
@@ -614,11 +625,12 @@ app.post('/api/library/editions/:eid/shop', async (c) => {
 		await c.env.DB.prepare(`UPDATE library_editions SET note = ? WHERE id = ?`).bind(note, e.id).run()
 	}
 	const before = JSON.stringify(e)
-	const hasImages = !!c.env.IMAGES && (await listImages(c, e.id)).length > 0
+	const have = [...new Set((await listImages(c, e.id)).map((i) => i.kind))]
+	const hasImages = have.length > 0
 	let res = { filled: 0, saved: 0 }
 	const errors: string[] = []
 	try {
-		res = await applyProduct(c, e, p, { text: true, images: !hasImages })
+		res = await applyProduct(c, e, p, { text: true, images: !!c.env.IMAGES, have })
 	} catch (err) {
 		errors.push((err as Error).message)
 	}

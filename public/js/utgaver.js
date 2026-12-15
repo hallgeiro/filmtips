@@ -408,7 +408,7 @@ function shopLinkClick(ev, root, done) {
 	msg.textContent = 'Henter …';
 	api(`/api/library/editions/${shopGo.dataset.shopGo}/shop`, { method: 'POST', body: JSON.stringify({ url }) })
 		.then((r) => {
-			msg.textContent = `Hentet fra «${r.title}»: ${r.fields} felt fylt inn, ${r.images} bilder${r.had_images ? ' (utgaven hadde bilder fra før)' : ''}${r.errors.length ? `. ${r.errors.join('; ')}` : ''}.`;
+			msg.textContent = `Hentet fra «${r.title}»: ${r.fields} felt fylt inn, ${r.images} bilder${r.had_images ? ' (bare bildetyper utgaven manglet)' : ''}${r.errors.length ? `. ${r.errors.join('; ')}` : ''}.`;
 			setTimeout(done, 1800);
 		})
 		.catch((err) => {

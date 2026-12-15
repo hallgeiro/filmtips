@@ -59,6 +59,7 @@ Eieren vil ha flere utgaver av samme film (label, format, innhold, spesifikasjon
 
 Samler (repo `hallgeiro/cd-samling`) har eget sesjonsnotat i `docs/sesjonsnotat.md` der.
 
+- **Punkt 385–386:** apostrof i titler; «Hent fra lenke» legger til manglende bildetyper. Oppskrift for eieren: hent først fra Orbit DVD (god tekst og ekstramateriale), så fra blu-ray.com (forside og bakside). Orbit kan ikke testes herfra (ikke i nettverkslisten).
 - **Punkt 384 (blu-ray.com):** egen tolkning, ryddige felt og fire omslagsbilder. Testet mot ekte sider (Mulholland Drive 4K, 12 Monkeys, A Quiet Place in the Country), ikke i nettleser fra appen. Anbefalt kilde for Criterion-utgaver, siden criterion.com blokkerer.
 - **Punkt 383:** «Hent fra butikkene» går forbi utgaver som feiler, og ligger også under Importer ▾. Eieren må trykke én gang for de 133 Radiance-utgavene som manglet.
 - **Punkt 382 (hent fra lenke på en utgave):** knapp på hver utgave og i box set-vinduet. Ikke prøvd i nettleser.
