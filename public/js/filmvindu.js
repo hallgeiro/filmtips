@@ -8,6 +8,9 @@ let filmFromDirector = false;
 let dirScroll = 0;
 function closeModal(force = false) {
 	if (force !== true && filmFromDirector && currentModalMovie && dirState.data) return returnToDirector();
+	// Filmen åpnet fra et box set (punkt 370, boxset.js): × går tilbake til box setet
+	if (force !== true && boxReturn && currentModalMovie) return openBoxSet(boxReturn);
+	boxReturn = 0;
 	filmFromDirector = false;
 	$('#trailer iframe')?.remove(); // stopp traileren (punkt 260)
 	$('#modal').classList.add('hidden');
