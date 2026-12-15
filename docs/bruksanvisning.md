@@ -6,3 +6,6 @@ Bruksanvisningen ligger i appen som egen side: **[public/hjelp.html](../public/h
 
 `public/hjelp.html` er hovedversjonen. Rett teksten der når funksjoner endres. Siden bruker fargevariablene i
 `public/lys.css` og følger lyst/mørkt utseende.
+
+
+Sist oppdatert 2026-12-15 kveld (punkt 377–390): utgaver og box set, «Utgave fra butikklenke», «Hent fra lenke» (også blu-ray.com og Orbit DVD), «Hent fra butikkene», ekstramateriale med «mer», Kilde-nedtrekk og årsspenn for box set. Alt står i hjelp.html under «Utgaver».
