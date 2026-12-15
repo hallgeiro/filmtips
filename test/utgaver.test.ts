@@ -80,7 +80,7 @@ describe('utgaver', () => {
 	})
 })
 
-describe('bokssett (punkt 352)', () => {
+describe('bokssett (punkt 354)', () => {
 	const ids: number[] = []
 	beforeAll(async () => {
 		for (const [t, y, tm] of [['Stolen Desire', 1958, 101], ['Pigs and Battleships', 1961, 102], ['The Insect Woman', 1963, 103]] as const) {

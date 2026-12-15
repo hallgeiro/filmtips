@@ -27,7 +27,7 @@ export type Edition = {
 	extras: string | null
 	note: string | null
 	added_date: string | null
-	films?: BoxFilm[] // bokssett (punkt 352): filmen utgaven står under først, så de andre i rekkefølge
+	films?: BoxFilm[] // bokssett (punkt 354): filmen utgaven står under først, så de andre i rekkefølge
 }
 
 const COLS = 'id, library_id, format, label, edition, country, region, discs, color, released, barcode, specs, extras, note, added_date'
@@ -206,7 +206,7 @@ app.put('/api/library/editions/:eid', async (c) => {
 	return c.json({ ok: true, editions: await editionsFor(c, row.library_id) })
 })
 
-// Bokssett (punkt 352): filmene i utgaven i tillegg til filmen den står under, i rekkefølge. Bare filmer fra samme
+// Bokssett (punkt 354): filmene i utgaven i tillegg til filmen den står under, i rekkefølge. Bare filmer fra samme
 // bibliotek. Tomme utgaver som appen laget av seg selv for de nye filmene (bare format/utgiver/strekkode), slettes, så
 // filmen ikke står med samme plate to ganger. Tom liste = vanlig utgave igjen.
 app.put('/api/library/editions/:eid/films', async (c) => {
@@ -270,7 +270,7 @@ app.delete('/api/library/editions/:eid', async (c) => {
 export async function removeEditionFormat(c: Ctx, libId: number, format: string | null) {
 	try {
 		if (!format) {
-			// Bokssett filmen står i, mister filmen; bokssett som står under filmen, forsvinner med den (punkt 352)
+			// Bokssett filmen står i, mister filmen; bokssett som står under filmen, forsvinner med den (punkt 354)
 			await c.env.DB.batch([
 				c.env.DB.prepare(`DELETE FROM edition_films WHERE library_id = ?1 OR edition_id IN (SELECT id FROM library_editions WHERE library_id = ?1)`).bind(libId),
 				c.env.DB.prepare(`DELETE FROM library_editions WHERE library_id = ?`).bind(libId),

@@ -1,4 +1,4 @@
-// Flere utgaver av samme film (punkt 348, docs/flere-utgaver.md), bokssett og farge (punkt 352). Boksen «Utgaver» i filmvinduet: ett kort per fysisk
+// Flere utgaver av samme film (punkt 348, docs/flere-utgaver.md), bokssett og farge (punkt 354). Boksen «Utgaver» i filmvinduet: ett kort per fysisk
 // utgave (format, label, utgavenavn, land, region, plater, strekkode, bilde og lyd, ekstramateriale) for hvert bibliotek
 // som har filmen. Eieren av biblioteket kan legge til, endre og slette utgaver.
 
