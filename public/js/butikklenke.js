@@ -159,3 +159,6 @@ $('#shop-modal').addEventListener('click', (ev) => {
 	}
 	if (ev.target.closest('#shop-save')) shopSave();
 });
+
+// «Hent fra butikkene» for alle egne utgaver med butikklenke, også enkeltutgaver (punkt 383)
+$('#import-shop-all').addEventListener('click', (ev) => shopImportAll(ev.currentTarget, 0));

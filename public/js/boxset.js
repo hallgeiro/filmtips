@@ -161,18 +161,21 @@ async function shopImportAll(btn, eid) {
 	let total = 0;
 	let imgs = 0;
 	const errors = [];
+	let after = 0;
 	try {
-		for (let i = 0; i < 100; i++) {
+		// Går videre forbi utgaver som feiler (punkt 383); stopper når alle er sett
+		for (let i = 0; i < 200; i++) {
 			btn.textContent = `Henter fra butikkene … ${total} utgaver ferdig`;
-			const r = await api('/api/library/shop-import', { method: 'POST' });
+			const r = await api(`/api/library/shop-import?after=${after}`, { method: 'POST' });
 			total += r.editions;
 			imgs += r.images;
 			errors.push(...r.errors);
-			if (!r.left || (!r.filled && !r.images)) break;
+			after = r.last_id ?? after;
+			if (!r.left || !r.editions) break;
 		}
 		btn.textContent = `Ferdig: ${total} utgaver, ${imgs} bilder${errors.length ? `, ${errors.length} feil` : ''}`;
 		if (errors.length) console.warn(errors);
-		setTimeout(() => boxSetChanged(eid), 1200);
+		if (eid) setTimeout(() => boxSetChanged(eid), 1200);
 	} catch (err) {
 		btn.textContent = err.message;
 	}
