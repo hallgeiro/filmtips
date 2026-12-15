@@ -116,6 +116,31 @@ const sortListItems = (items) =>
 			: [...items].sort((a, b) => b.updated.localeCompare(a.updated));
 const catRank = (k) => (LIST_CATEGORIES.includes(k) ? LIST_CATEGORIES.indexOf(k) : LIST_CATEGORIES.length - 1.5); // egne kategorier før «Andre»
 
+const refClosed = () => {
+	try {
+		return JSON.parse(localStorage.getItem('filmtips_ref_closed') || '[]');
+	} catch {
+		return [];
+	}
+};
+// «toggle» bobler ikke, så den fanges på vei ned
+$('#lists-list').addEventListener(
+	'toggle',
+	(e) => {
+		const d = e.target.closest?.('[data-ref-cat]');
+		if (!d || listsUi.q) return;
+		const k = d.dataset.refCat;
+		const closed = refClosed().filter((x) => x !== k);
+		if (!d.open) closed.push(k);
+		try {
+			localStorage.setItem('filmtips_ref_closed', JSON.stringify(closed));
+		} catch {}
+		const arrow = d.querySelector('summary use');
+		if (arrow) arrow.setAttribute('href', `/ikoner.svg#${d.open ? 'chevron-down' : 'chevron-right'}`);
+	},
+	true,
+);
+
 // Referanselister: låste lister for alle, gruppert etter kategori (punkt 279)
 function renderRefLists() {
 	const q = listsUi.q.toLowerCase();
@@ -130,8 +155,10 @@ function renderRefLists() {
 	$('#lists-list').innerHTML = cats
 		.map((k) => {
 			const these = items.filter((it) => it.category === k);
-			return `<section><h3 class="mb-2 text-sm font-semibold text-slate-300">${esc(k)} <span class="font-normal text-slate-500">(${these.length})</span></h3>
-				<div class="${rows ? 'flex flex-col rounded-xl overflow-hidden border border-slate-700' : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3'}">${these.map(rows ? listRowHtml : listCard).join('')}</div></section>`;
+			// Hver kategori kan foldes sammen (punkt 285); sammenfoldede huskes i nettleseren. Under søk vises alle treff åpne.
+			const open = q || !refClosed().includes(k);
+			return `<details data-ref-cat="${esc(k)}" ${open ? 'open' : ''}><summary class="mb-2 flex cursor-pointer list-none select-none items-center gap-1 text-sm font-semibold text-slate-300">${ik(open ? 'chevron-down' : 'chevron-right')} ${esc(k)} <span class="font-normal text-slate-500">(${these.length})</span></summary>
+				<div class="${rows ? 'flex flex-col rounded-xl overflow-hidden border border-slate-700' : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3'}">${these.map(rows ? listRowHtml : listCard).join('')}</div></details>`;
 		})
 		.join('');
 }
