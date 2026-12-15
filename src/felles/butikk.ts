@@ -385,8 +385,8 @@ const ldProducts = (html: string): any[] => {
 }
 const meta = (html: string, prop: string) =>
 	decode(
-		new RegExp(`<meta[^>]+(?:property|name)=["']${prop}["'][^>]*content=["']([^"']*)["']`, 'i').exec(html)?.[1] ??
-			new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${prop}["']`, 'i').exec(html)?.[1] ??
+		new RegExp(`<meta[^>]+(?:property|name)=["']${prop}["'][^>]*content=(?:"([^"]*)"|'([^']*)')`, 'i').exec(html)?.slice(1, 3).find((x) => x != null) ??
+			new RegExp(`<meta[^>]+content=(?:"([^"]*)"|'([^']*)')[^>]*(?:property|name)=["']${prop}["']`, 'i').exec(html)?.slice(1, 3).find((x) => x != null) ??
 			'',
 	)
 
