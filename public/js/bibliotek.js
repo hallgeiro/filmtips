@@ -4,7 +4,7 @@
 /* ---------- Bibliotek (CLZ) ---------- */
 const FORMAT_FILTERS = ['4K UHD', 'Blu-ray', 'DVD', 'Digital'];
 // Bibliotek åpnes på «Alle» (fysisk og filsamling), punkt 220
-const lib = { view: 'grid', kind: '', q: '', format: '', review: false, tv: false, box: false, sort: 'title', decade: 0, director: '', genre: '', rating: '', lang: '', tag: '', person: null, facets: null, facetsKey: '', lastKey: null, offset: 0, total: 0, timer: null, folders: false, folder: null };
+const lib = { view: 'grid', kind: '', q: '', format: '', review: false, tv: false, box: false, sort: 'title', decade: 0, director: '', genre: '', rating: '', lang: '', tag: '', person: null, facets: null, facetsKey: '', lastKey: null, offset: 0, total: 0, timer: null, counts: null, countsKey: '' };
 const firstDirector = (d) => String(d ?? '').split('|')[0].trim();
 
 const fmtLabel = (f) => (f === 'Digital' ? 'Fil' : f);
@@ -283,22 +283,42 @@ function renderKinds() {
 		.join('');
 }
 
+// Formatraden (CLZ-ideene 2026-12-15, i stedet for egen mappevisning): formatikonene og antallet filmer med de andre
+// filtrene, f.eks. «4K UHD 337». En kombipakke (4K UHD + Blu-ray) telles under begge, så tallene blir til sammen mer enn «Alle».
 function renderFormatChips() {
+	const n = (k) => {
+		const v = k === '' ? lib.counts?.all : lib.counts?.folders?.find((f) => f.key === k)?.n;
+		return v == null ? '' : ` <span class="fmt-antall">${v.toLocaleString('nb-NO')}</span>`;
+	};
 	const chip = (f, label, on) =>
-		`<button data-f="${esc(f)}" class="rounded-full px-3 py-1 text-xs ${on ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300'}">${label}</button>`;
+		`<button data-f="${esc(f)}" class="fmt-knapp inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs ${on ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300'}" title="${esc(f.startsWith('__') ? '' : f ? fmtLabel(f) : 'Alle')}">${label}${f === '__review' ? '' : n(f)}</button>`;
 	const formats = lib.kind === 'files' ? [] : lib.kind === 'physical' ? FORMAT_FILTERS.filter((f) => f !== 'Digital') : FORMAT_FILTERS;
 	$('#lib-formats').innerHTML =
-		[...(formats.length ? [''] : []), ...formats].map((f) => chip(f, f ? fmtLabel(f) : 'Alle', !lib.review && !lib.tv && !lib.box && lib.format === f)).join('') +
-		(lib.kind === 'files' ? '' : chip('__box', `${ik('disc-3')} Box set`, lib.box)) + // filmer i et box set (punkt 357)
+		[...(formats.length ? [''] : []), ...formats].map((f) => chip(f, f ? fmtIcon(f) : 'Alle', !lib.review && !lib.tv && !lib.box && lib.format === f)).join('') +
+		(lib.kind === 'files' ? '' : chip('__box', `${ik('disc-3')} Box set`, lib.box)) + // box set (punkt 357)
 		chip('__tv', `${ik('tv')} TV`, lib.tv) + // TV-serier og titler som har fått TV-treff (media_type = 'tv')
 		(canFixLib() ? chip('__review', `${ik('triangle-alert')} Å sjekke`, lib.review) : '');
 	renderFilterToggle();
+}
+// Antallet per format hentes på nytt når søk eller andre filtre endres (ikke når bare formatet byttes)
+function loadFormatCounts() {
+	const p = libParams();
+	for (const k of ['format', 'box', 'media_type', 'review', 'sort']) p.delete(k);
+	const key = p.toString();
+	if (lib.counts && lib.countsKey === key) return;
+	lib.countsKey = key;
+	api('/api/library/folders?' + key)
+		.then((c) => {
+			if (lib.countsKey !== key) return;
+			lib.counts = c;
+			renderFormatChips();
+		})
+		.catch(() => {});
 }
 
 function loadLibView() {
 	try {
 		lib.view = localStorage.getItem('filmtips_lib_view') === 'list' ? 'list' : 'grid';
-		lib.folders = localStorage.getItem('filmtips_lib_mapper') === '1';
 	} catch {}
 }
 
@@ -495,7 +515,7 @@ function libItemHtml(m) {
 			</div>`;
 }
 
-// Søket og filtrene i Bibliotek som URL-parametre (til /api/library og /api/library/folders)
+// Søket og filtrene i Bibliotek som URL-parametre (til /api/library og antallene per format i /api/library/folders)
 function libParams() {
 	const params = new URLSearchParams();
 	if (lib.q) params.set('q', lib.q);
@@ -518,30 +538,6 @@ function libParams() {
 		if (lib.person.dirname) params.set('dirname', lib.person.dirname);
 	}
 	return params;
-}
-
-// Mapper etter format (som CLZ, 2026-12-15): på når knappen «Mapper» er valgt, uten søketekst og uten valgt format
-const libFolderMode = () => lib.folders && !lib.q && !lib.person && !lib.format && !lib.box && !lib.tv && !lib.review && lib.folder === null;
-const FOLDER_NAME = { '4K UHD': '4K UHD', 'Blu-ray': 'Blu-ray', DVD: 'DVD', Digital: 'Fil', __box: 'Box set', __tv: 'TV-serier' };
-async function renderFolders(seq) {
-	const { all, folders } = await api('/api/library/folders?' + libParams());
-	if (seq !== libLoadSeq) return;
-	const shown = folders.filter((f) => f.n > 0 && !(lib.kind === 'files' && f.key !== 'Digital' && f.key !== '__tv') && !(lib.kind === 'physical' && f.key === 'Digital'));
-	const icon = (k) => (k === '__box' ? `<span class="mappe-ikon">${ik('folder')}</span>` : k === '__tv' ? `<span class="mappe-ikon">${ik('tv')}</span>` : fmtIcon(k));
-	const row = (key, name, n, ico) =>
-		`<button type="button" data-folder="${esc(key)}" class="mappe-rad flex w-full items-center gap-3 border-b border-slate-700 bg-slate-800 px-4 py-3 text-left text-base hover:bg-slate-700/60">
-			<span class="flex w-16 shrink-0 justify-center">${ico}</span><span class="min-w-0 flex-1 font-semibold">${esc(name)}</span><span class="mappe-antall">${n.toLocaleString('nb-NO')}</span></button>`;
-	$('#lib-status').textContent = `${all.toLocaleString('nb-NO')} filmer i ${shown.length} ${shown.length === 1 ? 'mappe' : 'mapper'}`;
-	$('#lib-list').innerHTML = `<div class="mappe-liste col-span-full overflow-hidden rounded-xl border border-slate-700">${row('*', 'Alle filmer', all, `<span class="mappe-ikon">${ik('folder')}</span>`)}${shown.map((f) => row(f.key, FOLDER_NAME[f.key] ?? f.key, f.n, icon(f.key))).join('')}</div>`;
-	$('#lib-more').classList.add('hidden');
-}
-// «← Alle formater» over listen når en mappe er åpnet
-function folderCrumb() {
-	if (!lib.folders || lib.q || lib.person) return '';
-	const key = lib.box ? '__box' : lib.tv ? '__tv' : lib.format || (lib.folder === '*' ? '*' : '');
-	if (!key) return '';
-	const name = key === '*' ? 'Alle filmer' : FOLDER_NAME[key] ?? key;
-	return `<div class="mappe-sti col-span-full flex items-center gap-3"><button type="button" data-folder-back class="rounded-full border border-slate-700 bg-slate-800 px-3 min-h-[40px] text-sm">← Alle formater</button><strong>${esc(name)}</strong></div>`;
 }
 
 let libLoadSeq = 0; // bare det siste kallet får skrive til listen (to samtidige innlastinger ga dobbel liste)
@@ -577,17 +573,7 @@ async function loadLibrary(reset) {
 		renderDecades();
 	}
 	$('#lib-status').textContent = 'Henter…';
-	$('#lib-folders')?.classList.toggle('on', lib.folders);
-	$('#lib-folders')?.setAttribute('aria-pressed', String(lib.folders));
-	if (reset && libFolderMode()) {
-		try {
-			await renderFolders(seq);
-		} catch (err) {
-			if (seq === libLoadSeq) $('#lib-status').textContent = err.message;
-		}
-		return;
-	}
-	if (reset) $('#lib-list').innerHTML = folderCrumb();
+	if (reset) loadFormatCounts();
 	try {
 		const params = libParams();
 		params.set('limit', '60');
@@ -650,13 +636,12 @@ $('#lib-q').addEventListener('input', (e) => {
 // Alle filtre tilbake til «Alle» (punkt 220): brukes når man bytter til et annet bibliotek (sitt eget eller en annens).
 // Søketekst og sortering beholdes.
 function resetLibFilters() {
-	Object.assign(lib, { folder: null, kind: '', format: '', review: false, tv: false, box: false, decade: 0, director: '', genre: '', rating: '', lang: '', tag: '', person: null, facets: null });
+	Object.assign(lib, { kind: '', format: '', review: false, tv: false, box: false, decade: 0, director: '', genre: '', rating: '', lang: '', tag: '', person: null, facets: null });
 }
 $('#lib-kinds').addEventListener('click', (e) => {
 	const b = e.target.closest('button');
 	if (!b) return;
 	lib.kind = b.dataset.k;
-	lib.folder = null;
 	lib.format = '';
 	lib.review = false;
 	lib.tv = false;
@@ -672,20 +657,9 @@ $('#lib-formats').addEventListener('click', (e) => {
 	lib.tv = b.dataset.f === '__tv';
 	lib.box = b.dataset.f === '__box';
 	lib.format = lib.review || lib.tv || lib.box ? '' : b.dataset.f;
-	lib.folder = lib.format || lib.box || lib.tv || lib.review ? lib.folder : null; // «Alle» gir mappelisten igjen
 	loadLibrary(true);
 });
 $('#lib-more').addEventListener('click', () => loadLibrary(false));
-// «Mapper» av/på (huskes i nettleseren)
-$('#lib-folders').addEventListener('click', () => {
-	lib.folders = !lib.folders;
-	lib.folder = null;
-	if (lib.folders) Object.assign(lib, { format: '', box: false, tv: false, review: false });
-	try {
-		localStorage.setItem('filmtips_lib_mapper', lib.folders ? '1' : '0');
-	} catch {}
-	loadLibrary(true);
-});
 // Bibliotek og Søk tegnes på nytt i toggleView()
 $('#lib-view').addEventListener('click', toggleView);
 $('#search-view').addEventListener('click', toggleView);
@@ -722,22 +696,6 @@ $('#lib-dir').addEventListener('click', (e) => {
 $('#lib-list').addEventListener('click', (e) => {
 	const fix = e.target.closest('.fix-btn');
 	if (fix) return openFix(JSON.parse(fix.dataset.fix));
-	// Mapper (2026-12-15): åpne et format, eller tilbake til mappelisten
-	const folder = e.target.closest('[data-folder]');
-	if (folder) {
-		const k = folder.dataset.folder;
-		lib.folder = k;
-		lib.box = k === '__box';
-		lib.tv = k === '__tv';
-		lib.review = false;
-		lib.format = k === '*' || lib.box || lib.tv ? '' : k;
-		loadLibrary(true);
-		return window.scrollTo(0, 0);
-	}
-	if (e.target.closest('[data-folder-back]')) {
-		Object.assign(lib, { folder: null, format: '', box: false, tv: false, review: false });
-		return loadLibrary(true);
-	}
 	const dir = e.target.closest('[data-dir]');
 	if (dir) {
 		lib.director = dir.dataset.dir;
