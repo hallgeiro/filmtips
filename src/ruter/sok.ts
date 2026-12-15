@@ -2,6 +2,7 @@ import type { Bindings } from '../felles/typer'
 import { Hono } from 'hono'
 import { searchKey, withLibrary } from '../felles/bibliotek'
 import { fillDirectors } from '../felles/filminfo'
+import { ratingsFor, type ImdbRating } from '../felles/imdb'
 import { norm } from '../felles/matching'
 import { asRole, plainQuery, credits, DEPT_ROLE, IMDB_RE, peopleInRole, providers, ROLE_DEPT, ROLES, hitFrom, searchTmdbKinds, searchTmdbPage, shownTitle, TMDB_GENRES, tmdb, trailer } from '../felles/tmdb'
 import type { Hit, PersonHit, Role } from '../felles/tmdb'
@@ -17,11 +18,28 @@ app.get('/api/search', async (c) => {
 	// Søk innenfor en sjanger og/eller tagg (punkt 292): valgt før søket, og søketeksten kan være tom
 	const genre = (c.req.query('genre') ?? '').trim()
 	const tag = (c.req.query('tag') ?? '').trim()
+	// IMDb-karakter (punkt 300): «8-11» = 8 og over, «1-6» = under 6. Treffene får `imdb` ({ imdb, rating, votes }) uansett.
+	const im = /^(\d{1,2})-(\d{1,2})$/.exec(c.req.query('imdb') ?? '')
+	const imdb = im ? { lo: Number(im[1]), hi: Number(im[2]) } : null
+	const page = Math.max(1, Math.trunc(Number(c.req.query('page'))) || 1)
+	// total: antall filmer i taggsøket (punkt 301); gjelder bare uten IMDb-filter, som kan ta bort treff
+	const done = async (hits: Hit[], more: boolean, next?: number, total?: number) => {
+		const results = await withImdb(c, await withGenresAndTags(c, await fillDirectors(c, await withLibrary(c, hits), 'id')), imdb)
+		return c.json({ results, more, ...(next ? { next } : {}), ...(total != null && !imdb ? { total } : {}) })
+	}
 	if (genre || tag) {
 		try {
-			const r = await scopedSearch(c, q, kinds?.length ? [...kinds] : ['movie'], genre, tag, Math.max(1, Math.trunc(Number(c.req.query('page'))) || 1))
-			const results = await fillDirectors(c, await withLibrary(c, r.hits), 'id')
-			return c.json({ results: await withGenresAndTags(c, results), more: r.more, next: r.next, total: r.total })
+			const r = await scopedSearch(c, q, kinds?.length ? [...kinds] : ['movie'], genre, tag, page)
+			return done(r.hits, r.more, r.next, r.total)
+		} catch {
+			return c.json({ error: 'Søket mot TMDB feilet' }, 502)
+		}
+	}
+	// Bare IMDb-karakter, uten tekst: titlene med IMDb-karakter i intervallet, best først (minst 1 000 stemmer)
+	if (imdb && q.length < 2) {
+		try {
+			const r = await imdbScope(c, kinds?.length ? [...kinds] : ['movie'], imdb, page)
+			return done(r.hits, r.more, r.next)
 		} catch {
 			return c.json({ error: 'Søket mot TMDB feilet' }, 502)
 		}
@@ -31,12 +49,38 @@ app.get('/api/search', async (c) => {
 		const { hits, more } = kinds
 			? await searchTmdbKinds(c, q, kinds.length ? [...kinds] : ['movie'], c.req.query('page') ?? '1')
 			: await searchTmdbPage(c, q, c.req.query('type') === 'multi' ? 'multi' : 'movie', c.req.query('page') ?? '1')
-		const results = await fillDirectors(c, await withLibrary(c, hits), 'id')
-		return c.json({ results: await withGenresAndTags(c, results), more })
+		return done(hits, more)
 	} catch {
 		return c.json({ error: 'Søket mot TMDB feilet' }, 502)
 	}
 })
+
+// IMDb-karakter på treffene i Søk (punkt 300), og bare treffene i intervallet når `imdb` er valgt
+async function withImdb<T>(c: Ctx, hits: (T & { id?: number; media_type?: string })[], imdb: { lo: number; hi: number } | null): Promise<(T & { imdb: ImdbRating | null })[]> {
+	const keys = hits.map((h) => ({ kind: (h.media_type === 'tv' ? 'tv' : 'movie') as 'movie' | 'tv', id: Number(h.id) }))
+	const r = keys.length ? await ratingsFor(c.env, keys, 40).catch(() => ({}) as Record<string, ImdbRating>) : {}
+	const out = hits.map((h) => ({ ...h, imdb: r[`${h.media_type}:${h.id}`] ?? null }))
+	return imdb ? out.filter((h) => h.imdb?.rating != null && h.imdb.rating >= imdb.lo && h.imdb.rating < imdb.hi) : out
+}
+
+// Bare IMDb-karakter valgt i Søk (punkt 300): titler med kjent TMDB-id (filmene i appen og titler som er vist før) og
+// IMDb-karakter i intervallet, best først. 40 per side; tittel og plakat fra TMDB (hurtigbufret et døgn).
+async function imdbScope(c: Ctx, kinds: ('movie' | 'tv')[], imdb: { lo: number; hi: number }, page: number): Promise<{ hits: Hit[]; more: boolean; next: number }> {
+	const { results } = await c.env.DB.prepare(
+		`SELECT i.media_type, i.tmdb_id FROM imdb_ids i JOIN imdb_ratings r ON r.imdb_id = i.imdb_id
+		 WHERE i.media_type IN (SELECT value FROM json_each(?)) AND r.rating >= ? AND r.rating < ? AND r.votes >= 1000
+		 ORDER BY r.rating DESC, r.votes DESC LIMIT ? OFFSET ?`,
+	)
+		.bind(JSON.stringify(kinds), imdb.lo, imdb.hi, PER_PAGE + 1, (page - 1) * PER_PAGE)
+		.all<{ media_type: 'movie' | 'tv'; tmdb_id: number }>()
+	const hits = await Promise.all(
+		results.slice(0, PER_PAGE).map(async (r) => {
+			const d = await tmdb(c, `/${r.media_type}/${r.tmdb_id}`, { language: 'en-US' }, 86400).catch(() => null)
+			return d ? hitFrom({ ...d, genre_ids: ((d.genres ?? []) as any[]).map((g) => g.id) }, r.media_type) : null
+		}),
+	)
+	return { hits: hits.filter((h): h is Hit => !!h), more: results.length > PER_PAGE, next: page + 1 }
+}
 
 // Sjangre og tagger på treffene i Søk, til nedtrekkene under søkefeltet (punkt 284): `genres` «Drama|Thriller» fra TMDB,
 // og `tags` «Criterion|4K» fra taggene i appen (film_tags). genre_ids sendes ikke videre.
@@ -63,8 +107,9 @@ const TV_GENRE: Record<string, number> = {
 	Action: 10759, Adventure: 10759, Animation: 16, Comedy: 35, Crime: 80, Documentary: 99, Drama: 18, Family: 10751, Fantasy: 10765,
 	Mystery: 9648, 'Science Fiction': 10765, War: 10768, Western: 37,
 }
-// Taggsøket viser alle filmene på én gang (punkt 299: Criterion har 269 filmer; med 40 per side så det ut som noen manglet)
+// Taggsøket viser alle filmene på én gang (punkt 301: Criterion har 269 filmer; med 40 per side så det ut som noen manglet)
 const TAG_PAGE = 500
+const PER_PAGE = 40
 
 // Søk innenfor en sjanger og/eller tagg (punkt 292). page er siden i appen; next sier hvilken side som hentes ved «Vis flere treff».
 // - Tagg: filmene med taggen i appen (film_tags), med tittel fra biblioteket (ellers TMDB), søketeksten må finnes i tittelen,
