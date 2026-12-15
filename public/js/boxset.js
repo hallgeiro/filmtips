@@ -161,7 +161,7 @@ async function shopImportAll(btn, eid) {
 	let imgs = 0;
 	const errors = [];
 	try {
-		for (let i = 0; i < 30; i++) {
+		for (let i = 0; i < 100; i++) {
 			btn.textContent = `Henter fra Radiance … ${total} utgaver ferdig`;
 			const r = await api('/api/library/shop-import', { method: 'POST' });
 			total += r.editions;
