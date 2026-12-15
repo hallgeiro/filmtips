@@ -70,6 +70,7 @@
 		<button id="fill-imdb" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="IMDb-karakterer: hent IMDb-id fra TMDB for filmene som mangler, og les IMDbs datasett nå (skjer ellers av seg selv hver natt)"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#star"></use></svg> IMDb-karakterer</button>
 		<button id="genre-rules" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Flytt sjangre som egentlig er tagger (f.eks. Criterion), eller fjern dem"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#tag"></use></svg> Sjangre → tagger</button>
 		<button id="access" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Velg hva hver bruker kan se (Bibliotek, Filmkveld, Statistikk …)"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#lock"></use></svg> Tilgang</button>
+		<button id="admin-logout" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Avslutt admin på denne enheten (ellers varer admin i 7 dager)"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#log-out"></use></svg> Logg ut av admin</button>
 		<div id="genre-rules-box" class="hidden w-full"></div>
 		<div id="access-box" class="hidden w-full"></div>
 	</div>
@@ -144,7 +145,7 @@
 				</div>
 			</div>
 			<div class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
-				<!-- Sjangre med og uten (punkt 301): knappen åpner panelet under, der hver sjanger trykkes mellom nøytral, med (✓) og uten (✕) -->
+				<!-- Sjangre med og uten (punkt 322): knappen åpner panelet under, der hver sjanger trykkes mellom nøytral, med (✓) og uten (✕) -->
 				<button id="stream-genre" type="button" aria-expanded="false" aria-controls="stream-genre-panel" class="min-w-0 truncate rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-left text-sm" title="Sjangre">Alle sjangre</button>
 				<select id="stream-lang" class="min-w-0 rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-sm" title="Originalspråk"></select>
 				<select id="stream-sort" class="min-w-0 rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-sm" title="Sorter">

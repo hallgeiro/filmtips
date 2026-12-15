@@ -5,7 +5,9 @@ import type { Bindings, Ctx } from './typer'
 export const ADMIN_COOKIE = 'filmtips_admin'
 export const IDENTITY_COOKIE = 'filmtips_user'
 // Ny versjon i signaturene logger alle ut (punkt 214: v2 → v3 for brukere, v1 → v2 for admin, ved bytte til filmtip.fun).
-export const ADMIN_LABEL = 'filmtips-admin-v2'
+export const ADMIN_LABEL = 'filmtips-admin-v3'
+// Admin-økten varer 7 dager og gjelder bare for navnet som skrev passordet (punkt 325, eierens valg 2026-12-15)
+export const ADMIN_MAX_AGE = 60 * 60 * 24 * 7
 export const COOKIE_MAX_AGE = 60 * 60 * 24 * 90 // 90 dager
 export const enc = new TextEncoder()
 
@@ -64,11 +66,25 @@ export const getUsers = (env: Bindings) => {
 }
 
 // Admin: eget passord (secret ADMIN_PASSWORD). Gir lov til å slette andres anbefalinger.
-export async function isAdmin(c: Ctx): Promise<boolean> {
+// Cookien er «<utløp>.<HMAC(passord, label:navn:utløp)>» (punkt 325): den går ut etter 7 dager, gjelder bare for
+// navnet som er innlogget (PIN-cookien), og fjernes ved utlogging. Bytte av passord logger alle ut av admin.
+export const adminToken = async (pw: string, name: string, exp: number) => `${exp}.${await sessionToken(pw, `${ADMIN_LABEL}:${name}:${exp}`)}`
+const adminCache = new WeakMap<Request, Promise<boolean>>() // isAdmin kalles mange ganger per forespørsel
+export function isAdmin(c: Ctx): Promise<boolean> {
+	let p = adminCache.get(c.req.raw)
+	if (!p) {
+		p = sjekkAdmin(c)
+		adminCache.set(c.req.raw, p)
+	}
+	return p
+}
+async function sjekkAdmin(c: Ctx): Promise<boolean> {
 	const pw = c.env.ADMIN_PASSWORD
-	const cookie = getCookie(c, ADMIN_COOKIE)
-	if (!pw || !cookie) return false
-	return safeEqual(cookie, await sessionToken(pw, ADMIN_LABEL))
+	const m = (getCookie(c, ADMIN_COOKIE) ?? '').match(/^(\d{9,11})\.([0-9a-f]{64})$/)
+	if (!pw || !m || Number(m[1]) <= Math.floor(Date.now() / 1000)) return false
+	const name = await getIdentity(c)
+	if (!name) return false
+	return safeEqual(`${m[1]}.${m[2]}`, await adminToken(pw, name, Number(m[1])))
 }
 
 // ---------- PIN og identitet ----------
