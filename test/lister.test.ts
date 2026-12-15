@@ -42,3 +42,37 @@ describe('Listeimport', { timeout: 30000 }, () => {
 		expect(etter.data.items[299].title).toBe('Film 299')
 	})
 })
+
+// Låste referanselister (punkt 278)
+describe('Referanselister', () => {
+	it('låser en liste: ingen kan legge til, fjerne eller flytte filmer før den låses opp', async () => {
+		const r = await api('/api/lists/import', { body: { username: 'Daniel', title: 'IMDb Top 250', ranked: true, items: filmer(3) }, cookie: daniel })
+		const id = r.data.id
+		const lås = await api(`/api/lists/${id}`, { method: 'PATCH', body: { title: 'IMDb Top 250', ranked: true, locked: true, category: 'Nettsteder' }, cookie: daniel })
+		expect(lås.status).toBe(200)
+		const l = await api(`/api/lists/${id}`, { cookie: daniel })
+		expect(l.data.list.locked).toBe(1)
+		expect(l.data.list.category).toBe('Nettsteder')
+		expect(l.data.can_edit).toBe(false)
+		expect(l.data.is_owner).toBe(true)
+		expect(l.data.categories).toContain('Magasiner')
+		const item = l.data.items[1].id
+		expect((await api(`/api/lists/${id}/items`, { body: { tmdb_id: 5, title: 'Ny' }, cookie: daniel })).status).toBe(403)
+		expect((await api(`/api/lists/${id}/items/${item}`, { method: 'DELETE', cookie: daniel })).status).toBe(403)
+		expect((await api(`/api/lists/${id}/items/${item}/move`, { body: { direction: 'up' }, cookie: daniel })).status).toBe(403)
+		expect((await api(`/api/lists/${id}`, { cookie: daniel })).data.items).toHaveLength(3)
+		const alle = await api('/api/lists', { cookie: daniel })
+		expect((alle.data.results as any[]).find((x) => x.id === id).locked).toBe(1)
+		// Låse opp igjen: kategorien fjernes og filmer kan legges til
+		await api(`/api/lists/${id}`, { method: 'PATCH', body: { title: 'IMDb Top 250', ranked: true, locked: false, category: 'Nettsteder' }, cookie: daniel })
+		const åpen = await api(`/api/lists/${id}`, { cookie: daniel })
+		expect(åpen.data.list.category).toBe(null)
+		expect((await api(`/api/lists/${id}/items`, { body: { tmdb_id: 5, title: 'Ny' }, cookie: daniel })).status).toBe(201)
+	})
+
+	it('låst liste uten kategori havner under «Andre»', async () => {
+		const r = await api('/api/lists', { body: { username: 'Daniel', title: 'Uten kategori' }, cookie: daniel })
+		await api(`/api/lists/${r.data.id}`, { method: 'PATCH', body: { title: 'Uten kategori', locked: true, category: '  ' }, cookie: daniel })
+		expect((await api(`/api/lists/${r.data.id}`, { cookie: daniel })).data.list.category).toBe('Andre')
+	})
+})

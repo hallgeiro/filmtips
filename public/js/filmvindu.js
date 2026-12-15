@@ -46,12 +46,13 @@ async function initModalLists(movie, mt, message = '', keepOpen = false) {
 	try {
 		const { results } = await api(`/api/lists?tmdb_id=${movie.id}&media_type=${mt}`);
 		allLists = results;
-		mine = results.filter((l) => l.username === me || (l.members ?? []).includes(me));
+		// Låste referanselister (punkt 278) kan ikke endres her; de vises med de andre listene filmen står i
+		mine = results.filter((l) => !l.locked && (l.username === me || (l.members ?? []).includes(me)));
 	} catch (err) {
 		box.textContent = err.message;
 		return;
 	}
-	const others = allLists.filter((l) => l.username !== me && !(l.members ?? []).includes(me) && l.has_item);
+	const others = allLists.filter((l) => l.has_item && !mine.includes(l));
 	const picked = mine.filter((l) => l.has_item);
 	const summary = mine.length ? (picked.length ? picked.map((l) => esc(l.title)).join(', ') : 'Ingen valgt') : 'Du har ingen lister ennå';
 	box.innerHTML = `
@@ -88,11 +89,11 @@ async function initModalLists(movie, mt, message = '', keepOpen = false) {
 		<p id="ml-msg" class="text-sm mt-2 ${message ? 'text-emerald-300' : 'hidden'}">${esc(message)}</p>
 		${
 			others.length
-				? `<h4 class="mt-4 mb-1 text-xs font-semibold text-slate-400">På andres lister</h4>
+				? `<h4 class="mt-4 mb-1 text-xs font-semibold text-slate-400">${others.some((l) => l.locked) ? 'På andres lister og referanselister' : 'På andres lister'}</h4>
 		<div class="space-y-1">${others
 			.map(
 				(l) => `<button type="button" data-ml-open="${l.id}" class="flex w-full items-center justify-between gap-3 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-left text-sm hover:border-amber-400">
-			<span class="min-w-0 break-words"><span class="text-slate-100">${esc(l.title)}</span> <span class="text-slate-400">· ${esc(l.username)}${l.ranked ? ` · nr. ${l.item_rank}` : ''}</span></span>
+			<span class="min-w-0 break-words"><span class="text-slate-100">${l.locked ? `${ik('lock')} ` : ''}${esc(l.title)}</span> <span class="text-slate-400">· ${esc(l.locked ? l.category || 'Andre' : l.username)}${l.ranked ? ` · nr. ${l.item_rank}` : ''}</span></span>
 			<span class="shrink-0 font-semibold text-amber-300">Åpne →</span>
 		</button>`,
 			)

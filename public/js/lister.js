@@ -53,6 +53,13 @@ function listFormHtml(v = {}) {
 		<label class="block space-y-1"><span class="block text-xs text-slate-400">Navn på listen</span><input name="title" maxlength="100" value="${esc(v.title ?? '')}" placeholder="f.eks. Favorittfilmer eller Film noir" autocomplete="off" class="${INPUT_CLS}" /></label>
 		<label class="block space-y-1"><span class="block text-xs text-slate-400">Beskrivelse (valgfri)</span><input name="description" maxlength="500" value="${esc(v.description ?? '')}" placeholder="Beskrivelse (valgfri)" autocomplete="off" class="${INPUT_CLS}" /></label>
 		<label class="flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" name="ranked" ${v.ranked ? 'checked' : ''} /> Rangert liste (nummerert, du bestemmer rekkefølgen)</label>
+		${
+			v.id
+				? `<label class="flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" name="locked" ${v.locked ? 'checked' : ''} data-list-locked /> ${ik('lock')} Lås som referanseliste (ingen kan legge til, fjerne eller flytte filmer)</label>
+		<label data-list-cat class="${v.locked ? '' : 'hidden '}block space-y-1"><span class="block text-xs text-slate-400">Kategori i Referanselister</span><input name="category" maxlength="40" list="list-categories" value="${esc(v.category ?? '')}" placeholder="f.eks. Nettsteder eller Magasiner" autocomplete="off" class="${INPUT_CLS}" />
+			<datalist id="list-categories">${LIST_CATEGORIES.map((k) => `<option value="${esc(k)}"></option>`).join('')}</datalist></label>`
+				: ''
+		}
 		<p data-list-err class="text-red-400 text-sm hidden"></p>
 		<div class="flex gap-2">
 			<button class="flex-1 rounded-lg bg-amber-400 text-slate-900 font-semibold py-2">Lagre</button>
@@ -63,9 +70,12 @@ function listFormHtml(v = {}) {
 
 // Listeoversikten som plakatvegg: hver liste er et kort med fire plakater i rute.
 // Filter (Mine, Delt med meg, Andres, Felles, Sett, Alle), søk i navn/beskrivelse/eier og sortering. Filter og sortering huskes i nettleseren.
+// Kategorier i Referanselister (punkt 278), i denne rekkefølgen; egne kategorier kommer etter, sortert på navn. Samme liste som LIST_CATEGORIES i src/felles/lister.ts
+const LIST_CATEGORIES = ['Nettsteder', 'Magasiner', 'Labels', 'Priser og festivaler', 'Bøker og kritikere', 'Institusjoner', 'Andre'];
 const LIST_FILTERS = [['mine', 'Mine'], ['shared', 'Delt med meg'], ['others', 'Andres'], ['combined', 'Felles'], ['seen', 'Sett'], ['want', 'Vil se'], ['all', 'Alle']];
-const listsUi = { items: [], filter: 'mine', sort: 'updated', q: '' };
+const listsUi = { items: [], filter: 'mine', sort: 'updated', q: '', section: 'lists' };
 try {
+	listsUi.section = localStorage.getItem('filmtips_lists_section') === 'ref' ? 'ref' : 'lists';
 	listsUi.filter = localStorage.getItem('filmtips_lists_filter') || 'mine';
 	listsUi.sort = localStorage.getItem('filmtips_lists_sort') || 'updated';
 } catch {}
@@ -79,17 +89,80 @@ function listCollage(posters, empty) {
 		.join('')}</div>`;
 }
 
+function listCard(it) {
+	return `<button ${it.attr} class="flex flex-col justify-start text-left bg-slate-800 plakatkort overflow-hidden hover:ring-2 hover:ring-amber-400 ${it.ring || ''}">
+				${listCollage(it.posters, it.empty)}
+				<div class="p-2">
+					<div class="text-sm font-semibold leading-tight break-words">${it.icon ? `${it.icon} ` : ''}${esc(it.title)}</div>
+					<div class="mt-0.5 text-xs text-slate-400">${it.sub}</div>
+				</div>
+			</button>`;
+}
+function listRowHtml(it) {
+	return `<button ${it.attr} class="${ROW_CLS} w-full text-left hover:bg-slate-700/60 ${it.ring || ''}">
+				<div class="flex h-[4.5rem] w-12 shrink-0 items-center justify-center overflow-hidden bg-slate-700 text-xl text-slate-300">${it.posters[0] ? `<img src="${posterSrc(it.posters[0], 'w92')}" alt="" loading="lazy" class="h-full w-full object-cover" />` : it.empty}</div>
+				<div class="flex min-w-0 flex-1 flex-col justify-center px-3 py-2">
+					<div class="break-words text-sm font-semibold leading-tight">${it.icon ? `${it.icon} ` : ''}${esc(it.title)}</div>
+					<div class="mt-0.5 text-xs text-slate-400">${it.sub}</div>
+				</div>
+				<div class="flex shrink-0 items-center pr-3 text-amber-300">→</div>
+			</button>`;
+}
+const sortListItems = (items) =>
+	listsUi.sort === 'name'
+		? [...items].sort((a, b) => a.title.localeCompare(b.title, 'nb'))
+		: listsUi.sort === 'count'
+			? [...items].sort((a, b) => b.count - a.count)
+			: [...items].sort((a, b) => b.updated.localeCompare(a.updated));
+const catRank = (k) => (LIST_CATEGORIES.includes(k) ? LIST_CATEGORIES.indexOf(k) : LIST_CATEGORIES.length - 1.5); // egne kategorier før «Andre»
+
+// Referanselister: låste lister for alle, gruppert etter kategori (punkt 278)
+function renderRefLists() {
+	const q = listsUi.q.toLowerCase();
+	let items = listsUi.items.filter((it) => it.groups.includes('ref'));
+	const total = items.length;
+	if (q) items = items.filter((it) => textMatch(it.search, q));
+	items = sortListItems(items);
+	$('#lists-status').textContent = items.length ? '' : total ? 'Ingen referanselister passer søket.' : 'Ingen referanselister ennå. Åpne en liste under «Mine lister», trykk «Rediger» og kryss av for «Lås som referanseliste».';
+	const cats = [...new Set(items.map((it) => it.category))].sort((a, b) => catRank(a) - catRank(b) || a.localeCompare(b, 'nb'));
+	const rows = lib.view === 'list';
+	$('#lists-list').className = 'space-y-4';
+	$('#lists-list').innerHTML = cats
+		.map((k) => {
+			const these = items.filter((it) => it.category === k);
+			return `<section><h3 class="mb-2 text-sm font-semibold text-slate-300">${esc(k)} <span class="font-normal text-slate-500">(${these.length})</span></h3>
+				<div class="${rows ? 'flex flex-col rounded-xl overflow-hidden border border-slate-700' : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3'}">${these.map(rows ? listRowHtml : listCard).join('')}</div></section>`;
+		})
+		.join('');
+}
+
 function renderLists() {
+	const ref = listsUi.section === 'ref';
+	document.querySelectorAll('[data-lists-section]').forEach((b) => {
+		const on = b.dataset.listsSection === listsUi.section;
+		b.classList.toggle('bg-amber-400', on);
+		b.classList.toggle('text-slate-900', on);
+		b.classList.toggle('bg-slate-800', !on);
+		b.classList.toggle('text-slate-300', !on);
+	});
+	$('#lists-tools').classList.toggle('hidden', ref);
+	$('#lists-filter').classList.toggle('hidden', ref);
+	$('#lists-feed').classList.toggle('hidden', ref);
+	$('#lists-ref-info').classList.toggle('hidden', !ref);
+	if (ref) {
+		$('#lists-fix').classList.add('hidden');
+		$('#lists-sort').value = listsUi.sort;
+		return renderRefLists();
+	}
+	$('#lists-fix').classList.toggle('hidden', !listsUi.fixCount);
 	$('#lists-filter').innerHTML = LIST_FILTERS.map(
 		([k, label]) => `<button data-lists-filter="${k}" class="rounded-full px-3 py-1 text-xs ${listsUi.filter === k ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300'}">${label}</button>`,
 	).join('');
 	$('#lists-sort').value = listsUi.sort;
 	const q = listsUi.q.toLowerCase();
-	let items = listsUi.items.filter((it) => (listsUi.filter === 'all' ? true : it.groups.includes(listsUi.filter)));
+	let items = listsUi.items.filter((it) => !it.groups.includes('ref') && (listsUi.filter === 'all' ? true : it.groups.includes(listsUi.filter)));
 	if (q) items = items.filter((it) => textMatch(it.search, q));
-	if (listsUi.sort === 'name') items = [...items].sort((a, b) => a.title.localeCompare(b.title, 'nb'));
-	else if (listsUi.sort === 'count') items = [...items].sort((a, b) => b.count - a.count);
-	else items = [...items].sort((a, b) => b.updated.localeCompare(a.updated));
+	items = sortListItems(items);
 	$('#lists-status').textContent = items.length
 		? ''
 		: listsUi.items.length
@@ -100,32 +173,7 @@ function renderLists() {
 	// ☰: listene som rader (liten plakat, navn, eier og antall), samme valg som ellers i appen
 	const rows = lib.view === 'list';
 	$('#lists-list').className = rows ? 'flex flex-col rounded-xl overflow-hidden border border-slate-700' : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3';
-	if (rows) {
-		$('#lists-list').innerHTML = items
-			.map(
-				(it) => `<button ${it.attr} class="${ROW_CLS} w-full text-left hover:bg-slate-700/60 ${it.ring || ''}">
-				<div class="flex h-[4.5rem] w-12 shrink-0 items-center justify-center overflow-hidden bg-slate-700 text-xl text-slate-300">${it.posters[0] ? `<img src="${posterSrc(it.posters[0], 'w92')}" alt="" loading="lazy" class="h-full w-full object-cover" />` : it.empty}</div>
-				<div class="flex min-w-0 flex-1 flex-col justify-center px-3 py-2">
-					<div class="break-words text-sm font-semibold leading-tight">${it.icon ? `${it.icon} ` : ''}${esc(it.title)}</div>
-					<div class="mt-0.5 text-xs text-slate-400">${it.sub}</div>
-				</div>
-				<div class="flex shrink-0 items-center pr-3 text-amber-300">→</div>
-			</button>`,
-			)
-			.join('');
-		return;
-	}
-	$('#lists-list').innerHTML = items
-		.map(
-			(it) => `<button ${it.attr} class="flex flex-col justify-start text-left bg-slate-800 plakatkort overflow-hidden hover:ring-2 hover:ring-amber-400 ${it.ring || ''}">
-				${listCollage(it.posters, it.empty)}
-				<div class="p-2">
-					<div class="text-sm font-semibold leading-tight break-words">${it.icon ? `${it.icon} ` : ''}${esc(it.title)}</div>
-					<div class="mt-0.5 text-xs text-slate-400">${it.sub}</div>
-				</div>
-			</button>`,
-		)
-		.join('');
+	$('#lists-list').innerHTML = items.map(rows ? listRowHtml : listCard).join('');
 }
 
 async function loadLists() {
@@ -151,12 +199,13 @@ async function loadLists() {
 		listsUi.items = [
 			...results.map((l) => {
 				const members = l.members ?? [];
-				const groups = l.username === me ? ['mine'] : members.includes(me) ? ['mine', 'shared'] : ['others'];
+				const groups = l.locked ? ['ref'] : l.username === me ? ['mine'] : members.includes(me) ? ['mine', 'shared'] : ['others'];
 				return {
 					attr: `data-list="${l.id}"`,
 					groups,
+					category: l.category || 'Andre',
 					title: l.title,
-					sub: `av ${esc([l.username, ...members].join(' + '))} · ${filmer(l.item_count)}${l.ranked ? ' · rangert' : ''}`,
+					sub: `${l.locked ? '' : `av ${esc([l.username, ...members].join(' + '))} · `}${filmer(l.item_count)}${l.ranked ? ' · rangert' : ''}`,
 					posters: l.posters,
 					empty: ik('list'),
 					count: l.item_count,
@@ -211,6 +260,7 @@ async function loadLists() {
 				})),
 		);
 		// «Å rette»: egen linje over plakatveggen, synlig uansett filter
+		listsUi.fixCount = fixSum.count;
 		$('#lists-fix').classList.toggle('hidden', !fixSum.count);
 		$('#lists-fix').innerHTML = fixSum.count
 			? `${ik('wrench')} <b>${fixSum.count} ${fixSum.count === 1 ? 'film' : 'filmer'} å rette</b> <span class="text-slate-400">– ble ikke funnet ved import</span> <span class="float-right text-amber-300">→</span>`
@@ -228,6 +278,15 @@ $('#lists-filter').addEventListener('click', (e) => {
 	listsUi.filter = b.dataset.listsFilter;
 	try {
 		localStorage.setItem('filmtips_lists_filter', listsUi.filter);
+	} catch {}
+	renderLists();
+});
+$('#lists-section').addEventListener('click', (e) => {
+	const b = e.target.closest('[data-lists-section]');
+	if (!b) return;
+	listsUi.section = b.dataset.listsSection === 'ref' ? 'ref' : 'lists';
+	try {
+		localStorage.setItem('filmtips_lists_section', listsUi.section);
 	} catch {}
 	renderLists();
 });
@@ -310,6 +369,7 @@ async function openList(id) {
 		listKeys = new Set(items.map((i) => `${i.media_type}:${i.tmdb_id}`));
 		$('#list-head').innerHTML = `
 			<h2 class="text-xl font-bold break-words">${esc(list.title)}</h2>
+			${list.locked ? `<div class="mt-1 text-xs text-amber-300">${ik('lock')} Referanseliste · ${esc(list.category || 'Andre')} · låst, filmene kan merkes men ikke legges til eller fjernes</div>` : ''}
 			<div class="text-sm text-slate-400">av ${esc(list.username)}${members.length ? ` · delt med ${esc(members.join(', '))}` : ''} · ${items.length} ${items.length === 1 ? 'film' : 'filmer'}${list.ranked ? ' · rangert' : ''}</div>
 			${list.description ? `<p class="text-sm text-slate-300 mt-1 break-words">${esc(list.description)}</p>` : ''}
 			${is_owner ? `<div class="mt-3 flex gap-2 overflow-x-auto"><button data-list-edit class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap">${ik('pencil')} Rediger</button><button data-list-share class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap">${ik('handshake')} Samarbeid</button><button data-list-delete class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap text-red-400">${ik('trash-2')} Slett liste</button></div>` : members.includes(me) ? `<div class="mt-3 flex gap-2"><button data-list-leave class="flex-1 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap text-red-400">Forlat listen</button></div>` : ''}
@@ -509,7 +569,7 @@ $('#tab-lists').addEventListener('submit', async (e) => {
 	const errEl = form.querySelector('[data-list-err]');
 	errEl.classList.add('hidden');
 	const f = form.elements; // merk: form.title er attributtet «title», ikke feltet
-	const body = { title: f.title.value, description: f.description.value, ranked: f.ranked.checked };
+	const body = { title: f.title.value, description: f.description.value, ranked: f.ranked.checked, ...(f.locked ? { locked: f.locked.checked, category: f.category.value } : {}) };
 	try {
 		if (form.dataset.listForm) {
 			await api(`/api/lists/${form.dataset.listForm}`, { method: 'PATCH', body: JSON.stringify(body) });
@@ -524,6 +584,12 @@ $('#tab-lists').addEventListener('submit', async (e) => {
 		errEl.textContent = err.message;
 		errEl.classList.remove('hidden');
 	}
+});
+
+// Kategorifeltet vises bare når listen låses
+$('#tab-lists').addEventListener('change', (e) => {
+	const cb = e.target.closest('[data-list-locked]');
+	if (cb) cb.form.querySelector('[data-list-cat]').classList.toggle('hidden', !cb.checked);
 });
 
 $('#tab-lists').addEventListener('click', async (e) => {

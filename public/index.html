@@ -217,7 +217,12 @@
 		<section id="tab-lists" class="hidden">
 			<div id="lists-main">
 				<div id="lists-view">
-					<div class="mb-3">
+					<!-- Underfane: egne lister eller låste referanselister (punkt 278) -->
+					<div id="lists-section" class="mb-3 flex gap-2">
+						<button data-lists-section="lists" class="flex-1 rounded-lg bg-slate-800 text-slate-300 py-2 px-3 text-xs sm:text-sm font-medium"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#list"></use></svg> Mine lister</button>
+						<button data-lists-section="ref" class="flex-1 rounded-lg bg-slate-800 text-slate-300 py-2 px-3 text-xs sm:text-sm font-medium"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#lock"></use></svg> Referanselister</button>
+					</div>
+					<div id="lists-tools" class="mb-3">
 						<div class="flex gap-2">
 							<button id="list-new" class="flex-1 rounded-lg bg-emerald-600 py-3 text-sm font-semibold hover:bg-emerald-500"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#plus"></use></svg> Ny liste</button>
 							<!-- Import for alle: Letterboxd (public/js/letterboxd.js) og IMDb (public/js/imdb.js, punkt 234) i samme meny -->
@@ -267,6 +272,7 @@
 					</div>
 					<!-- «Å rette» vises over plakatveggen uansett filter, når det finnes noe -->
 					<!-- Anbefalinger: egen linje over plakatveggen, alltid synlig (punkt 204) -->
+					<p id="lists-ref-info" class="hidden mb-3 text-xs text-slate-400">Låste lister for oppslag (f.eks. IMDb Top 250). Filmene kan merkes som sett eller vil se, men listen endres ikke. Lås en egen liste med «Rediger» → «Lås som referanseliste».</p>
 					<button id="lists-feed" class="mb-3 w-full rounded-lg border border-amber-400/40 bg-slate-800 px-3 py-2 text-left text-sm text-slate-200 hover:ring-2 hover:ring-amber-400"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#star"></use></svg> <b>Anbefalinger</b> <span class="text-slate-400">– filmer vi anbefaler hverandre</span> <span class="float-right text-amber-300">→</span></button>
 					<button id="lists-fix" class="hidden mb-3 w-full rounded-lg border border-rose-400/50 bg-slate-800 px-3 py-2 text-left text-sm text-slate-200 hover:ring-2 hover:ring-amber-400"></button>
 					<p id="lists-status" class="text-slate-400 text-sm"></p>
