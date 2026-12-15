@@ -26,6 +26,7 @@ export const STORES: Record<string, string> = {
 	'bfi.org.uk': 'BFI',
 	'shop.bfi.org.uk': 'BFI',
 	'mastersofcinema.org': 'Masters of Cinema',
+	'blu-ray.com': 'Blu-ray.com',
 }
 const bare = (host: string) => host.toLowerCase().replace(/^www\./, '')
 const SHOPIFY_PATH = /^(?:\/[a-z]{2}(?:-[a-z]{2})?)?(?:\/collections\/[^/]+)?\/products\/([a-z0-9][a-z0-9-]*)/i
@@ -54,7 +55,7 @@ export function storeLinkIn(note: string | null): URL | null {
 }
 export const labelFor = (u: URL) => STORES[bare(u.hostname)] ?? bare(u.hostname)
 
-export type ShopInfo = Partial<Record<'description' | 'discs' | 'extras' | 'years' | 'country' | 'cert' | 'region' | 'catalog' | 'barcode' | 'released' | 'limited', string>>
+export type ShopInfo = Partial<Record<'description' | 'discs' | 'specs' | 'extras' | 'years' | 'country' | 'cert' | 'region' | 'catalog' | 'barcode' | 'released' | 'limited', string>>
 
 export const unHtml = (s: string) =>
 	s
@@ -197,6 +198,10 @@ export function isoDate(v: string): string | undefined {
 	m = /^(\d{1,2})(?:st|nd|rd|th)? ([a-z]+),? (\d{4})$/i.exec(v)
 	const mon = m ? MONTHS.indexOf(m[2].slice(0, 3).toLowerCase()) : -1
 	if (m && mon >= 0) return `${m[3]}-${String(mon + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`
+	// Amerikansk rekkefølge: «Nov 16, 2021»
+	m = /^([a-z]+)\.? (\d{1,2}),? (\d{4})$/i.exec(v)
+	const mo = m ? MONTHS.indexOf(m[1].slice(0, 3).toLowerCase()) : -1
+	if (m && mo >= 0) return `${m[3]}-${String(mo + 1).padStart(2, '0')}-${m[2].padStart(2, '0')}`
 	return undefined
 }
 
@@ -260,7 +265,101 @@ export function parsePage(lines: string[], desc = ''): ShopInfo {
 	return info
 }
 
-export type Product = { title: string; info: ShopInfo; images: string[] }
+export type Product = { title: string; info: ShopInfo; images: string[]; label?: string; format?: string; edition?: string }
+
+// ---------- blu-ray.com (punkt 384) ----------
+// Eieren 2026-12-15: «Bluray.com linken på Mulholland drive ble veldig rotete». Siden er en database, ikke en butikk, og
+// har både anmeldelse, brukerkarakterer og menyer, så den leses for seg: undertittelen («DigiPack / 4K Ultra HD + Blu-ray»,
+// «Criterion | 2001 | 147 min | Rated R | Nov 16, 2021»), handlingen, faktaboksen (Video, Audio, Subtitles, Discs,
+// Packaging, Playback), ekstramaterialet fra anmeldelsen og omslagene (front, back, slip, slipback).
+const WORDS: Record<string, number> = { single: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 }
+export function parseBluray(html: string, id: string): Product {
+	const lines = pageLines(html)
+	const title = meta(html, 'og:title') || lines[0] || ''
+	const info: ShopInfo = {}
+	// Undertittelen: «<pakning> / <format>», «<studio>», «| <år>», «| <min>», «| Rated X | <dato>» (delt over flere linjer)
+	const y = lines.findIndex((l) => /^\|\s*\d{4}$/.test(l))
+	let label: string | undefined
+	let pack = ''
+	if (y > 0) {
+		label = lines[y - 1] || undefined
+		pack = /\//.test(lines[y - 2] ?? '') ? lines[y - 2] : ''
+		const parts: string[] = []
+		for (let i = y; i < y + 6 && /^\|/.test(lines[i] ?? ''); i++) parts.push(...lines[i].split('|').map((x) => x.trim()).filter(Boolean))
+		const year = parts.find((x) => /^\d{4}$/.test(x))
+		if (year) info.years = year
+		const cert = parts.find((x) => /^Rated |^Unrated|^Not rated/i.test(x))
+		if (cert) info.cert = cert.replace(/^Rated /, '')
+		const date = parts.map((x) => isoDate(x)).find(Boolean)
+		if (date) info.released = date
+	}
+	// Faktaboksen: overskrift og linjene under til neste overskrift. «(less)» og duplikater (kort/lang liste) fjernes.
+	const HEADS = ['Video', 'Audio', 'Subtitles', 'Discs', 'Packaging', 'Playback', 'Price']
+	const start = lines.findIndex((l, i) => l === 'Video' && lines.slice(i, i + 40).includes('Playback'))
+	const box: Record<string, string[]> = {}
+	if (start >= 0) {
+		let cur = ''
+		for (const l of lines.slice(start, start + 120)) {
+			if (HEADS.includes(l)) {
+				if (l === 'Price') break
+				cur = l
+				box[cur] = []
+				continue
+			}
+			if (/^\(?\s*(less|more)\s*\)?$|^\)$/.test(l)) continue
+			const v = l.replace(/\s*\(\s*(less|more)\s*\)?$/, '').trim()
+			if (cur && v && !box[cur].includes(v)) box[cur].push(v)
+		}
+	}
+	const specs = ['Video', 'Audio', 'Subtitles'].filter((k) => box[k]?.length).map((k) => `${k === 'Video' ? 'Bilde' : k === 'Audio' ? 'Lyd' : 'Undertekster'}: ${box[k].join('; ')}`)
+	if (box.Packaging?.length) specs.push(`Emballasje: ${box.Packaging.join(', ')}`)
+	if (specs.length) info.specs = specs.join('\n').slice(0, 2000)
+	const discs = box.Discs?.find((d) => /disc set|single disc/i.test(d))
+	const n = discs && (/(\d+)-disc/i.exec(discs)?.[1] ?? WORDS[/^(\w+)[- ]disc/i.exec(discs)?.[1]?.toLowerCase() ?? ''])
+	if (n) info.discs = String(n)
+	if (box.Playback?.length) info.region = box.Playback.map((p) => p.replace(/^(4K|2K) Blu-ray: /, '$1: ').replace(/Region /, '').replace(/\s*\(.*$/, '')).join(', ').slice(0, 20)
+	// Handlingen: «Tittel» + «(år)», så blu-ray.com sitt sammendrag av anmeldelsen, så handlingen til «For more about …»
+	const head = lines.findIndex((l, i) => /^\(\d{4}\)$/.test(l) && i > 0 && lines[i + 1]?.length > 40)
+	if (head >= 0) {
+		const end = lines.findIndex((l, i) => i > head && /^(For more about|Director:|Starring:)/.test(l))
+		const body = lines.slice(head + 1, end > head ? Math.min(end, head + 8) : head + 3)
+		const plot = body.length > 1 ? body.slice(1) : body
+		if (plot.join('').length > 40) info.description = plot.join('\n\n').slice(0, LIM.description)
+	}
+	// Ekstramaterialet fra anmeldelsen: punktene (<li>) i delen «…, Special Features and Extras»
+	const sec = /Special Features and Extras<\/h3>([\s\S]*?)(?:<div id="movie_review_overall"|Overall Score and Recommendation)/i.exec(html)?.[1]
+	if (sec) {
+		const clean = (t: string) =>
+			unHtml(t.replace(/<script[\s\S]*?<\/script>|<noscript[\s\S]*?<\/noscript>/gi, '').replace(/\s*\n\s*/g, ' '))
+				.split('\n')
+				.map((l) => l.replace(/\s+/g, ' ').replace(/\s+([.,;:)])/g, '$1').trim())
+				.filter(Boolean)
+		// Punktene og plateoverskriftene («4K BLU-RAY DISC», «BLU-RAY DISC») i rekkefølge
+		const items = [...sec.matchAll(/<li[^>]*>([\s\S]*?)(?=<li[^>]*>|<\/ul>)|<u>([^<]*\bDIS[CK]\b[^<]*)/gi)].map((m) =>
+			m[2] ? [m[2].replace(/\s+/g, ' ').trim().toUpperCase()] : clean(m[1]).map((l) => l.replace(/^\*\s*/, '')),
+		)
+		const out: string[] = []
+		for (const it of items.length ? items : [clean(sec)]) {
+			const [first, ...rest] = it
+			if (!first) continue
+			out.push(rest.length ? first.replace(/\s*-$/, ':') : first, ...rest.map((l) => '  ' + l))
+		}
+		const cut = out.map((l) => (l.length > 1200 ? l.slice(0, 1197).replace(/\s+\S*$/, '') + ' …' : l))
+		if (cut.length) info.extras = cut.join('\n').slice(0, LIM.extras)
+	}
+	const imgs = ['front', 'back', 'slip', 'slipback']
+		.map((k) => `https://images.static-bluray.com/movies/covers/${id}_${k}.jpg`)
+		.filter((u) => html.includes(u))
+	if (!imgs.length) {
+		const og = meta(html, 'og:image')
+		if (og) imgs.push(og)
+	}
+	const fmtTxt = pack.split('/').pop()?.trim() ?? ''
+	const format = /4K/i.test(fmtTxt || title) ? (/Blu-ray/i.test(fmtTxt) ? '4K UHD|Blu-ray' : '4K UHD') : /DVD/i.test(fmtTxt) && !/Blu-ray/i.test(fmtTxt) ? 'DVD' : 'Blu-ray'
+	const packName = pack.split('/')[0]?.trim()
+	const fmtName = format === '4K UHD|Blu-ray' ? '4K UHD + Blu-ray' : format
+	return { title, info, images: imgs, label, format, edition: packName ? `${packName} (${fmtName})` : fmtName }
+}
 
 async function get(url: string, accept: string) {
 	const res = await fetch(url, { headers: { accept, 'user-agent': SHOP_UA }, redirect: 'follow' })
@@ -321,6 +420,8 @@ export async function fetchProduct(u: URL): Promise<Product> {
 		return { title, info, images }
 	}
 	const html = await (await get(u.toString(), 'text/html')).text()
+	const br = bare(u.hostname) === 'blu-ray.com' && /\/(\d+)\/?$/.exec(u.pathname)
+	if (br) return parseBluray(html, br[1])
 	const ld = ldProducts(html)[0]
 	let title = String(ld?.name ?? '') || meta(html, 'og:title').replace(/\s*[|–-]\s*[^|–-]+$/, '')
 	let desc = ld?.description ? decode(String(ld.description)) : ''

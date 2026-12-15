@@ -536,7 +536,7 @@ async function applyProduct(c: Ctx, e: Edition, p: Product, opt: { text: boolean
 	}
 	return { filled, saved }
 }
-const SHOP_FIELDS = ['extras', 'years', 'country', 'cert', 'region', 'discs', 'catalog', 'barcode', 'released', 'limited']
+const SHOP_FIELDS = ['specs', 'extras', 'years', 'country', 'cert', 'region', 'discs', 'catalog', 'barcode', 'released', 'limited']
 
 app.post('/api/library/shop-import', async (c) => {
 	const owner = await myLib(c)
@@ -585,7 +585,7 @@ app.post('/api/library/shop-preview', async (c) => {
 	if (!u) return c.json({ error: 'Lim inn en produktlenke som begynner med https://' }, 400)
 	try {
 		const p = await fetchProduct(u)
-		return c.json({ ok: true, url: u.toString(), title: p.title, label: labelFor(u), ...guessEdition(p.title, false), info: p.info, images: p.images.slice(0, 6) })
+		return c.json({ ok: true, url: u.toString(), title: p.title, label: p.label ?? labelFor(u), ...guessEdition(p.title, false), ...(p.format ? { format: p.format, edition: p.edition } : {}), info: p.info, images: p.images.slice(0, 6) })
 	} catch (err) {
 		return c.json({ error: `Kunne ikke hente siden: ${(err as Error).message}` }, 502)
 	}
