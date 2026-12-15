@@ -1,5 +1,7 @@
 # Flytteplan: fra Cloudflare til egen server (f.eks. VPS hos Gigahost)
 
+**Oppdatert kartlegging og plan (2026-12-15):** se [portabilitet.md](portabilitet.md). Tabellen under er fra 2026-12-09 og mangler bildebøtta `IMAGES`, chatten (Durable Object) og nattjobben for IMDb.
+
 Skrevet 2026-12-09 etter spørsmål fra eieren («ikke nå, men kanskje senere»). **Ingenting er gjort ennå.** Planen beskriver hva som må til, så neste økt kan starte direkte. Sjekk koden mot planen før start; tallene under gjelder 2026-12-09.
 
 ## Kort svar
