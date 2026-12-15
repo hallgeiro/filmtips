@@ -32,6 +32,8 @@ import leggTil from './ruter/legg-til'
 import sikkerhetskopi, { nightlyBackup } from './ruter/sikkerhetskopi'
 import sjangre from './ruter/sjangre'
 import tagger from './ruter/tagger'
+import imdb from './ruter/imdb'
+import { IMDB_CRON, nightlyImdb } from './felles/imdb'
 
 export { ChatRoom }
 
@@ -82,10 +84,13 @@ app.route('/', leggTil)
 app.route('/', sikkerhetskopi)
 app.route('/', sjangre)
 app.route('/', tagger)
+app.route('/', imdb)
 
 app.notFound((c) => (c.req.path.startsWith('/api/') ? c.json({ error: 'Ikke funnet' }, 404) : c.env.ASSETS.fetch(c.req.raw)))
 
 export default {
 	fetch: app.fetch,
-	scheduled: (_event: ScheduledEvent, env: Bindings, ctx: ExecutionContext) => ctx.waitUntil(nightlyBackup(env)),
+	// To nattjobber (wrangler.jsonc): sikkerhetskopi 17 2 * * * og IMDb-karakterer 41 4 * * * (punkt 295)
+	scheduled: (event: ScheduledEvent, env: Bindings, ctx: ExecutionContext) =>
+		ctx.waitUntil(event.cron === IMDB_CRON ? nightlyImdb(env) : nightlyBackup(env)),
 }
