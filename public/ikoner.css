@@ -105,3 +105,12 @@
 		text-decoration: none;
 	}
 }
+
+/*
+ * Bredere side på PC (punkt 347, designforslag F8): fra 1024 px er appen 1152 px bred (før 768 px), og
+ * plakatrutenettene (grid-cols-2 sm:grid-cols-3) får 5 kolonner, så man ser flere filmer uten å rulle.
+ */
+@media (min-width: 1024px) {
+	#app.max-w-3xl { max-width: 72rem; }
+	#app .grid.grid-cols-2.sm\:grid-cols-3 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
