@@ -1,4 +1,5 @@
 // Flere utgaver av samme film (punkt 348): utgavene under en bibliotekrad, sammendraget i library og tilgang.
+import { SELF } from 'cloudflare:test'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { api, DB, lagSkjema, loggInn } from './hjelp'
 
@@ -172,6 +173,45 @@ describe('Box set-filter i Bibliotek (punkt 357)', () => {
 		expect(titles).toContain('The Insect Woman 2')
 		expect(titles).not.toContain('Pigs 2') // tatt ut igjen
 		expect(titles).not.toContain('Nadja')
+	})
+})
+
+describe('bilder av utgaver og box set (punkt 358)', () => {
+	const last = (eid: number, kind: string, cookie: string, type = 'image/jpeg', body: Uint8Array = new Uint8Array([0xff, 0xd8, 0xff, 1, 2, 3])) =>
+		SELF.fetch(`https://filmtips.test/api/library/editions/${eid}/images?kind=${kind}`, { method: 'POST', headers: { 'content-type': type, cookie, 'cf-connecting-ip': '10.255.255.1' }, body })
+	let eid = 0
+	beforeAll(async () => {
+		const insect = (await DB.prepare(`SELECT id FROM library WHERE tmdb_id = 201`).first<number>('id'))!
+		eid = (await api(`/api/library/${insect}/editions`, { cookie: roy })).data.editions[0].id
+	})
+
+	it('forside, bakside og andre; ny forside erstatter den gamle', async () => {
+		expect((await last(eid, 'front', roy)).status).toBe(200)
+		await new Promise((r) => setTimeout(r, 5))
+		expect((await last(eid, 'front', roy)).status).toBe(200)
+		expect((await last(eid, 'back', roy)).status).toBe(200)
+		expect((await last(eid, 'other', roy)).status).toBe(200)
+		const r = await last(eid, 'other', roy, 'image/png')
+		const imgs = ((await r.json()) as any).images
+		expect(imgs.map((i: any) => i.kind)).toEqual(['front', 'back', 'other', 'other'])
+		const insect = (await DB.prepare(`SELECT id FROM library WHERE tmdb_id = 201`).first<number>('id'))!
+		const ed = (await api(`/api/library/${insect}/editions`, { cookie: daniel })).data.editions.find((e: any) => e.id === eid)
+		expect(ed.images).toHaveLength(4)
+		const bilde = await SELF.fetch(`https://filmtips.test${ed.images[0].url}`, { headers: { cookie: daniel, 'cf-connecting-ip': '10.255.255.1' } })
+		expect(bilde.status).toBe(200)
+		expect(bilde.headers.get('content-type')).toBe('image/jpeg')
+		expect(new Uint8Array(await bilde.arrayBuffer())[0]).toBe(0xff)
+	})
+
+	it('bare eieren, bare bilder, og sletting', async () => {
+		expect((await last(eid, 'front', daniel)).status).toBe(403)
+		expect((await last(eid, 'front', roy, 'text/html')).status).toBe(400)
+		expect((await last(eid, 'side', roy)).status).toBe(400)
+		const insect = (await DB.prepare(`SELECT id FROM library WHERE tmdb_id = 201`).first<number>('id'))!
+		const ed = (await api(`/api/library/${insect}/editions`, { cookie: roy })).data.editions.find((e: any) => e.id === eid)
+		expect((await api(ed.images[1].url, { method: 'DELETE', cookie: daniel })).status).toBe(403)
+		const d = await api(ed.images[1].url, { method: 'DELETE', cookie: roy })
+		expect(d.data.images.map((i: any) => i.kind)).toEqual(['front', 'other', 'other'])
 	})
 })
 

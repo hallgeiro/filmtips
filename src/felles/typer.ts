@@ -10,6 +10,7 @@ export type Bindings = {
 	USERS: string
 	INITIALS?: string
 	BACKUP?: R2Bucket // R2-bøtta filmtips-backup: nattlige sikkerhetskopier
+	IMAGES?: R2Bucket // R2-bøtta filmtips-bilder: bilder av utgaver og box set (punkt 358)
 	CHAT: DurableObjectNamespace // chatten (punkt 187), se src/chat.ts
 	CF_VERSION_METADATA?: { id: string; tag?: string; timestamp?: string } // versjonen som kjører (punkt 160)
 }

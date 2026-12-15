@@ -11,6 +11,7 @@ const app = new Hono<{ Bindings: Bindings }>()
 // `library.formats` og `library.distributor` holdes som et sammendrag av utgavene, så merker og filtre virker som før.
 
 export type BoxFilm = { library_id: number; title: string; year: number; tmdb_id: number | null; media_type: string; poster_path: string | null }
+export type EditionImage = { name: string; kind: 'front' | 'back' | 'other'; url: string }
 export type Edition = {
 	id: number
 	library_id: number
@@ -27,6 +28,7 @@ export type Edition = {
 	extras: string | null
 	note: string | null
 	added_date: string | null
+	images?: EditionImage[] // bilder i R2 (punkt 358)
 	films?: BoxFilm[] // box set (punkt 354): filmen utgaven står under først, så de andre i rekkefølge
 }
 
@@ -130,6 +132,7 @@ export async function editionsFor(c: Ctx, libId: number): Promise<Edition[]> {
 	}
 	const all = [...own, ...linked]
 	await attachFilms(c, all)
+	await attachImages(c, all)
 	return all
 }
 
@@ -239,7 +242,9 @@ async function setBoxFilms(c: Ctx, row: { id: number; library_id: number }, ids:
 		)
 			.bind(JSON.stringify(added), row.id)
 			.all<{ id: number; format: string }>()
-		const gone = blank.filter((b) => b.format.split('|').every((f) => boxFmt.includes(f)))
+		const covered = blank.filter((b) => b.format.split('|').every((f) => boxFmt.includes(f)))
+		const gone: typeof covered = []
+		for (const b of covered) if (!(await listImages(c, b.id)).length) gone.push(b) // utgaver med bilder beholdes
 		if (gone.length) await c.env.DB.batch(gone.map((b) => c.env.DB.prepare(`DELETE FROM library_editions WHERE id = ?`).bind(b.id)))
 	}
 	await syncAll(c, [row.library_id, ...before, ...wanted])
@@ -345,6 +350,7 @@ app.delete('/api/library/editions/:eid', async (c) => {
 		c.env.DB.prepare(`DELETE FROM edition_films WHERE edition_id = ?`).bind(row.id),
 		c.env.DB.prepare(`DELETE FROM library_editions WHERE id = ?`).bind(row.id),
 	])
+	await deleteImages(c, row.id)
 	await syncAll(c, [row.library_id, ...members])
 	return c.json({ ok: true, editions: await editionsFor(c, row.library_id) })
 })
@@ -354,6 +360,8 @@ app.delete('/api/library/editions/:eid', async (c) => {
 export async function removeEditionFormat(c: Ctx, libId: number, format: string | null) {
 	try {
 		if (!format) {
+			const own = (await c.env.DB.prepare(`SELECT id FROM library_editions WHERE library_id = ?`).bind(libId).all<{ id: number }>()).results
+			for (const e of own) await deleteImages(c, e.id)
 			// Box set filmen står i, mister filmen; box set som står under filmen, forsvinner med den (punkt 354)
 			await c.env.DB.batch([
 				c.env.DB.prepare(`DELETE FROM edition_films WHERE library_id = ?1 OR edition_id IN (SELECT id FROM library_editions WHERE library_id = ?1)`).bind(libId),
@@ -370,8 +378,89 @@ export async function removeEditionFormat(c: Ctx, libId: number, format: string 
 					? c.env.DB.prepare(`UPDATE library_editions SET format = ? WHERE id = ?`).bind(left.join('|'), r.id)
 					: c.env.DB.prepare(`DELETE FROM library_editions WHERE id = ?`).bind(r.id)
 			})
+		for (const r of rows) if (r.format.split('|').every((f) => !f || f === format)) await deleteImages(c, r.id) // bildene til utgaver som slettes
 		if (stmts.length) await c.env.DB.batch(stmts)
 	} catch {}
 }
+
+// ---------- Bilder av utgaver og box set (punkt 358) ----------
+// Eieren 2026-12-15: «Må også få mulighet til å legge inn bilder av bokssettene, framme, bak og andre». Bildene ligger i
+// R2-bøtta filmtips-bilder (binding IMAGES) som `utgaver/<utgave-id>/<type>-<tid>.jpg`; ingen D1-tabell. Forside og bakside
+// finnes én av (et nytt bilde erstatter det gamle), «andre» kan være flere. Nettleseren gjør bildet mindre før opplasting.
+const IMG_KINDS = ['front', 'back', 'other'] as const
+const MAX_IMG_BYTES = 3_000_000
+const MAX_IMAGES = 12
+const imgPrefix = (eid: number) => `utgaver/${eid}/`
+const IMG_NAME = /^(front|back|other)-\d{10,16}\.(jpg|png|webp)$/
+const IMG_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
+
+async function listImages(c: Ctx, eid: number): Promise<EditionImage[]> {
+	if (!c.env.IMAGES) return []
+	const { objects } = await c.env.IMAGES.list({ prefix: imgPrefix(eid) })
+	return objects
+		.map((o) => o.key.slice(imgPrefix(eid).length))
+		.filter((n) => IMG_NAME.test(n))
+		.sort((a, b) => IMG_KINDS.indexOf(a.split('-')[0] as any) - IMG_KINDS.indexOf(b.split('-')[0] as any) || a.localeCompare(b))
+		.map((name) => ({ name, kind: name.split('-')[0] as EditionImage['kind'], url: `/api/library/edition-images/${eid}/${name}` }))
+}
+async function attachImages(c: Ctx, eds: Edition[]) {
+	if (!c.env.IMAGES) return
+	await Promise.all(
+		eds.map(async (e) => {
+			const imgs = await listImages(c, e.id).catch(() => [])
+			if (imgs.length) e.images = imgs
+		}),
+	)
+}
+async function deleteImages(c: Ctx, eid: number) {
+	if (!c.env.IMAGES) return
+	const keys = (await c.env.IMAGES.list({ prefix: imgPrefix(eid) }).catch(() => ({ objects: [] as R2Object[] }))).objects.map((o) => o.key)
+	if (keys.length) await c.env.IMAGES.delete(keys).catch(() => {})
+}
+
+// Last opp et bilde: rå bildedata i kroppen, ?kind=front|back|other
+app.post('/api/library/editions/:eid/images', async (c) => {
+	if (!c.env.IMAGES) return c.json({ error: 'Bildelagring er ikke satt opp' }, 500)
+	const row = await editionRow(c, idOf(c.req.param('eid')))
+	if (!row) return c.json({ error: 'Fant ikke utgaven' }, 404)
+	const denied = await libRowDenied(c, row.library_id)
+	if (denied) return denied
+	const kind = c.req.query('kind') ?? ''
+	if (!(IMG_KINDS as readonly string[]).includes(kind)) return c.json({ error: 'Velg forside, bakside eller annet bilde' }, 400)
+	const type = (c.req.header('content-type') ?? '').split(';')[0].trim()
+	const ext = IMG_TYPES[type]
+	if (!ext) return c.json({ error: 'Bruk JPEG, PNG eller WebP' }, 400)
+	const buf = await c.req.arrayBuffer()
+	if (!buf.byteLength) return c.json({ error: 'Tomt bilde' }, 400)
+	if (buf.byteLength > MAX_IMG_BYTES) return c.json({ error: 'Bildet er for stort (maks 3 MB)' }, 400)
+	const now = await listImages(c, row.id)
+	const replace = kind === 'other' ? [] : now.filter((i) => i.kind === kind)
+	if (now.length - replace.length >= MAX_IMAGES) return c.json({ error: `Maks ${MAX_IMAGES} bilder per utgave` }, 400)
+	await c.env.IMAGES.put(`${imgPrefix(row.id)}${kind}-${Date.now()}.${ext}`, buf, { httpMetadata: { contentType: type } })
+	if (replace.length) await c.env.IMAGES.delete(replace.map((i) => imgPrefix(row.id) + i.name))
+	return c.json({ ok: true, images: await listImages(c, row.id) })
+})
+
+// Vis et bilde (alle med tilgang til Bibliotek)
+app.get('/api/library/edition-images/:eid/:name', async (c) => {
+	const eid = idOf(c.req.param('eid'))
+	const name = c.req.param('name')
+	if (!c.env.IMAGES || eid <= 0 || !IMG_NAME.test(name)) return c.json({ error: 'Ikke funnet' }, 404)
+	const obj = await c.env.IMAGES.get(imgPrefix(eid) + name)
+	if (!obj) return c.json({ error: 'Ikke funnet' }, 404)
+	// Navnet har tiden i seg og endres aldri, så bildet kan hurtigbufres lenge
+	return new Response(obj.body, { headers: { 'content-type': obj.httpMetadata?.contentType ?? 'image/jpeg', 'cache-control': 'private, max-age=31536000, immutable' } })
+})
+
+// Slett et bilde
+app.delete('/api/library/edition-images/:eid/:name', async (c) => {
+	const row = await editionRow(c, idOf(c.req.param('eid')))
+	const name = c.req.param('name')
+	if (!row || !IMG_NAME.test(name)) return c.json({ error: 'Fant ikke bildet' }, 404)
+	const denied = await libRowDenied(c, row.library_id)
+	if (denied) return denied
+	await c.env.IMAGES?.delete(imgPrefix(row.id) + name)
+	return c.json({ ok: true, images: await listImages(c, row.id) })
+})
 
 export default app
