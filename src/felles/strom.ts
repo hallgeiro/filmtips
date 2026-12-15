@@ -1,3 +1,5 @@
+import { allIds, idsOf, parseLabels } from './sjangergrupper'
+
 // Strømmekatalog (punkt 222): hele utvalget til én strømmetjeneste i Norge, fra TMDB discover (data fra JustWatch).
 // Filmer og TV-serier (punkt 243) hentes og lagres hver for seg.
 // Rene hjelpere uten nettverk, så de kan testes: hvilke tjenester som vises først, og parametrene til discover.
@@ -16,8 +18,6 @@ export const TMDB_TV_GENRES: Record<number, string> = {
 }
 export type Kind = 'movie' | 'tv'
 export const KINDS: Kind[] = ['movie', 'tv']
-// Alle sjanger-id-ene for de valgte typene (film og/eller TV), til «bare disse sjangrene» (punkt 322)
-export const genreIdsOf = (kinds: Kind[]) => [...new Set(kinds.flatMap((k) => Object.keys(k === 'tv' ? TMDB_TV_GENRES : TMDB_GENRES).map(Number)))]
 export const genreNameOf = (kind: Kind, id: number) => (kind === 'tv' ? TMDB_TV_GENRES : TMDB_GENRES)[id]
 
 // Originalspråk man kan velge (ISO 639-1, som TMDB bruker). Navnene lages i nettleseren (Intl.DisplayNames).
@@ -99,6 +99,19 @@ export type CatalogRow = {
 
 // Ett treff fra discover som rad i stream_titles. Tittelen vises som i søket: engelsk, eller original for nordiske titler.
 // TV-serier har name, original_name og first_air_date i stedet for title, original_title og release_date.
+// SQL for «bare disse sjangrene» (punkt 322/327) på stream_titles c: per type minst én av de valgte gruppenes TMDB-id-er og
+// ingen id fra de andre gruppene. Id-er som ikke hører til noen gruppe (f.eks. TV Movie), teller ikke. Typer der ingen
+// av de valgte gruppene finnes (Skrekk for TV), gir ingen treff.
+export function onlySql(only: string[], kinds: Kind[]): string {
+	const part = (k: Kind) => {
+		const allowed = [...new Set(only.flatMap((l) => idsOf(l, k)))]
+		if (!allowed.length) return ''
+		const forbidden = allIds(k).filter((id) => !allowed.includes(id))
+		return `(c.media_type = '${k}' AND (${allowed.map((id) => `c.genre_ids LIKE '%|${id}|%'`).join(' OR ')})${forbidden.map((id) => ` AND c.genre_ids NOT LIKE '%|${id}|%'`).join('')})`
+	}
+	return `(${kinds.map(part).filter(Boolean).join(' OR ') || '0'})`
+}
+
 export function catalogRow(r: any, kind: Kind = 'movie'): CatalogRow | null {
 	if (!Number.isInteger(r?.id) || r.id <= 0) return null
 	const tv = kind === 'tv'
@@ -129,8 +142,9 @@ export function catalogRow(r: any, kind: Kind = 'movie'): CatalogRow | null {
 // sjangre, språk, sortering, skjul sette, en person (TMDB-id), ord i tittelen (punkt 276) og hvor langt man har bladd.
 // Sjangre (punkt 301): genre = sjangre som må være med (kommaseparert, alle må finnes på tittelen), no_genre = sjangre som
 // ikke får være med. Bare sjangre som finnes for de valgte typene (film/TV) godtas, høyst 20 av hver.
-// only (punkt 322) = én sjangerliste: bare titler der alle sjangrene er blant de avkryssede.
-export type StreamQuery = { providers: number[]; kinds: Kind[]; genres: number[]; without: number[]; only: number[]; lang: string | null; sort: StreamSort; hideSeen: boolean; person: number | null; title: string[][]; offset: number }
+// only (punkt 322, med de felles sjangrene fra punkt 327) = én sjangerliste: bare titler der alle sjangrene er blant de
+// avkryssede. Verdiene er etikettene i src/felles/sjangergrupper.ts («Action og eventyr»).
+export type StreamQuery = { providers: number[]; kinds: Kind[]; genres: number[]; without: number[]; only: string[]; lang: string | null; sort: StreamSort; hideSeen: boolean; person: number | null; title: string[][]; offset: number }
 export function streamQuery(q: Record<string, string | undefined>): StreamQuery | null {
 	const providers = [...new Set((q.providers ?? q.provider ?? '').split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 20)
 	if (!providers.length) return null
@@ -146,7 +160,7 @@ export function streamQuery(q: Record<string, string | undefined>): StreamQuery 
 		kinds,
 		genres,
 		without,
-		only: genreList(q.only),
+		only: parseLabels(q.only),
 		lang: q.lang && STREAM_LANGS.includes(q.lang) ? q.lang : null,
 		sort: (STREAM_SORTS as readonly string[]).includes(q.sort ?? '') ? (q.sort as StreamSort) : 'popular',
 		hideSeen: q.hide_seen === '1',

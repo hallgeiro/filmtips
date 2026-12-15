@@ -52,3 +52,23 @@ describe('sjangre → tagger', () => {
 		expect(r.data.genres).toEqual(['Drama'])
 	})
 })
+
+describe('felles sjangre (punkt 327)', () => {
+	it('navn fra TMDB, CLZ og TV havner i sin gruppe, ukjente beholdes', async () => {
+		const { groupLabels, groupOfId, knownGroups, storedName } = await import('../src/felles/sjangergrupper')
+		expect(groupLabels('Action | Adventure | Thriller | Mystery | Egen')).toEqual(['Action og eventyr', 'Krim og thriller', 'Egen'])
+		expect(knownGroups('Silent | Kids')).toEqual(['Barn og familie'])
+		expect(groupOfId('tv', 10759)).toBe('Action og eventyr')
+		expect(groupOfId('movie', 10770)).toBeUndefined() // TV Movie er ingen sjanger
+		expect(storedName('Krim og thriller')).toBe('Crime')
+		expect(storedName('Thriller')).toBe('Thriller')
+	})
+
+	it('en undersjanger som blir tagg, gir filmen gruppens sjanger i stedet', async () => {
+		const { stripGenres } = await import('../src/felles/sjangre')
+		const rules = [{ genre: 'Film Noir', tag: 'Film noir' }, { genre: 'Silent', tag: 'Stumfilm' }]
+		expect(stripGenres('Film Noir | Drama', rules)).toEqual({ genres: 'Crime | Drama', tags: ['Film noir'] })
+		expect(stripGenres('Crime | Film Noir', rules)).toEqual({ genres: 'Crime', tags: ['Film noir'] })
+		expect(stripGenres('Silent | Comedy', rules)).toEqual({ genres: 'Comedy', tags: ['Stumfilm'] })
+	})
+})

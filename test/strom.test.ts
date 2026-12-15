@@ -133,10 +133,17 @@ describe('Stream', () => {
 			])
 			const ids = async (q: string) => (await api(`/api/stream?providers=9&sort=old&lang=fi&${q}`, { cookie: daniel })).data.results.map((m: any) => m.id)
 			expect(await ids('')).toEqual([3001, 3002])
-			expect(await ids('only=18')).toEqual([])
-			expect(await ids('only=18,35')).toEqual([3001])
-			expect(await ids('only=18,35,28')).toEqual([3001])
-			expect(streamQuery({ providers: '8', kinds: 'tv', only: '10762,28,16' })).toMatchObject({ only: [10762, 16] })
+			// De felles sjangrene (punkt 327) som verdier
+			expect(await ids('only=Drama')).toEqual([])
+			expect(await ids('only=Drama,Komedie')).toEqual([3001])
+			expect(await ids('only=Drama,Komedie,Western')).toEqual([3001])
+			// Sjangre rettet i filmvinduet går foran katalogen
+			await DB.prepare(`INSERT INTO genre_edits (media_type, tmdb_id, genres, edited_by) VALUES ('movie', 3002, 'Drama | Police', 'Roy'), ('movie', 3001, 'Comedy', 'Roy')`).run()
+			expect(await ids('only=Drama')).toEqual([])
+			expect(await ids('only=Drama,Krim og thriller')).toEqual([3002])
+			expect(await ids('only=Komedie')).toEqual([3001])
+			await DB.prepare(`DELETE FROM genre_edits`).run()
+			expect(streamQuery({ providers: '8', kinds: 'tv', only: 'skrekk,Barn og familie,xx,Thriller' })).toMatchObject({ only: ['Skrekk', 'Barn og familie', 'Krim og thriller'] })
 		})
 
 		it('flere tjenester samtidig: hver film én gang, med tjenestene den ligger på', async () => {

@@ -47,12 +47,13 @@ describe('tagger', () => {
 		expect((await api(`/api/library?owner=Roy&genre=Horror&tag=${tag}`, { cookie: roy })).data.results).toEqual([])
 		// Med taggen valgt teller sjangermenyen bare filmene med taggen, og taggmenyen er uendret
 		const f = await api(`/api/library/facets?owner=Roy&tag=${tag}`, { cookie: roy })
-		expect(f.data.genres).toEqual([{ name: 'Science Fiction', n: 1 }, { name: 'Thriller', n: 1 }])
+		// Felles sjangre (punkt 327): etikettene, sortert etter antall og navn
+		expect(f.data.genres).toEqual([{ name: 'Krim og thriller', n: 1 }, { name: 'Science fiction og fantasy', n: 1 }])
 		expect(f.data.tags).toEqual([{ name: "Director's cut", n: 2 }, { name: '4K remaster', n: 1 }])
 		// Med sjangeren valgt teller taggmenyen bare filmene i sjangeren
 		const g = await api('/api/library/facets?owner=Roy&genre=Horror', { cookie: roy })
 		expect(g.data.tags).toEqual([{ name: "Director's cut", n: 1 }])
-		expect(g.data.genres).toEqual([{ name: 'Science Fiction', n: 2 }, { name: 'Horror', n: 1 }, { name: 'Thriller', n: 1 }])
+		expect(g.data.genres).toEqual([{ name: 'Science fiction og fantasy', n: 2 }, { name: 'Krim og thriller', n: 1 }, { name: 'Skrekk', n: 1 }])
 		expect(g.data.directors).toEqual([])
 	})
 

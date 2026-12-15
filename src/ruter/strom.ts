@@ -2,7 +2,8 @@ import type { Bindings, Ctx } from '../felles/typer'
 import { Hono } from 'hono'
 import { getIdentity } from '../felles/tilgang'
 import { fillDirectors } from '../felles/filminfo'
-import { catalogRow, genreIdsOf, genreNameOf, KINDS, SORT_SQL, sortProviders, streamQuery, syncParams, SYNC_MAX_PAGES, type Kind } from '../felles/strom'
+import { knownGroups, onlyFits } from '../felles/sjangergrupper'
+import { catalogRow, onlySql, genreNameOf, KINDS, SORT_SQL, sortProviders, streamQuery, syncParams, SYNC_MAX_PAGES, type Kind } from '../felles/strom'
 import { peopleInRole, ROLES } from '../felles/tmdb'
 import { tmdb, type Hit } from '../felles/tmdb'
 import { withLibrary } from '../felles/bibliotek'
@@ -54,10 +55,19 @@ app.get('/api/stream', async (c) => {
 	const where = [`c.provider_id IN (${ids})`, `c.media_type IN (${kinds})`]
 	// Sjangre med og uten (punkt 301): alle valgte må finnes, ingen av de bortvalgte. Titler uten sjanger regnes som «uten».
 	for (const g of q.genres) where.push(`c.genre_ids LIKE '%|${g}|%'`)
-	// Én sjangerliste (punkt 322): tittelen må ha sjangre, og ingen sjanger som ikke er krysset av
+	// Én sjangerliste (punkt 322) med de felles sjangrene (punkt 327). Sjangre rettet i filmvinduet (genre_edits) går foran
+	// TMDB sine: titler med rettelse tas med eller utelates etter de rettede sjangrene.
 	if (q.only.length) {
-		where.push(`c.genre_ids IS NOT NULL`)
-		for (const g of genreIdsOf(q.kinds).filter((g) => !q.only.includes(g))) where.push(`c.genre_ids NOT LIKE '%|${g}|%'`)
+		const edits = await c.env.DB.prepare(`SELECT media_type, tmdb_id, genres FROM genre_edits LIMIT 5000`)
+			.all<{ media_type: string; tmdb_id: number; genres: string }>()
+			.catch(() => ({ results: [] as { media_type: string; tmdb_id: number; genres: string }[] }))
+		const key = (r: { media_type: string; tmdb_id: number }) => `'${r.media_type === 'tv' ? 'tv' : 'movie'}:${Math.trunc(Number(r.tmdb_id))}'`
+		const ok = edits.results.filter((r) => q.kinds.includes(r.media_type as Kind))
+		const pass = ok.filter((r) => onlyFits(knownGroups(r.genres), q.only)).map(key)
+		const fail = ok.filter((r) => !onlyFits(knownGroups(r.genres), q.only)).map(key)
+		const k = `(c.media_type || ':' || c.tmdb_id)`
+		const byIds = `${fail.length ? `${k} NOT IN (${fail.join(',')}) AND ` : ''}${onlySql(q.only, q.kinds)}`
+		where.push(pass.length ? `(${k} IN (${pass.join(',')}) OR (${byIds}))` : `(${byIds})`)
 	}
 	for (const g of q.without) where.push(`(c.genre_ids IS NULL OR c.genre_ids NOT LIKE '%|${g}|%')`)
 	if (q.lang) where.push(`c.lang = '${q.lang}'`)
@@ -102,7 +112,18 @@ app.get('/api/stream', async (c) => {
 	const key = (h: { media_type: string; id: number }) => `${h.media_type}:${h.id}`
 	const byId = new Map(raw.map((r) => [key(r), r]))
 	// Regissør og spilletid fra biblioteket eller film_info (hentes fra TMDB og lagres for titler som mangler)
-	const rows = await fillDirectors(c, (await withLibrary(c, hits)).map((h) => ({ ...h, genres: genreNames(h.media_type as Kind, byId.get(key(h))?.genre_ids) })), 'id')
+	// Sjangre rettet i filmvinduet vises i stedet for katalogens (punkt 327)
+	const edited = new Map<string, string>()
+	if (hits.length) {
+		const { results } = await c.env.DB.prepare(
+			`SELECT media_type, tmdb_id, genres FROM genre_edits WHERE (media_type, tmdb_id) IN (SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]') FROM json_each(?))`,
+		)
+			.bind(JSON.stringify(hits.map((h) => [h.media_type, h.id])))
+			.all<{ media_type: string; tmdb_id: number; genres: string }>()
+			.catch(() => ({ results: [] as { media_type: string; tmdb_id: number; genres: string }[] }))
+		for (const e of results) edited.set(`${e.media_type}:${e.tmdb_id}`, e.genres.split('|').map((g) => g.trim()).filter(Boolean).join('|'))
+	}
+	const rows = await fillDirectors(c, (await withLibrary(c, hits)).map((h) => ({ ...h, genres: edited.get(key(h)) ?? genreNames(h.media_type as Kind, byId.get(key(h))?.genre_ids) })), 'id')
 	const m = await myMarks(c, rows.map((h) => ({ media_type: h.media_type as Kind, id: h.id })))
 	const total = q.hideSeen ? counts.total - counts.seen : counts.total
 	return c.json({

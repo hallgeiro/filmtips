@@ -33,7 +33,10 @@ describe('rette sjangre', () => {
 	it('lister alle sjangrene i appen', async () => {
 		const r = await api('/api/genres', { cookie: roy })
 		expect(r.status).toBe(200)
-		expect(r.data.genres.map((g: any) => g.name).sort()).toEqual(['Drama', 'Horror', 'Thriller'])
+		// Felles sjangre (punkt 327): som de vises i appen; ?raw=1 gir navnene som lagret
+		expect(r.data.genres.map((g: any) => g.name).sort()).toEqual(['Drama', 'Krim og thriller', 'Skrekk'])
+		const raw = await api('/api/genres?raw=1', { cookie: roy })
+		expect(raw.data.genres.map((g: any) => g.name).sort()).toEqual(['Drama', 'Horror', 'Thriller'])
 	})
 
 	it('lagrer for alle, også i biblioteket og film_info', async () => {
@@ -41,6 +44,10 @@ describe('rette sjangre', () => {
 		const r = await api('/api/genres/movie/10', { method: 'PUT', body: { username: 'Roy', genres: ['Crime', ' Thriller ', 'crime', 'Nyfransk | bølge'] }, cookie: roy })
 		expect(r.status).toBe(200)
 		expect(r.data.genres).toEqual(['Crime', 'Thriller', 'Nyfransk bølge'])
+		// Etikettene fra redigeringen (punkt 327) lagres som gruppens engelske navn
+		const lbl = await api('/api/genres/movie/30', { method: 'PUT', body: { username: 'Roy', genres: ['Krim og thriller', 'Skrekk'] }, cookie: roy })
+		expect(lbl.data.genres).toEqual(['Crime', 'Horror'])
+		await DB.prepare(`DELETE FROM genre_edits WHERE tmdb_id = 30`).run()
 		const lib = await DB.prepare(`SELECT genres FROM library WHERE tmdb_id = 10`).first<any>()
 		expect(lib.genres).toBe('Crime | Thriller | Nyfransk bølge')
 		const fi = await DB.prepare(`SELECT genres, runtime FROM film_info WHERE tmdb_id = 10`).first<any>()

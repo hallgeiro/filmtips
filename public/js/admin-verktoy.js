@@ -461,7 +461,7 @@ async function renderGenreRules() {
 	const box = $('#genre-rules-box');
 	box.innerHTML = '<p class="mt-2 text-sm text-slate-400">Henter…</p>';
 	try {
-		const [r, g] = await Promise.all([api('/api/admin/genre-rules'), api('/api/genres')]);
+		const [r, g] = await Promise.all([api('/api/admin/genre-rules'), api('/api/genres?raw=1')]);
 		const done = new Set(r.rules.map((x) => x.genre.toLowerCase()));
 		const count = new Map(g.genres.map((x) => [x.name.toLowerCase(), x.n]));
 		const todo = r.suggestions.filter((s) => !done.has(s.genre.toLowerCase()) && count.has(s.genre.toLowerCase()));
@@ -473,12 +473,12 @@ async function renderGenreRules() {
 				<p class="text-xs text-slate-500">Flytter sjangeren på alle filmer, også ved senere CLZ-import og TMDB-henting. Filmer uten TMDB-treff får ikke taggen (de mister bare sjangeren).</p>
 				${
 					todo.length
-						? `<div><div class="mb-1 font-semibold">Forslag</div>${todo.map((s) => `<div>${esc(genreName(s.genre))} (${count.get(s.genre.toLowerCase())}) ${what(s)}</div>`).join('')}<button type="button" data-gr-all class="mt-2 rounded-lg bg-amber-400 px-3 py-1.5 font-semibold text-slate-900">Bruk alle forslagene</button></div>`
+						? `<div><div class="mb-1 font-semibold">Forslag</div>${todo.map((s) => `<div>${esc(rawGenreName(s.genre))} (${count.get(s.genre.toLowerCase())}) ${what(s)}</div>`).join('')}<button type="button" data-gr-all class="mt-2 rounded-lg bg-amber-400 px-3 py-1.5 font-semibold text-slate-900">Bruk alle forslagene</button></div>`
 						: ''
 				}
 				<form data-gr-form class="flex flex-wrap items-center gap-2">
 					<select name="genre" class="min-w-0 rounded-lg bg-slate-800 border border-slate-700 px-2 py-1.5">${g.genres
-						.map((x) => ({ ...x, label: genreName(x.name) }))
+						.map((x) => ({ ...x, label: rawGenreName(x.name) }))
 						.sort((a, b) => a.label.localeCompare(b.label, 'nb'))
 						.map((x) => `<option value="${esc(x.name)}">${esc(x.label)} (${x.n})</option>`)
 						.join('')}</select>
@@ -488,7 +488,7 @@ async function renderGenreRules() {
 				</form>
 				${
 					r.rules.length
-						? `<div><div class="mb-1 font-semibold">Flyttet</div>${r.rules.map((x) => `<div class="flex items-center justify-between gap-2"><span>${esc(genreName(x.genre))} ${what(x)}</span><button type="button" data-gr-forget="${esc(x.genre)}" class="text-xs text-slate-500 hover:text-white" title="Nye importer beholder sjangeren igjen; filmene som er endret, får den ikke tilbake">Glem regel</button></div>`).join('')}</div>`
+						? `<div><div class="mb-1 font-semibold">Flyttet</div>${r.rules.map((x) => `<div class="flex items-center justify-between gap-2"><span>${esc(rawGenreName(x.genre))} ${what(x)}</span><button type="button" data-gr-forget="${esc(x.genre)}" class="text-xs text-slate-500 hover:text-white" title="Nye importer beholder sjangeren igjen; filmene som er endret, får den ikke tilbake">Glem regel</button></div>`).join('')}</div>`
 						: ''
 				}
 			</div>`;
@@ -497,16 +497,16 @@ async function renderGenreRules() {
 			e.preventDefault();
 			const genre = form.elements.genre.value;
 			const tag = form.elements.tag.value.trim() || genre;
-			if (!confirm(`Flytte sjangeren «${genreName(genre)}» til taggen «${tag}» på alle filmer?`)) return;
+			if (!confirm(`Flytte sjangeren «${rawGenreName(genre)}» til taggen «${tag}» på alle filmer?`)) return;
 			await moveGenres([{ genre, tag }]);
 		});
 		box.querySelector('[data-gr-remove]').addEventListener('click', async () => {
 			const genre = form.elements.genre.value;
-			if (!confirm(`Fjerne sjangeren «${genreName(genre)}» fra alle filmer, uten tagg?`)) return;
+			if (!confirm(`Fjerne sjangeren «${rawGenreName(genre)}» fra alle filmer, uten tagg?`)) return;
 			await moveGenres([{ genre, tag: null }]);
 		});
 		box.querySelector('[data-gr-all]')?.addEventListener('click', async () => {
-			if (!confirm(`Bruke forslagene?\n\n${todo.map((s) => `${genreName(s.genre)} ${s.tag ? `→ ${s.tag}` : '→ fjernes'}`).join('\n')}`)) return;
+			if (!confirm(`Bruke forslagene?\n\n${todo.map((s) => `${rawGenreName(s.genre)} ${s.tag ? `→ ${s.tag}` : '→ fjernes'}`).join('\n')}`)) return;
 			await moveGenres(todo);
 		});
 	} catch (err) {
@@ -518,7 +518,7 @@ async function moveGenres(list) {
 	let rows = 0;
 	try {
 		for (const [i, x] of list.entries()) {
-			status.textContent = `Flytter ${genreName(x.genre)} (${i + 1} av ${list.length})…`;
+			status.textContent = `Flytter ${rawGenreName(x.genre)} (${i + 1} av ${list.length})…`;
 			rows += (await api('/api/admin/genre-rules', { method: 'POST', body: JSON.stringify(x) })).rows;
 		}
 		status.textContent = '';

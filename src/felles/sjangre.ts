@@ -1,4 +1,5 @@
 import type { Ctx } from './typer'
+import { groupOf } from './sjangergrupper'
 
 // ---------- Sjangre rettet av brukerne (punkt 246) ----------
 // En rettelse ligger i `genre_edits` og gjelder for alle brukere. Den skrives også inn i `library.genres` og
@@ -59,13 +60,20 @@ export async function genreRules(c: Ctx): Promise<GenreRule[]> {
 }
 
 // «A | Criterion | B» → { genres: 'A | B', tags: ['Criterion'] }
+// En sjanger som hører til en av de felles sjangrene (punkt 327), f.eks. «Film Noir» i Krim og thriller, blir tagg og
+// erstattes av gruppens lagrede navn («Crime»), så filmen beholder sjangeren sin: «Film Noir | Drama» → «Crime | Drama» + tagg.
 export function stripGenres(genres: string | null, rules: GenreRule[]): { genres: string; tags: string[] } {
 	const tags: string[] = []
 	const keep: string[] = []
+	const add = (g: string) => keep.some((k) => k.toLowerCase() === g.toLowerCase()) || keep.push(g)
 	for (const g of String(genres ?? '').split('|').map((x) => x.trim()).filter(Boolean)) {
 		const rule = rules.find((r) => r.genre.toLowerCase() === g.toLowerCase())
-		if (!rule) keep.push(g)
-		else if (rule.tag) tags.push(rule.tag)
+		if (!rule) add(g)
+		else {
+			if (rule.tag) tags.push(rule.tag)
+			const group = groupOf(g)
+			if (group && rule.tag) add(group.names[0])
+		}
 	}
 	return { genres: keep.join(' | '), tags }
 }
