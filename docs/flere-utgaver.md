@@ -1,0 +1,76 @@
+# Flere utgaver av samme film (forslag, ikke bygget)
+
+Skrevet 2026-12-15 (punkt 344). Eierens ønske: «muligheten for forskjellige releaser fra forskjellige
+labels», f.eks. Mulholland Drive i 4K UHD fra både Canal+ (StudioCanal) og Criterion, «men forskjellig
+innhold og spesifikasjoner». Start i Filmtip, samme idé i Samler senere. **Ingenting er endret i D1 eller
+koden ennå. Eieren velger før noe bygges.**
+
+## Slik er det i dag
+
+- Én rad i `library` per film i biblioteket. Feltet `formats` («4K UHD|Blu-ray») og `distributor`
+  («Studio Canal») gjelder hele raden, ikke én utgave.
+- CLZ-importen slår sammen alle CLZ-rader med samme tittel og år til én rad (`groupClz` i
+  `public/js/admin-verktoy.js`): formatene legges sammen, og utgiverne skrives som «A / B» (12 rader har det).
+  Skillet mellom utgavene går tapt.
+- Mulholland Dr. (id 913) har i dag `4K UHD|Blu-ray`, utgiver «Studio Canal». Criterion-utgaven finnes ikke.
+- 27 filmer står to ganger i samme bibliotek med samme TMDB-id, men det er sesonger av TV-serier og ulike
+  klipp (Apocalypse Now / Redux, Once Upon a Time in America / Extended). De skal ikke slås sammen automatisk.
+
+## Forslag: ny tabell `library_editions`
+
+Filmen blir stående som én rad i `library` (lister, sett, karakterer, søk og tellinger virker som før).
+Hver fysiske utgave blir en rad under den:
+
+```sql
+CREATE TABLE IF NOT EXISTS library_editions (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  library_id  INTEGER NOT NULL REFERENCES library(id) ON DELETE CASCADE,
+  format      TEXT    NOT NULL,     -- '4K UHD', 'Blu-ray', 'DVD', 'Digital' (en kombipakke: '4K UHD|Blu-ray')
+  label       TEXT,                 -- utgiver/label: 'Criterion', 'StudioCanal', 'Arrow', 'Second Sight'
+  edition     TEXT,                 -- navn på utgaven: 'Criterion Collection #1072', 'Steelbook', 'Limited Edition'
+  country     TEXT,                 -- landet utgaven er gitt ut i: 'US', 'UK', 'NO'
+  region      TEXT,                 -- 'A', 'B', 'ABC', 'Regionfri'
+  discs       INTEGER,              -- antall plater
+  released    TEXT,                 -- utgivelsesdato for utgaven (YYYY eller YYYY-MM-DD)
+  barcode     TEXT,                 -- EAN/UPC for akkurat denne utgaven
+  specs       TEXT,                 -- bilde og lyd, fritekst: 'Dolby Vision, HDR10, DTS-HD MA 5.1, norsk tekst'
+  extras      TEXT,                 -- ekstramateriale, fritekst (én ting per linje)
+  note        TEXT,                 -- egen merknad
+  added_date  TEXT,
+  created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_editions_library ON library_editions (library_id);
+CREATE INDEX IF NOT EXISTS idx_editions_barcode ON library_editions (barcode);
+```
+
+Hvorfor slik:
+- **Ingen endring i `library`.** Alt som bruker biblioteket i dag, virker uendret. Risikoen er lav.
+- **Bilde og lyd og ekstramateriale som fritekst.** Det er ingen kilde vi kan hente det fra automatisk
+  (se [fysiske-utgaver.md](fysiske-utgaver.md)), så eieren skriver eller limer inn selv (f.eks. fra
+  blu-ray.com). Fritekst er raskest å fylle ut og kan søkes i.
+- **Strekkode per utgave.** Strekkodeleseren kan senere treffe riktig utgave, ikke bare filmen.
+- `library.formats` og `library.distributor` holdes oppdatert som et sammendrag av utgavene, så merkene
+  (4K, Blu-ray) og filtrene i Bibliotek virker som før.
+
+## Eksisterende data
+
+Ved oppstart lages én utgave per film fra det som står i dag (`format` = `formats`, `label` = `distributor`,
+`barcode` = `barcode`). Det er 6 683 rader. SQL-en kjøres i D1-konsollen etter eierens ja, og en
+sikkerhetskopi tas først. Rader med «A / B» i utgiver (12 stk.) kan eieren dele i to utgaver for hånd.
+
+CLZ-importen endres så den ikke rører utgaver som er lagt inn eller rettet for hånd. (Om importen skal lage
+én utgave per CLZ-rad i stedet for å slå sammen, kan avgjøres senere.)
+
+## Slik ser det ut i appen
+
+- **Filmvinduet:** ny boks «📀 Mine utgaver» med ett kort per utgave: format, label, utgavenavn, land/region,
+  plater, og «Bilde og lyd» og «Ekstramateriale» som kan foldes ut. Knappen «+ Legg til utgave» og
+  «Rediger» / «Slett» per utgave (bare eieren av biblioteket).
+- **Bibliotek:** merket viser antall når det er flere (f.eks. «4K ×2»). Filteret «Label» (Criterion,
+  Arrow …) kan komme senere.
+- **Hjelp-siden** og `docs/bruksanvisning.md` oppdateres når det er bygget.
+
+## Samler senere
+
+Samme mønster i `hallgeiro/cd-samling`: albumet er én rad, utgavene (CD, vinyl, label, katalognummer,
+land, år) under. Discogs har allerede utgaver («releases»), så der kan mye hentes automatisk.
