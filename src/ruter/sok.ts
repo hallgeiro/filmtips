@@ -26,7 +26,7 @@ app.get('/api/search', async (c) => {
 	}
 })
 
-// Sjangre og tagger på treffene i Søk, til nedtrekkene under søkefeltet (punkt 283): `genres` «Drama|Thriller» fra TMDB,
+// Sjangre og tagger på treffene i Søk, til nedtrekkene under søkefeltet (punkt 284): `genres` «Drama|Thriller» fra TMDB,
 // og `tags` «Criterion|4K» fra taggene i appen (film_tags). genre_ids sendes ikke videre.
 async function withGenresAndTags<T extends Hit>(c: Ctx, hits: T[]): Promise<(Omit<T, 'genre_ids'> & { genres: string; tags: string })[]> {
 	const tags = new Map<string, string[]>()

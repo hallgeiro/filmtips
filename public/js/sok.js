@@ -199,7 +199,7 @@ function searchGroupTitles(q) {
 	return [`Tittelen er ${s}`, `Begynner med ${s}`, `${s} i tittelen`, 'Andre treff'];
 }
 
-// Sjanger og tagg under søkefeltet (punkt 283): filtrerer treffene som er hentet, og kan kombineres.
+// Sjanger og tagg under søkefeltet (punkt 284): filtrerer treffene som er hentet, og kan kombineres.
 // Sjangrene er TMDB sine (`genres`), taggene de som er satt i appen (`tags`). Valget står til det endres, også ved nytt søk.
 const searchFacet = { genre: '', tag: '' };
 const searchFits = (m, skip = '') =>

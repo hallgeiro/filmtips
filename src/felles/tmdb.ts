@@ -21,7 +21,7 @@ export async function tmdb(c: Ctx, path: string, params: Record<string, string> 
 export type Hit = { id: number; media_type: 'movie' | 'tv'; title: string; original_title: string | null; year: string | null; poster_path: string | null; overview: string; genre_ids?: number[] }
 
 // TMDB sine sjangre for film og TV-serier (id → engelsk navn, samme navn som i biblioteket; vises på norsk i appen).
-// Brukes til sjangermenyen i Søk (punkt 283).
+// Brukes til sjangermenyen i Søk (punkt 284).
 export const TMDB_GENRES: Record<number, string> = {
 	28: 'Action', 12: 'Adventure', 16: 'Animation', 35: 'Comedy', 80: 'Crime', 99: 'Documentary', 18: 'Drama', 10751: 'Family',
 	14: 'Fantasy', 36: 'History', 27: 'Horror', 10402: 'Music', 9648: 'Mystery', 10749: 'Romance', 878: 'Science Fiction',

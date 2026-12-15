@@ -94,7 +94,7 @@ describe('Søk', () => {
 		expect(asked).toEqual(["Gavin O'Connor"])
 	})
 
-	it('treffene får sjangre fra TMDB og tagger fra appen, til nedtrekkene i Søk (punkt 283)', async () => {
+	it('treffene får sjangre fra TMDB og tagger fra appen, til nedtrekkene i Søk (punkt 284)', async () => {
 		await DB.prepare(`INSERT INTO film_tags (media_type, tmdb_id, tag, added_by) VALUES ('movie', 11, 'Criterion', 'Daniel'), ('movie', 11, '4K', 'Daniel')`).run()
 		const real = globalThis.fetch
 		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
