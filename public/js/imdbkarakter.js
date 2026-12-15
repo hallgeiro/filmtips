@@ -66,6 +66,11 @@ async function imdbHent() {
 	for (const el of document.querySelectorAll('.imdb-slot[data-imdb]')) if (set.has(el.dataset.imdb)) el.innerHTML = imdbBadge(imdbCache.get(el.dataset.imdb));
 }
 
+// Søket sender IMDb-karakteren med treffene (punkt 300), så merket kan settes uten et eget kall
+function imdbSeed(rows) {
+	for (const m of rows ?? []) if ('imdb' in m && Number.isInteger(m.id)) imdbCache.set(`${m.media_type === 'tv' ? 'tv' : 'movie'}:${m.id}`, m.imdb || null);
+}
+
 // Filmvinduet: karakter, antall stemmer og lenke til IMDb
 async function imdbFilmvindu(mt, id) {
 	const k = `${mt}:${id}`;

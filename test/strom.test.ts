@@ -61,7 +61,7 @@ describe('Stream', () => {
 		expect(streamQuery({ providers: '8', kinds: 'tv', genre: '10765', person: '190' })).toMatchObject({ kinds: ['tv'], genres: [10765], person: 190 })
 		expect(streamQuery({ providers: '8', kinds: 'tv', genre: '28' })).toMatchObject({ genres: [] })
 		expect(streamQuery({ providers: '8', kinds: 'tv,movie,x', genre: '28' })).toMatchObject({ kinds: ['movie', 'tv'], genres: [28] })
-		// Sjangre med og uten (punkt 300): flere av hver, ukjente og doble droppes, og en sjanger kan ikke være både med og uten
+		// Sjangre med og uten (punkt 301): flere av hver, ukjente og doble droppes, og en sjanger kan ikke være både med og uten
 		expect(streamQuery({ providers: '8', kinds: 'tv', genre: '10759,10759,x', no_genre: '10762,16,10759,28' })).toMatchObject({ genres: [10759], without: [10762, 16] })
 	})
 
@@ -117,7 +117,7 @@ describe('Stream', () => {
 			expect(t.data.results.map((m: any) => [m.id, m.providers.sort((x: number, y: number) => x - y)])).toEqual([[1001, [8, 1857]], [1003, [8, 1857]], [1005, [8]]])
 		})
 
-		it('sjangre kan velges bort (punkt 300)', async () => {
+		it('sjangre kan velges bort (punkt 301)', async () => {
 			// Japanske filmer på 8 og 1857: 1001, 1003, 1005 er drama, 1002, 1004 komedie
 			const ids = async (q: string) => (await api(`/api/stream?providers=8,1857&sort=old&lang=ja&${q}`, { cookie: daniel })).data.results.map((m: any) => m.id)
 			expect(await ids('no_genre=18')).toEqual([1002, 1004])

@@ -125,7 +125,7 @@ export function catalogRow(r: any, kind: Kind = 'movie'): CatalogRow | null {
 
 // Valgene i Stream fra adressen: tjenester (kommaseparert, høyst 20), filmer og/eller TV-serier (kinds, standard filmer),
 // sjangre, språk, sortering, skjul sette, en person (TMDB-id), ord i tittelen (punkt 276) og hvor langt man har bladd.
-// Sjangre (punkt 300): genre = sjangre som må være med (kommaseparert, alle må finnes på tittelen), no_genre = sjangre som
+// Sjangre (punkt 301): genre = sjangre som må være med (kommaseparert, alle må finnes på tittelen), no_genre = sjangre som
 // ikke får være med. Bare sjangre som finnes for de valgte typene (film/TV) godtas, høyst 20 av hver.
 export type StreamQuery = { providers: number[]; kinds: Kind[]; genres: number[]; without: number[]; lang: string | null; sort: StreamSort; hideSeen: boolean; person: number | null; title: string[][]; offset: number }
 export function streamQuery(q: Record<string, string | undefined>): StreamQuery | null {

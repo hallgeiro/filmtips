@@ -18,14 +18,14 @@ const STREAM_LANGS = ['en', 'no', 'sv', 'da', 'fi', 'is', 'fr', 'de', 'it', 'es'
 // sync er nøklet på «type:tjeneste», f.eks. «tv:8».
 // title = tekst i søkefeltet (søk på tittel, punkt 276); showAll = vis alle tjenestene, ikke bare de 12 mest populære.
 // Avkrysningen «Velg alle 12» (punkt 278) velger eller fjerner alle de 12 mest populære tjenestene på én gang.
-// genres = sjangre som må være med, noGenres = sjangre som er valgt bort (punkt 300; før én sjanger i genre).
+// genres = sjangre som må være med, noGenres = sjangre som er valgt bort (punkt 301; før én sjanger i genre).
 const streamUi = { providers: null, sel: [], kinds: ['movie'], person: null, title: '', showAll: false, genres: [], noGenres: [], genreOpen: false, lang: '', sort: 'popular', hideSeen: false, items: [], total: 0, all: 0, seen: 0, more: false, catalog: [], sync: {}, loading: false, seq: 0, lastKey: null };
 try {
 	const saved = JSON.parse(localStorage.getItem('filmtips_stream') || '{}');
 	if (!Array.isArray(saved.sel)) saved.sel = saved.provider ? [saved.provider] : []; // lagret før punkt 229: én tjeneste
 	delete saved.provider;
 	if (!Array.isArray(saved.kinds) || !saved.kinds.length) saved.kinds = ['movie'];
-	if (!Array.isArray(saved.genres)) saved.genres = saved.genre ? [Number(saved.genre)] : []; // lagret før punkt 300: én sjanger
+	if (!Array.isArray(saved.genres)) saved.genres = saved.genre ? [Number(saved.genre)] : []; // lagret før punkt 301: én sjanger
 	if (!Array.isArray(saved.noGenres)) saved.noGenres = [];
 	delete saved.genre;
 	Object.assign(streamUi, saved);
@@ -91,7 +91,7 @@ function streamGenreList() {
 	return [...genres].map(([id, name]) => [id, genreName(name)]).sort((a, b) => a[1].localeCompare(b[1], 'nb'));
 }
 
-// Sjangre med og uten (punkt 300): hver sjanger er en knapp som trykkes rundt nøytral → med (✓, gul) → uten (✕, rød) → nøytral.
+// Sjangre med og uten (punkt 301): hver sjanger er en knapp som trykkes rundt nøytral → med (✓, gul) → uten (✕, rød) → nøytral.
 // Knappen i filterraden oppsummerer valget, f.eks. «Action, uten Animasjon, Barn».
 function renderStreamGenres() {
 	const list = streamGenreList();
