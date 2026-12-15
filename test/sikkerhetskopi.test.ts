@@ -54,3 +54,18 @@ describe('sikkerhetskopi', () => {
 		expect(r.status).toBe(400)
 	})
 })
+
+describe('bildene i sikkerhetskopien (punkt 359)', () => {
+	it('kopierer nye bilder til bilder/ og bare én gang', async () => {
+		const { env } = await import('cloudflare:test')
+		const { backupImages } = await import('../src/ruter/sikkerhetskopi')
+		const e = env as any
+		await e.IMAGES.put('utgaver/1/front-1765800000000.jpg', new Uint8Array([1, 2, 3]), { httpMetadata: { contentType: 'image/jpeg' } })
+		await e.IMAGES.put('utgaver/1/back-1765800000001.jpg', new Uint8Array([4, 5]), { httpMetadata: { contentType: 'image/jpeg' } })
+		expect(await backupImages(e)).toBe(2)
+		expect(await backupImages(e)).toBe(0)
+		const kopi = await e.BACKUP.get('bilder/utgaver/1/front-1765800000000.jpg')
+		expect(kopi.httpMetadata.contentType).toBe('image/jpeg')
+		expect([...new Uint8Array(await kopi.arrayBuffer())]).toEqual([1, 2, 3])
+	})
+})
