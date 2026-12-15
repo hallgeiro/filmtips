@@ -75,3 +75,11 @@ CLZ-importen endres så den ikke rører utgaver som er lagt inn eller rettet for
 
 Samme mønster i `hallgeiro/cd-samling`: albumet er én rad, utgavene (CD, vinyl, label, katalognummer,
 land, år) under. Discogs har allerede utgaver («releases»), så der kan mye hentes automatisk.
+
+## Bokssett og farge (punkt 352)
+
+Eieren 2026-12-15 («Ja, begge deler»), etter skjermbilder fra CLZ av «Radical Japan: Survival and Desire» (seks filmer,
+én strekkode). Utgaven står under den første filmen, og de andre filmene fra samme bibliotek kobles i tabellen
+`edition_films (edition_id, library_id, ord)`. Alle filmene viser utgaven med filmlisten. Kolonnen
+`library_editions.color` har «Farge», «Svart-hvitt» eller «Farge og svart-hvitt».
+

@@ -1,4 +1,4 @@
-// Flere utgaver av samme film (punkt 351, docs/flere-utgaver.md). Boksen «Utgaver» i filmvinduet: ett kort per fysisk
+// Flere utgaver av samme film (punkt 348, docs/flere-utgaver.md), bokssett og farge (punkt 352). Boksen «Utgaver» i filmvinduet: ett kort per fysisk
 // utgave (format, label, utgavenavn, land, region, plater, strekkode, bilde og lyd, ekstramateriale) for hvert bibliotek
 // som har filmen. Eieren av biblioteket kan legge til, endre og slette utgaver.
 
@@ -43,6 +43,13 @@ async function renderEditions(rows) {
 		const neu = ev.target.closest('[data-ed-new]');
 		const edit = ev.target.closest('[data-ed-edit]');
 		const del = ev.target.closest('[data-ed-del]');
+		const film = ev.target.closest('[data-ed-film]');
+		if (film) {
+			const e = lists.flatMap((l) => l.editions).find((x) => x.id === Number(film.dataset.edOf));
+			const f = e?.films?.[Number(film.dataset.edFilm)];
+			if (f) openMovie({ id: f.tmdb_id, title: f.title, year: f.year, media_type: f.media_type, poster_path: f.poster_path });
+			return;
+		}
 		if (neu) return showEditionForm(box, Number(neu.dataset.edNew), null, rows);
 		if (edit) {
 			const e = lists.flatMap((l) => l.editions).find((x) => x.id === Number(edit.dataset.edEdit));
@@ -67,7 +74,7 @@ async function renderEditions(rows) {
 
 function editionCard(e, canEdit) {
 	const line = [e.label, e.edition].filter(Boolean).map(esc).join(' · ');
-	const meta = [e.country, e.region ? `Region ${e.region}` : '', e.discs ? `${e.discs} ${e.discs === 1 ? 'plate' : 'plater'}` : '', e.released, e.barcode ? `EAN ${e.barcode}` : '']
+	const meta = [e.country, e.region ? `Region ${e.region}` : '', e.discs ? `${e.discs} ${e.discs === 1 ? 'plate' : 'plater'}` : '', e.color, e.released, e.barcode ? `EAN ${e.barcode}` : '']
 		.filter(Boolean)
 		.map(esc)
 		.join(' · ');
@@ -83,6 +90,16 @@ function editionCard(e, canEdit) {
 				</div>
 				${canEdit ? `<button type="button" data-ed-edit="${e.id}" class="-my-2 px-2 py-2 text-slate-400 hover:text-amber-300" aria-label="Rediger utgaven">${ik('pencil')}</button>` : ''}
 			</div>
+			${
+				e.films?.length > 1
+					? `<div class="mt-2 text-sm"><div class="text-slate-400">Bokssett · ${e.films.length} filmer</div><ol class="mt-1 space-y-1">${e.films
+							.map(
+								(f, i) =>
+									`<li class="flex gap-2"><span class="text-slate-400">${i + 1}</span>${f.tmdb_id ? `<button type="button" data-ed-film="${i}" data-ed-of="${e.id}" class="text-left text-amber-300 hover:underline">${esc(f.title)}</button>` : `<span>${esc(f.title)}</span>`}<span class="ml-auto text-slate-400">${esc(f.year || '')}</span></li>`,
+							)
+							.join('')}</ol></div>`
+					: ''
+			}
 			${block('Bilde og lyd', e.specs)}
 			${block('Ekstramateriale', e.extras)}
 			${e.note ? `<p class="text-sm text-slate-400 mt-1">${esc(e.note)}</p>` : ''}
@@ -90,7 +107,9 @@ function editionCard(e, canEdit) {
 }
 
 function showEditionForm(box, libId, e, rows) {
-	const slot = box.querySelector(`[data-ed-form-for="${libId}"]`);
+	const slot = box.querySelector(`[data-ed-form-for="${libId}"]`) || box.querySelector('[data-ed-form-for]');
+	const owner = (rows.find((r) => r.id === libId) || rows.find((r) => r.owner === myLibrary) || rows[0]).owner;
+	let films = (e?.films || []).slice(1).map((f) => ({ id: f.library_id, title: f.title, year: f.year }));
 	if (!slot) return;
 	const valgt = new Set(String(e?.format ?? '').split('|').filter(Boolean));
 	const v = (k) => esc(e?.[k] ?? '');
@@ -112,7 +131,13 @@ function showEditionForm(box, libId, e, rows) {
 				${input('discs', 'Antall plater', 'inputmode="numeric"')}
 				${input('released', 'Utgitt', 'placeholder="2021 eller 2021-10-26"')}
 			</div>
+			<label class="block text-sm text-slate-400">Farge<select data-ed="color" class="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 px-3 min-h-[40px] text-slate-100">${['', 'Farge', 'Svart-hvitt', 'Farge og svart-hvitt'].map((c) => `<option value="${c}" ${(e?.color || '') === c ? 'selected' : ''}>${c || 'Ikke valgt'}</option>`).join('')}</select></label>
 			${input('barcode', 'Strekkode (EAN/UPC)', 'inputmode="numeric"')}
+			<div class="text-sm text-slate-400">Bokssett: andre filmer i samme utgave
+				<div data-ed-films class="mt-1 space-y-1"></div>
+				<input data-ed-film-q placeholder="Søk i biblioteket for å legge til en film" class="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 px-3 min-h-[40px] text-slate-100">
+				<div data-ed-film-hits class="mt-1 space-y-1"></div>
+			</div>
 			${area('specs', 'Bilde og lyd', 'Dolby Vision, HDR10, DTS-HD MA 5.1, norsk tekst …')}
 			${area('extras', 'Ekstramateriale', 'Én ting per linje')}
 			${input('note', 'Merknad')}
@@ -123,6 +148,43 @@ function showEditionForm(box, libId, e, rows) {
 			</div>
 			<p data-ed-error class="text-red-400 text-sm hidden"></p>
 		</div>`;
+	const drawFilms = () =>
+		(slot.querySelector('[data-ed-films]').innerHTML = films
+			.map(
+				(f, i) =>
+					`<div class="flex items-center gap-2 text-slate-100"><span class="text-slate-400">${i + 2}</span><span class="min-w-0 truncate">${esc(f.title)} ${f.year ? `(${esc(f.year)})` : ''}</span><button type="button" data-ed-film-rm="${f.id}" class="ml-auto px-2 min-h-[40px] text-slate-400 hover:text-white" aria-label="Ta ut av bokssettet">${ik('x')}</button></div>`,
+			)
+			.join(''));
+	drawFilms();
+	let filmTimer;
+	const hits = slot.querySelector('[data-ed-film-hits]');
+	slot.querySelector('[data-ed-film-q]').addEventListener('input', (ev) => {
+		clearTimeout(filmTimer);
+		const q = ev.target.value.trim();
+		if (q.length < 2) return (hits.innerHTML = '');
+		filmTimer = setTimeout(async () => {
+			try {
+				const { results } = await api(`/api/library?owner=${encodeURIComponent(owner)}&q=${encodeURIComponent(q)}&limit=8&count=0`);
+				hits.innerHTML = results
+					.filter((r) => r.id !== libId && !films.some((f) => f.id === r.id))
+					.map((r) => `<button type="button" data-ed-film-add="${r.id}" data-t="${esc(r.title)}" data-y="${esc(r.year || '')}" class="block w-full text-left rounded-lg border border-slate-700 px-3 min-h-[40px] text-slate-100">${ik('plus')} ${esc(r.title)} ${r.year ? `(${esc(r.year)})` : ''}</button>`)
+					.join('');
+			} catch {}
+		}, 250);
+	});
+	slot.onclick = (ev) => {
+		const add = ev.target.closest('[data-ed-film-add]');
+		const rm = ev.target.closest('[data-ed-film-rm]');
+		if (add) {
+			films.push({ id: Number(add.dataset.edFilmAdd), title: add.dataset.t, year: add.dataset.y });
+			add.remove();
+			drawFilms();
+		}
+		if (rm) {
+			films = films.filter((f) => f.id !== Number(rm.dataset.edFilmRm));
+			drawFilms();
+		}
+	};
 	slot.querySelectorAll('[data-ed-fmt]').forEach((b) =>
 		b.addEventListener('click', () => {
 			const f = b.dataset.edFmt;
@@ -140,7 +202,11 @@ function showEditionForm(box, libId, e, rows) {
 		const body = { format: [...valgt].join('|') };
 		slot.querySelectorAll('[data-ed]').forEach((el) => (body[el.dataset.ed] = el.value));
 		try {
-			await api(e ? `/api/library/editions/${e.id}` : `/api/library/${libId}/editions`, { method: e ? 'PUT' : 'POST', body: JSON.stringify(body) });
+			const r = await api(e ? `/api/library/editions/${e.id}` : `/api/library/${libId}/editions`, { method: e ? 'PUT' : 'POST', body: JSON.stringify(body) });
+			const eid = e ? e.id : r.id;
+			const before = (e?.films || []).slice(1).map((f) => f.library_id).join(',');
+			if (eid && films.map((f) => f.id).join(',') !== before)
+				await api(`/api/library/editions/${eid}/films`, { method: 'PUT', body: JSON.stringify({ library_ids: films.map((f) => f.id) }) });
 			box.dataset.open = '1';
 			editionsChanged(rows);
 		} catch (x) {

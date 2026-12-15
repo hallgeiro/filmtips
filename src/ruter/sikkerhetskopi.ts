@@ -9,7 +9,7 @@ const app = new Hono<{ Bindings: Bindings }>()
 // hashen hvis filen kommer på avveie. Etter en gjenoppretting lager hver bruker PIN på nytt. `library_people` er også
 // utelatt (stor, og kan hentes på nytt fra TMDB med «Hent medvirkende»).
 export const BACKUP_TABLES = [
-	'library', 'library_editions', 'covers', 'recommendations', 'rec_comments', 'film_comments', 'ratings', 'seen_films', 'viewings',
+	'library', 'library_editions', 'edition_films', 'covers', 'recommendations', 'rec_comments', 'film_comments', 'ratings', 'seen_films', 'viewings',
 	'film_lists', 'film_list_items', 'film_list_members', 'movie_nights', 'wishes', 'wish_votes', 'night_rsvps', 'night_invites', 'watchlist', 'import_fix', 'genre_edits', 'film_tags', 'genre_rules', 'user_access', 'app_users',
 	// Medvirkende (punkt 159): stor (over 100 000 rader), men uten den må alt hentes fra TMDB på nytt etter en gjenoppretting
 	'library_people',
