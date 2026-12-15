@@ -1,6 +1,6 @@
 // Flere utgaver av samme film (punkt 348): utgavene under en bibliotekrad, sammendraget i library og tilgang.
 import { SELF } from 'cloudflare:test'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { api, DB, lagSkjema, loggInn } from './hjelp'
 
 let roy = ''
@@ -282,5 +282,50 @@ describe('mer informasjon på box set (punkt 374)', () => {
 		const b = (await api(`/api/library/boxset/${eid}`, { cookie: daniel })).data.boxset
 		expect(b).toMatchObject({ description: 'Tre filmer.\nRestaurert i 4K.', catalog: 'RAD212UHDLE', cert: '18', years: '1958–1964', limited: 'Limited Edition of 5000 copies', released: '2026-11-30' })
 		expect(b.films).toHaveLength(4) // filmlisten røres ikke
+	})
+})
+
+const BODY = `<p><strong>Radiance-settet</strong></p><p>En fin samling.</p><p>To filmer.</p><p><strong>BLU-RAY LIMITED EDITION BOX SET SPECIAL FEATURES:</strong></p><ul><li>4K restoration</li><li>Limited Edition of 3,000 copies, presented in a rigid box</li></ul><p>Members receive a 10% discount</p><p>Year: 1958-1964<br>Country: Japan<br>Cert: 18<br>Format: UHD + Blu-ray<br>Region: B<br>RAD212UHDLE<br>EAN: 5060974684212<br>Release date: 30/11/26</p><p>Press:</p><p>“Bra” - Avis</p>`
+describe('opplysninger og bilder fra Radiance (punkt 377)', () => {
+	it('fyller inn tomme felt og henter bildene for egne utgaver med produktlenke', async () => {
+		await DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('R1', 1960, 'Blu-ray', 'Roy', 501, 'movie')`).run()
+		const lib = (await DB.prepare(`SELECT id FROM library WHERE tmdb_id = 501`).first<number>('id'))!
+		const ny = await api(`/api/library/${lib}/boxset`, { cookie: roy, body: { edition: 'Radiance-settet', format: 'Blu-ray', note: 'Radiance: https://www.radiancefilms.co.uk/products/test-le' } })
+		const real = globalThis.fetch
+		const kall: string[] = []
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+			const url = new URL(typeof input === 'string' ? input : input.url)
+			if (url.hostname === 'www.radiancefilms.co.uk') {
+				kall.push(url.pathname)
+				return Response.json({ product: { title: 'Radiance-settet (LE)', body_html: BODY, images: [{ src: 'https://cdn.shopify.com/a.jpg' }, { src: 'https://cdn.shopify.com/b.png?v=1' }, { src: 'https://evil.example/c.jpg' }] } })
+			}
+			if (url.hostname === 'cdn.shopify.com') {
+				kall.push(url.pathname + url.search)
+				return new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': url.pathname.endsWith('.png') ? 'image/png' : 'image/jpeg' } })
+			}
+			return real(input, init)
+		})
+		expect((await api('/api/library/shop-import', { method: 'POST', cookie: daniel })).data.images).toBe(0) // Daniel har ingen
+		const r = await api('/api/library/shop-import', { method: 'POST', cookie: roy })
+		vi.restoreAllMocks()
+		expect(r.data).toMatchObject({ editions: 1, filled: 1, images: 2, left: 0 })
+		expect(kall).toContain('/products/test-le.json')
+		expect(kall).toContain('/a.jpg?width=1600')
+		const b = (await api(`/api/library/boxset/${ny.data.id}`, { cookie: roy })).data.boxset
+		expect(b.images.map((i: any) => i.kind)).toEqual(['front', 'other'])
+		expect(b).toMatchObject({
+			description: 'En fin samling.\n\nTo filmer.',
+			extras: '4K restoration\nLimited Edition of 3,000 copies, presented in a rigid box',
+			years: '1958–1964',
+			country: 'Japan',
+			cert: '18',
+			region: 'B',
+			catalog: 'RAD212UHDLE',
+			barcode: '5060974684212',
+			released: '2026-11-30',
+			limited: 'Limited Edition of 3,000 copies',
+		})
+		// Andre gang: har bilder, så ingenting hentes
+		expect((await api('/api/library/shop-import', { method: 'POST', cookie: roy })).data.editions).toBe(0)
 	})
 })

@@ -19,6 +19,8 @@ document.addEventListener(
 );
 
 let currentBoxSet = 0;
+const SHOP_RE = /radiancefilms\.co\.uk\/products\//;
+const shopTried = new Set();
 let boxReturn = 0; // filmvinduet åpnet fra et box set: × går tilbake til box setet (se closeModal i filmvindu.js)
 async function openBoxSet(eid) {
 	currentBoxSet = Number(eid);
@@ -30,8 +32,17 @@ async function openBoxSet(eid) {
 	$('#modal-body').parentElement.scrollTop = 0;
 	$('#modal-body').innerHTML = '<p class="text-slate-400 text-sm">Henter box setet…</p>';
 	try {
-		const d = await api(`/api/library/boxset/${encodeURIComponent(eid)}`);
+		let d = await api(`/api/library/boxset/${encodeURIComponent(eid)}`);
 		if (currentBoxSet !== Number(eid) || $('#modal').classList.contains('hidden')) return;
+		// Første gang et box set med Radiance-lenke åpnes av eieren: hent opplysninger og bilder derfra (punkt 377)
+		const e = d.boxset;
+		if (d.can_edit && SHOP_RE.test(e.note || '') && (!e.description || !(e.images || []).length) && !shopTried.has(e.id)) {
+			shopTried.add(e.id);
+			$('#modal-body').innerHTML = '<p class="text-slate-400 text-sm">Henter opplysninger og bilder fra Radiance…</p>';
+			await api(`/api/library/shop-import?eid=${e.id}`, { method: 'POST' }).catch(() => {});
+			d = await api(`/api/library/boxset/${encodeURIComponent(eid)}`);
+			if (currentBoxSet !== Number(eid) || $('#modal').classList.contains('hidden')) return;
+		}
 		renderBoxSet(d);
 	} catch (err) {
 		$('#modal-body').innerHTML = `<p class="text-red-300 text-sm">${esc(err.message)}</p>`;
@@ -107,6 +118,7 @@ function renderBoxSet({ boxset: e, owner, can_edit }) {
 		${
 			can_edit
 				? `<div class="mt-4"><button type="button" data-box-edit class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('pencil')} Rediger box set</button>
+					${SHOP_RE.test(e.note || '') ? `<button type="button" data-shop-all class="ml-2 min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('download')} Hent fra Radiance (alle utgavene dine)</button>` : ''}
 					<p class="mt-1 text-xs text-slate-500">Filmene i box setet endres under Utgaver i filmvinduet til en av filmene.</p></div>
 					<div id="box-form"></div>`
 				: ''
@@ -119,6 +131,8 @@ function renderBoxSet({ boxset: e, owner, can_edit }) {
 			return;
 		}
 		if (ev.target.closest('[data-box-edit]') && can_edit) return showBoxForm(e);
+		const shop = ev.target.closest('[data-shop-all]');
+		if (shop && can_edit) return shopImportAll(shop, e.id);
 		const up = ev.target.closest('[data-img-up]');
 		if (up && can_edit) return lastOppUtgaveBilde(e.id, up.dataset.kind, up, () => boxSetChanged(e.id));
 		// Trykk på forsiden eller et lite bilde: stort bilde med piler mellom alle bildene (public/js/bildevisning.js)
@@ -138,6 +152,29 @@ function renderBoxSet({ boxset: e, owner, can_edit }) {
 			}
 		}
 	};
+}
+
+// «Hent fra Radiance»: fyller inn alle egne utgaver med Radiance-lenke, noen om gangen, til ingen gjenstår (punkt 377)
+async function shopImportAll(btn, eid) {
+	btn.disabled = true;
+	let total = 0;
+	let imgs = 0;
+	const errors = [];
+	try {
+		for (let i = 0; i < 30; i++) {
+			btn.textContent = `Henter fra Radiance … ${total} utgaver ferdig`;
+			const r = await api('/api/library/shop-import', { method: 'POST' });
+			total += r.editions;
+			imgs += r.images;
+			errors.push(...r.errors);
+			if (!r.left || (!r.filled && !r.images)) break;
+		}
+		btn.textContent = `Ferdig: ${total} utgaver, ${imgs} bilder${errors.length ? `, ${errors.length} feil` : ''}`;
+		if (errors.length) console.warn(errors);
+		setTimeout(() => boxSetChanged(eid), 1200);
+	} catch (err) {
+		btn.textContent = err.message;
+	}
 }
 
 // «2026-11-30» → «30.11.2026»; år og år-måned vises som de er
