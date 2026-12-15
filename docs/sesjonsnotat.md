@@ -15,7 +15,7 @@ Skrevet 2026-12-09, sist oppdatert ved slutten av økta 2026-12-14 (punkt 240–
 4d. **Sjanger og tagg sammen i Bibliotek (punkt 281):** menyene under søkefeltet i Bibliotek teller nå med hverandres valg, så sjanger + tagg (og språk) kan kombineres og tallene stemmer. Eieren skrev «i Søk», men bekreftet på beslutningskortet at det gjaldt Bibliotek. PR #262 slått sammen 2026-12-15 (punkt 282). Spør om tallene stemmer med ekte data.
 5. **Vis to-do-listen** i «Bestemt for neste økt» og spør hva som er viktigst. Strekkodeleseren står øverst.
 6. **Profilregel:** endres farger, topp, faner eller ikoner i Filmtip, skal Samler følge etter (og omvendt). Se [profil.md](profil.md). Admin-passordet (`ADMIN_PASSWORD`) er det samme i begge appene.
-7. **TV-serier i Søk (punkt 275, 2026-12-15):** knappene Filmer / TV-serier under søkefeltet. Spør om eieren har prøvd det live.
+7. **TV-serier i Søk (punkt 275, 2026-12-15):** knappene Filmer / TV-serier under søkefeltet. Slått sammen 2026-12-15 (PR #256, punkt 283). Spør om eieren har prøvd det live.
 8. Sjekk at ingen pull requests står åpne (`gh api repos/hallgeiro/filmtips/pulls`). Ved slutten av økta var alle slått sammen (siste: PR #247 og dokumentasjons-PR-en etter den).
 
 Samler (repo `hallgeiro/cd-samling`) har eget sesjonsnotat i `docs/sesjonsnotat.md` der.
