@@ -51,15 +51,15 @@
 }
 html.lys {
 	color-scheme: light;
-	--flate-bunn: 244 244 245;
+	--flate-bunn: 242 241 236;     /* mose (eieren 2026-12-15): varm, lys gråbeige */
 	--flate-kort: 255 255 255;
 	--flate-felt: 228 228 231;
-	--flate-dempet: 244 244 245;
-	--flate-hover: 244 244 245;
+	--flate-dempet: 242 241 236;
+	--flate-hover: 236 235 228;
 	--slor: 24 24 27;
 	--slor-styrke: 0.45;
 	--kant: 228 228 231;
-	--kant-svak: 244 244 245;
+	--kant-svak: 236 235 228;
 	--kant-kort: 236 236 238;
 	--tekst-sterk: 24 24 27;
 	--tekst: 39 39 42;
@@ -71,19 +71,19 @@ html.lys {
 	--tekst-rod-lys: 220 38 38;
 	--tekst-gronn: 21 128 61;
 	--tekst-bla: 3 105 161;
-	--aksent-tekst: 194 65 12;       /* punkt 213: #ea580c ga 3,3–3,6 i kontrast, #c2410c gir 4,9 */
-	--aksent-tekst-lys: 194 65 12;
-	--aksent-tekst-hover: 154 52 18;
+	--aksent-tekst: 74 90 58;        /* mose #4a5a3a (eieren 2026-12-15, i stedet for oransje #c2410c som så rosa ut på Mac); kontrast ca. 6,9 */
+	--aksent-tekst-lys: 74 90 58;
+	--aksent-tekst-hover: 56 70 44;
 	--aksent-knapp: 24 24 27;        /* sorte hovedknapper med hvit tekst */
 	--aksent-knapp-hover: 63 63 70;
-	--aksent-ring: 251 146 60;
-	--aksent-logo: 234 88 12;
+	--aksent-ring: 138 154 108;
+	--aksent-logo: 74 90 58;
 	--stjerne-tom: 212 212 216;
 	--stjerne-full: 245 158 11;
 	--chat-film-mine: 255 255 255 / 0.14;
 	/* Bare i lyst utseende */
-	--aksent-bunn: 255 247 237;      /* bg-amber-400/15, karaktermerket */
-	--aksent-kant: 254 215 170;      /* border-amber-400/40, ring-amber-400/40 */
+	--aksent-bunn: 233 236 224;      /* bg-amber-400/15, karaktermerket */
+	--aksent-kant: 207 214 190;      /* border-amber-400/40, ring-amber-400/40 */
 	--gronn-bunn: 220 252 231;       /* grønne merker og knapper */
 	--gronn-tekst: 22 101 52;
 	--gronn-kant: 187 247 208;

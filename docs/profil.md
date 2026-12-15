@@ -8,17 +8,20 @@ skal den andre følge etter, og begge kopiene av filen oppdateres.
 
 | Rolle | Lyst (standard) | Mørkt |
 |---|---|---|
-| Bakgrunn, topplinje | `#f4f4f5` | `#0f172a` |
+| Bakgrunn, topplinje | `#f2f1ec` (mose, varm gråbeige) | `#0f172a` |
 | Kort, vinduer, felt | `#ffffff` | `#1e293b` |
 | Kant | `#e4e4e7` | `#334155` |
 | Tekst | `#18181b` | `#f1f5f9` |
 | Dempet tekst | `#71717a` | `#94a3b8` |
-| Aksent (logo, valgt fane nederst, lenker) | `#c2410c` (logo `#ea580c`) | `#fbbf24` |
+| Aksent (logo, valgt fane nederst, lenker) | `#4a5a3a` (mose) | `#fbbf24` |
+| Lys aksentflate (banner, merker) / kant / ring | `#e9ece0` / `#cfd6be` / `#8a9a6c` | – |
 | Hovedknapp | svart `#18181b`, hvit tekst | gul `#fbbf24`, mørk tekst |
 | Skygge på kort | `0 1px 2px rgba(0,0,0,.05), 0 4px 14px rgba(0,0,0,.05)` | ingen |
 
 Filmtip har fargene som variabler øverst i `public/lys.css`; Samler har dem i blokken «Grafisk profil som Filmtip»
 og «Felles profil med Filmtip» sist i `public/style.css`.
+
+**Mose (Hallgeir 2026-12-15):** lyst utseende byttet fra oransje (`#c2410c`, ferskenflater) til mosegrønt, fordi oransje så rosa ut på Mac. Valgt blant fire dempede jordfarger (`designforslag/jordfarger2-*.png` i prosjektmappen). Det mørke utseendet er uendret.
 
 ## Form og typografi
 

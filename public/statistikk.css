@@ -27,15 +27,15 @@ html.lys #tab-stats {
 	--st-text: #18181b;
 	--st-muted: #6b6b74;
 	--st-track: #f4f4f5;
-	--st-accent: #ea580c;
+	--st-accent: #4a5a3a; /* mose (2026-12-15) */
 	--st-on: #18181b;
 	--st-on-fg: #ffffff;
 	--st-pop: #ffffff;
 	--st-h0: #efefee;
-	--st-h1: #fed7aa;
-	--st-h2: #fb923c;
-	--st-h3: #ea580c;
-	--st-h4: #9a3412;
+	--st-h1: #d6dcc8;
+	--st-h2: #9aa982;
+	--st-h3: #5f7148;
+	--st-h4: #3a4630;
 }
 .st-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 .st-btn {
