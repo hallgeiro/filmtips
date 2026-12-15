@@ -85,7 +85,7 @@ CREATE TABLE IF NOT EXISTS film_lists (
   title       TEXT    NOT NULL,
   description TEXT,
   ranked      INTEGER NOT NULL DEFAULT 0,              -- 1 = rangert (nummerert)
-  locked      INTEGER NOT NULL DEFAULT 0,              -- 1 = låst referanseliste (punkt 278): filmene kan ikke legges til, fjernes eller flyttes
+  locked      INTEGER NOT NULL DEFAULT 0,              -- 1 = låst referanseliste (punkt 279): filmene kan ikke legges til, fjernes eller flyttes
   category    TEXT,                                    -- kategori i Referanselister (Nettsteder, Magasiner …), bare for låste lister
   created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
   updated_at  TEXT    NOT NULL DEFAULT (datetime('now'))

@@ -10,7 +10,7 @@ beforeAll(async () => {
 })
 
 describe('Stream', () => {
-	it('de 10 mest populære kommer først, varianter med reklame regnes ikke med (punkt 276)', () => {
+	it('de 12 mest populære kommer først, varianter med reklame regnes ikke med (punkt 276)', () => {
 		const p = sortProviders([
 			{ provider_id: 1, provider_name: 'Rakuten TV', display_priorities: { NO: 3 } },
 			{ provider_id: 2, provider_name: 'Netflix Standard with Ads', display_priorities: { NO: 1 } },
@@ -21,11 +21,14 @@ describe('Stream', () => {
 		// Kjente tjenester etter rekkefølgen i Norge, så de andre; varianten er ikke blant de 10
 		expect(p.map((x) => x.id)).toEqual([4, 3, 5, 1, 2])
 		expect(p.filter((x) => x.top).map((x) => x.name)).toEqual(['Netflix', 'NRK TV', 'Filmoteket', 'Rakuten TV'])
-		// Med mange tjenester er bare 10 merket; resten kommer etter, sortert på navn
+		// Med mange tjenester er bare 12 merket; resten kommer etter, sortert på navn (punkt 278)
 		const many = sortProviders(Array.from({ length: 15 }, (_, i) => ({ provider_id: 100 + i, provider_name: `Tjeneste ${String.fromCharCode(79 - i)}`, display_priorities: { NO: i + 1 } })))
-		expect(many.filter((x) => x.top)).toHaveLength(10)
+		expect(many.filter((x) => x.top)).toHaveLength(12)
 		expect(many.slice(0, 2).map((x) => x.id)).toEqual([100, 101])
-		expect(many.slice(10).map((x) => x.name)).toEqual(['Tjeneste A', 'Tjeneste B', 'Tjeneste C', 'Tjeneste D', 'Tjeneste E'])
+		expect(many.slice(12).map((x) => x.name)).toEqual(['Tjeneste A', 'Tjeneste B', 'Tjeneste C'])
+		// MUBI og YouTube Premium regnes som kjente tjenester og går foran ukjente med bedre plass i Norge
+		const yt = sortProviders([...Array.from({ length: 12 }, (_, i) => ({ provider_id: 200 + i, provider_name: `Ukjent ${i}`, display_priorities: { NO: i + 1 } })), { provider_id: 9, provider_name: 'YouTube Premium', display_priorities: { NO: 80 } }, { provider_id: 10, provider_name: 'MUBI', display_priorities: { NO: 90 } }])
+		expect(yt.slice(0, 2).map((x) => x.name)).toEqual(['YouTube Premium', 'MUBI'])
 	})
 
 	it('søkeordene i tittelsøket (punkt 276)', () => {

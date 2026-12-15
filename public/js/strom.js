@@ -16,7 +16,8 @@ const STREAM_LANGS = ['en', 'no', 'sv', 'da', 'fi', 'is', 'fr', 'de', 'it', 'es'
 // sel = valgte tjenester (punkt 229: flere samtidig). items = titlene vist så langt fra den lagrede katalogen.
 // kinds = filmer og/eller TV-serier, person = { id, name } når bare én persons titler vises (punkt 243).
 // sync er nøklet på «type:tjeneste», f.eks. «tv:8».
-// title = tekst i søkefeltet (søk på tittel, punkt 276); showAll = vis alle tjenestene, ikke bare de 10 mest populære.
+// title = tekst i søkefeltet (søk på tittel, punkt 276); showAll = vis alle tjenestene, ikke bare de 12 mest populære.
+// Avkrysningen «Velg alle 12» (punkt 278) velger eller fjerner alle de 12 mest populære tjenestene på én gang.
 const streamUi = { providers: null, sel: [], kinds: ['movie'], person: null, title: '', showAll: false, genre: '', lang: '', sort: 'popular', hideSeen: false, items: [], total: 0, all: 0, seen: 0, more: false, catalog: [], sync: {}, loading: false, seq: 0, lastKey: null };
 try {
 	const saved = JSON.parse(localStorage.getItem('filmtips_stream') || '{}');
@@ -45,13 +46,18 @@ function streamProviderBtn(p) {
 
 function renderStreamControls() {
 	const ps = streamUi.providers ?? [];
-	// De 10 mest populære i Norge vises alltid (punkt 276). Resten vises med «Vis alle tjenester»; valgte tjenester
+	// De 12 mest populære i Norge vises alltid (punkt 276 og 278). Resten vises med «Vis alle tjenester»; valgte tjenester
 	// utenom de 10 vises uansett, så de kan velges bort igjen.
 	const top = ps.filter((p) => p.top);
 	const rest = ps.filter((p) => !p.top);
 	const shown = streamUi.showAll ? rest : rest.filter((p) => streamUi.sel.includes(p.id));
 	$('#stream-providers').innerHTML = [...top, ...shown].map(streamProviderBtn).join('');
 	$('#stream-show-all').checked = !!streamUi.showAll;
+	const onTop = top.filter((p) => streamUi.sel.includes(p.id)).length;
+	$('#stream-all-top').checked = top.length > 0 && onTop === top.length;
+	$('#stream-all-top').indeterminate = onTop > 0 && onTop < top.length;
+	$('#stream-all-top-text').textContent = `Velg alle ${tall(top.length)}`;
+	$('#stream-all-top-label').classList.toggle('hidden', !top.length);
 	$('#stream-show-all-label').classList.toggle('hidden', !rest.length);
 	$('#stream-show-all-count').textContent = rest.length ? `(${tall(ps.length)})` : '';
 	$('#stream-kinds').innerHTML = [['movie', 'film', 'Filmer'], ['tv', 'tv', 'TV-serier']]
@@ -194,6 +200,7 @@ async function fetchStream(reset) {
 	}
 	if (!streamUi.sel.length) {
 		streamUi.catalog = [];
+		streamUi.loading = false; // et svar som er på vei, gjelder ikke lenger (seq er økt)
 		renderStream(true);
 		return;
 	}
@@ -228,9 +235,31 @@ const streamWanted = (provider, kind) => streamUi.sel.includes(provider) && stre
 
 // Henter hele katalogen til en tjeneste (filmer eller TV-serier), 20 sider om gangen, og viser framdriften. Listen
 // lastes på nytt underveis når tjenesten ikke hadde noe fra før, og når hentingen er ferdig.
+// Høyst 3 kataloger hentes samtidig (punkt 278: «Velg alle 12» kan starte 24 hentinger); de andre venter i kø.
+const STREAM_SYNC_MAX = 3;
+let streamSyncRunning = 0;
+const streamSyncQueue = [];
+const streamSyncSlot = () => (streamSyncRunning < STREAM_SYNC_MAX ? (streamSyncRunning++, Promise.resolve()) : new Promise((r) => streamSyncQueue.push(r)));
+const streamSyncRelease = () => {
+	const next = streamSyncQueue.shift();
+	if (next) next(); // plassen går rett videre til den neste i køen
+	else streamSyncRunning--;
+};
 async function syncCatalog(provider, kind = 'movie') {
 	const key = `${kind}:${provider}`;
-	const st = (streamUi.sync[key] = { provider, kind, fetched: 0, pages: null, failed: false });
+	const st = (streamUi.sync[key] = { provider, kind, fetched: 0, pages: null, failed: false, waiting: true });
+	renderStreamStatus();
+	await streamSyncSlot();
+	st.waiting = false;
+	try {
+		// Valgt bort mens den ventet: hent senere
+		if (!streamWanted(provider, kind)) return void delete streamUi.sync[key];
+		await syncCatalogRun(provider, kind, key, st);
+	} finally {
+		streamSyncRelease();
+	}
+}
+async function syncCatalogRun(provider, kind, key, st) {
 	const hadFilms = streamUi.catalog.find((c) => c.provider === provider && c.kind === kind)?.state === 'stale';
 	let n = 0;
 	try {
@@ -332,11 +361,19 @@ function renderStream(reset = true, add = []) {
 
 function renderStreamStatus() {
 	if (!streamUi.sel.length) return void ($('#stream-status').textContent = 'Velg en eller flere tjenester over.');
-	const names = streamUi.sel.map(streamName).join(' + ');
+	// Mange tjenester (f.eks. «Velg alle 12») gir en for lang linje med navn
+	const names = streamUi.sel.length > 3 ? `${streamUi.sel.length} tjenester` : streamUi.sel.map(streamName).join(' + ');
 	const syncing = Object.values(streamUi.sync).filter((s) => streamWanted(s.provider, s.kind));
 	const what = (k) => (k === 'tv' ? 'TV-seriene' : 'filmene');
-	const progress = syncing
-		.map((s) => (s.failed ? `Kunne ikke hente alle ${what(s.kind)} på ${streamName(s.provider)} fra TMDB, prøv igjen senere.` : `Henter ${what(s.kind)} på ${streamName(s.provider)}${s.pages ? `: ${tall(s.fetched)} av ${tall(s.pages)} sider` : ' …'}`))
+	// Med mange kataloger på vei (f.eks. etter «Velg alle 12», punkt 278) vises de som venter, som ett tall
+	const waiting = syncing.filter((s) => s.waiting && !s.failed).length;
+	const progress = [
+		...syncing
+			.filter((s) => s.failed || !s.waiting)
+			.map((s) => (s.failed ? `Kunne ikke hente alle ${what(s.kind)} på ${streamName(s.provider)} fra TMDB, prøv igjen senere.` : `Henter ${what(s.kind)} på ${streamName(s.provider)}${s.pages ? `: ${tall(s.fetched)} av ${tall(s.pages)} sider` : ' …'}`)),
+		waiting ? `${tall(waiting)} ${waiting === 1 ? 'katalog venter' : 'kataloger venter'} på tur.` : '',
+	]
+		.filter(Boolean)
 		.join(' ');
 	const filtered = (streamUi.title ? ` med «${streamUi.title}» i tittelen` : '') + (streamUi.person ? ` med ${streamUi.person.name}` : '') + (streamUi.genre || streamUi.lang ? ' med dette filteret' : '');
 	const [one, many] = streamUi.kinds.length > 1 ? ['tittel', 'titler'] : streamUi.kinds[0] === 'tv' ? ['TV-serie', 'TV-serier'] : ['film', 'filmer'];
@@ -362,6 +399,13 @@ const toggleStreamProvider = (id) => {
 $('#stream-providers').addEventListener('click', (e) => {
 	const b = e.target.closest('[data-stream-provider]');
 	if (b) toggleStreamProvider(Number(b.dataset.streamProvider));
+});
+$('#stream-all-top').addEventListener('change', (e) => {
+	const top = (streamUi.providers ?? []).filter((p) => p.top).map((p) => p.id);
+	streamUi.sel = e.target.checked ? [...new Set([...streamUi.sel, ...top])] : streamUi.sel.filter((id) => !top.includes(id));
+	saveStreamUi();
+	renderStreamControls();
+	fetchStream(true);
 });
 $('#stream-show-all').addEventListener('change', (e) => {
 	streamUi.showAll = e.target.checked;

@@ -43,7 +43,7 @@ describe('Listeimport', { timeout: 30000 }, () => {
 	})
 })
 
-// Låste referanselister (punkt 278)
+// Låste referanselister (punkt 279)
 describe('Referanselister', () => {
 	it('låser en liste: ingen kan legge til, fjerne eller flytte filmer før den låses opp', async () => {
 		const r = await api('/api/lists/import', { body: { username: 'Daniel', title: 'IMDb Top 250', ranked: true, items: filmer(3) }, cookie: daniel })

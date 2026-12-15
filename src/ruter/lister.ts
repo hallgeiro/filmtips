@@ -44,7 +44,7 @@ app.post('/api/lists', async (c) => {
 	if ('error' in who) return c.json({ error: who.error }, who.status)
 	const f = listFields(b)
 	if (typeof f === 'string') return c.json({ error: f }, 400)
-	// Nye lister lages alltid åpne; de låses etterpå med «Rediger» når filmene er på plass (punkt 278)
+	// Nye lister lages alltid åpne; de låses etterpå med «Rediger» når filmene er på plass (punkt 279)
 	const res = await c.env.DB.prepare(`INSERT INTO film_lists (username, title, description, ranked) VALUES (?, ?, ?, ?)`)
 		.bind(who.user, f.title, f.description, f.ranked)
 		.run()

@@ -46,7 +46,7 @@ async function initModalLists(movie, mt, message = '', keepOpen = false) {
 	try {
 		const { results } = await api(`/api/lists?tmdb_id=${movie.id}&media_type=${mt}`);
 		allLists = results;
-		// Låste referanselister (punkt 278) kan ikke endres her; de vises med de andre listene filmen står i
+		// Låste referanselister (punkt 279) kan ikke endres her; de vises med de andre listene filmen står i
 		mine = results.filter((l) => !l.locked && (l.username === me || (l.members ?? []).includes(me)));
 	} catch (err) {
 		box.textContent = err.message;

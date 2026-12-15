@@ -70,7 +70,7 @@ function listFormHtml(v = {}) {
 
 // Listeoversikten som plakatvegg: hver liste er et kort med fire plakater i rute.
 // Filter (Mine, Delt med meg, Andres, Felles, Sett, Alle), søk i navn/beskrivelse/eier og sortering. Filter og sortering huskes i nettleseren.
-// Kategorier i Referanselister (punkt 278), i denne rekkefølgen; egne kategorier kommer etter, sortert på navn. Samme liste som LIST_CATEGORIES i src/felles/lister.ts
+// Kategorier i Referanselister (punkt 279), i denne rekkefølgen; egne kategorier kommer etter, sortert på navn. Samme liste som LIST_CATEGORIES i src/felles/lister.ts
 const LIST_CATEGORIES = ['Nettsteder', 'Magasiner', 'Labels', 'Priser og festivaler', 'Bøker og kritikere', 'Institusjoner', 'Andre'];
 const LIST_FILTERS = [['mine', 'Mine'], ['shared', 'Delt med meg'], ['others', 'Andres'], ['combined', 'Felles'], ['seen', 'Sett'], ['want', 'Vil se'], ['all', 'Alle']];
 const listsUi = { items: [], filter: 'mine', sort: 'updated', q: '', section: 'lists' };
@@ -116,7 +116,7 @@ const sortListItems = (items) =>
 			: [...items].sort((a, b) => b.updated.localeCompare(a.updated));
 const catRank = (k) => (LIST_CATEGORIES.includes(k) ? LIST_CATEGORIES.indexOf(k) : LIST_CATEGORIES.length - 1.5); // egne kategorier før «Andre»
 
-// Referanselister: låste lister for alle, gruppert etter kategori (punkt 278)
+// Referanselister: låste lister for alle, gruppert etter kategori (punkt 279)
 function renderRefLists() {
 	const q = listsUi.q.toLowerCase();
 	let items = listsUi.items.filter((it) => it.groups.includes('ref'));

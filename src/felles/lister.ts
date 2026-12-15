@@ -7,7 +7,7 @@ import type { Ctx } from './typer'
 export const MAX_LIST_ITEMS = 10000
 const INSERT_CHUNK = 1000
 export type ListRow = { id: number; username: string; title: string; description: string | null; ranked: number; locked?: number; category?: string | null; created_at: string; updated_at: string }
-// Låste referanselister (punkt 278): IMDb Top 250, Letterboxd Top 500 o.l. Filmene i listen kan ikke legges til, fjernes eller flyttes
+// Låste referanselister (punkt 279): IMDb Top 250, Letterboxd Top 500 o.l. Filmene i listen kan ikke legges til, fjernes eller flyttes
 // (heller ikke via import) før eieren låser opp. Filmene kan fortsatt merkes (sett, vil se, karakter) og redigeres.
 export const LIST_CATEGORIES = ['Nettsteder', 'Magasiner', 'Labels', 'Priser og festivaler', 'Bøker og kritikere', 'Institusjoner', 'Andre']
 
