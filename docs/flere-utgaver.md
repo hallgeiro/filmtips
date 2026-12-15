@@ -95,3 +95,10 @@ Forside, bakside og andre bilder per utgave og box set. Lagres i R2-bøtta `film
 `utgaver/<utgave-id>/<type>-<tid>.jpg`; listen leses fra R2, så ingen D1-tabell trengs. Fra punkt 360 kopieres nye bilder hver
 natt til sikkerhetskopibøtta `filmtips-backup` under `bilder/`.
 
+## Box set som egen enhet (punkt 369)
+
+Eieren 2026-12-15: et box set skal være sin egen enhet, ikke vises som filmen det står under. Box set-raden i Bibliotek
+(Box set-filteret) viser forsiden og navnet og åpner et eget box set-vindu med forsiden som hovedbilde, opplysningene,
+bildene og filmene (trykk åpner filmen, × går tilbake til box setet). I filmvinduet åpner «Åpne box set» det samme vinduet.
+Datamodellen er uendret: `library_editions.library_id` er bare et internt anker. Navn, label og filmliste endres fortsatt
+med blyanten under Utgaver i en av filmene. En egen tabell for box set uten anker kan vurderes senere (krever D1-endring).

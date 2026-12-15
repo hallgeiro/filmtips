@@ -8,7 +8,7 @@ let filmFromDirector = false;
 let dirScroll = 0;
 function closeModal(force = false) {
 	if (force !== true && filmFromDirector && currentModalMovie && dirState.data) return returnToDirector();
-	// Filmen åpnet fra et box set (punkt 368, boxset.js): × går tilbake til box setet
+	// Filmen åpnet fra et box set (punkt 369, boxset.js): × går tilbake til box setet
 	if (force !== true && boxReturn && currentModalMovie) return openBoxSet(boxReturn);
 	boxReturn = 0;
 	filmFromDirector = false;

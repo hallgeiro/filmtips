@@ -292,7 +292,7 @@ app.get('/api/library/boxsets', async (c) => {
 	return c.json({ boxsets: results })
 })
 
-// Ett box set som egen enhet (punkt 368, eieren 2026-12-15: «box set må være sin egen enhet der Insect Woman er en av
+// Ett box set som egen enhet (punkt 369, eieren 2026-12-15: «box set må være sin egen enhet der Insect Woman er en av
 // flere filmer»): utgaven med filmene, bildene, eieren og om den innloggede kan endre den. Box setet ligger fortsatt i
 // `library_editions` under én av filmene (`library_id`), men det er bare et internt anker; vinduet viser box setet selv.
 app.get('/api/library/boxset/:eid', async (c) => {
@@ -476,7 +476,7 @@ app.get('/api/library/edition-images/:eid/:name', async (c) => {
 	return new Response(obj.body, { headers: { 'content-type': obj.httpMetadata?.contentType ?? 'image/jpeg', 'cache-control': 'private, max-age=31536000, immutable' } })
 })
 
-// Forsiden til en utgave (punkt 368): brukes som bilde for box set-raden i Bibliotek. 404 når det ikke finnes noen, så
+// Forsiden til en utgave (punkt 369): brukes som bilde for box set-raden i Bibliotek. 404 når det ikke finnes noen, så
 // klienten viser plakaten i stedet. Kort hurtigbuffer, fordi en ny forside får nytt navn, men samme adresse her.
 app.get('/api/library/editions/:eid/front', async (c) => {
 	const eid = idOf(c.req.param('eid'))

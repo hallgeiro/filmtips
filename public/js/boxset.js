@@ -1,7 +1,7 @@
-// Box set som egen enhet (punkt 368). Eieren 2026-12-15: «box set må være sin egen enhet der Insect Woman er en av flere
+// Box set som egen enhet (punkt 369). Eieren 2026-12-15: «box set må være sin egen enhet der Insect Woman er en av flere
 // filmer». Box set-raden i Bibliotek og «Åpne box set» i filmvinduet åpner dette vinduet: forsiden som hovedbilde, navn,
 // label, format, plater, EAN, bildene og filmene i rekkefølge (trykk åpner filmen). Bruker samme #modal som filmvinduet.
-// Avhenger av utgaver.js (editionImages, shrinkForEdition, IMG_LABEL) og filmvindu.js (openMovie, closeModal).
+// Avhenger av bildevisning.js (visBilder), utgaver.js (editionImages, lastOppUtgaveBilde, IMG_LABEL) og filmvindu.js (openMovie, closeModal).
 
 // Bilde for box set-raden: forsiden, eller plakaten til filmen box setet står under når det ikke finnes noen forside
 function boxFrontTag(eid, poster, title, size = 'w342') {
@@ -69,7 +69,7 @@ function renderBoxSet({ boxset: e, owner, can_edit }) {
 		<div class="flex flex-col gap-4 pr-6 sm:flex-row">
 			<div class="w-40 shrink-0 self-start overflow-hidden bg-slate-700 sm:w-48">${
 				front
-					? `<a href="${esc(front.url)}" target="_blank" rel="noopener"><img src="${esc(front.url)}" alt="Forside" class="w-full h-auto"></a>`
+					? `<button type="button" data-box-main class="block w-full cursor-zoom-in" aria-label="Forside: vis stort"><img src="${esc(front.url)}" alt="Forside" class="w-full h-auto"></button>`
 					: `<div class="flex items-center justify-center p-4 text-center text-xs text-slate-400" style="aspect-ratio:2/3">${esc(name)}<br>(ingen forside ennå)</div>`
 			}</div>
 			<div class="min-w-0">
@@ -100,26 +100,12 @@ function renderBoxSet({ boxset: e, owner, can_edit }) {
 			return;
 		}
 		const up = ev.target.closest('[data-img-up]');
-		if (up && can_edit) {
-			const inp = document.createElement('input');
-			inp.type = 'file';
-			inp.accept = 'image/*';
-			inp.onchange = async () => {
-				const file = inp.files?.[0];
-				if (!file) return;
-				up.textContent = 'Laster opp…';
-				try {
-					const blob = await shrinkForEdition(file);
-					const res = await fetch(`/api/library/editions/${e.id}/images?kind=${encodeURIComponent(up.dataset.kind)}`, { method: 'POST', headers: { 'content-type': blob.type }, body: blob });
-					const data = await res.json().catch(() => ({}));
-					if (!res.ok) throw new Error(data.error || 'Noe gikk galt');
-					boxSetChanged(e.id);
-				} catch (err) {
-					up.textContent = err.message;
-				}
-			};
-			inp.click();
-			return;
+		if (up && can_edit) return lastOppUtgaveBilde(e.id, up.dataset.kind, up, () => boxSetChanged(e.id));
+		// Trykk på forsiden eller et lite bilde: stort bilde med piler mellom alle bildene (public/js/bildevisning.js)
+		const view = ev.target.closest('[data-img-view],[data-box-main]');
+		if (view && imgs.length) {
+			const start = view.dataset.imgView ? imgs.findIndex((i) => i.url === view.dataset.imgView) : imgs.indexOf(front);
+			return visBilder(imgs.map((i) => ({ src: i.url, label: IMG_LABEL[i.kind] })), Math.max(0, start));
 		}
 		const del = ev.target.closest('[data-img-del]');
 		if (del && can_edit) {
