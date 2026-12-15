@@ -4,7 +4,7 @@
 /* ---------- Bibliotek (CLZ) ---------- */
 const FORMAT_FILTERS = ['4K UHD', 'Blu-ray', 'DVD', 'Digital'];
 // Bibliotek åpnes på «Alle» (fysisk og filsamling), punkt 220
-const lib = { view: 'grid', kind: '', q: '', format: '', review: false, tv: false, sort: 'title', decade: 0, director: '', genre: '', rating: '', lang: '', tag: '', person: null, facets: null, lastKey: null, offset: 0, total: 0, timer: null };
+const lib = { view: 'grid', kind: '', q: '', format: '', review: false, tv: false, sort: 'title', decade: 0, director: '', genre: '', rating: '', lang: '', tag: '', person: null, facets: null, facetsKey: '', lastKey: null, offset: 0, total: 0, timer: null };
 const firstDirector = (d) => String(d ?? '').split('|')[0].trim();
 
 const fmtLabel = (f) => (f === 'Digital' ? 'Fil' : f);
@@ -411,10 +411,19 @@ async function loadLibrary(reset) {
 		renderKinds();
 		renderFormatChips();
 		renderDirChip();
-		if (!lib.facets) {
-			api('/api/library/facets?kind=' + lib.kind)
+		// Antallene i menyene regnes med valgt sjanger, tagg og språk (punkt 281), så de hentes på nytt når et av dem endres.
+		// De gamle menyene står til de nye er hentet.
+		const fp = new URLSearchParams({ kind: lib.kind });
+		if (lib.genre) fp.set('genre', lib.genre);
+		if (lib.tag) fp.set('tag', lib.tag);
+		if (lib.lang) fp.set('lang', lib.lang);
+		const fkey = fp.toString();
+		if (!lib.facets || lib.facetsKey !== fkey) {
+			lib.facetsKey = fkey;
+			api('/api/library/facets?' + fkey)
 				.then((f) => {
-					lib.facets = f; // { decades, genres, directors }
+					if (lib.facetsKey !== fkey) return; // et nyere valg har overtatt
+					lib.facets = f; // { decades, genres, directors, languages, tags }
 					renderDecades();
 				})
 				.catch(() => {});
