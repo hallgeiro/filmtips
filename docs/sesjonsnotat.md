@@ -59,6 +59,7 @@ Eieren vil ha flere utgaver av samme film (label, format, innhold, spesifikasjon
 
 Samler (repo `hallgeiro/cd-samling`) har eget sesjonsnotat i `docs/sesjonsnotat.md` der.
 
+- **Punkt 383:** «Hent fra butikkene» går forbi utgaver som feiler, og ligger også under Importer ▾. Eieren må trykke én gang for de 133 Radiance-utgavene som manglet.
 - **Punkt 382 (hent fra lenke på en utgave):** knapp på hver utgave og i box set-vinduet. Ikke prøvd i nettleser.
 - **Punkt 381 (utgave fra butikklenke):** Importer ▾ → «Utgave fra butikklenke…». Virker mot Arrow, Eureka og Shopify-butikker; Criterion og Diabolik blokkerer. Ikke testet i nettleser mot ekte butikk fra appen. Katalogsjekk mot Criterion-lista er droppet (eieren 2026-12-15: «ikke gjør det … det blir mye å gå gjennom»). Etterarbeid gjort: 38 Radiance-filmer uten TMDB-treff ble rettet av eieren med Kryssjekk treff og Rett match, og fikk Radiance-tagg og underlabel-tagger.
 - **Punkt 380 (hele Radiance-katalogen):** 145 nye Radiance-utgaver, 16 nye filmer (uten TMDB-id, kan ikke tagges før de rettes), tagger med underlabels. Eieren må trykke «Hent fra Radiance» for tekst og forsider. Ikke testet: at alle 145 produktsidene parses riktig.

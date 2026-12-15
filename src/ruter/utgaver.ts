@@ -548,9 +548,11 @@ app.post('/api/library/shop-import', async (c) => {
 		.bind(owner)
 		.all<Edition>()
 	const only = Number(c.req.query('eid')) || 0
+	// after = siste utgave forrige kall så på, så en utgave der bildene ikke kan hentes ikke stopper køen (punkt 383)
+	const after = Number(c.req.query('after')) || 0
 	const todo: { e: Edition; link: URL; text: boolean; images: boolean }[] = []
 	for (const e of results) {
-		if (only && e.id !== only) continue
+		if ((only && e.id !== only) || e.id <= after) continue
 		const link = storeLinkIn(e.note)
 		if (!link) continue
 		const text = !e.description
@@ -572,7 +574,7 @@ app.post('/api/library/shop-import', async (c) => {
 			errors.push(`${e.edition || e.id}: ${(err as Error).message}`)
 		}
 	}
-	return c.json({ ok: true, editions: batch.length, filled, images: saved, left: Math.max(0, todo.length - batch.length), errors })
+	return c.json({ ok: true, editions: batch.length, filled, images: saved, left: Math.max(0, todo.length - batch.length), last_id: batch.at(-1)?.e.id ?? after, errors })
 })
 
 // Hent utgave fra lenke (punkt 381, Admin → Importer): forhåndsvis et produkt fra en butikklenke
