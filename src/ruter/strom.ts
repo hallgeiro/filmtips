@@ -52,7 +52,9 @@ app.get('/api/stream', async (c) => {
 	const ids = q.providers.join(',')
 	const kinds = q.kinds.map((k) => `'${k}'`).join(',')
 	const where = [`c.provider_id IN (${ids})`, `c.media_type IN (${kinds})`]
-	if (q.genre) where.push(`c.genre_ids LIKE '%|${q.genre}|%'`)
+	// Sjangre med og uten (punkt 301): alle valgte må finnes, ingen av de bortvalgte. Titler uten sjanger regnes som «uten».
+	for (const g of q.genres) where.push(`c.genre_ids LIKE '%|${g}|%'`)
+	for (const g of q.without) where.push(`(c.genre_ids IS NULL OR c.genre_ids NOT LIKE '%|${g}|%')`)
 	if (q.lang) where.push(`c.lang = '${q.lang}'`)
 	// Søk på tittel (punkt 276): hvert ord (i én av variantene) må finnes i tittelen eller originaltittelen.
 	// Variantene bindes som ?2, ?3 …
