@@ -209,10 +209,13 @@ function searchGroupTitles(q) {
 // Sjanger og tagg under søkefeltet (punkt 292, erstatter filteret fra punkt 284): velges før søket og avgrenser hva det søkes i.
 // Sjanger = alle filmer i sjangeren hos TMDB (eieren valgte det 2026-12-15); uten tekst vises de mest populære.
 // Tagg = filmene med taggen i appen; uten tekst vises alle, alfabetisk. Begge kan kombineres. Valget huskes ikke etter omlasting.
-const searchFacet = { genre: '', tag: '' };
+const searchFacet = { genre: '', tag: '', imdb: '' };
+// IMDb-karakter (punkt 300): avgrenser treffene; alene (uten tekst, sjanger og tagg) vises titlene med best IMDb-karakter først
+// [verdi, tekst i nedtrekket, kort tekst på knappen]
+const SEARCH_IMDB = [['8-11', 'IMDb 8 og over', 'IMDb 8+'], ['7-11', 'IMDb 7 og over', 'IMDb 7+'], ['6-11', 'IMDb 6 og over', 'IMDb 6+'], ['5-11', 'IMDb 5 og over', 'IMDb 5+'], ['1-6', 'IMDb under 6', 'IMDb < 6']];
 const SEARCH_GENRES = ['Action', 'Adventure', 'Animation', 'Comedy', 'Crime', 'Documentary', 'Drama', 'Family', 'Fantasy', 'History', 'Horror', 'Music', 'Mystery', 'Romance', 'Science Fiction', 'Thriller', 'TV Movie', 'War', 'Western'];
 let searchTags = [];
-const searchScoped = () => !!(searchFacet.genre || searchFacet.tag);
+const searchScoped = () => !!(searchFacet.genre || searchFacet.tag || searchFacet.imdb);
 function renderSearchFacets() {
 	// Samme utseende som Filmer/TV-serier-knappene (punkt 297): en rund knapp med teksten, gul og fet med ✓ når noe er valgt.
 	// Selve nedtrekket ligger usynlig over knappen, så knappen blir like smal som teksten (et <select> blir like bredt som det lengste valget).
@@ -225,7 +228,8 @@ function renderSearchFacets() {
 	};
 	$('#search-facets').innerHTML =
 		chip('genre', searchFacet.genre ? genreName(searchFacet.genre) : 'Sjanger', 'Søk bare i en sjanger', opt('', 'Alle sjangre', !searchFacet.genre) + genres.map((x) => opt(x.g, x.label, searchFacet.genre === x.g)).join('')) +
-		chip('tag', searchFacet.tag || 'Tagg', 'Søk bare blant filmene med en tagg', opt('', 'Alle tagger', !searchFacet.tag) + tags.map((t) => opt(t.name, `${t.name}${t.n ? ` (${t.n})` : ''}`, searchFacet.tag === t.name)).join(''));
+		chip('tag', searchFacet.tag || 'Tagg', 'Søk bare blant filmene med en tagg', opt('', 'Alle tagger', !searchFacet.tag) + tags.map((t) => opt(t.name, `${t.name}${t.n ? ` (${t.n})` : ''}`, searchFacet.tag === t.name)).join('')) +
+		chip('imdb', searchFacet.imdb ? (SEARCH_IMDB.find(([v]) => v === searchFacet.imdb)?.[2] ?? 'IMDb') : 'IMDb', 'Bare treff med denne IMDb-karakteren', opt('', 'Alle IMDb-karakterer', !searchFacet.imdb) + SEARCH_IMDB.map(([v, l]) => opt(v, l, searchFacet.imdb === v)).join(''));
 }
 renderSearchFacets();
 api('/api/tags')
@@ -252,6 +256,7 @@ const searchParams = (q, page = 1) =>
 	`/api/search?kinds=${searchKinds.join(',')}&q=${encodeURIComponent(q)}` +
 	(searchFacet.genre ? `&genre=${encodeURIComponent(searchFacet.genre)}` : '') +
 	(searchFacet.tag ? `&tag=${encodeURIComponent(searchFacet.tag)}` : '') +
+	(searchFacet.imdb ? `&imdb=${encodeURIComponent(searchFacet.imdb)}` : '') +
 	(page > 1 ? `&page=${page}` : '');
 
 function renderSearchResults() {
@@ -355,7 +360,8 @@ async function search(q) {
 	try {
 		const { results, more, next } = await api(searchParams(q));
 		if (seq !== searchPeopleSeq) return; // et nyere søk er i gang
-		$('#search-status').textContent = results.length || $('#search-lib').innerHTML ? '' : searchScoped() ? 'Ingen treff i valgt sjanger og tagg.' : 'Ingen treff.';
+		$('#search-status').textContent = results.length || $('#search-lib').innerHTML ? '' : searchScoped() ? 'Ingen treff med valgt sjanger, tagg og IMDb-karakter.' : 'Ingen treff.';
+		imdbSeed(results);
 		lastSearchResults = results;
 		searchQuery = q;
 		searchPage = next ?? 2; // neste side for «Vis flere treff»
@@ -381,6 +387,7 @@ $('#search-more').addEventListener('click', async (e) => {
 	try {
 		const { results, more, next } = await api(searchParams(searchQuery, searchPage));
 		if (seq !== searchPeopleSeq) return;
+		imdbSeed(results);
 		const seen = new Set(lastSearchResults.map((m) => `${m.media_type}:${m.id}`));
 		lastSearchResults = [...lastSearchResults, ...results.filter((m) => !seen.has(`${m.media_type}:${m.id}`))];
 		searchPage = next ?? searchPage + 1;
