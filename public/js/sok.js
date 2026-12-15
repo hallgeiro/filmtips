@@ -73,6 +73,39 @@ $('#theme').addEventListener('click', () => {
 renderTheme();
 
 /* ---------- Søk ---------- */
+// Filmer og/eller TV-serier i søket (punkt 274), samme knapper som i Stream. Minst én er valgt; valget huskes i nettleseren.
+let searchKinds = ['movie'];
+try {
+	const saved = (localStorage.getItem('filmtips_sok_typer') || '').split(',').filter((k) => k === 'movie' || k === 'tv');
+	if (saved.length) searchKinds = saved;
+} catch {}
+function renderSearchKinds() {
+	$('#search-kinds').innerHTML = [['movie', 'film', 'Filmer'], ['tv', 'tv', 'TV-serier']]
+		.map(([k, icon, label]) => {
+			const on = searchKinds.includes(k);
+			return `<button type="button" data-search-kind="${k}" aria-pressed="${on}" class="flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ${on ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-800 text-slate-200 hover:ring-2 hover:ring-amber-400'}">${on ? '✓' : ik(icon)} ${label}</button>`;
+		})
+		.join('');
+	$('#q').placeholder = searchKinds.includes('tv')
+		? searchKinds.includes('movie') ? 'Søk etter film eller TV-serie…' : 'Søk etter TV-serie eller IMDb-kode…'
+		: 'Søk etter film eller IMDb-kode (tt1234567)…';
+}
+renderSearchKinds();
+$('#search-kinds').addEventListener('click', (e) => {
+	const b = e.target.closest('[data-search-kind]');
+	if (!b) return;
+	const k = b.dataset.searchKind;
+	const next = searchKinds.includes(k) ? searchKinds.filter((x) => x !== k) : [...searchKinds, k];
+	if (!next.length) return; // minst én må være valgt
+	searchKinds = ['movie', 'tv'].filter((x) => next.includes(x));
+	try {
+		localStorage.setItem('filmtips_sok_typer', searchKinds.join(','));
+	} catch {}
+	renderSearchKinds();
+	const q = $('#q').value.trim();
+	if (q.length >= 2) search(q);
+});
+
 $('#q').addEventListener('input', (e) => {
 	clearTimeout(searchTimer);
 	const q = e.target.value.trim();
@@ -263,7 +296,7 @@ async function search(q) {
 		.catch(() => {});
 	$('#search-more').innerHTML = '';
 	try {
-		const { results, more } = await api('/api/search?q=' + encodeURIComponent(q));
+		const { results, more } = await api(`/api/search?kinds=${searchKinds.join(',')}&q=${encodeURIComponent(q)}`);
 		if (seq !== searchPeopleSeq) return; // et nyere søk er i gang
 		$('#search-status').textContent = results.length || $('#search-lib').innerHTML ? '' : 'Ingen treff.';
 		lastSearchResults = results;
@@ -289,7 +322,7 @@ $('#search-more').addEventListener('click', async (e) => {
 	btn.disabled = true;
 	btn.textContent = 'Henter…';
 	try {
-		const { results, more } = await api(`/api/search?q=${encodeURIComponent(searchQuery)}&page=${searchPage + 1}`);
+		const { results, more } = await api(`/api/search?kinds=${searchKinds.join(',')}&q=${encodeURIComponent(searchQuery)}&page=${searchPage + 1}`);
 		if (seq !== searchPeopleSeq) return;
 		const seen = new Set(lastSearchResults.map((m) => `${m.media_type}:${m.id}`));
 		lastSearchResults = [...lastSearchResults, ...results.filter((m) => !seen.has(`${m.media_type}:${m.id}`))];

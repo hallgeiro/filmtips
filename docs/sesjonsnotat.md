@@ -12,7 +12,8 @@ Skrevet 2026-12-09, sist oppdatert ved slutten av økta 2026-12-14 (punkt 240–
 4. **Bekreftet av eieren 2026-12-15 («Jeg kan bekrefte punkt 3»):** ny bruker fra Admin (268), fargevariablene (236), felles profil med Samler (238) og at `filmtip.fun` svarer. **Fortsatt ikke bekreftet:** UI-gjennomgangen (232) og om resten av familien har logget inn igjen fra filmtip.fun.
 5. **Vis to-do-listen** i «Bestemt for neste økt» og spør hva som er viktigst. Strekkodeleseren står øverst.
 6. **Profilregel:** endres farger, topp, faner eller ikoner i Filmtip, skal Samler følge etter (og omvendt). Se [profil.md](profil.md). Admin-passordet (`ADMIN_PASSWORD`) er det samme i begge appene.
-7. Sjekk at ingen pull requests står åpne (`gh api repos/hallgeiro/filmtips/pulls`). Ved slutten av økta var alle slått sammen (siste: PR #247 og dokumentasjons-PR-en etter den).
+7. **TV-serier i Søk (punkt 274, 2026-12-15):** knappene Filmer / TV-serier under søkefeltet. Spør om eieren har prøvd det live.
+8. Sjekk at ingen pull requests står åpne (`gh api repos/hallgeiro/filmtips/pulls`). Ved slutten av økta var alle slått sammen (siste: PR #247 og dokumentasjons-PR-en etter den).
 
 Samler (repo `hallgeiro/cd-samling`) har eget sesjonsnotat i `docs/sesjonsnotat.md` der.
 
@@ -218,6 +219,7 @@ Samme tekst står i appen under «Slik henter du filene fra Letterboxd» i Liste
 
 ## Hva som ikke er testet mot virkeligheten
 
+- TV-serier i Søk med knappene Filmer / TV-serier (punkt 274): bare vitest med falske TMDB-svar og knappene sett i Chromium lokalt; ingen ekte søk, ikke live. Be eieren søke på f.eks. «Lost» med begge på.
 - Grupper og «Rekkefølge» i Søk (punkt 245): bekreftet av eieren i gallerivisning; listevisningen er ikke sett.
 - Filtrene i Lister, Sett og Vil se med `textMatch()` (punkt 252): ikke prøvd med ekte data.
 - Lister over 200 filmer (punkt 217): bare prøvd i vitest med lokal D1, ikke importert ekte Letterboxd-fil live.
