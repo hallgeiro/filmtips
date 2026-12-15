@@ -9,7 +9,7 @@ const ST_KEY = 'filmtips_statistikk';
 const ST_THIS_YEAR = new Date().getFullYear();
 const ST_COLORS = {
 	dark: ['#fbbf24', '#60a5fa', '#2dd4bf', '#a78bfa', '#f472b6', '#a3e635', '#fb7185', '#38bdf8'],
-	light: ['#ea580c', '#2563eb', '#0d9488', '#7c3aed', '#be185d', '#4d7c0f', '#e11d48', '#0369a1'],
+	light: ['#4a5a3a', '#2563eb', '#0d9488', '#7c3aed', '#be185d', '#4d7c0f', '#e11d48', '#0369a1'],
 };
 const ST_SUBS = [
 	['oversikt', 'Oversikt'],
