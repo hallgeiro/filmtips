@@ -70,20 +70,33 @@ $('#logout').addEventListener('click', async () => {
 });
 
 /* ---------- Admin ---------- */
+// Punkt 325 (eierens valg 2026-12-15): «Admin ✓» viser og skjuler bare admin-linjen (huskes på enheten), som i Samler.
+// Utlogging av admin skjer med «Logg ut av admin» i linjen, ved vanlig «Logg ut», eller av seg selv etter 7 dager.
+const adminBarOn = () => localStorage.getItem('ft_admin_bar') !== '0';
 function renderAdmin() {
 	$('#admin').textContent = isAdmin ? 'Admin ✓' : 'Admin';
-	$('#admin').title = isAdmin ? 'Logg ut som admin' : 'Logg inn som admin';
+	$('#admin').title = isAdmin ? (adminBarOn() ? 'Skjul admin-linjen' : 'Vis admin-linjen') : 'Logg inn som admin';
+	$('#admin-bar').classList.toggle('hidden', !isAdmin || !adminBarOn());
 }
 
 $('#admin').addEventListener('click', async () => {
+	if (isAdmin) {
+		localStorage.setItem('ft_admin_bar', adminBarOn() ? '0' : '1');
+		renderAdmin();
+		return;
+	}
+	await adminChange(async () => {
+		const password = prompt('Admin-passord:');
+		if (!password) return false;
+		await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ password }) });
+		localStorage.setItem('ft_admin_bar', '1');
+	});
+});
+$('#admin-logout').addEventListener('click', () => adminChange(() => api('/api/admin/logout', { method: 'POST' })));
+
+async function adminChange(fn) {
 	try {
-		if (isAdmin) {
-			await api('/api/admin/logout', { method: 'POST' });
-		} else {
-			const password = prompt('Admin-passord:');
-			if (!password) return;
-			await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ password }) });
-		}
+		if ((await fn()) === false) return;
 		await refreshConfig();
 		if (feedVisible()) loadFeed();
 		if (!$('#tab-nights').classList.contains('hidden')) loadNights();
@@ -91,13 +104,13 @@ $('#admin').addEventListener('click', async () => {
 	} catch (err) {
 		alert(err.message);
 	}
-});
+}
 
 /* ---------- Navn og PIN ---------- */
 function renderUser() {
 	$('#user').innerHTML =
 		`<option value="">Velg navn…</option>` + users.map((u) => `<option ${u === me ? 'selected' : ''}>${esc(u)}</option>`).join('');
-	$('#admin-bar').classList.toggle('hidden', !isAdmin);
+	$('#admin-bar').classList.toggle('hidden', !isAdmin || !adminBarOn());
 	document.querySelectorAll('.admin-only').forEach((el) => el.classList.toggle('hidden', !isAdmin));
 }
 
