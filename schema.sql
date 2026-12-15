@@ -172,6 +172,28 @@ CREATE INDEX IF NOT EXISTS idx_library_title_year ON library (title, year);
 CREATE INDEX IF NOT EXISTS idx_library_barcode ON library (barcode);
 -- Eksisterende database uten kolonnene: ALTER TABLE library ADD COLUMN barcode TEXT; ALTER TABLE library ADD COLUMN director_sort TEXT; ALTER TABLE library ADD COLUMN media_type TEXT NOT NULL DEFAULT 'movie'; ALTER TABLE library ADD COLUMN collection INTEGER NOT NULL DEFAULT 0;
 
+-- Flere utgaver av samme film (punkt 348, docs/flere-utgaver.md): én rad per fysisk utgave under filmen i `library`.
+-- library.formats og library.distributor er et sammendrag av utgavene. Rader uten utgave får en ved første visning.
+CREATE TABLE IF NOT EXISTS library_editions (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  library_id  INTEGER NOT NULL,     -- library.id (slettes sammen med filmen i /api/admin/library/remove)
+  format      TEXT    NOT NULL,     -- '4K UHD', 'Blu-ray', 'DVD', 'Digital'; kombipakke: '4K UHD|Blu-ray'
+  label       TEXT,                 -- utgiver/label: 'Criterion', 'StudioCanal'
+  edition     TEXT,                 -- navn på utgaven: 'Criterion Collection #1072', 'Steelbook'
+  country     TEXT,                 -- landet utgaven er gitt ut i
+  region      TEXT,                 -- 'A', 'B', 'Regionfri'
+  discs       INTEGER,              -- antall plater
+  released    TEXT,                 -- utgivelsesdato for utgaven (YYYY, YYYY-MM eller YYYY-MM-DD)
+  barcode     TEXT,                 -- EAN/UPC for akkurat denne utgaven
+  specs       TEXT,                 -- bilde og lyd, fritekst
+  extras      TEXT,                 -- ekstramateriale, fritekst (én ting per linje)
+  note        TEXT,                 -- egen merknad
+  added_date  TEXT,
+  created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_editions_library ON library_editions (library_id);
+CREATE INDEX IF NOT EXISTS idx_editions_barcode ON library_editions (barcode);
+
 -- Filmkveld: admin oppretter kvelder, brukerne legger inn ønsker og stemmer
 CREATE TABLE IF NOT EXISTS movie_nights (
   id             INTEGER PRIMARY KEY AUTOINCREMENT,

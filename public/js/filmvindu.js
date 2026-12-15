@@ -463,6 +463,7 @@ function refreshLibBadge(movie, mt) {
 			const el = $('#lib-badge');
 			if (el) el.innerHTML = libBadge(results.map((r) => ownedTag(r.owner, r.formats)).join('|'));
 			initLibRemove(movie, mt, results.filter((r) => r.owner === myLibrary));
+			renderEditions(results); // utgavene (punkt 348, public/js/utgaver.js)
 		})
 		.catch(() => {});
 }
@@ -677,6 +678,7 @@ async function openMovie(movie) {
 
 		<div id="genre-editor" class="hidden"></div>
 		<div id="tag-editor" class="hidden"></div>
+		<div id="editions" data-for="${mt}:${movie.id}"></div>
 
 		<!-- Det man gjør oftest (sett, vil se, karakter, lister) står rett under tittelen (punkt 346, designforslag F3);
 		     trailer og medvirkende kommer etter. Før måtte man forbi trailer og fem skuespillere. -->

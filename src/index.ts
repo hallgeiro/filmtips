@@ -33,6 +33,7 @@ import sikkerhetskopi, { nightlyBackup } from './ruter/sikkerhetskopi'
 import sjangre from './ruter/sjangre'
 import tagger from './ruter/tagger'
 import imdb from './ruter/imdb'
+import utgaver from './ruter/utgaver'
 import { IMDB_CRON, nightlyImdb } from './felles/imdb'
 
 export { ChatRoom }
@@ -85,6 +86,7 @@ app.route('/', sikkerhetskopi)
 app.route('/', sjangre)
 app.route('/', tagger)
 app.route('/', imdb)
+app.route('/', utgaver)
 
 app.notFound((c) => (c.req.path.startsWith('/api/') ? c.json({ error: 'Ikke funnet' }, 404) : c.env.ASSETS.fetch(c.req.raw)))
 
