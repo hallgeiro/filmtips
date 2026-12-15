@@ -49,7 +49,7 @@ $('#home').addEventListener('click', (e) => {
 	nightId = null;
 	const q = $('#q');
 	q.value = '';
-	// Sjanger og tagg (punkt 291) nullstilles også
+	// Sjanger og tagg (punkt 292) nullstilles også
 	searchFacet.genre = '';
 	searchFacet.tag = '';
 	renderSearchFacets();
@@ -206,7 +206,7 @@ function searchGroupTitles(q) {
 	return [`Tittelen er ${s}`, `Begynner med ${s}`, `${s} i tittelen`, 'Andre treff'];
 }
 
-// Sjanger og tagg under søkefeltet (punkt 291, erstatter filteret fra punkt 284): velges før søket og avgrenser hva det søkes i.
+// Sjanger og tagg under søkefeltet (punkt 292, erstatter filteret fra punkt 284): velges før søket og avgrenser hva det søkes i.
 // Sjanger = alle filmer i sjangeren hos TMDB (eieren valgte det 2026-12-15); uten tekst vises de mest populære.
 // Tagg = filmene med taggen i appen; uten tekst vises alle, alfabetisk. Begge kan kombineres. Valget huskes ikke etter omlasting.
 const searchFacet = { genre: '', tag: '' };

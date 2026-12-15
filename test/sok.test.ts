@@ -116,7 +116,7 @@ describe('Søk', () => {
 		expect(byId[11].genre_ids).toBeUndefined()
 	})
 
-	it('søk innenfor tagg: filmene med taggen, tekst og sjanger avgrenser (punkt 291)', async () => {
+	it('søk innenfor tagg: filmene med taggen, tekst og sjanger avgrenser (punkt 292)', async () => {
 		await DB.batch([
 			DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type, genres) VALUES ('Seven Samurai', 1954, 'Blu-ray', 'Daniel', 11, 'movie', 'Action | Drama')`),
 			DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type, genres) VALUES ('Stagecoach', 1939, 'Blu-ray', 'Daniel', 21, 'movie', 'Western')`),
@@ -131,7 +131,7 @@ describe('Søk', () => {
 		expect(await titles('tag=Ukjent')).toEqual([])
 	})
 
-	it('søk innenfor sjanger: populære fra discover uten tekst, ellers bare treff i sjangeren (punkt 291)', async () => {
+	it('søk innenfor sjanger: populære fra discover uten tekst, ellers bare treff i sjangeren (punkt 292)', async () => {
 		const real = globalThis.fetch
 		const asked: string[] = []
 		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {

@@ -14,7 +14,7 @@ app.get('/api/search', async (c) => {
 	// kinds=movie,tv fra Søk-fanen (punkt 275); ellers som før: type=multi (film + TV, én side) eller bare filmer
 	const kq = c.req.query('kinds')
 	const kinds = kq != null ? (['movie', 'tv'] as const).filter((k) => kq.split(',').includes(k)) : null
-	// Søk innenfor en sjanger og/eller tagg (punkt 291): valgt før søket, og søketeksten kan være tom
+	// Søk innenfor en sjanger og/eller tagg (punkt 292): valgt før søket, og søketeksten kan være tom
 	const genre = (c.req.query('genre') ?? '').trim()
 	const tag = (c.req.query('tag') ?? '').trim()
 	if (genre || tag) {
@@ -65,7 +65,7 @@ const TV_GENRE: Record<string, number> = {
 }
 const PER_PAGE = 40
 
-// Søk innenfor en sjanger og/eller tagg (punkt 291). page er siden i appen; next sier hvilken side som hentes ved «Vis flere treff».
+// Søk innenfor en sjanger og/eller tagg (punkt 292). page er siden i appen; next sier hvilken side som hentes ved «Vis flere treff».
 // - Tagg: filmene med taggen i appen (film_tags), med tittel fra biblioteket (ellers TMDB), søketeksten må finnes i tittelen,
 //   og sjangeren (om valgt) blant filmens sjangre. Alfabetisk, 40 per side.
 // - Bare sjanger, uten tekst: TMDB discover, mest populære først.
