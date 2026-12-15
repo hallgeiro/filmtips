@@ -7,6 +7,7 @@ import { norm } from '../felles/matching'
 import { asRole, plainQuery, credits, DEPT_ROLE, IMDB_RE, peopleInRole, providers, ROLE_DEPT, ROLES, hitFrom, searchTmdbKinds, searchTmdbPage, shownTitle, TMDB_GENRES, tmdb, trailer } from '../felles/tmdb'
 import type { Hit, PersonHit, Role } from '../felles/tmdb'
 import type { Ctx } from '../felles/typer'
+import { allIds, groupOfId, idsOf, knownGroups, onlyFits, parseLabels } from '../felles/sjangergrupper'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -20,8 +21,9 @@ app.get('/api/search', async (c) => {
 	const names = (v: string | undefined) => [...new Set((v ?? '').split(',').map((g) => g.trim()).filter((g) => GENRE_NAMES.has(g)))].slice(0, 20)
 	const genres = names(c.req.query('genre'))
 	const noGenres = names(c.req.query('no_genre')).filter((g) => !genres.includes(g))
-	// Én sjangerliste (punkt 322): only = de avkryssede; treffene må ha sjangre, og alle må være blant dem
-	const only = names(c.req.query('only'))
+	// Én sjangerliste (punkt 322) med de felles sjangrene (punkt 327): only = de avkryssede etikettene («Krim og thriller»);
+	// treffene må ha minst én kjent sjanger, og alle må være blant dem
+	const only = parseLabels(c.req.query('only'))
 	const tag = (c.req.query('tag') ?? '').trim()
 	// IMDb-karakter (punkt 300): «8-11» = 8 og over, «1-6» = under 6. Treffene får `imdb` ({ imdb, rating, votes }) uansett.
 	const im = /^(\d{1,2})-(\d{1,2})$/.exec(c.req.query('imdb') ?? '')
@@ -115,8 +117,6 @@ const TV_GENRE: Record<string, number> = {
 // Taggsøket viser alle filmene på én gang (punkt 312: Criterion har 269 filmer; med 40 per side så det ut som noen manglet)
 const TAG_PAGE = 500
 // Sjanger-id-er for film og for TV-serier hos TMDB (TMDB_GENRES har begge); «TV Movie» og de felles (16, 35 …) er film
-const TV_IDS = new Set([10759, 16, 35, 80, 99, 18, 10751, 10762, 9648, 10763, 10764, 10765, 10766, 10767, 10768, 37])
-const MOVIE_IDS = new Set([28, 12, 16, 35, 80, 99, 18, 10751, 14, 36, 27, 10402, 9648, 10749, 878, 10770, 53, 10752, 37])
 // Sjangernavnene Søk godtar: de engelske navnene til film-sjangrene hos TMDB, og «Kids» (Barn, bare for TV-serier; punkt 322)
 const GENRE_NAMES = new Set([...Object.entries(TMDB_GENRES).filter(([id]) => Number(id) < 10759 || Number(id) === 10770).map(([, n]) => n), 'Kids'])
 const PER_PAGE = 40
@@ -160,9 +160,6 @@ async function scopedSearch(c: Ctx, q: string, kinds: ('movie' | 'tv')[], genres
 				}),
 		)
 		const words = q.split(/\s+/).map(searchKey).filter(Boolean)
-		// Med «only»: de kjente sjangrene til filmen (TMDB-navn, også TV-navn som «Action & Adventure») må alle være avkrysset
-		const known = new Set(Object.values(TMDB_GENRES).map((g) => g.toLowerCase()))
-		const allowed = new Set(only.flatMap((g) => [g, TMDB_GENRES[TV_GENRE[g]] ?? '']).filter(Boolean).map((g) => g.toLowerCase()))
 		const want = genres.map((g) => g.toLowerCase())
 		const skip = noGenres.map((g) => g.toLowerCase())
 		const hits: Hit[] = results
@@ -171,8 +168,7 @@ async function scopedSearch(c: Ctx, q: string, kinds: ('movie' | 'tv')[], genres
 			.filter((r) => !words.length || words.every((w) => searchKey(`${r.title} ${r.tmdb_title ?? ''}`).includes(w)))
 			.filter((r) => {
 				const gs = r.genres.toLowerCase().split('|')
-				const mine = gs.filter((g) => known.has(g))
-				if (only.length && (!mine.length || mine.some((g) => !allowed.has(g)))) return false
+				if (only.length && !onlyFits(knownGroups(r.genres), only)) return false
 				return want.every((g) => gs.includes(g)) && !skip.some((g) => gs.includes(g))
 			})
 			.sort((a, b) => String(a.title).localeCompare(String(b.title), 'nb'))
@@ -180,15 +176,27 @@ async function scopedSearch(c: Ctx, q: string, kinds: ('movie' | 'tv')[], genres
 		return { hits: hits.slice((page - 1) * TAG_PAGE, page * TAG_PAGE), more: hits.length > page * TAG_PAGE, next: page + 1, total: hits.length }
 	}
 	const withIds = (k: 'movie' | 'tv') => [...new Set(genres.map((g) => genreId(k, g)))]
-	// «only»: alle sjangrene for typen som ikke er avkrysset, skjules (TMDB without_genres)
-	const allIds = (k: 'movie' | 'tv') => Object.keys(TMDB_GENRES).map(Number).filter((id) => (k === 'tv' ? TV_IDS.has(id) : MOVIE_IDS.has(id)))
-	const onlyIds = (k: 'movie' | 'tv') => new Set(only.map((g) => genreId(k, g)).filter(Boolean))
-	const withoutIds = (k: 'movie' | 'tv') => [...new Set([...noGenres.map((g) => genreId(k, g)).filter(Boolean), ...(only.length ? allIds(k).filter((id) => !onlyIds(k).has(id)) : [])])]
-	const ks = kinds.filter((k) => !withIds(k).includes(0) && (!only.length || onlyIds(k).size))
+	// «only»: TMDB-id-ene til de valgte gruppene (minst én, with_genres med |) og ingen fra de andre gruppene (without_genres).
+	// Sjangre rettet i filmvinduet (genre_edits) går foran TMDB sine.
+	const onlyIds = (k: 'movie' | 'tv') => [...new Set(only.flatMap((l) => idsOf(l, k)))]
+	const withoutIds = (k: 'movie' | 'tv') => [...new Set([...noGenres.map((g) => genreId(k, g)).filter(Boolean), ...(only.length ? allIds(k).filter((id) => !onlyIds(k).includes(id)) : [])])]
+	const ks = kinds.filter((k) => !withIds(k).includes(0) && (!only.length || onlyIds(k).length))
 	if (!ks.length) return { hits: [], more: false, next: page }
+	const edited = new Map<string, string>()
+	if (only.length) {
+		const { results } = await c.env.DB.prepare(`SELECT media_type, tmdb_id, genres FROM genre_edits LIMIT 5000`)
+			.all<{ media_type: string; tmdb_id: number; genres: string }>()
+			.catch(() => ({ results: [] as { media_type: string; tmdb_id: number; genres: string }[] }))
+		for (const e of results) edited.set(`${e.media_type}:${e.tmdb_id}`, e.genres)
+	}
 	const fits = (h: Hit) => {
 		const ids = h.genre_ids ?? []
-		if (only.length && !ids.length) return false
+		if (only.length) {
+			const k = h.media_type as 'movie' | 'tv'
+			const own = edited.get(`${k}:${h.id}`)
+			const groups = own != null ? knownGroups(own) : [...new Set(ids.map((id) => groupOfId(k, id)).filter((g): g is string => !!g))]
+			if (!onlyFits(groups, only)) return false
+		}
 		return withIds(h.media_type as 'movie' | 'tv').every((g) => ids.includes(g)) && !withoutIds(h.media_type as 'movie' | 'tv').some((g) => ids.includes(g))
 	}
 	if (q.length < 2) {
@@ -197,7 +205,7 @@ async function scopedSearch(c: Ctx, q: string, kinds: ('movie' | 'tv')[], genres
 		const parts = await Promise.all(
 			ks.flatMap((k) =>
 				Array.from({ length: per }, (_, i) =>
-					tmdb(c, `/discover/${k}`, { ...(withIds(k).length ? { with_genres: withIds(k).join(',') } : {}), ...(withoutIds(k).length ? { without_genres: withoutIds(k).join(',') } : {}), sort_by: 'popularity.desc', include_adult: 'false', language: 'en-US', page: String(per * (page - 1) + i + 1) }, 86400)
+					tmdb(c, `/discover/${k}`, { ...(withIds(k).length ? { with_genres: withIds(k).join(',') } : only.length ? { with_genres: onlyIds(k).join('|') } : {}), ...(withoutIds(k).length ? { without_genres: withoutIds(k).join(',') } : {}), sort_by: 'popularity.desc', include_adult: 'false', language: 'en-US', page: String(per * (page - 1) + i + 1) }, 86400)
 						.then((d) => ({ hits: ((d.results ?? []) as any[]).map((x) => ({ ...hitFrom(x, k), pop: Number(x.popularity) || 0 })).filter(fits), total: Number(d.total_pages) || 0, per }))
 						.catch(() => ({ hits: [] as Hit[], total: 0, per })),
 				),

@@ -1,17 +1,7 @@
 // Strømmekatalog «Stream» (punkt 222): velg en strømmetjeneste i Norge og se alle filmene der, åpnes fra knappen under søkefeltet i Søk.
 // Del av appen (punkt 210): vanlige skriptfiler som lastes i rekkefølge fra index.html og deler globale navn.
 
-const STREAM_GENRES = [
-	[28, 'Action'], [12, 'Adventure'], [16, 'Animation'], [35, 'Comedy'], [80, 'Crime'], [99, 'Documentary'], [18, 'Drama'], [10751, 'Family'],
-	[14, 'Fantasy'], [36, 'History'], [27, 'Horror'], [10402, 'Music'], [9648, 'Mystery'], [10749, 'Romance'], [878, 'Science Fiction'],
-	[10770, 'TV Movie'], [53, 'Thriller'], [10752, 'War'], [37, 'Western'],
-];
-// Egne sjangre for TV-serier hos TMDB (punkt 243); noen id-er er felles med film
-const STREAM_TV_GENRES = [
-	[10759, 'Action & Adventure'], [16, 'Animation'], [35, 'Comedy'], [80, 'Crime'], [99, 'Documentary'], [18, 'Drama'], [10751, 'Family'],
-	[10762, 'Kids'], [9648, 'Mystery'], [10763, 'News'], [10764, 'Reality'], [10765, 'Sci-Fi & Fantasy'], [10766, 'Soap'], [10767, 'Talk'],
-	[10768, 'War & Politics'], [37, 'Western'],
-];
+// Sjangrene i Stream er de felles sjangrene (GENRE_GROUPS i felles.js, punkt 327)
 const STREAM_LANGS = ['en', 'no', 'sv', 'da', 'fi', 'is', 'fr', 'de', 'it', 'es', 'pt', 'nl', 'pl', 'ru', 'ja', 'ko', 'zh', 'cn', 'hi', 'fa', 'tr', 'ar'];
 // sel = valgte tjenester (punkt 229: flere samtidig). items = titlene vist så langt fra den lagrede katalogen.
 // kinds = filmer og/eller TV-serier, person = { id, name } når bare én persons titler vises (punkt 243).
@@ -85,16 +75,13 @@ function renderStreamControls() {
 }
 
 // Sjangrene følger typen: film, TV-serier eller begge (samme id kun én gang), sortert etter norsk navn
+// De felles sjangrene (punkt 327) som finnes for valgt type, f.eks. ikke Skrekk når bare TV-serier er valgt
 function streamGenreList() {
-	const genres = new Map();
-	if (streamUi.kinds.includes('movie')) for (const [id, name] of STREAM_GENRES) genres.set(id, name);
-	if (streamUi.kinds.includes('tv')) for (const [id, name] of STREAM_TV_GENRES) if (!genres.has(id)) genres.set(id, name);
-	return [...genres].map(([id, name]) => [id, genreName(name)]).sort((a, b) => a[1].localeCompare(b[1], 'nb'));
+	return GENRE_GROUPS.filter((g) => streamUi.kinds.some((k) => g[k].length)).map((g) => [g.label, g.label]);
 }
 
 // Sjangerlisten (punkt 322, felles med Søk: genreButtonsHtml i felles.js). Sjangre som ikke finnes for valgt type (film/TV), tas bort.
 const streamGenre = {
-	numeric: true,
 	get sel() { return streamUi.genres; },
 	set sel(v) { streamUi.genres = v; },
 	get open() { return streamUi.genreOpen; },
@@ -103,7 +90,7 @@ const streamGenre = {
 function renderStreamGenres() {
 	const list = streamGenreList();
 	const ok = new Set(list.map(([id]) => id));
-	streamUi.genres = streamUi.genres.map(Number).filter((id) => ok.has(id));
+	streamUi.genres = streamUi.genres.filter((g) => ok.has(g)); // lagret før punkt 327 som TMDB-id-er: tas bort
 	$('#stream-genre').innerHTML = genreButtonsHtml('stream', list, streamUi.genres, streamUi.genreOpen);
 	$('#stream-genre-panel').innerHTML = genrePanelHtml('stream', list, streamUi.genres, streamUi.genreOpen);
 }

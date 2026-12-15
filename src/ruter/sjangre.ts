@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { filmInfoFor, infoCache } from '../felles/filminfo'
 import { applyGenreRules, cleanGenres, forgetGenreRules, genreRules, stripGenres } from '../felles/sjangre'
 import { actAs, getIdentity, isAdmin } from '../felles/tilgang'
+import { groupLabels, storedName } from '../felles/sjangergrupper'
 import type { Bindings } from '../felles/typer'
 
 const app = new Hono<{ Bindings: Bindings }>()
@@ -11,8 +12,10 @@ const app = new Hono<{ Bindings: Bindings }>()
 
 const kindOf = (v: string) => (v === 'tv' ? 'tv' : v === 'movie' ? 'movie' : null)
 
-// Alle sjangrene som finnes i appen (biblioteket, film_info og rettelser), med antall filmer. Engelske navn som lagret.
+// Alle sjangrene som finnes i appen (biblioteket, film_info og rettelser), med antall filmer. Engelske navn som lagret med
+// ?raw=1 (admin, «Sjangre → tagger»); ellers de felles sjangrene (punkt 327), slik redigeringen i filmvinduet viser dem.
 app.get('/api/genres', async (c) => {
+	const raw = c.req.query('raw') === '1'
 	const { results } = await c.env.DB.prepare(
 		`SELECT genres, COUNT(*) AS n FROM (
 		   SELECT media_type, tmdb_id, MAX(genres) AS genres FROM library WHERE genres <> '' AND tmdb_id IS NOT NULL GROUP BY media_type, tmdb_id
@@ -22,9 +25,9 @@ app.get('/api/genres', async (c) => {
 	).all<{ genres: string; n: number }>()
 	const count = new Map<string, number>()
 	for (const r of results)
-		for (const g of new Set(r.genres.split('|').map((x) => x.trim()).filter(Boolean))) count.set(g, (count.get(g) ?? 0) + r.n)
+		for (const g of raw ? new Set(r.genres.split('|').map((x) => x.trim()).filter(Boolean)) : groupLabels(r.genres)) count.set(g, (count.get(g) ?? 0) + r.n)
 	const edits = await c.env.DB.prepare(`SELECT genres FROM genre_edits`).all<{ genres: string }>().catch(() => ({ results: [] as { genres: string }[] }))
-	for (const r of edits.results) for (const g of r.genres.split('|').map((x) => x.trim()).filter(Boolean)) if (!count.has(g)) count.set(g, 0)
+	for (const r of edits.results) for (const g of raw ? r.genres.split('|').map((x) => x.trim()).filter(Boolean) : groupLabels(r.genres)) if (!count.has(g)) count.set(g, 0)
 	const rules = await genreRules(c)
 	for (const r of rules) for (const k of [...count.keys()]) if (k.toLowerCase() === r.genre.toLowerCase()) count.delete(k)
 	return c.json({ genres: [...count].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)) })
@@ -39,7 +42,8 @@ app.put('/api/genres/:kind/:id', async (c) => {
 	if (!b) return c.json({ error: 'Ugyldig JSON' }, 400)
 	const who = await actAs(c, b.username)
 	if ('error' in who) return c.json({ error: who.error }, who.status)
-	const list = cleanGenres(b.genres)
+	// Felles sjangre (punkt 327): «Krim og thriller» lagres som «Crime»; ukjente navn lagres som de er
+	const list = cleanGenres(Array.isArray(b.genres) ? b.genres.map((g) => storedName(String(g ?? ''))) : b.genres)
 	if (!list) return c.json({ error: 'Sjangrene mangler' }, 400)
 	if (!list.length) return c.json({ error: 'Velg minst én sjanger' }, 400)
 	// Sjangre som er flyttet til tagger eller fjernet (punkt 258), blir tagger her også
@@ -92,6 +96,33 @@ export const RULE_SUGGESTIONS: { genre: string; tag: string | null }[] = [
 	{ genre: 'filmonFilm', tag: 'Film om film' },
 	{ genre: 'Elvis film', tag: 'Elvis' },
 	{ genre: 'Foreign', tag: null },
+	// Felles sjangre (punkt 327, godtatt av eieren 2026-12-15): undersjangre som ellers forsvinner i sammenslåingen, blir tagger.
+	// Filmene beholder gruppens sjanger (stripGenres i src/felles/sjangre.ts), og alle som hadde sjangeren, får taggen.
+	{ genre: 'Film Noir', tag: 'Film noir' },
+	{ genre: 'British Noir', tag: 'Film noir' },
+	{ genre: 'French Noir', tag: 'Film noir' },
+	{ genre: 'Neo Noir', tag: 'Film noir' },
+	{ genre: 'Western Noir', tag: 'Film noir' },
+	{ genre: 'Silent', tag: 'Stumfilm' },
+	{ genre: 'Anime', tag: 'Anime' },
+	{ genre: 'Adult', tag: 'Voksen' },
+	{ genre: 'Giallo', tag: 'Giallo' },
+	{ genre: 'Samurai', tag: 'Samurai' },
+	{ genre: 'Martial Arts', tag: 'Kampsport' },
+	{ genre: 'Biography', tag: 'Biografi' },
+	{ genre: 'Musical', tag: 'Musikal' },
+	{ genre: 'Satire', tag: 'Satire' },
+	{ genre: 'Sports', tag: 'Sport' },
+	{ genre: 'Opera', tag: 'Opera' },
+	{ genre: 'Ballet', tag: 'Ballett' },
+	{ genre: 'Concert', tag: 'Konsert' },
+	{ genre: 'Gangster', tag: 'Gangster' },
+	{ genre: 'Police', tag: 'Politi' },
+	{ genre: 'Euro Western', tag: 'Eurowestern' },
+	{ genre: 'Comic', tag: 'Tegneserie' },
+	{ genre: 'Play', tag: 'Teater' },
+	{ genre: 'Religious', tag: 'Religion' },
+	{ genre: 'Exercise', tag: 'Trening' },
 ]
 
 app.get('/api/admin/genre-rules', async (c) => {

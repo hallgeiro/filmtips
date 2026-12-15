@@ -147,9 +147,12 @@ const GENRE_NO = {
 	Suspense: 'Spenning', Talk: 'Talkshow', 'Action & Adventure': 'Action og eventyr', 'Sci-Fi & Fantasy': 'Science fiction og fantasy',
 	'War & Politics': 'Krig og politikk', Thriller: 'Thriller', 'TV Movie': 'TV-film', Tv: 'TV', War: 'Krig', Western: 'Western',
 };
-const genreName = (g) => GENRE_NO[g] || g;
+// Felles sjangre (punkt 327): kjente navn vises som sin gruppe («Thriller» → «Krim og thriller»), ukjente oversettes eller vises som de er
+const genreName = (g) => genreGroupOf(g) || GENRE_NO[g] || g;
+// Navnet som lagret (uten gruppe), til «Sjangre → tagger» i admin
+const rawGenreName = (g) => GENRE_NO[g] || g;
 // Sjangrene på norsk til visning på filmene, f.eks. «Western · Drama» (de tre første)
-const genreText = (g, max = 3) => splitNames(g).slice(0, max).map(genreName).join(' · ');
+const genreText = (g, max = 3) => [...new Set(splitNames(g).map(genreName))].slice(0, max).join(' · ');
 const genreLine = (g) => (genreText(g) ? `<div class="truncate text-xs text-slate-400">${esc(genreText(g))}</div>` : '');
 const splitNames = (s) => [...new Set(String(s ?? '').split('|').map((x) => x.trim()).filter(Boolean))];
 // Karakter: grupper og enkeltkarakterer som «fra-til» (til er ikke med), så halve karakterer (7,5) havner riktig.
@@ -183,7 +186,7 @@ function langName(code) {
 const facetsActive = (key) => Object.values(facetsOf(key)).some(Boolean);
 function facetFits(r, f, ratingOf, skip = '') {
 	return (
-		(skip === 'genre' || !f.genre || splitNames(r.genres).includes(f.genre)) &&
+		(skip === 'genre' || !f.genre || genreGroups(r.genres).includes(f.genre)) &&
 		(skip === 'dir' || !f.dir || splitNames(r.director).includes(f.dir)) &&
 		(skip === 'lang' || !f.lang || r.language === f.lang) &&
 		(skip === 'tag' || !f.tag || splitNames(r.tags).includes(f.tag)) &&
@@ -234,7 +237,7 @@ function renderFacets(el, key, rows, ratingOf, ratingLabel) {
 	const forRating = rows.filter((r) => facetFits(r, f, ratingOf, 'rating'));
 	const ratingCount = (v) => forRating.filter((r) => ratingValFits(v, r, ratingOf)).length;
 	const langs = count('lang', (r) => (r.language ? [r.language] : []));
-	el.innerHTML = rows.length ? facetSelectsHtml(f, count('genre', (r) => splitNames(r.genres)), count('dir', (r) => splitNames(r.director)), ratingCount, ratingLabel, langs, count('tag', (r) => splitNames(r.tags)), true) : '';
+	el.innerHTML = rows.length ? facetSelectsHtml(f, count('genre', (r) => genreGroups(r.genres)), count('dir', (r) => splitNames(r.director)), ratingCount, ratingLabel, langs, count('tag', (r) => splitNames(r.tags)), true) : '';
 	return rows.filter((r) => facetFits(r, f, ratingOf));
 }
 // Endring i et nedtrekk: lagres i facetState[key] og listen tegnes på nytt

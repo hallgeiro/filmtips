@@ -221,15 +221,13 @@ const searchGenre = {
 // IMDb-karakter (punkt 300): avgrenser treffene; alene (uten tekst, sjanger og tagg) vises titlene med best IMDb-karakter først
 // [verdi, tekst i nedtrekket, kort tekst på knappen]
 const SEARCH_IMDB = [['8-11', 'IMDb 8 og over', 'IMDb 8+'], ['7-11', 'IMDb 7 og over', 'IMDb 7+'], ['6-11', 'IMDb 6 og over', 'IMDb 6+'], ['5-11', 'IMDb 5 og over', 'IMDb 5+'], ['1-6', 'IMDb under 6', 'IMDb < 6']];
-const SEARCH_GENRES = ['Action', 'Adventure', 'Animation', 'Comedy', 'Crime', 'Documentary', 'Drama', 'Family', 'Fantasy', 'History', 'Horror', 'Music', 'Mystery', 'Romance', 'Science Fiction', 'Thriller', 'TV Movie', 'War', 'Western', 'Kids'];
-// «Kids» (Barn) finnes bare for TV-serier hos TMDB (punkt 322): ikke krysset av = barneserier skjules
 let searchTags = [];
 const searchScoped = () => !!(searchFacet.genres.length || searchFacet.tag || searchFacet.imdb);
 function renderSearchFacets() {
 	// Samme utseende som Filmer/TV-serier-knappene (punkt 297): en rund knapp med teksten, gul og fet med ✓ når noe er valgt.
 	// Selve nedtrekket ligger usynlig over knappen, så knappen blir like smal som teksten (et <select> blir like bredt som det lengste valget).
 	const opt = (v, label, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(label)}</option>`;
-	const genres = SEARCH_GENRES.map((g) => [g, genreName(g)]).sort((a, b) => a[1].localeCompare(b[1], 'nb'));
+	const genres = GENRE_LABELS.map((g) => [g, g]); // de felles sjangrene (punkt 327)
 	const tags = searchFacet.tag && !searchTags.some((t) => t.name === searchFacet.tag) ? [...searchTags, { name: searchFacet.tag, n: 0 }] : searchTags;
 	const chip = (key, shown, title, options) => {
 		const on = !!searchFacet[key];

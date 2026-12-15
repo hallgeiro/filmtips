@@ -22,13 +22,18 @@ describe('Bibliotek: sjangre, regissører og karakter', () => {
 		const r = await api('/api/library/facets?owner=Roy', { cookie: roy })
 		expect(r.status).toBe(200)
 		expect(r.data.directors[0]).toEqual({ name: 'John Ford', n: 2 })
-		expect(r.data.genres).toContainEqual({ name: 'Drama', n: 1 })
-		expect(r.data.genres).toContainEqual({ name: 'Historical Drama', n: 1 })
+		// Felles sjangre (punkt 327): «Historical Drama» hører til Drama, så begge telles der
+		expect(r.data.genres).toContainEqual({ name: 'Drama', n: 2 })
+		expect(r.data.genres).toContainEqual({ name: 'Western', n: 1 })
+		expect(r.data.genres).toContainEqual({ name: 'Komedie', n: 1 })
 	})
 
-	it('sjanger treffer hele navnet, ikke «Historical Drama» for «Drama»', async () => {
-		const r = await api('/api/library?owner=Roy&genre=Drama', { cookie: roy })
-		expect(r.data.results.map((m: any) => m.title)).toEqual(['A'])
+	it('sjanger treffer alle navnene i gruppen (punkt 327), men bare hele navn', async () => {
+		const titler = async (g: string) => (await api(`/api/library?owner=Roy&genre=${encodeURIComponent(g)}`, { cookie: roy })).data.results.map((m: any) => m.title)
+		expect(await titler('Drama')).toEqual(['A', 'B'])
+		expect(await titler('Komedie')).toEqual(['C'])
+		expect(await titler('Western')).toEqual(['A'])
+		expect(await titler('Wes')).toEqual([])
 	})
 
 	it('karakter: gruppe 7–8, 9 og uten karakter', async () => {

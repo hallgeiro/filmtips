@@ -13,6 +13,7 @@
 // Filmer som bare er krysset av som sett (uten visning) telles i perioden etter datoen de ble krysset av (seen_films.seen_at,
 // punkt 197) som «filmer sett», med spilletid, sjanger, land og karakter, men ikke som visninger (kalender, rekker, ukedag).
 // Dager der noen krysset av mer enn BULK filmer, er etterregistrering (f.eks. Letterboxd-import) og telles ikke i perioder.
+import { groupLabels } from './felles/sjangergrupper'
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const MAX_USERS = 8
@@ -316,7 +317,7 @@ export async function statsFor(db: D1Database, users: string[], period: Period, 
 		let genreKnown = 0
 		const dirCounts = new Map<string, number>()
 		for (const f of base) {
-			const gs = splitNames(f.g)
+			const gs = groupLabels(f.g) // felles sjangre (punkt 327)
 			if (gs.length) genreKnown++
 			for (const g of gs) genreCounts[g] = (genreCounts[g] ?? 0) + 1
 			for (const d of splitNames(f.dir)) dirCounts.set(d, (dirCounts.get(d) ?? 0) + 1)

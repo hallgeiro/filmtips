@@ -78,7 +78,7 @@ describe('Statistikk', () => {
 		expect(u.time).toMatchObject({ minutes: 120 + 95 + 160 + 120 + 95, films: 3, known: 3, avg: 125, buckets: [0, 1, 1, 1] })
 		expect(u.time.longest).toMatchObject({ tmdb_id: 3, runtime: 160 })
 		expect(u.time.shortest).toMatchObject({ tmdb_id: 2, runtime: 95 })
-		expect(u.genres).toEqual({ known: 2, counts: { Drama: 2, Crime: 1 } })
+		expect(u.genres).toEqual({ known: 2, counts: { Drama: 2, 'Krim og thriller': 1 } }) // felles sjangre (punkt 327)
 		expect(u.directors).toEqual([{ name: 'B', n: 2 }, { name: 'A', n: 1 }])
 		const p = (await api('/api/stats?users=Roy&from=2026-01-01&to=2026-12-31', { cookie: roy })).data.users[0]
 		expect(p.time.minutes).toBe(120 + 95 + 160 + 95) // hver visning i 2026

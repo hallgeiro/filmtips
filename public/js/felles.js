@@ -80,6 +80,32 @@ function textMatch(text, q) {
 		.every((w) => t.includes(w) || tt.includes(w));
 }
 
+// Felles sjangre for film og TV (punkt 327): 14 sjangre i stedet for rundt 60 navn fra TMDB, CLZ og egne rettelser.
+// Sjangrene lagres som før; tabellen oversetter dem når de vises og filtreres. SAMME TABELL står i
+// src/felles/sjangergrupper.ts (GENRE_GROUPS) – endre begge. [norsk navn, engelske navn, TMDB-id film, TMDB-id TV]
+const GENRE_GROUPS = [
+	['Action og eventyr', ['Action', 'Adventure', 'Action & Adventure', 'Martial Arts', 'Samurai'], [28, 12], [10759]],
+	['Animasjon', ['Animation', 'Anime'], [16], [16]],
+	['Barn og familie', ['Family', 'Kids', 'Children'], [10751], [10751, 10762]],
+	['Dokumentar', ['Documentary', 'Exercise'], [99], [99]],
+	['Drama', ['Drama', 'Biography', 'Soap', 'Historical Drama', 'Play', 'Religious'], [18], [18, 10766]],
+	['Historie og krig', ['History', 'War', 'Politics', 'War & Politics'], [36, 10752], [10768]],
+	['Komedie', ['Comedy', 'Satire', 'Comic'], [35], [35]],
+	['Krim og thriller', ['Crime', 'Thriller', 'Mystery', 'Suspense', 'Film Noir', 'British Noir', 'French Noir', 'Neo Noir', 'Gangster', 'Police'], [80, 53, 9648], [80, 9648]],
+	['Musikk', ['Music', 'Musical', 'Opera', 'Concert', 'Ballet'], [10402], []],
+	['Reality og underholdning', ['Reality', 'Sports', 'Talk', 'Talk-Show', 'News'], [], [10764, 10767, 10763]],
+	['Romantikk', ['Romance'], [10749], [10749]],
+	['Science fiction og fantasy', ['Science Fiction', 'Fantasy', 'Sci-Fi & Fantasy'], [878, 14], [10765]],
+	['Skrekk', ['Horror', 'Giallo'], [27], []],
+	['Western', ['Western', 'Western Noir', 'Euro Western'], [37], [37]],
+].map(([label, names, movie, tv]) => ({ label, names, movie, tv }));
+const GENRE_LABELS = GENRE_GROUPS.map((g) => g.label);
+const genreGroupMap = new Map(GENRE_GROUPS.flatMap((g) => [g.label, ...g.names].map((n) => [n.toLowerCase(), g])));
+// Gruppen til et sjangernavn («Thriller» → «Krim og thriller»); ukjente navn gir null
+const genreGroupOf = (name) => genreGroupMap.get(String(name ?? '').trim().toLowerCase())?.label ?? null;
+// «Action|Adventure|Egen» eller ['Action', …] → ['Action og eventyr', 'Egen'] (ukjente navn beholdes, hver bare én gang)
+const genreGroups = (genres) => [...new Set((Array.isArray(genres) ? genres : String(genres ?? '').split('|')).map((x) => String(x).trim()).filter(Boolean).map((x) => genreGroupOf(x) ?? x))];
+
 // Sjangerlisten (punkt 322; før «Sjanger» + «Ikke vis» i punkt 321 og 1-2-3-trykk i punkt 301), brukt i Søk og Stream: én rund
 // knapp «Sjanger» som åpner en liste med avkrysninger under raden. Bare titler der *alle* sjangrene er krysset av, vises; titler med
 // en sjanger som ikke er krysset av, skjules. Ingen avkrysning = alt vises.

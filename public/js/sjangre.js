@@ -8,6 +8,8 @@ let allTagsCache = null; // [{ name, n }] fra /api/tags
 // Norsk navn skrevet inn («Skrekk») → lagret navn («Horror»), så samme sjanger ikke får to navn
 function genreKey(typed, known) {
 	const t = typed.replace(/[|\s]+/g, ' ').trim();
+	const group = genreGroupOf(t) || genreGroupOf(Object.keys(GENRE_NO).find((k) => GENRE_NO[k].toLowerCase() === t.toLowerCase()));
+	if (group) return group; // «Skrekk», «Horror» og «Krim og thriller» blir en av de felles sjangrene (punkt 327)
 	const lc = t.toLowerCase();
 	const hit = known.find((g) => g.toLowerCase() === lc || genreName(g).toLowerCase() === lc);
 	if (hit) return hit;
@@ -23,7 +25,7 @@ function tagKey(typed, known) {
 function showModalGenres(movie, genres, by) {
 	const el = $('#modal-genres');
 	if (!el) return;
-	const gs = genres.map(genreName).join(', ');
+	const gs = [...new Set(genres.map(genreName))].join(', ');
 	el.textContent = gs ? `${movie.year ? ' · ' : ''}${gs}` : '';
 	const btn = $('#genre-edit');
 	if (btn) {
@@ -150,8 +152,12 @@ function openGenreEditor(movie, mt) {
 		title: 'Sjangre',
 		note: `Gjelder for alle${by ? ` · sist rettet av ${by}` : ''}`,
 		loading: 'Henter sjangre…',
-		all: async () => (allGenresCache ??= (await api('/api/genres')).genres),
-		chosen: JSON.parse(btn.dataset.genres || '[]'),
+		// Felles sjangre (punkt 327): de 14 sjangrene, med antall fra appen; ukjente navn på filmen vises i tillegg
+		all: async () => {
+			const n = new Map((allGenresCache ??= (await api('/api/genres')).genres).map((g) => [g.name, g.n]));
+			return GENRE_LABELS.map((name) => ({ name, n: n.get(name) ?? 0 }));
+		},
+		chosen: genreGroups(JSON.parse(btn.dataset.genres || '[]')),
 		label: genreName,
 		key: genreKey,
 		placeholder: 'Ny sjanger…',
