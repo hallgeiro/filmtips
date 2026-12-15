@@ -389,3 +389,19 @@ describe('utgave fra butikklenke (punkt 381)', () => {
 		expect(box).toMatchObject({ description: 'Kuo var stor.', catalog: 'EKA70511', years: '1977–1979', region: 'B', cert: '18', extras: 'Two discs\nInterview' })
 	})
 })
+
+// Punkt 388: «Hent fra butikkene» hopper over en utgave når kallene for den feiler
+describe('hopp over utgave etter feil (punkt 388)', () => {
+	it('skip=1 merker den første utgaven som prøvd uten å hente', async () => {
+		await DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('The Dead Mother', 1993, 'Blu-ray', 'Roy', 888, 'movie')`).run()
+		const lid = (await DB.prepare(`SELECT id FROM library WHERE tmdb_id = 888`).first<number>('id'))!
+		const ny = await api(`/api/library/${lid}/editions`, { method: 'POST', cookie: roy, body: { format: 'Blu-ray', label: 'Radiance', note: 'Kilde: https://www.radiancefilms.co.uk/products/x' } })
+		const spy = vi.spyOn(globalThis, 'fetch')
+		const r = (await api(`/api/library/shop-import?after=${ny.data.id - 1}&skip=1`, { method: 'POST', cookie: roy })).data
+		const butikk = spy.mock.calls.filter(([u]: any[]) => String(typeof u === 'string' ? u : u.url).includes('radiancefilms')).length
+		vi.restoreAllMocks()
+		expect(butikk).toBe(0)
+		expect(r).toMatchObject({ editions: 1, filled: 0, last_id: ny.data.id })
+		expect(await DB.prepare(`SELECT description FROM library_editions WHERE id = ?`).bind(ny.data.id).first('description')).toBe('–')
+	})
+})

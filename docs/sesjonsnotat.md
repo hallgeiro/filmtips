@@ -59,6 +59,7 @@ Eieren vil ha flere utgaver av samme film (label, format, innhold, spesifikasjon
 
 Samler (repo `hallgeiro/cd-samling`) har eget sesjonsnotat i `docs/sesjonsnotat.md` der.
 
+- **Punkt 388:** «Hent fra butikkene» tåler feil. Eieren må trykke én gang til for de 88 tomme Radiance-utgavene (id 104–192). Sjekk i D1 etterpå: `SELECT count(*) FROM library_editions WHERE note LIKE '%radiancefilms%' AND description IS NULL`.
 - **Punkt 387:** Kilde-lenker i egen nedtrekksmeny på utgaven og i box set-vinduet.
 - **Punkt 385–386:** apostrof i titler; «Hent fra lenke» legger til manglende bildetyper. Oppskrift for eieren: hent først fra Orbit DVD (god tekst og ekstramateriale), så fra blu-ray.com (forside og bakside). Orbit kan ikke testes herfra (ikke i nettverkslisten).
 - **Punkt 384 (blu-ray.com):** egen tolkning, ryddige felt og fire omslagsbilder. Testet mot ekte sider (Mulholland Drive 4K, 12 Monkeys, A Quiet Place in the Country), ikke i nettleser fra appen. Anbefalt kilde for Criterion-utgaver, siden criterion.com blokkerer.
