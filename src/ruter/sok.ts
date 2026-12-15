@@ -1,9 +1,9 @@
 import type { Bindings } from '../felles/typer'
 import { Hono } from 'hono'
-import { withLibrary } from '../felles/bibliotek'
+import { searchKey, withLibrary } from '../felles/bibliotek'
 import { fillDirectors } from '../felles/filminfo'
 import { norm } from '../felles/matching'
-import { asRole, plainQuery, credits, DEPT_ROLE, IMDB_RE, peopleInRole, providers, ROLE_DEPT, ROLES, searchTmdbKinds, searchTmdbPage, shownTitle, TMDB_GENRES, tmdb, trailer } from '../felles/tmdb'
+import { asRole, plainQuery, credits, DEPT_ROLE, IMDB_RE, peopleInRole, providers, ROLE_DEPT, ROLES, hitFrom, searchTmdbKinds, searchTmdbPage, shownTitle, TMDB_GENRES, tmdb, trailer } from '../felles/tmdb'
 import type { Hit, PersonHit, Role } from '../felles/tmdb'
 import type { Ctx } from '../felles/typer'
 
@@ -11,11 +11,23 @@ const app = new Hono<{ Bindings: Bindings }>()
 
 app.get('/api/search', async (c) => {
 	const q = plainQuery(c.req.query('q') ?? '')
+	// kinds=movie,tv fra Søk-fanen (punkt 275); ellers som før: type=multi (film + TV, én side) eller bare filmer
+	const kq = c.req.query('kinds')
+	const kinds = kq != null ? (['movie', 'tv'] as const).filter((k) => kq.split(',').includes(k)) : null
+	// Søk innenfor en sjanger og/eller tagg (punkt 291): valgt før søket, og søketeksten kan være tom
+	const genre = (c.req.query('genre') ?? '').trim()
+	const tag = (c.req.query('tag') ?? '').trim()
+	if (genre || tag) {
+		try {
+			const r = await scopedSearch(c, q, kinds?.length ? [...kinds] : ['movie'], genre, tag, Math.max(1, Math.trunc(Number(c.req.query('page'))) || 1))
+			const results = await fillDirectors(c, await withLibrary(c, r.hits), 'id')
+			return c.json({ results: await withGenresAndTags(c, results), more: r.more, next: r.next })
+		} catch {
+			return c.json({ error: 'Søket mot TMDB feilet' }, 502)
+		}
+	}
 	if (q.length < 2) return c.json({ results: [] })
 	try {
-		// kinds=movie,tv fra Søk-fanen (punkt 275); ellers som før: type=multi (film + TV, én side) eller bare filmer
-		const kq = c.req.query('kinds')
-		const kinds = kq != null ? (['movie', 'tv'] as const).filter((k) => kq.split(',').includes(k)) : null
 		const { hits, more } = kinds
 			? await searchTmdbKinds(c, q, kinds.length ? [...kinds] : ['movie'], c.req.query('page') ?? '1')
 			: await searchTmdbPage(c, q, c.req.query('type') === 'multi' ? 'multi' : 'movie', c.req.query('page') ?? '1')
@@ -40,9 +52,95 @@ async function withGenresAndTags<T extends Hit>(c: Ctx, hits: T[]): Promise<(Omi
 	}
 	return hits.map(({ genre_ids, ...h }) => ({
 		...h,
-		genres: [...new Set((genre_ids ?? []).map((g) => TMDB_GENRES[g]).filter(Boolean))].join('|'),
+		// Treff fra taggsøket har sjangrene fra biblioteket eller film_info allerede (ingen genre_ids)
+		genres: genre_ids?.length ? [...new Set(genre_ids.map((g) => TMDB_GENRES[g]).filter(Boolean))].join('|') : String((h as { genres?: string }).genres ?? ''),
 		tags: (tags.get(`${h.media_type}:${h.id}`) ?? []).join('|'),
 	}))
+}
+
+// TMDB bruker andre sjanger-id-er for TV-serier: navnene som finnes for begge, og de som er slått sammen hos TMDB
+const TV_GENRE: Record<string, number> = {
+	Action: 10759, Adventure: 10759, Animation: 16, Comedy: 35, Crime: 80, Documentary: 99, Drama: 18, Family: 10751, Fantasy: 10765,
+	Mystery: 9648, 'Science Fiction': 10765, War: 10768, Western: 37,
+}
+const PER_PAGE = 40
+
+// Søk innenfor en sjanger og/eller tagg (punkt 291). page er siden i appen; next sier hvilken side som hentes ved «Vis flere treff».
+// - Tagg: filmene med taggen i appen (film_tags), med tittel fra biblioteket (ellers TMDB), søketeksten må finnes i tittelen,
+//   og sjangeren (om valgt) blant filmens sjangre. Alfabetisk, 40 per side.
+// - Bare sjanger, uten tekst: TMDB discover, mest populære først.
+// - Sjanger og tekst: vanlig TMDB-søk, bare treffene i sjangeren; leser inntil 5 sider om gangen til det er minst 20 treff.
+async function scopedSearch(c: Ctx, q: string, kinds: ('movie' | 'tv')[], genre: string, tag: string, page: number): Promise<{ hits: Hit[]; more: boolean; next: number }> {
+	const genreId = (kind: 'movie' | 'tv') => {
+		if (!genre) return 0
+		if (kind === 'tv') return TV_GENRE[genre] ?? Number(Object.entries(TMDB_GENRES).find(([id, n]) => n === genre && Number(id) >= 10759)?.[0] ?? 0)
+		return Number(Object.entries(TMDB_GENRES).find(([id, n]) => n === genre && (Number(id) < 10759 || Number(id) === 10770))?.[0] ?? 0)
+	}
+	if (tag) {
+		const { results } = await c.env.DB.prepare(
+			`SELECT t.media_type, t.tmdb_id, MAX(l.title) AS title, MAX(l.tmdb_title) AS tmdb_title, MAX(l.year) AS year, MAX(l.poster_path) AS poster_path,
+			        MAX(l.genres) AS lgenres, MAX(fi.genres) AS fgenres
+			 FROM film_tags t
+			 LEFT JOIN library l ON l.media_type = t.media_type AND l.tmdb_id = t.tmdb_id
+			 LEFT JOIN film_info fi ON fi.media_type = t.media_type AND fi.tmdb_id = t.tmdb_id
+			 WHERE t.tag = ? AND t.media_type IN (SELECT value FROM json_each(?))
+			 GROUP BY t.media_type, t.tmdb_id`,
+		)
+			.bind(tag, JSON.stringify(kinds))
+			.all<{ media_type: 'movie' | 'tv'; tmdb_id: number; title: string | null; tmdb_title: string | null; year: number | null; poster_path: string | null; lgenres: string | null; fgenres: string | null }>()
+		// Taggede filmer som ikke er i noe bibliotek: tittel og plakat fra TMDB (hurtigbufret et døgn), høyst 40 per søk
+		await Promise.all(
+			results
+				.filter((r) => !r.title)
+				.slice(0, 40)
+				.map(async (r) => {
+					const d = await tmdb(c, `/${r.media_type}/${r.tmdb_id}`, { language: 'en-US' }, 86400).catch(() => null)
+					if (!d) return
+					r.title = shownTitle(d, r.media_type)
+					r.year = Number(String((r.media_type === 'tv' ? d.first_air_date : d.release_date) ?? '').slice(0, 4)) || null
+					r.poster_path = d.poster_path ?? null
+					if (!r.fgenres) r.fgenres = ((d.genres ?? []) as any[]).map((g) => g.name).join('|')
+				}),
+		)
+		const words = q.split(/\s+/).map(searchKey).filter(Boolean)
+		const gl = genre.toLowerCase()
+		const hits: Hit[] = results
+			.filter((r) => r.title)
+			.map((r) => ({ ...r, genres: [...new Set(`${r.lgenres ?? ''}|${r.fgenres ?? ''}`.split('|').map((g) => g.trim()).filter(Boolean))].join('|') }))
+			.filter((r) => !words.length || words.every((w) => searchKey(`${r.title} ${r.tmdb_title ?? ''}`).includes(w)))
+			.filter((r) => !gl || r.genres.toLowerCase().split('|').includes(gl))
+			.sort((a, b) => String(a.title).localeCompare(String(b.title), 'nb'))
+			.map((r) => ({ id: r.tmdb_id, media_type: r.media_type, title: String(r.title), original_title: null, year: r.year ? String(r.year) : null, poster_path: r.poster_path, overview: '', genres: r.genres }) as Hit)
+		return { hits: hits.slice((page - 1) * PER_PAGE, page * PER_PAGE), more: hits.length > page * PER_PAGE, next: page + 1 }
+	}
+	const ks = kinds.filter((k) => genreId(k))
+	if (!ks.length) return { hits: [], more: false, next: page }
+	if (q.length < 2) {
+		// Mest populære i sjangeren hos TMDB: to sider per type (bare én når både filmer og TV-serier er valgt)
+		const per = ks.length > 1 ? 1 : 2
+		const parts = await Promise.all(
+			ks.flatMap((k) =>
+				Array.from({ length: per }, (_, i) =>
+					tmdb(c, `/discover/${k}`, { with_genres: String(genreId(k)), sort_by: 'popularity.desc', include_adult: 'false', language: 'en-US', page: String(per * (page - 1) + i + 1) }, 86400)
+						.then((d) => ({ hits: ((d.results ?? []) as any[]).map((x) => ({ ...hitFrom(x, k), pop: Number(x.popularity) || 0 })), total: Number(d.total_pages) || 0, per }))
+						.catch(() => ({ hits: [] as Hit[], total: 0, per })),
+				),
+			),
+		)
+		const pop = (h: Hit) => (h as any).pop ?? 0
+		const hits = parts.flatMap((p) => p.hits).sort((a, b) => pop(b) - pop(a))
+		return { hits, more: parts.some((p) => p.total > per * page), next: page + 1 }
+	}
+	// Tekst og sjanger: vanlig søk, bare treffene i sjangeren
+	const out: Hit[] = []
+	let p = page
+	let more = true
+	for (let i = 0; i < 5 && more && out.length < 20; i++, p++) {
+		const r = await searchTmdbKinds(c, q, ks, String(p))
+		more = r.more
+		out.push(...r.hits.filter((h) => (h.genre_ids ?? []).includes(genreId(h.media_type))))
+	}
+	return { hits: out, more, next: p }
 }
 
 app.get('/api/search/people', async (c) => {
