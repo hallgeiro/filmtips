@@ -18,7 +18,16 @@ export async function tmdb(c: Ctx, path: string, params: Record<string, string> 
 	return res.json<any>()
 }
 
-export type Hit = { id: number; media_type: 'movie' | 'tv'; title: string; original_title: string | null; year: string | null; poster_path: string | null; overview: string }
+export type Hit = { id: number; media_type: 'movie' | 'tv'; title: string; original_title: string | null; year: string | null; poster_path: string | null; overview: string; genre_ids?: number[] }
+
+// TMDB sine sjangre for film og TV-serier (id → engelsk navn, samme navn som i biblioteket; vises på norsk i appen).
+// Brukes til sjangermenyen i Søk (punkt 284).
+export const TMDB_GENRES: Record<number, string> = {
+	28: 'Action', 12: 'Adventure', 16: 'Animation', 35: 'Comedy', 80: 'Crime', 99: 'Documentary', 18: 'Drama', 10751: 'Family',
+	14: 'Fantasy', 36: 'History', 27: 'Horror', 10402: 'Music', 9648: 'Mystery', 10749: 'Romance', 878: 'Science Fiction',
+	10770: 'TV Movie', 53: 'Thriller', 10752: 'War', 37: 'Western', 10759: 'Action & Adventure', 10762: 'Kids', 10763: 'News',
+	10764: 'Reality', 10765: 'Sci-Fi & Fantasy', 10766: 'Soap', 10767: 'Talk', 10768: 'War & Politics',
+}
 
 // Norske, svenske og danske filmer og serier vises med originaltittelen, ikke den engelske (ønsket av eieren
 // 2026-12-11, punkt 163). Gjelder søk, personsider og alle lagrede titler (vis-laget og tabellen title_en).
@@ -37,6 +46,7 @@ export const hitFrom = (r: any, type: 'movie' | 'tv'): Hit => ({
 	year: ((type === 'tv' ? r.first_air_date : r.release_date) ?? '').slice(0, 4) || null,
 	poster_path: r.poster_path ?? null,
 	overview: String(r.overview ?? '').slice(0, 2000), // hele beskrivelsen (TMDB-tekster er sjelden over 1 000 tegn)
+	genre_ids: ((r.genre_ids ?? []) as unknown[]).filter((g): g is number => Number.isInteger(g)),
 })
 
 export const IMDB_RE = /tt\d{6,10}/i
