@@ -22,13 +22,14 @@ export const GENRE_SPLIT: Record<string, string[]> = {
 export const tmdbGenres = (list: any[] | undefined): string =>
 	[...new Set(((list ?? []) as any[]).flatMap((g) => GENRE_SPLIT[g?.name] ?? [String(g?.name ?? '').trim()]).filter(Boolean))].join(' | ')
 
-// Kolonnene runtime, director, genres, language (originalspråk fra film_info, punkt 219) og info_at til listespørringer (Sett, Vil se, lister): biblioteket først, så film_info.
+// Kolonnene runtime, director, genres, language (originalspråk fra film_info, punkt 219), imdb_rating (IMDb-snitt, punkt 299) og info_at til listespørringer (Sett, Vil se, lister): biblioteket først, så film_info.
 // Tabellaliaset `a` må ha tmdb_id og media_type, og spørringen må ha `filmInfoJoin(a)`.
 export const filmInfoCols = (a: string) => `COALESCE((SELECT MAX(l.runtime) FROM library l WHERE l.tmdb_id = ${a}.tmdb_id AND l.media_type = ${a}.media_type), fi.runtime) AS runtime,
 		        COALESCE((SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = ${a}.tmdb_id AND l.media_type = ${a}.media_type AND l.director <> ''), NULLIF(fi.director, '')) AS director,
 		        COALESCE((SELECT MAX(l.genres) FROM library l WHERE l.tmdb_id = ${a}.tmdb_id AND l.media_type = ${a}.media_type AND l.genres <> ''), NULLIF(fi.genres, '')) AS genres,
 		        NULLIF(fi.language, '') AS language, fi.seasons AS seasons, fi.episodes AS episodes,
 		        (SELECT group_concat(t.tag, '|') FROM film_tags t WHERE t.media_type = ${a}.media_type AND t.tmdb_id = ${a}.tmdb_id) AS tags,
+		        (SELECT ir.rating FROM imdb_ids ii JOIN imdb_ratings ir ON ir.imdb_id = ii.imdb_id WHERE ii.media_type = ${a}.media_type AND ii.tmdb_id = ${a}.tmdb_id) AS imdb_rating,
 		        fi.fetched_at AS info_at,`
 export const filmInfoJoin = (a: string) => `LEFT JOIN film_info fi ON fi.media_type = ${a}.media_type AND fi.tmdb_id = ${a}.tmdb_id`
 

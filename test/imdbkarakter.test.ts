@@ -90,3 +90,42 @@ describe('IMDb-karakterer i appen', () => {
 		expect((await api('/api/imdb?k=movie:603')).status).toBe(401)
 	})
 })
+
+// Punkt 299: IMDb-karakter i karaktermenyen i lister (imdb_rating på radene) og som nedtrekk i Søk
+describe('IMDb-karakter som filter', () => {
+	function mockTmdb() {
+		const real = globalThis.fetch
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+			const url = new URL(typeof input === 'string' ? input : input.url)
+			if (url.hostname !== 'api.themoviedb.org') return real(input, init)
+			const json = (b: unknown) => new Response(JSON.stringify(b), { headers: { 'content-type': 'application/json' } })
+			if (url.pathname.startsWith('/3/search/'))
+				return json({ page: 1, total_pages: 1, results: [{ id: 603, title: 'The Matrix', release_date: '1999-03-31' }, { id: 11, title: 'A', release_date: '1977-05-25' }] })
+			if (url.pathname.endsWith('/external_ids')) return json({ imdb_id: null })
+			if (url.pathname === '/3/movie/603') return json({ id: 603, title: 'The Matrix', release_date: '1999-03-31', genres: [{ id: 878, name: 'Science Fiction' }] })
+			return json({})
+		})
+	}
+	it('Vil se har imdb_rating på radene', async () => {
+		const r = await api('/api/watchlist/Roy', { cookie: roy })
+		const by = Object.fromEntries(r.data.results.map((f: any) => [f.tmdb_id, f.imdb_rating]))
+		expect(by).toEqual({ 11: 6.1, 13: null })
+	})
+	it('Søk med tekst og IMDb-karakter gir bare treffene i intervallet, med karakteren på', async () => {
+		mockTmdb()
+		const alle = await api('/api/search?kinds=movie&q=matrix', { cookie: roy })
+		expect(alle.data.results.map((h: any) => [h.id, h.imdb?.rating ?? null])).toEqual([
+			[603, 8.7],
+			[11, 6.1],
+		])
+		const best = await api('/api/search?kinds=movie&q=matrix&imdb=8-11', { cookie: roy })
+		expect(best.data.results.map((h: any) => h.id)).toEqual([603])
+	})
+	it('Søk med bare IMDb-karakter viser titlene med best karakter (minst 1 000 stemmer)', async () => {
+		mockTmdb()
+		const r = await api('/api/search?kinds=movie&q=&imdb=7-11', { cookie: roy })
+		expect(r.status).toBe(200)
+		expect(r.data.results.map((h: any) => [h.id, h.title, h.imdb.rating])).toEqual([[603, 'The Matrix', 8.7]])
+		expect(r.data.more).toBe(false)
+	})
+})

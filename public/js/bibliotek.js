@@ -164,6 +164,9 @@ function ratingFits(v, rating) {
 	const [lo, hi] = v.split('-').map(Number);
 	return rating >= lo && rating < hi;
 }
+// IMDb-karakter i samme meny (punkt 299): verdiene har «imdb:» foran og sammenlignes med `imdb_rating` på raden (fra serveren)
+const IMDB_GROUPS = [['imdb:8-11', 'IMDb 8–10'], ['imdb:7-8', 'IMDb 7–7,9'], ['imdb:6-7', 'IMDb 6–6,9'], ['imdb:1-6', 'IMDb under 6']];
+const ratingValFits = (v, r, ratingOf) => (String(v).startsWith('imdb:') ? ratingFits(v.slice(5), r.imdb_rating) : ratingFits(v, ratingOf(r)));
 const facetState = {}; // nøkkel ('seen', 'want', 'list') -> { genre, dir, rating, lang }
 const facetsOf = (key) => (facetState[key] ??= { genre: '', dir: '', rating: '', lang: '', tag: '' });
 // Norsk navn på et originalspråk (ISO 639-1, «ja» → «Japansk») fra nettleseren; ukjente koder vises som de er (punkt 219)
@@ -184,13 +187,13 @@ function facetFits(r, f, ratingOf, skip = '') {
 		(skip === 'dir' || !f.dir || splitNames(r.director).includes(f.dir)) &&
 		(skip === 'lang' || !f.lang || r.language === f.lang) &&
 		(skip === 'tag' || !f.tag || splitNames(r.tags).includes(f.tag)) &&
-		(skip === 'rating' || ratingFits(f.rating, ratingOf(r)))
+		(skip === 'rating' || ratingValFits(f.rating, r, ratingOf))
 	);
 }
 // Nedtrekkene som HTML. genres/directors/languages: [{ name, n }]; ratingCount(v) gir antall eller null (Bibliotek teller ikke karakterer).
 // Språknedtrekket (punkt 219) vises bare når minst én film har kjent originalspråk (fra «Hent filminfo»).
 // Taggmenyen (punkt 254) vises bare når minst én film i listen har en tagg.
-function facetSelectsHtml(f, genres, directors, ratingCount = () => null, ratingLabel = 'Alle karakterer', languages = [], tags = []) {
+function facetSelectsHtml(f, genres, directors, ratingCount = () => null, ratingLabel = 'Alle karakterer', languages = [], tags = [], imdb = false) {
 	const sel = 'min-w-0 w-full rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-sm';
 	const opt = (v, label, n, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(label)}${n != null ? ` (${n})` : ''}</option>`;
 	const keep = (list, v) => (v && !list.some((x) => x.name === v) ? [...list, { name: v, n: 0 }] : list); // valgt verdi vises selv om den gir 0
@@ -203,6 +206,10 @@ function facetSelectsHtml(f, genres, directors, ratingCount = () => null, rating
 			return opt(v, ratingOptText(label, n), null, f.rating === v).replace('<option', n === 0 && f.rating !== v ? '<option disabled' : '<option');
 		}).join('');
 	const nNone = ratingCount('none');
+	const imdbOpts = () => {
+		const nNo = ratingCount('imdb:none');
+		return `<optgroup label="IMDb-karakter">${r(IMDB_GROUPS).replace(/★ IMDb/g, 'IMDb')}${opt('imdb:none', `Uten IMDb-karakter${nNo != null ? ` · ${nNo} ${nNo === 1 ? 'film' : 'filmer'}` : ''}`, null, f.rating === 'imdb:none').replace('<option', nNo === 0 && f.rating !== 'imdb:none' ? '<option disabled' : '<option')}</optgroup>`;
+	};
 	const l = keep(languages, f.lang).map((x) => ({ ...x, label: langName(x.name) })).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label, 'nb'));
 	const langSel = l.length
 		? `<select data-facet="lang" class="${sel}" title="Originalspråk (antall filmer)">${opt('', 'Alle språk', null, !f.lang)}${l.map((x) => opt(x.name, x.label, x.n, f.lang === x.name)).join('')}</select>`
@@ -213,7 +220,7 @@ function facetSelectsHtml(f, genres, directors, ratingCount = () => null, rating
 		: '';
 	return `<select data-facet="genre" class="${sel}" title="Sjanger">${opt('', 'Alle sjangre', null, !f.genre)}${g.map((x) => opt(x.name, x.label, x.n, f.genre === x.name)).join('')}</select>
 		<select data-facet="dir" class="${sel}" title="Regissør (antall filmer)">${opt('', 'Alle regissører', null, !f.dir)}${d.map((x) => opt(x.name, x.name, x.n, f.dir === x.name)).join('')}</select>
-		<select data-facet="rating" class="${sel}" title="Karakter">${opt('', ratingLabel, null, !f.rating)}<optgroup label="Grupper">${r(RATING_GROUPS)}</optgroup><optgroup label="Enkeltkarakter">${r(RATING_SINGLE)}</optgroup>${opt('none', `Uten karakter${nNone != null ? ` · ${nNone} ${nNone === 1 ? 'film' : 'filmer'}` : ''}`, null, f.rating === 'none')}</select>${langSel}${tagSel}`;
+		<select data-facet="rating" class="${sel}" title="Karakter">${opt('', ratingLabel, null, !f.rating)}<optgroup label="Grupper">${r(RATING_GROUPS)}</optgroup><optgroup label="Enkeltkarakter">${r(RATING_SINGLE)}</optgroup>${opt('none', `Uten karakter${nNone != null ? ` · ${nNone} ${nNone === 1 ? 'film' : 'filmer'}` : ''}`, null, f.rating === 'none')}${imdb ? imdbOpts() : ''}</select>${langSel}${tagSel}`;
 }
 // Tegner nedtrekkene for en liste i nettleseren (Sett, Vil se, egne lister) og gir radene som passer.
 // Antallene i hvert nedtrekk regnes ut fra de andre valgene, så de alltid stemmer med det man får.
@@ -225,9 +232,9 @@ function renderFacets(el, key, rows, ratingOf, ratingLabel) {
 		return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'nb')).map(([name, n]) => ({ name, n }));
 	};
 	const forRating = rows.filter((r) => facetFits(r, f, ratingOf, 'rating'));
-	const ratingCount = (v) => forRating.filter((r) => ratingFits(v, ratingOf(r))).length;
+	const ratingCount = (v) => forRating.filter((r) => ratingValFits(v, r, ratingOf)).length;
 	const langs = count('lang', (r) => (r.language ? [r.language] : []));
-	el.innerHTML = rows.length ? facetSelectsHtml(f, count('genre', (r) => splitNames(r.genres)), count('dir', (r) => splitNames(r.director)), ratingCount, ratingLabel, langs, count('tag', (r) => splitNames(r.tags))) : '';
+	el.innerHTML = rows.length ? facetSelectsHtml(f, count('genre', (r) => splitNames(r.genres)), count('dir', (r) => splitNames(r.director)), ratingCount, ratingLabel, langs, count('tag', (r) => splitNames(r.tags)), true) : '';
 	return rows.filter((r) => facetFits(r, f, ratingOf));
 }
 // Endring i et nedtrekk: lagres i facetState[key] og listen tegnes på nytt
