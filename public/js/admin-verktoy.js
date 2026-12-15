@@ -85,6 +85,9 @@ const RESTORE_LABEL = {
 	seen_films: 'Sett', viewings: 'Visninger', film_lists: 'Lister', film_list_items: 'Filmer i lister', film_list_members: 'Samarbeid om lister',
 	movie_nights: 'Filmkvelder', wishes: 'Ønsker (filmkveld)', wish_votes: 'Stemmer (filmkveld)', night_rsvps: 'Påmeldinger (filmkveld)', night_invites: 'Inviterte (filmkveld)', watchlist: 'Vil se',
 	library_people: 'Medvirkende (bibliotek)',
+	// Punkt 370: resten av tabellene i kopien kan også legges tilbake
+	library_editions: 'Utgaver', edition_films: 'Filmer i box set', import_fix: 'Rettede treff (import)', genre_edits: 'Rettede sjangre', film_tags: 'Tagger',
+	genre_rules: 'Sjangerregler', user_access: 'Tilgang per bruker', app_users: 'Brukere lagt til i Admin', stat_goals: 'Årsmål (statistikk)',
 };
 let restoreData = null;
 let restoreBusy = false;
