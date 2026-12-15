@@ -99,14 +99,14 @@
 			</div>
 			<!-- Filmer og/eller TV-serier i søket, som i Stream (punkt 275) -->
 			<div id="search-kinds" class="mt-2 flex gap-2"></div>
+			<!-- Sjanger og tagg velges før søket (punkt 292): søket går da bare gjennom f.eks. Western (TMDB) eller Criterion (taggen i appen) -->
+			<div id="search-facets" class="mt-2 grid grid-cols-2 gap-2"></div>
 			<button id="search-stream" class="mt-2 w-full rounded-lg border border-amber-400/40 bg-slate-800 px-3 py-2 text-left text-sm text-slate-200 hover:ring-2 hover:ring-amber-400"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#tv"></use></svg> <b>Stream</b> <span class="text-slate-400">– alle filmene og seriene på Netflix, NRK TV, Viaplay …</span> <span class="float-right text-amber-300">→</span></button>
 			<p id="search-status" class="text-slate-400 text-sm mt-3"></p>
 			<p id="search-legend" class="hidden text-xs text-emerald-300 mt-1"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#disc-3"></use></svg> med initialer = hvem som har filmen i biblioteket sitt (oransje/gul = ditt eget)</p>
 			<div id="search-people" class="mt-3 space-y-2 empty:hidden"></div>
 			<div id="search-lib" class="mt-3 empty:hidden"></div>
-			<!-- Sjanger og tagg (punkt 284) kan kombineres; antallene i hver meny regnes med det andre valget -->
-			<div id="search-tools" class="hidden mt-3 flex flex-wrap items-center justify-end gap-2 text-sm text-slate-400">
-				<div id="search-facets" class="grid min-w-0 flex-1 basis-full grid-cols-2 gap-2 sm:basis-auto empty:hidden"></div>
+			<div id="search-tools" class="hidden mt-3 flex items-center justify-end gap-2 text-sm text-slate-400">
 				<label for="search-sort">Rekkefølge</label>
 				<select id="search-sort" class="min-w-0 rounded-lg bg-slate-800 border border-slate-700 px-2 py-2 text-sm">
 					<option value="rel">Best treff</option>
