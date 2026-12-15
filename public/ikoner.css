@@ -137,3 +137,31 @@ html.lys .bokstav { background: rgb(var(--aksent-tekst)); color: #fff; }
 .film-bakgrunn { position: absolute; top: -1.25rem; left: -1.25rem; right: -1.25rem; height: 26rem; z-index: -1; background-size: cover; background-position: center 25%; filter: blur(3px); opacity: .3; pointer-events: none;
 	-webkit-mask-image: linear-gradient(to bottom, #000 0, #000 35%, transparent 100%); mask-image: linear-gradient(to bottom, #000 0, #000 35%, transparent 100%); }
 .fmt-hake { font-weight: 800; }
+
+/* ---------- Bildevisning som i Samler (2026-12-15): stripe med prikker og stort bilde med piler og ✕ ---------- */
+.bildestripe { width: 100%; }
+.bs-spor { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; aspect-ratio: 2 / 3; background: rgb(var(--flate-felt)); }
+.bs-spor::-webkit-scrollbar { display: none; }
+.bs-spor:focus-visible { outline: 2px solid rgb(var(--aksent-ring)); outline-offset: 2px; }
+.bs-bilde { flex: 0 0 100%; scroll-snap-align: start; padding: 0; border: 0; background: none; cursor: zoom-in; display: flex; align-items: center; justify-content: center; }
+.bs-bilde img { width: 100%; height: 100%; object-fit: contain; }
+.bs-bilde:first-child img { object-fit: cover; }
+.bs-tom { flex: 0 0 100%; display: flex; align-items: center; justify-content: center; padding: .5rem; text-align: center; font-size: .75rem; color: rgb(var(--tekst-svak)); }
+.bs-prikker { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px; margin-top: 4px; }
+.bs-prikker[hidden] { display: none; }
+.bs-prikk { width: 22px; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.bs-prikk::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: rgb(var(--tekst-dempet) / .45); }
+.bs-prikk.on::after { background: rgb(var(--aksent-tekst)); transform: scale(1.25); }
+.bildevisning { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .9); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px; }
+.bv-scene { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+.bv-scene img { max-width: 100%; max-height: calc(100dvh - 100px); object-fit: contain; }
+.bv-pil { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 64px; border: 0; background: rgba(0, 0, 0, .45); color: #fff; font-size: 2.4rem; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+.bv-pil[hidden] { display: none; }
+.bv-forrige { left: 0; }
+.bv-neste { right: 0; }
+.bv-pil:disabled { opacity: .25; cursor: default; }
+.bv-tekst { color: #fff; font-size: .9rem; opacity: .85; min-height: 1.2em; }
+.bv-lukk { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); right: 10px; z-index: 2; width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; cursor: pointer; display: grid; place-items: center; }
+.bv-lukk .ik { width: 24px; height: 24px; }
+.bv-lukk:hover { background: rgba(255, 255, 255, .28); }
+@media (min-width: 820px) { .bv-pil { width: 56px; height: 80px; } .bv-forrige { left: 12px; } .bv-neste { right: 12px; } }

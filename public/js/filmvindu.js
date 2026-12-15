@@ -653,6 +653,42 @@ function initTrailer(movie, mt) {
 		.catch(() => {}); // ingen trailer er ikke en feil som trenger melding
 }
 
+// Bildestripen i filmvinduet (public/js/bildevisning.js) og bildene av utgavene som vises i den
+let filmStripe = null;
+let filmPoster = null;
+const FILM_IMG_LABEL = { front: 'Forside', back: 'Bakside', other: 'Bilde' };
+// lists: [{ row, editions }] fra renderEditions. Plakaten først, så forsider, baksider og andre bilder fra alle utgavene.
+// Eieren av en utgave får «＋ Bilde» under stripen, så flere bilder kan lastes opp rett fra filmvinduet.
+function setFilmImages(lists) {
+	if (!filmStripe || !document.getElementById('film-bilder')?.contains(filmStripe.node)) return;
+	const order = { front: 0, back: 1, other: 2 };
+	const imgs = lists
+		.flatMap((l) => l.editions.flatMap((e) => (e.images || []).map((i) => ({ ...i, ed: e }))))
+		.filter((i, j, all) => all.findIndex((x) => x.url === i.url) === j) // et box set står under flere filmer
+		.sort((a, b) => order[a.kind] - order[b.kind]);
+	filmStripe.set([filmPoster, ...imgs.map((i) => ({ src: i.url, label: `${FILM_IMG_LABEL[i.kind] || 'Bilde'}${i.ed.label ? ` · ${i.ed.label}` : ''}` }))]);
+	const mine = lists.filter((l) => l.row.owner === myLibrary || isAdmin).flatMap((l) => l.editions);
+	const opp = $('#film-bilde-opp');
+	if (!opp) return;
+	opp.innerHTML = mine.length
+		? `<details class="film-bilde-meny mt-1"><summary class="cursor-pointer select-none text-center text-xs text-slate-400 hover:text-white">${ik('camera')} Bilde</summary>
+			<div class="mt-1 flex flex-col gap-1">
+				${mine.length > 1 ? `<select data-film-ed class="w-full rounded bg-slate-800 border border-slate-700 px-1 py-1 text-xs" aria-label="Utgave">${mine.map((e) => `<option value="${e.id}">${esc([edFmt(e.format), e.label, e.edition].filter(Boolean).join(' · '))}</option>`).join('')}</select>` : ''}
+				${[['front', 'Forside'], ['back', 'Bakside'], ['other', 'Annet']].map(([k, l]) => `<button type="button" data-film-img="${k}" data-ed="${mine[0].id}" class="rounded-full border border-slate-700 px-2 py-1 text-xs text-slate-300 hover:text-white">${l}</button>`).join('')}
+			</div></details>`
+		: '';
+	opp.onclick = (ev) => {
+		const b = ev.target.closest('[data-film-img]');
+		if (!b) return;
+		const eid = Number(opp.querySelector('[data-film-ed]')?.value || b.dataset.ed);
+		lastOppUtgaveBilde(eid, b.dataset.filmImg, b, () => {
+			const box = document.getElementById('editions');
+			if (box) box.dataset.open = '1';
+			refreshLibBadge(currentModalMovie, currentModalMovie.media_type === 'tv' ? 'tv' : 'movie');
+		});
+	};
+}
+
 async function openMovie(movie) {
 	currentModalMovie = movie;
 	const mt = movie.media_type === 'tv' ? 'tv' : 'movie';
@@ -666,7 +702,7 @@ async function openMovie(movie) {
 		${bgPoster ? `<div class="film-bakgrunn" aria-hidden="true" style="background-image:url('${esc(bgPoster)}')"></div>` : ''}
 		${filmFromDirector && dirState.data ? `<button data-film-back class="mb-3 text-sm text-slate-400 hover:text-white">← ${esc(dirState.data.person.name)}</button>` : ''}
 		<div class="flex gap-4 pr-6">
-			<div class="w-28 shrink-0 self-start aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(movie.poster_path, movie.title, 'w342')}</div>
+			<div class="w-28 shrink-0 self-start"><div id="film-bilder"></div><div id="film-bilde-opp"></div></div>
 			<div class="min-w-0">
 				<h2 class="text-xl font-bold leading-tight pr-10">${esc(movie.title)}</h2>
 				<div class="text-slate-400 text-sm">${esc(movie.year ?? '')}<span id="modal-genres"></span><button type="button" id="genre-edit" class="hidden -my-3 ml-0.5 px-2 py-3 text-slate-500 hover:text-amber-300" aria-label="Rett sjangrene">✎</button></div>
@@ -717,6 +753,12 @@ async function openMovie(movie) {
 			<p id="rec-error" class="text-red-400 text-sm hidden"></p>
 			<button id="rec-btn" class="w-full rounded-lg bg-amber-400 text-slate-900 font-semibold py-3 hover:bg-amber-300">${ik('star')} Anbefal denne filmen</button>
 		</form>`}`;
+	// Plakaten og bildene av utgavene som en stripe med prikker, trykk = stort bilde (som Samler, 2026-12-15).
+	// Bildene fra Utgaver kommer når de er hentet (setFilmImages, kalt fra renderEditions).
+	filmStripe = bildeStripe(movie.title);
+	filmPoster = movie.poster_path ? { src: posterSrc(movie.poster_path, 'w342'), big: posterSrc(movie.poster_path, 'w780'), label: 'Plakat' } : null;
+	filmStripe.set([filmPoster]);
+	$('#film-bilder').append(filmStripe.node);
 	// Beskrivelsen: ti linjer, med «Mer ▾» når teksten er lengre
 	const ov = $('#overview');
 	if (ov && ov.scrollHeight > ov.clientHeight + 2) {

@@ -1,6 +1,6 @@
 # Uavhengig av Cloudflare: vurdering og plan
 
-Skrevet 2026-12-15 (ARBEIDSLOGG punkt 368) etter eierens ønske: «Jeg ønsker at appene skal være plattformuavhengige,
+Skrevet 2026-12-15 (ARBEIDSLOGG punkt 369) etter eierens ønske: «Jeg ønsker at appene skal være plattformuavhengige,
 slik at dersom jeg vil flytte til andre hostere, så kan jeg det.» **Dette er en vurdering. Ingen kode og ingen D1 er
 endret.** Eieren velger fra planen nederst før noe bygges. Samme vurdering for Samler ligger i
 `hallgeiro/cd-samling` (`docs/portabilitet.md`). Den eldre flytteplanen til egen server står i [flytting.md](flytting.md);
