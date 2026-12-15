@@ -38,7 +38,7 @@ Cloudflare API-token med D1-tilgang for å gjøre det for deg; ellers må det gj
 
 ## Kopi utenfor Cloudflare
 
-Fra punkt 371 kan Droplet-en hos DigitalOcean hente de nattlige kopiene og bildene hver natt og lage en vanlig SQLite-fil (`/var/lib/kopi/filmtip/filmtip.db`). Oppsett og sjekk: `docs/kopi-utenfor-cloudflare.md` i `hallgeiro/cd-samling`. Chatmeldingene er med i kopiene (feltet `chat`), men legges ikke tilbake av «Gjenopprett».
+Fra punkt 371 (satt opp og bekreftet av eieren 2026-12-15) henter Droplet-en hos DigitalOcean de nattlige kopiene og bildene hver natt og lager en vanlig SQLite-fil (`/var/lib/kopi/filmtip/filmtip.db`). Oppsett og sjekk: `docs/kopi-utenfor-cloudflare.md` i `hallgeiro/cd-samling`. Chatmeldingene er med i kopiene (feltet `chat`), men legges ikke tilbake av «Gjenopprett».
 
 ## Sjekk av og til
 

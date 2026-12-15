@@ -15,7 +15,7 @@ uskarp coverbakgrunn, «Ny versjon»-knapp, «Til toppen», nattlig sikkerhetsko
 | # | Hva | Hvorfor | Omfang | Nytte |
 |---|---|---|---|---|
 | S-A | ✅ **Gjort 15.12.2026.** **Hjelp-side** (`hjelp.html`) med bruksanvisning, lenket fra profilmenyen | Samler har ingen bruksanvisning; Filmtip har det, og prosjektregelen sier Hjelp skal oppdateres hver økt | liten–middels | ★★★ |
-| S-B | **Karakter og kommentar fra flere** på et album (som «Anbefal» i Filmtip), synlig i andres bibliotek | I dag bare egne stjerner; familien kan anbefale musikk til hverandre | middels, D1 | ★★★ |
+| S-B | ✅ **Gjort 15.12.2026.** **Karakter og kommentar fra flere** på et album (som «Anbefal» i Filmtip), synlig i andres bibliotek | I dag bare egne stjerner; familien kan anbefale musikk til hverandre | middels, D1 | ★★★ |
 | S-C | **«Hørt»-logg** med dato (som «Sett»/visninger), og «Vil høre» | Huske hva du har hørt og når; gir bedre statistikk | middels, D1 | ★★ |
 | S-D | **Rød prikk for nytt** på fanene (nye album hos andre, nye lister) | Ser at noe har skjedd uten å lete | liten–middels | ★★ |
 | S-E | **«Hør på …»-lenker** på albumsiden (søk i Spotify, Tidal, Apple Music, YouTube; bare lenker, ingen API) | Tilsvarer «Hvor kan du se» i Filmtip | liten | ★★ |
@@ -28,7 +28,7 @@ uskarp coverbakgrunn, «Ny versjon»-knapp, «Til toppen», nattlig sikkerhetsko
 
 | # | Hva | Hvorfor | Omfang | Nytte |
 |---|---|---|---|---|
-| F-A | **Terning: «Hva skal vi se i kveld?»** Tilfeldig film fra det du ser på nå (Bibliotek, Vil se eller en liste, med filtrene) | Populært i Samler; enkelt og morsomt, passer filmkveld | liten | ★★★ |
+| F-A | ✅ **Gjort 15.12.2026 (punkt 372).** **Terning: «Hva skal vi se i kveld?»** Tilfeldig film fra det du ser på nå (Bibliotek, Vil se eller en liste, med filtrene) | Populært i Samler; enkelt og morsomt, passer filmkveld | liten | ★★★ |
 | F-B | **Kjøpeønsker for utgaver** (som Ønskeliste i Samler: prioritet, pristak, butikk, «Kjøpt» flytter til biblioteket) | «Vil se» er å se, ikke å kjøpe; nyttig for 4K/Criterion-jakt | middels–stor, D1 | ★★★ |
 | F-C | **Mapper som overskrifter i Bibliotek** (regissør, label, tiår, format), med «Fold sammen» | Bla som i CLZ; Samler har det | middels | ★★ |
 | F-D | **Velg flere + samlet redigering** i Bibliotek (admin): format, label, tagg, slett | Rydding av mange filmer på en gang | middels | ★★ |

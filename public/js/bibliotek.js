@@ -706,6 +706,32 @@ $('#lib-dir').addEventListener('click', (e) => {
 	lib.person = null;
 	loadLibrary(true);
 });
+// Terning (fra Samler, «Hva skal jeg høre i dag?»): trekker en tilfeldig film blant treffene med valgt søk og filtre.
+// Henter én rad på et tilfeldig sted i listen fra serveren, så den virker også når bare de første 60 er lastet.
+$('#lib-dice').addEventListener('click', async () => {
+	const btn = $('#lib-dice');
+	if (lib.box) return void ($('#lib-status').textContent = 'Terningen trekker filmer. Ta bort «Box set» først.');
+	if (!lib.total) return void ($('#lib-status').textContent = 'Ingen filmer å trekke blant.');
+	btn.disabled = true;
+	try {
+		for (let i = 0; i < 4; i++) {
+			const params = libParams();
+			params.set('limit', '1');
+			params.set('offset', String(Math.floor(Math.random() * lib.total)));
+			const { results } = await api('/api/library?' + params);
+			const m = results[0];
+			if (m && m.tmdb_id) {
+				openMovie({ id: m.tmdb_id, media_type: m.media_type, title: m.tmdb_title || m.title, year: m.year || null, poster_path: m.poster_path });
+				return;
+			}
+		}
+		$('#lib-status').textContent = 'Fant ingen film å vise. Prøv igjen.';
+	} catch (err) {
+		$('#lib-status').textContent = err.message;
+	} finally {
+		btn.disabled = false;
+	}
+});
 $('#lib-list').addEventListener('click', (e) => {
 	const fix = e.target.closest('.fix-btn');
 	if (fix) return openFix(JSON.parse(fix.dataset.fix));

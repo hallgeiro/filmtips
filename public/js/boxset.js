@@ -43,7 +43,7 @@ function renderBoxSet({ boxset: e, owner, can_edit }) {
 	const front = imgs.find((i) => i.kind === 'front');
 	const name = e.edition || e.label || 'Box set';
 	const meta = [e.years, e.discs ? `${e.discs} ${e.discs === 1 ? 'plate' : 'plater'}` : ''].filter(Boolean).map(esc).join(' · ');
-	// Faktaboksen (punkt 372): bare feltene som er fylt inn
+	// Faktaboksen (punkt 374): bare feltene som er fylt inn
 	const facts = [
 		['År', e.years],
 		['Land', e.country],
@@ -146,7 +146,7 @@ function boxDate(d) {
 	return m ? `${Number(m[3])}.${m[2]}.${m[1]}` : d || '';
 }
 
-// Rediger box setet i box set-vinduet (punkt 372): alle feltene unntatt filmlisten. Lagres med PUT /api/library/editions/:eid.
+// Rediger box setet i box set-vinduet (punkt 374): alle feltene unntatt filmlisten. Lagres med PUT /api/library/editions/:eid.
 function showBoxForm(e) {
 	const slot = $('#box-form');
 	if (!slot) return;

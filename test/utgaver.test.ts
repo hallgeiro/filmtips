@@ -270,7 +270,7 @@ describe('box set som egen enhet (punkt 370)', () => {
 	})
 })
 
-describe('mer informasjon på box set (punkt 372)', () => {
+describe('mer informasjon på box set (punkt 374)', () => {
 	it('omtale, katalognummer, aldersgrense, år og opplag lagres og vises i box set-vinduet', async () => {
 		const eid = (await DB.prepare(`SELECT id FROM library_editions WHERE edition = 'Samlingen'`).first<number>('id'))!
 		const r = await api(`/api/library/editions/${eid}`, {

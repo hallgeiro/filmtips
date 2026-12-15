@@ -27,7 +27,7 @@ export type Edition = {
 	specs: string | null
 	extras: string | null
 	note: string | null
-	description: string | null // punkt 372: omtale/beskrivelse
+	description: string | null // punkt 374: omtale/beskrivelse
 	catalog: string | null // katalognummer, f.eks. RAD212UHDLE
 	cert: string | null // aldersgrense, f.eks. 18
 	years: string | null // år eller periode for filmene, f.eks. 1958–1964
