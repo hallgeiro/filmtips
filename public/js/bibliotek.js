@@ -653,6 +653,7 @@ async function loadLibrary(reset) {
 	$('#lib-status').textContent = 'Henter…';
 	if (reset) loadFormatCounts();
 	if (reset) loadGroupCounts();
+	if (reset && typeof kjop !== 'undefined' && kjop.on) kjopLast(); // kjøpeønskene for biblioteket som er valgt (punkt 378)
 	try {
 		const params = libParams();
 		params.set('limit', '60');

@@ -214,7 +214,9 @@
 			<div class="mt-2 flex flex-wrap gap-2"><button id="lib-filter-toggle" type="button" aria-expanded="false" aria-controls="lib-filters" class="sm:hidden inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-3 min-h-[40px] text-sm text-slate-200"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#sliders-horizontal"></use></svg> <span>Filter</span></button>
 				<button id="lib-dice" type="button" class="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-3 min-h-[40px] text-sm text-slate-200" title="Trekk en tilfeldig film blant dem som vises"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#dices"></use></svg> <span>Hva skal vi se?</span></button>
 				<!-- «Velg flere» og samlet redigering (eieren eller admin, 2026-12-15), se public/js/bibliotek-velg.js -->
-				<button id="lib-velg" type="button" aria-pressed="false" class="hidden lib-knapp-av-pa inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-3 min-h-[40px] text-sm text-slate-200"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#check"></use></svg> Velg flere</button></div>
+				<button id="lib-velg" type="button" aria-pressed="false" class="hidden lib-knapp-av-pa inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-3 min-h-[40px] text-sm text-slate-200"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#check"></use></svg> Velg flere</button>
+				<!-- Kjøpeønsker (punkt 378), se public/js/kjopeonsker.js -->
+				<button id="lib-buy" type="button" aria-pressed="false" class="lib-knapp-av-pa inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-3 min-h-[40px] text-sm text-slate-200"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#shopping-cart"></use></svg> Kjøpeønsker</button></div>
 			<div id="lib-filters" class="hidden sm:block">
 			<div id="lib-formats" class="flex flex-wrap gap-2 mt-3"></div>
 			<select id="lib-decades" class="hidden mt-2 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" title="Tiår"></select>
@@ -223,6 +225,7 @@
 			<div id="lib-dir" class="mt-2"></div>
 			<div id="lib-people" class="mt-2 space-y-2 empty:hidden"></div>
 			<div class="mt-3 flex items-center justify-between gap-2"><p id="lib-status" class="text-slate-400 text-sm"></p><button id="lib-fold" type="button" class="hidden shrink-0 rounded-full border border-slate-700 bg-slate-800 px-3 min-h-[36px] text-sm text-slate-200">Fold sammen alle</button></div>
+			<div id="buy-list" class="hidden mt-3"></div>
 			<div id="lib-list" class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-3"></div>
 			<button id="lib-more" class="hidden mt-4 w-full rounded-lg bg-slate-800 py-3 text-sm hover:bg-slate-700">Vis flere</button>
 		</section>
@@ -609,6 +612,7 @@
 	<script src="/js/bildevisning.js"></script>
 	<script src="/js/filmvindu.js"></script>
 	<script src="/js/utgaver.js"></script>
+	<script src="/js/kjopeonsker.js"></script>
 	<script src="/js/boxset.js"></script>
 	<script src="/js/sjangre.js"></script>
 	<script src="/js/filmkveld.js"></script>
