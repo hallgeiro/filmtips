@@ -495,6 +495,8 @@ app.get('/api/library/edition-images/:eid/:name', async (c) => {
 // på CDN-en med ?width=1600. Tar noen utgaver per kall; `left` sier hvor mange som gjenstår, så klienten kaller igjen.
 const SHOP_LINK = /https:\/\/www\.radiancefilms\.co\.uk\/products\/[a-z0-9-]+/
 export const SHOP_IMG_HOSTS = ['cdn.shopify.com', 'www.radiancefilms.co.uk']
+// Butikken svarer 403 uten User-Agent, og fetch i Workers sender ingen (punkt 379)
+const SHOP_UA = 'Mozilla/5.0 (compatible; Filmtip/1.0; +https://filmtip.fun)'
 type ShopInfo = Partial<Record<'description' | 'extras' | 'years' | 'country' | 'cert' | 'region' | 'catalog' | 'barcode' | 'released' | 'limited', string>>
 
 const unHtml = (s: string) =>
@@ -606,7 +608,7 @@ app.post('/api/library/shop-import', async (c) => {
 	const errors: string[] = []
 	for (const { e, link, text, images } of batch) {
 		try {
-			const res = await fetch(`${link}.json`, { headers: { accept: 'application/json' } })
+			const res = await fetch(`${link}.json`, { headers: { accept: 'application/json', 'user-agent': SHOP_UA } })
 			if (!res.ok) throw new Error(`HTTP ${res.status}`)
 			const product = ((await res.json()) as any)?.product
 			if (!product) throw new Error('fant ikke produktet')
@@ -627,7 +629,7 @@ app.post('/api/library/shop-import', async (c) => {
 					const u = new URL(src.startsWith('//') ? 'https:' + src : src)
 					if (u.protocol !== 'https:' || !SHOP_IMG_HOSTS.includes(u.hostname)) continue
 					u.searchParams.set('width', '1600')
-					const img = await fetch(u.toString())
+					const img = await fetch(u.toString(), { headers: { 'user-agent': SHOP_UA } })
 					const type = (img.headers.get('content-type') ?? '').split(';')[0].trim()
 					const ext = IMG_TYPES[type]
 					if (!img.ok || !ext) continue
