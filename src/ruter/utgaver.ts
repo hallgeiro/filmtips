@@ -496,6 +496,17 @@ app.get('/api/library/edition-images/:eid/:name', async (c) => {
 // hvor mange som gjenstår, så klienten kaller igjen.
 
 // Fyll inn én utgave fra et hentet produkt. description settes alltid (også «–»), så utgaven ikke prøves igjen og igjen.
+// Årene til filmene i et box set: «1986–1989», eller null for en vanlig utgave (punkt 389)
+async function filmYears(c: Ctx, eid: number): Promise<string | null> {
+	const r = await c.env.DB.prepare(
+		`SELECT MIN(l.year) lo, MAX(l.year) hi, COUNT(*) n FROM edition_films f JOIN library l ON l.id = f.library_id WHERE f.edition_id = ? AND l.year > 0`,
+	)
+		.bind(eid)
+		.first<{ lo: number | null; hi: number | null; n: number }>()
+	if (!r?.n || !r.lo) return null
+	return r.lo === r.hi ? String(r.lo) : `${r.lo}–${r.hi}`
+}
+
 // Hvilken type et butikkbilde er: «…_back.jpg» er bakside, det første er forside, resten «annet» (punkt 386)
 const imgKind = (src: string, i: number): (typeof IMG_KINDS)[number] =>
 	/slipback|_slip\./i.test(src) ? 'other' : /[_-]back[_.-]/i.test(src) ? 'back' : i === 0 ? 'front' : 'other'
@@ -506,7 +517,10 @@ async function applyProduct(c: Ctx, e: Edition, p: Product, opt: { text: boolean
 	if (opt.text) {
 		const info: Record<string, string | number> = { ...p.info }
 		if (info.discs) info.discs = Math.trunc(Number(info.discs)) || 0
-		const keys = Object.keys(info).filter((k) => k !== 'description' && SHOP_FIELDS.includes(k) && info[k] && !(e as any)[k])
+		// Box set (punkt 389): et enkelt årstall fra butikken er ofte bare den første filmens; bruk da årene til filmene i box setet
+		const span = await filmYears(c, e.id)
+		if (span && (!info.years || /^\d{4}$/.test(String(info.years)))) info.years = span
+		const keys = Object.keys(info).filter((k) => k !== 'description' && SHOP_FIELDS.includes(k) && info[k] && (!(e as any)[k] || (k === 'years' && span && /^\d{4}$/.test(String(e.years)))))
 		const sets = [...keys.map((k) => `${k} = ?`), 'description = ?']
 		await c.env.DB.prepare(`UPDATE library_editions SET ${sets.join(', ')} WHERE id = ?`)
 			.bind(...keys.map((k) => info[k]), e.description || p.info.description || '–', e.id)

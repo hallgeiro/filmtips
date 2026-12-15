@@ -53,7 +53,7 @@ function renderBoxSet({ boxset: e, owner, can_edit }) {
 	const imgs = e.images || [];
 	const front = imgs.find((i) => i.kind === 'front');
 	const name = e.edition || e.label || 'Box set';
-	const meta = [e.years, e.discs ? `${e.discs} ${e.discs === 1 ? 'plate' : 'plater'}` : ''].filter(Boolean).map(esc).join(' · ');
+	const meta = [e.years, /^\d{4}/.test(e.released || '') ? `utgitt ${e.released.slice(0, 4)}` : '', e.discs ? `${e.discs} ${e.discs === 1 ? 'plate' : 'plater'}` : ''].filter(Boolean).map(esc).join(' · ');
 	// Faktaboksen (punkt 374): bare feltene som er fylt inn
 	const facts = [
 		['År', e.years],

@@ -386,6 +386,7 @@ describe('utgave fra butikklenke (punkt 381)', () => {
 		expect(b.data).toMatchObject({ boxset: true, images: 1 })
 		const box = (await api(`/api/library/boxset/${b.data.id}`, { cookie: roy })).data.boxset
 		expect(box.films).toHaveLength(2)
+		// Et årsspenn fra butikken beholdes for box set (punkt 389)
 		expect(box).toMatchObject({ description: 'Kuo var stor.', catalog: 'EKA70511', years: '1977–1979', region: 'B', cert: '18', extras: 'Two discs\nInterview' })
 	})
 })

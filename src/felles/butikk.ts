@@ -446,6 +446,9 @@ export async function fetchProduct(u: URL): Promise<Product> {
 	// Strekkode fra produktdata i siden
 	const bc = /"(?:barcode|gtin13|gtin|ean)"\s*:\s*(?:\[0,\s*)?"(\d{12,14})"/i.exec(decode(html))?.[1] ?? (ld?.gtin13 ? String(ld.gtin13) : '')
 	if (bc && !info.barcode) info.barcode = bc
+	// Arrow (THG): utgivelsesdatoen ligger i produktdataene som preorderReleaseDate (punkt 389)
+	const rel = /preorderReleaseDate&quot;:\[0,&quot;(\d{4}-\d{2}-\d{2})|"preorderReleaseDate":\[0,"(\d{4}-\d{2}-\d{2})/.exec(html)
+	if (rel && !info.released) info.released = rel[1] ?? rel[2]
 	// Katalognummeret hos Eureka er varenummeret (EKA70640)
 	if (sku && !/^\d+$/.test(sku) && !info.catalog) info.catalog = sku.slice(0, 40)
 	for (const i of [ld?.image].flat()) if (i) images.push(String(typeof i === 'object' ? i.url ?? '' : i))
