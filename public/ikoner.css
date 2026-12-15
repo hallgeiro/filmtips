@@ -165,3 +165,27 @@ html.lys .bokstav { background: rgb(var(--aksent-tekst)); color: #fff; }
 .bv-lukk .ik { width: 24px; height: 24px; }
 .bv-lukk:hover { background: rgba(255, 255, 255, .28); }
 @media (min-width: 820px) { .bv-pil { width: 56px; height: 80px; } .bv-forrige { left: 12px; } .bv-neste { right: 12px; } }
+
+/* ---------- «Velg flere» i Bibliotek (2026-12-15) ---------- */
+.lib-knapp-av-pa.on { background: rgb(var(--aksent-knapp)); border-color: rgb(var(--aksent-knapp)); color: rgb(15 23 42); }
+html.lys .lib-knapp-av-pa.on { background: rgb(var(--aksent-tekst)); border-color: rgb(var(--aksent-tekst)); color: #fff; }
+.velg-linje { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)); z-index: 15; width: min(100% - 1rem, 56rem);
+	padding: .6rem .75rem; border-radius: 14px; border: 1px solid rgb(var(--kant)); background: rgb(var(--flate-kort)); box-shadow: 0 8px 28px rgb(0 0 0 / .25); }
+@media (min-width: 640px) { .velg-linje { bottom: 1rem; } }
+.velg-knapp { min-height: 36px; padding: 0 .75rem; border-radius: 999px; border: 1px solid rgb(var(--kant)); font-size: .85rem; background: rgb(var(--flate-felt)); }
+.velg-knapp:disabled { opacity: .4; }
+body.velger #lib-list { padding-bottom: 9rem; }
+body.velger .lib-item { cursor: pointer; }
+.lib-item.valgt { outline: 3px solid rgb(var(--aksent-ring)); outline-offset: -3px; position: relative; }
+.lib-item.valgt::after { content: '✓'; position: absolute; top: 6px; left: 6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 14px;
+	background: rgb(var(--aksent-tekst)); color: #fff; z-index: 2; }
+
+/* ---------- Overskrifter i Bibliotek (regissør, label, tiår, år, format) med antall og «Fold sammen», 2026-12-15 ---------- */
+.contents[hidden] { display: none !important; }
+.gruppe-hode { display: flex; align-items: center; gap: .5rem; width: 100%; padding: .4rem .75rem; text-align: left; font-size: .9rem; font-weight: 600;
+	background: rgb(var(--flate-bunn)); color: rgb(var(--aksent-tekst-lys)); border-bottom: 1px solid rgb(var(--kant)); cursor: pointer; }
+.gruppe-hode:hover { background: rgb(var(--flate-hover)); }
+.gruppe-pil .ik { width: 16px; height: 16px; transition: transform .15s; }
+.gruppe-hode[aria-expanded="true"] .gruppe-pil .ik { transform: rotate(90deg); }
+.gruppe-tall { flex: none; min-width: 2.2em; padding: 1px 8px; border-radius: 999px; background: rgb(var(--tekst-dempet)); color: rgb(var(--flate-kort)); font-size: .8rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.gruppe-tall:empty { display: none; }

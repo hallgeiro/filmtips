@@ -51,3 +51,19 @@ describe('flere formater (avkrysning)', () => {
 		expect(r.data.results.map((m: any) => m.title).sort()).toEqual(['Akira', 'Cure'])
 	})
 })
+
+describe('overskrifter i Bibliotek', () => {
+	it('teller per beste format, tiår og label', async () => {
+		const g = async (by: string) => Object.fromEntries((await api('/api/library/groups?owner=Roy&by=' + by, { cookie: roy })).data.groups.map((x: any) => [x.key, x.n]))
+		expect(await g('format')).toEqual({ 1: 1, 2: 1, 3: 1, 4: 1 })
+		expect(await g('decade')).toEqual({ 1980: 2, 1990: 1, 2010: 1 })
+		expect(await g('label')).toEqual({ null: 4 })
+	})
+	it('sorterer på format (4K UHD først)', async () => {
+		const r = await api('/api/library?owner=Roy&sort=format', { cookie: roy })
+		expect(r.data.results.map((m: any) => m.title)).toEqual(['Akira', 'Brazil', 'Cure', 'Dark'])
+	})
+	it('avviser ukjent gruppering', async () => {
+		expect((await api('/api/library/groups?owner=Roy&by=tull', { cookie: roy })).status).toBe(400)
+	})
+})

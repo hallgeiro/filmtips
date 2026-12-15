@@ -16,6 +16,20 @@ const app = new Hono<{ Bindings: Bindings }>()
 const ADDED_ISO = `CASE WHEN added_date LIKE '____-__-__%' THEN substr(added_date, 1, 10)
 	ELSE substr(added_date, -4) || '-' || printf('%02d', (instr('JanFebMarAprMayJunJulAugSepOctNovDec', substr(added_date, 1, 3)) + 2) / 3) || '-' || printf('%02d', CAST(substr(added_date, 5, 2) AS INTEGER)) END`
 
+// Overskrifter i Bibliotek (forslag F-C, 2026-12-15): nøkkelen hver film grupperes etter. Samme regel som i klienten
+// (groupKeyOf i public/js/bibliotek.js): første regissør, første label (utgiverne står som «A / B»), tiår, beste format.
+const FIRST_DIR = "NULLIF(trim(CASE WHEN instr(director, '|') > 0 THEN substr(director, 1, instr(director, '|') - 1) ELSE director END), '')"
+const FIRST_LABEL = "NULLIF(trim(CASE WHEN instr(distributor, ' / ') > 0 THEN substr(distributor, 1, instr(distributor, ' / ') - 1) ELSE distributor END), '')"
+const BEST_FORMAT = "CASE WHEN formats LIKE '%4K UHD%' THEN 1 WHEN formats LIKE '%Blu-ray%' THEN 2 WHEN formats LIKE '%DVD%' THEN 3 WHEN formats LIKE '%Digital%' THEN 4 ELSE 5 END"
+export const GROUP_KEYS: Record<string, string> = {
+	director: FIRST_DIR,
+	label: FIRST_LABEL,
+	decade: "CASE WHEN year > 0 THEN (year / 10) * 10 END",
+	year_desc: "NULLIF(year, 0)",
+	year_asc: "NULLIF(year, 0)",
+	format: BEST_FORMAT,
+}
+
 export const LIB_SORTS: Record<string, string> = {
 	title: 'title COLLATE NOCASE',
 	year_desc: '(year = 0), year DESC, title COLLATE NOCASE',
@@ -25,6 +39,9 @@ export const LIB_SORTS: Record<string, string> = {
 	added_desc: `(added_date IS NULL OR added_date = ''), ${ADDED_ISO} DESC, title COLLATE NOCASE`,
 	added_asc: `(added_date IS NULL OR added_date = ''), ${ADDED_ISO} ASC, title COLLATE NOCASE`,
 	runtime_desc: '(runtime IS NULL OR runtime = 0), runtime DESC, title COLLATE NOCASE',
+	label: `(${FIRST_LABEL} IS NULL), ${FIRST_LABEL} COLLATE NOCASE, title COLLATE NOCASE`,
+	decade: '(year = 0), year ASC, title COLLATE NOCASE',
+	format: `${BEST_FORMAT}, title COLLATE NOCASE`,
 }
 
 // Hvor-delen av bibliotekspørringen. folders = true (mappene etter format) tar ikke med format, box set, TV og «Å sjekke»,
@@ -180,6 +197,18 @@ app.get('/api/library', async (c) => {
 		wantCount ? c.env.DB.prepare(`SELECT COUNT(*) AS n FROM library ${w}`).bind(...args).first<{ n: number }>() : Promise.resolve(null),
 	])
 	return c.json({ results: rows.results, total: wantCount ? (count?.n ?? 0) : null })
+})
+
+// Antall filmer per overskrift (?by=director|label|decade|year_desc|year_asc|format) med de samme filtrene som listen.
+// key er null for «Ukjent regissør», «Uten label» og «Ukjent år». Høyst 5000 grupper.
+app.get('/api/library/groups', async (c) => {
+	const expr = GROUP_KEYS[c.req.query('by') ?? '']
+	if (!expr) return c.json({ error: 'Ukjent gruppering' }, 400)
+	const { w, args } = await libQuery(c)
+	const { results } = await c.env.DB.prepare(`SELECT ${expr} AS key, COUNT(*) AS n FROM library ${w} GROUP BY key LIMIT 5000`)
+		.bind(...args)
+		.all<{ key: string | number | null; n: number }>()
+	return c.json({ groups: results })
 })
 
 // Mapper etter format med antall (som CLZ, 2026-12-15): «Alle», 4K UHD, Blu-ray, DVD, Fil og Box set med de andre filtrene.
