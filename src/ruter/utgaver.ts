@@ -570,6 +570,12 @@ app.post('/api/library/shop-import', async (c) => {
 		const images = !!c.env.IMAGES && !(await listImages(c, e.id)).length
 		if (text || images) todo.push({ e, link, text, images })
 	}
+	// skip=1: klienten fikk feil på forrige kall (f.eks. tidsavbrudd); hopp over den første utgaven og merk teksten som prøvd (punkt 388)
+	if (c.req.query('skip') === '1' && todo[0]) {
+		const { e } = todo[0]
+		await c.env.DB.prepare(`UPDATE library_editions SET description = COALESCE(description, '–') WHERE id = ?`).bind(e.id).run()
+		return c.json({ ok: true, editions: 1, filled: 0, images: 0, left: todo.length - 1, last_id: e.id, errors: [`${e.edition || e.id}: hoppet over etter feil`] })
+	}
 	const batch = todo.slice(0, 3)
 	let saved = 0
 	let filled = 0

@@ -160,9 +160,19 @@ async function shopImportAll(btn, eid) {
 	let after = 0;
 	try {
 		// Går videre forbi utgaver som feiler (punkt 383); stopper når alle er sett
-		for (let i = 0; i < 200; i++) {
+		// Feiler et kall (tidsavbrudd, nettverk), prøves det på nytt to ganger; så hoppes utgaven over (punkt 388)
+		let fails = 0;
+		for (let i = 0; i < 400; i++) {
 			btn.textContent = `Henter fra butikkene … ${total} utgaver ferdig`;
-			const r = await api(`/api/library/shop-import?after=${after}`, { method: 'POST' });
+			let r;
+			try {
+				r = await api(`/api/library/shop-import?after=${after}${fails > 2 ? '&skip=1' : ''}`, { method: 'POST' });
+				fails = 0;
+			} catch (err) {
+				if (++fails > 4) throw err;
+				await new Promise((ok) => setTimeout(ok, 3000));
+				continue;
+			}
 			total += r.editions;
 			imgs += r.images;
 			errors.push(...r.errors);
