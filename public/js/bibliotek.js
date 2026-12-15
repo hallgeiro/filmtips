@@ -140,7 +140,7 @@ function filmRow(o) {
 	return `<div class="${o.flat ? ROW_CLS_FLAT : ROW_CLS}${o.dim ? ' opacity-70' : ''}">
 		${o.lead ?? ''}
 		<button ${o.attr} class="${o.cls ?? ''} flex min-w-0 flex-1 items-stretch text-left hover:bg-slate-700/60">
-			<div class="relative min-h-[7.5rem] w-20 shrink-0 overflow-hidden bg-slate-700"><div class="absolute inset-0">${posterTag(o.poster, o.title, 'w154')}</div></div>
+			<div class="relative min-h-[7.5rem] w-20 shrink-0 overflow-hidden bg-slate-700"><div class="absolute inset-0">${o.img || posterTag(o.poster, o.title, 'w154')}</div></div>
 			<div class="flex min-w-0 flex-1 flex-col justify-between gap-1 px-3 py-2">
 				<div class="flex items-start justify-between gap-2">
 					<div class="min-w-0">
@@ -465,16 +465,38 @@ function libItemHtml(m) {
 	// Box set-filteret (punkt 362): et box set fra Utgaver vises med navnet sitt, ikke som filmen det står under
 	const boxName = lib.box && m.box_name ? m.box_name : '';
 	const title = boxName || shown;
+	// Box set som egen enhet (punkt 368): forsiden som bilde, og trykk åpner box set-vinduet, ikke filmen det står under
+	const box = boxName && m.box_info ? JSON.parse(m.box_info) : null;
+	const boxId = box?.id || 0;
+	const attr = boxId ? `data-boxset="${esc(boxId)}"` : movieAttr;
+	const img = (size) => (boxId ? boxFrontTag(boxId, m.poster_path, title, size) : posterTag(m.poster_path, title, size));
 	const dirTag = m.director
 		? `<span data-director="${esc(firstDirector(m.director))}" class="inline-block cursor-pointer text-xs text-slate-400 hover:text-amber-300 hover:underline">${esc(firstDirector(m.director))}</span>`
 		: '';
 	const notes = boxName
-		? `<div class="text-xs text-sky-400">Box set · ${esc(m.box_n)} ${m.box_n === 1 ? 'film' : 'filmer'}, står under ${esc(shown)}</div>`
+		? `<div class="text-xs text-sky-400">Box set · ${esc(m.box_n)} ${m.box_n === 1 ? 'film' : 'filmer'}</div>`
 		: `${m.match === 'fuzzy' ? '<div class="text-xs text-amber-400">usikker match</div>' : ''}${m.tmdb_id ? '' : m.episode ? '<div class="text-xs text-slate-500">episode hos TMDB</div>' : m.collection ? '<div class="text-xs text-sky-400">Box set</div>' : '<div class="text-xs text-slate-500">ikke funnet i TMDB</div>'}`;
 	const meta = [m.year || '', m.media_type === 'tv' ? 'TV' : '', m.runtime ? `${esc(m.runtime)} min` : '', esc(m.formats.split('|').map(fmtLabel).join(' · '))].filter(Boolean).join(' · ');
 	const fix = canFixLib()
 		? `<button data-fix='${esc(JSON.stringify({ id: m.id, title: m.title, shown: m.tmdb_title || m.title, year: m.year, director: m.director, poster_path: m.poster_path }))}' class="fix-btn absolute ${list ? 'top-1/2 -translate-y-1/2 right-2' : 'top-2 right-2'} rounded bg-slate-900/90 text-xs px-2 py-1 hover:bg-amber-400 hover:text-slate-900">Rett</button>`
 		: '';
+	if (box) {
+		// Box set-raden viser box setet selv: forside, navn, antall filmer, format, label og plater (ikke filmen det står under)
+		const boxInfo = [box.label, box.discs ? `${box.discs} ${box.discs === 1 ? 'plate' : 'plater'}` : ''].filter(Boolean).join(' · ');
+		if (list)
+			return filmRow({ attr, cls: 'lib-item', poster: m.poster_path, img: img('w154'), title, formats: box.format, info: boxInfo, notes, right: m.added_date ? `Lagt til: ${esc(fmtAddedDate(m.added_date))}` : '' });
+		return `
+			<div class="relative">
+			<button ${attr} class="lib-item flex h-full w-full flex-col justify-start text-left bg-slate-800 plakatkort overflow-hidden ${hover}">
+				<div class="relative aspect-[2/3] bg-slate-700">${img('w342')}</div>
+				<div class="p-2">
+					${gridTitle(title)}
+					<div class="text-xs text-slate-400">${esc([String(box.format || '').split('|').filter(Boolean).map(fmtLabel).join(' · '), boxInfo].filter(Boolean).join(' · '))}</div>
+					${notes}
+				</div>
+			</button>
+			</div>`;
+	}
 	if (list) {
 		return filmRow({
 			attr: movieAttr,
@@ -695,6 +717,8 @@ $('#lib-list').addEventListener('click', (e) => {
 		loadLibrary(true);
 		return;
 	}
+	const bx = e.target.closest('.lib-item[data-boxset]');
+	if (bx) return openBoxSet(Number(bx.dataset.boxset)); // punkt 368
 	const ep = e.target.closest('.lib-item[data-episode]');
 	if (ep) return openEpisode(JSON.parse(ep.dataset.episode));
 	const b = e.target.closest('.lib-item[data-movie]');

@@ -163,6 +163,7 @@ app.get('/api/library', async (c) => {
 			`SELECT id, owner, title, year, director, genres, formats, runtime, added_date, tmdb_id, tmdb_title, poster_path, media_type, collection, match, episode, manual,${
 				c.req.query('box') === '1'
 					? ` (SELECT e.edition FROM library_editions e WHERE e.library_id = library.id AND e.id IN (SELECT edition_id FROM edition_films) ORDER BY e.id LIMIT 1) AS box_name,
+		        (SELECT json_object('id', e.id, 'format', e.format, 'label', e.label, 'discs', e.discs) FROM library_editions e WHERE e.library_id = library.id AND e.id IN (SELECT edition_id FROM edition_films) ORDER BY e.id LIMIT 1) AS box_info,
 		        (SELECT COUNT(DISTINCT f.library_id) FROM edition_films f WHERE f.edition_id = (SELECT e.id FROM library_editions e WHERE e.library_id = library.id AND e.id IN (SELECT edition_id FROM edition_films) ORDER BY e.id LIMIT 1)) AS box_n,`
 					: ''
 			}

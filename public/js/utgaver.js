@@ -151,7 +151,7 @@ function editionCard(e, canEdit, libId) {
 			</div>
 			${
 				e.films
-					? `<div class="mt-2 text-sm"><div class="text-slate-400">Box set · ${e.films.length} ${e.films.length === 1 ? 'film' : 'filmer'}</div><ol class="mt-1 space-y-1">${e.films
+					? `<div class="mt-2 text-sm"><div class="flex flex-wrap items-center justify-between gap-2"><span class="text-slate-400">Box set · ${e.films.length} ${e.films.length === 1 ? 'film' : 'filmer'}</span><button type="button" data-open-boxset="${e.id}" class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-sky-300 hover:text-white">Åpne box set</button></div><ol class="mt-1 space-y-1">${e.films
 							.map(
 								(f, i) =>
 									`<li class="flex gap-2"><span class="text-slate-400">${i + 1}</span>${f.tmdb_id ? `<button type="button" data-ed-film="${i}" data-ed-of="${e.id}" class="text-left text-amber-300 hover:underline">${esc(f.title)}</button>` : `<span>${esc(f.title)}</span>`}<span class="ml-auto text-slate-400">${esc(f.year || '')}</span></li>`,

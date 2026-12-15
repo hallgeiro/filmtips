@@ -239,3 +239,33 @@ describe('box set i riktig rekkefølge og med navn i filteret (punkt 362)', () =
 	})
 })
 
+
+describe('box set som egen enhet (punkt 368)', () => {
+	it('eget box set-vindu med filmene, bildene og hvem som kan endre; forsiden for raden', async () => {
+		const f = await api('/api/library?owner=Roy&box=1&limit=200', { cookie: roy })
+		const row = f.data.results.find((m: any) => m.box_name === 'Samlingen')
+		const info = JSON.parse(row.box_info)
+		expect(info).toMatchObject({ format: 'Blu-ray' })
+		const r = await api(`/api/library/boxset/${info.id}`, { cookie: daniel })
+		expect(r.status).toBe(200)
+		expect(r.data.boxset.edition).toBe('Samlingen')
+		expect(r.data.boxset.films.map((x: any) => x.title)).toEqual(['A1', 'A2', 'A3', 'A4'])
+		expect(r.data).toMatchObject({ owner: 'Roy', can_edit: false })
+		expect((await api(`/api/library/boxset/${info.id}`, { cookie: roy })).data.can_edit).toBe(true)
+		// En vanlig utgave er ikke et box set
+		const vanlig = (await DB.prepare(`SELECT id FROM library_editions WHERE id NOT IN (SELECT edition_id FROM edition_films) LIMIT 1`).first<number>('id'))!
+		expect((await api(`/api/library/boxset/${vanlig}`, { cookie: roy })).status).toBe(404)
+		// Forsiden: 404 uten bilde, bildet når det finnes
+		const front = (eid: number) => SELF.fetch(`https://filmtips.test/api/library/editions/${eid}/front`, { headers: { cookie: roy, 'cf-connecting-ip': '10.255.255.1' } })
+		expect((await front(info.id)).status).toBe(404)
+		await SELF.fetch(`https://filmtips.test/api/library/editions/${info.id}/images?kind=front`, {
+			method: 'POST',
+			headers: { 'content-type': 'image/png', cookie: roy, 'cf-connecting-ip': '10.255.255.1' },
+			body: new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
+		})
+		const b = await front(info.id)
+		expect(b.status).toBe(200)
+		expect(b.headers.get('content-type')).toBe('image/png')
+		expect((await api(`/api/library/boxset/${info.id}`, { cookie: roy })).data.boxset.images[0].kind).toBe('front')
+	})
+})

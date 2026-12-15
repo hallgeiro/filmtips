@@ -292,6 +292,22 @@ app.get('/api/library/boxsets', async (c) => {
 	return c.json({ boxsets: results })
 })
 
+// Ett box set som egen enhet (punkt 368, eieren 2026-12-15: «box set må være sin egen enhet der Insect Woman er en av
+// flere filmer»): utgaven med filmene, bildene, eieren og om den innloggede kan endre den. Box setet ligger fortsatt i
+// `library_editions` under én av filmene (`library_id`), men det er bare et internt anker; vinduet viser box setet selv.
+app.get('/api/library/boxset/:eid', async (c) => {
+	const eid = idOf(c.req.param('eid'))
+	if (eid <= 0) return c.json({ error: 'Ugyldig id' }, 400)
+	const e = await c.env.DB.prepare(`SELECT ${COLS} FROM library_editions WHERE id = ?`).bind(eid).first<Edition>()
+	if (!e) return c.json({ error: 'Fant ikke box setet' }, 404)
+	await attachFilms(c, [e])
+	if (!e.films) return c.json({ error: 'Utgaven er ikke et box set' }, 404)
+	await attachImages(c, [e])
+	const owner = (await c.env.DB.prepare(`SELECT owner FROM library WHERE id = ?`).bind(e.library_id).first<{ owner: string }>())?.owner ?? null
+	const can_edit = !(await libRowDenied(c, e.library_id))
+	return c.json({ boxset: e, owner, can_edit })
+})
+
 // Nytt box set med filmen i
 app.post('/api/library/:id/boxset', async (c) => {
 	const id = idOf(c.req.param('id'))
@@ -458,6 +474,18 @@ app.get('/api/library/edition-images/:eid/:name', async (c) => {
 	if (!obj) return c.json({ error: 'Ikke funnet' }, 404)
 	// Navnet har tiden i seg og endres aldri, så bildet kan hurtigbufres lenge
 	return new Response(obj.body, { headers: { 'content-type': obj.httpMetadata?.contentType ?? 'image/jpeg', 'cache-control': 'private, max-age=31536000, immutable' } })
+})
+
+// Forsiden til en utgave (punkt 368): brukes som bilde for box set-raden i Bibliotek. 404 når det ikke finnes noen, så
+// klienten viser plakaten i stedet. Kort hurtigbuffer, fordi en ny forside får nytt navn, men samme adresse her.
+app.get('/api/library/editions/:eid/front', async (c) => {
+	const eid = idOf(c.req.param('eid'))
+	if (!c.env.IMAGES || eid <= 0) return c.json({ error: 'Ikke funnet' }, 404)
+	const { objects } = await c.env.IMAGES.list({ prefix: `${imgPrefix(eid)}front-` })
+	const key = objects.map((o) => o.key).sort().pop()
+	const obj = key ? await c.env.IMAGES.get(key) : null
+	if (!obj) return c.json({ error: 'Ikke funnet' }, 404)
+	return new Response(obj.body, { headers: { 'content-type': obj.httpMetadata?.contentType ?? 'image/jpeg', 'cache-control': 'private, max-age=300' } })
 })
 
 // Slett et bilde
