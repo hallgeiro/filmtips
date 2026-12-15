@@ -78,7 +78,10 @@ const fmtChips = (formats) =>
 			return `<span class="inline-flex items-center gap-1">${who}${chips}</span>`;
 		})
 		.join('');
-const ratingBadge = (v, title = 'Snittkarakter fra oss') => (v ? `<span title="${title}" class="rating-badge rounded bg-amber-400 px-1.5 py-0.5 text-sm font-bold leading-none text-slate-900">${esc(v)}</span>` : '');
+// Egen karakter som merket «Filmtip 8,5» (punkt 328), likt IMDb-merket men i logofargen. Står først, IMDb under.
+// Uten karakter står et usynlig merke på plassen, så IMDb-merket havner i samme kolonne og høyde i alle rader og kort.
+const ratingBadge = (v, title = 'Snittkarakter fra oss') =>
+	v ? `<span title="${title}" class="kar-merke ft-badge"><b>Filmtip</b><i>${esc(karTall(v))}</i></span>` : '<span class="kar-merke ft-badge kar-tom" aria-hidden="true"><b>Filmtip</b><i></i></span>';
 const fmtAddedDate = (v) => {
 	const d = new Date(v);
 	return Number.isNaN(d.getTime()) ? String(v ?? '') : d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -123,7 +126,7 @@ function filmRow(o) {
 						${dirNames(o.directors)}
 						${genreLine(o.genres)}
 					</div>
-					<div class="flex shrink-0 items-center gap-1.5 text-sm text-slate-300">${esc(o.year ?? '')}${o.tv ? ' · TV' : ''} <span class="imdb-slot"></span> ${ratingBadge(o.rating, o.ratingTitle)}</div>
+					<div class="kar-kolonne text-sm text-slate-300"><div class="kar-aar">${esc(o.year ?? '')}${o.tv ? ' · TV' : ''}</div>${ratingBadge(o.rating, o.ratingTitle)}<span class="imdb-slot"></span></div>
 				</div>
 				${o.notes ?? ''}
 				<div class="flex items-end justify-between gap-2 text-xs text-slate-400">
@@ -350,9 +353,9 @@ function groupHeading(m) {
 		: `<h3 class="col-span-full text-sm font-semibold text-amber-300 mt-3 first:mt-0">${esc(key)}</h3>`;
 }
 
-// Rutenett (kort med plakat): tittel med karaktermerket til høyre, og spilletid i linjen under
+// Rutenett (kort med plakat): tittel, så «Filmtip» og «IMDb» side om side på egen linje (punkt 328), og spilletid under
 const gridTitle = (title, rating) =>
-	`<div class="flex items-start justify-between gap-2"><div class="min-w-0 text-sm font-medium leading-tight">${esc(title)}</div><div class="flex shrink-0 flex-col items-end gap-1">${ratingBadge(rating)}<span class="imdb-slot"></span></div></div>`;
+	`<div class="min-w-0 text-sm font-medium leading-tight">${esc(title)}</div><div class="kar-rad">${ratingBadge(rating)}<span class="imdb-slot"></span></div>`;
 // Lengden som tekst: minutter for filmer, «3 sesonger · 24 episoder» for TV-serier (punkt 248; tekst vises som den er)
 const lengthText = (rt) => (typeof rt === 'string' && !/^\d+$/.test(rt) ? rt : `${rt} min`);
 const withRuntime = (meta, runtime) => (runtime ? `${meta}${meta ? ' · ' : ''}${esc(lengthText(runtime))}` : meta);

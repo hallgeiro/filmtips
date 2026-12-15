@@ -1,12 +1,13 @@
 import { Hono } from 'hono'
-import { backfillImdbIds, ratingsFor, refreshImdbRatings } from '../felles/imdb'
+import { backfillImdbIds, ratingsMedVenter, refreshImdbRatings } from '../felles/imdb'
 import { isAdmin } from '../felles/tilgang'
 import type { Bindings } from '../felles/typer'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
 // ---------- IMDb-karakterer (punkt 295), se src/felles/imdb.ts ----------
-// GET /api/imdb?k=movie:603,tv:1399 → { ratings: { «movie:603»: { imdb, rating, votes } } }. Høyst 300 titler per kall.
+// GET /api/imdb?k=movie:603,tv:1399 → { ratings: { «movie:603»: { imdb, rating, votes } }, pending: [«tv:1399»] }. Høyst 300
+// titler per kall. `pending`: titler som ikke ble slått opp hos TMDB denne gangen (høyst 24 nye per kall); klienten spør igjen.
 app.get('/api/imdb', async (c) => {
 	const keys: { kind: 'movie' | 'tv'; id: number }[] = []
 	const seen = new Set<string>()
@@ -17,8 +18,8 @@ app.get('/api/imdb', async (c) => {
 		keys.push({ kind: m[1] as 'movie' | 'tv', id: Number(m[2]) })
 		if (keys.length >= 300) break
 	}
-	if (!keys.length) return c.json({ ratings: {} })
-	return c.json({ ratings: await ratingsFor(c.env, keys) })
+	if (!keys.length) return c.json({ ratings: {}, pending: [] })
+	return c.json(await ratingsMedVenter(c.env, keys))
 })
 
 // Admin: status, IMDb-id for filmer som mangler (40 per kall, klienten kaller i løkke) og nedlasting av datasettet nå
