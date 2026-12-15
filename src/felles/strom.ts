@@ -124,20 +124,25 @@ export function catalogRow(r: any, kind: Kind = 'movie'): CatalogRow | null {
 }
 
 // Valgene i Stream fra adressen: tjenester (kommaseparert, høyst 20), filmer og/eller TV-serier (kinds, standard filmer),
-// sjanger, språk, sortering, skjul sette, en person (TMDB-id), ord i tittelen (punkt 276) og hvor langt man har bladd
-export type StreamQuery = { providers: number[]; kinds: Kind[]; genre: number | null; lang: string | null; sort: StreamSort; hideSeen: boolean; person: number | null; title: string[][]; offset: number }
+// sjangre, språk, sortering, skjul sette, en person (TMDB-id), ord i tittelen (punkt 276) og hvor langt man har bladd.
+// Sjangre (punkt 300): genre = sjangre som må være med (kommaseparert, alle må finnes på tittelen), no_genre = sjangre som
+// ikke får være med. Bare sjangre som finnes for de valgte typene (film/TV) godtas, høyst 20 av hver.
+export type StreamQuery = { providers: number[]; kinds: Kind[]; genres: number[]; without: number[]; lang: string | null; sort: StreamSort; hideSeen: boolean; person: number | null; title: string[][]; offset: number }
 export function streamQuery(q: Record<string, string | undefined>): StreamQuery | null {
 	const providers = [...new Set((q.providers ?? q.provider ?? '').split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 20)
 	if (!providers.length) return null
-	const genre = Number(q.genre)
 	const wanted = (q.kinds ?? '').split(',')
 	const kinds = KINDS.filter((k) => wanted.includes(k))
 	if (!kinds.length) kinds.push('movie')
 	const person = Number(q.person)
+	const genreList = (v: string | undefined) => [...new Set((v ?? '').split(',').map(Number).filter((g) => Number.isInteger(g) && kinds.some((k) => genreNameOf(k, g))))].slice(0, 20)
+	const genres = genreList(q.genre)
+	const without = genreList(q.no_genre).filter((g) => !genres.includes(g))
 	return {
 		providers,
 		kinds,
-		genre: kinds.some((k) => genreNameOf(k, genre)) ? genre : null,
+		genres,
+		without,
 		lang: q.lang && STREAM_LANGS.includes(q.lang) ? q.lang : null,
 		sort: (STREAM_SORTS as readonly string[]).includes(q.sort ?? '') ? (q.sort as StreamSort) : 'popular',
 		hideSeen: q.hide_seen === '1',
