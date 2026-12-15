@@ -51,8 +51,10 @@ kjøres i den eksterne D1-databasen `filmtips` *før* koden som bruker dem slås
 feiler appen. Eieren har ikke terminal, så Claude gir SQL-en klar til å limes inn i
 D1-konsollen i Cloudflare-dashbordet (Storage & databases → D1 → filmtips → Console), sier
 tydelig at den må kjøres først, og oppdaterer `schema.sql` i samme pull request.
-**Fast regel (eieren 2026-12-11):** En pull request som *bare* endrer dokumentasjon (`.md`-filer)
-kan Claude slå sammen uten å spørre. Kodeendringer og endringer i D1 krever fortsatt ja i chatten.
+**Fast regel (eieren 2026-12-11, utvidet 2026-12-15):** En pull request som *bare* endrer dokumentasjon
+(`.md`-filer) kan Claude slå sammen uten å spørre. **Fra 2026-12-15** kan Claude også slå sammen kodeendringer
+uten å spørre når testene er grønne og pull requesten ikke endrer D1. Spør fortsatt (punkt 3) når pull
+requesten trenger en D1-endring, eller når det har vært diskusjon eller usikkerhet rundt løsningen.
 **Erfaringer med arbeidsmåten:** Grenbygg i Cloudflare er slått av 2026-12-11 (eieren, Settings → Build
 → Branch control); bare `main` bygges, så pull requests skal ikke lenger få et rødt «Workers Builds». Eieren kan slå sammen en pull request mens Claude
 fortsatt jobber, og alt som pushes til grenen etterpå havner ikke på `main`. Sjekk

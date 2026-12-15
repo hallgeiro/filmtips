@@ -43,7 +43,7 @@ function renderNightBanner() {
 	const hidden = hiddenNights();
 	const shown = onNights ? [] : pendingNights.filter((x) => !hidden.includes(x.n.id));
 	$('#night-banner').classList.toggle('hidden', !shown.length);
-	// Én kort linje (punkt 344, designforslag F2): hele linjen åpner kvelden, ✕ skjuler den. Før tok varselet en firedel av iPhone-skjermen.
+	// Én kort linje (punkt 345, designforslag F2): hele linjen åpner kvelden, ✕ skjuler den. Før tok varselet en firedel av iPhone-skjermen.
 	$('#night-banner').innerHTML = shown
 		.map(({ n, todo }) => {
 			const full = todo.map((t) => t.charAt(0).toUpperCase() + t.slice(1)).join('. ') + '.';
@@ -314,7 +314,7 @@ function readInvites(root) {
 }
 const invitedText = (invited) => (invited?.length ? `Bare for ${invited.join(', ')}` : '');
 
-// Skjemaet for ny kveld er lukket til «Ny filmkveld» trykkes, eller når det ikke finnes noen kvelder (punkt 344)
+// Skjemaet for ny kveld er lukket til «Ny filmkveld» trykkes, eller når det ikke finnes noen kvelder (punkt 345)
 let nightFormOpen = false;
 function showNightForm(hasNights) {
 	const canCreate = Boolean(isAdmin || me);
