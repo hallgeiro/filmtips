@@ -2,6 +2,10 @@
 
 Skrevet 2026-12-09, sist oppdatert ved slutten av økta 2026-12-15 (punkt 268–333, PR #251–297: Hjelp-side, Stream, Søk med sjanger/tagg/IMDb, 14 felles sjangre, referanselister, IMDb-karakterer, admin-passord). Les «Oppsummering 2026-12-15» rett under «Start her» først. Eieren tok pause her. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
 
+## Designforslag 15.12.2026 (ikke bygget)
+
+Gjennomgang av filmtip.fun og samler.fun i nettleser (PC og iPhone-bredde, testbrukeren «Hallgeir Test»): prioritert liste i [designforslag.md](designforslag.md). Viktigst: regissørlenken i lister treffes ved uhell på mobil (F1), Filmkveld-banneret tar en firedel av iPhone-skjermen (F2), Sett/karakter langt ned i filmvinduet (F3), kommende filmkveld under skjemaet (F5). Hallgeir velger hva som bygges.
+
 ## Start her neste sesjon (oppdatert 2026-12-15 ved slutten av økta, etter PR #297)
 
 **Claude: si dette til Hallgeir først, før noe annet.** Hold det kort, og vis to-do-listen for både Filmtip og Samler (se også `docs/todo.md` i `hallgeiro/cd-samling`).
