@@ -66,27 +66,56 @@ export async function searchTmdb(c: Ctx, q: string, mode: 'movie' | 'multi', pag
 export async function searchTmdbPage(c: Ctx, query: string, mode: 'movie' | 'multi', page = '1'): Promise<{ hits: Hit[]; more: boolean }> {
 	const q = plainQuery(query)
 	const imdb = q.match(IMDB_RE)
-	if (imdb) {
-		const data = await tmdb(c, `/find/${imdb[0].toLowerCase()}`, { external_source: 'imdb_id', language: 'en-US' })
-		return { hits: [...(data.movie_results ?? []).map((r: any) => hitFrom(r, 'movie')), ...(data.tv_results ?? []).map((r: any) => hitFrom(r, 'tv'))], more: false }
-	}
+	if (imdb) return { hits: await findImdb(c, imdb[0]), more: false }
 	const p = Math.min(Math.max(Math.trunc(Number(page)) || 1, 1), 250)
-	if (mode === 'movie') {
-		// Filmer: to TMDB-sider per side i appen. Norsk søk (nb-NO) bare på første side, der det fanger norske titler.
-		const ask = (path: string, language: string, n: number) => tmdb(c, path, { query: q, language, include_adult: 'false', page: String(n) })
-		const [a, b, nb] = await Promise.allSettled([
-			ask('/search/movie', 'en-US', 2 * p - 1),
-			ask('/search/movie', 'en-US', 2 * p),
-			p === 1 ? ask('/search/movie', 'nb-NO', 1) : Promise.resolve({ results: [] }),
-		])
-		if (a.status === 'rejected' && (p > 1 || nb.status === 'rejected')) throw a.reason
-		const total = Math.max(a.status === 'fulfilled' ? Number(a.value.total_pages) || 0 : 0, b.status === 'fulfilled' ? Number(b.value.total_pages) || 0 : 0)
-		const en = [a, b].flatMap((r) => (r.status === 'fulfilled' ? ((r.value?.results ?? []) as any[]).map((x) => hitFrom(x, 'movie')) : []))
-		const nbHits = nb.status === 'fulfilled' ? ((nb.value?.results ?? []) as any[]).map((x) => hitFrom(x, 'movie')) : []
-		const hits = await mergeLanguages(c, en, nbHits, a.status === 'rejected', SEARCH_PAGE_SIZE)
-		return { hits, more: total > 2 * p }
-	}
+	if (mode === 'movie') return searchKinds(c, q, ['movie'], p)
 	return { hits: await searchMulti(c, q, String(p)), more: false }
+}
+
+async function findImdb(c: Ctx, code: string): Promise<Hit[]> {
+	const data = await tmdb(c, `/find/${code.toLowerCase()}`, { external_source: 'imdb_id', language: 'en-US' })
+	return [...(data.movie_results ?? []).map((r: any) => hitFrom(r, 'movie')), ...(data.tv_results ?? []).map((r: any) => hitFrom(r, 'tv'))]
+}
+
+// Søk-fanen med avkrysning for filmer og/eller TV-serier (punkt 275), som i Stream. Én type: to TMDB-sider per side i appen
+// (40 treff). Begge typer: én side av hver (20 + 20), slått sammen etter popularitet; gruppene etter tittel ordnes i nettleseren.
+export async function searchTmdbKinds(c: Ctx, query: string, kinds: ('movie' | 'tv')[], page = '1'): Promise<{ hits: Hit[]; more: boolean }> {
+	const q = plainQuery(query)
+	const imdb = q.match(IMDB_RE)
+	if (imdb) return { hits: (await findImdb(c, imdb[0])).filter((h) => kinds.includes(h.media_type)), more: false }
+	return searchKinds(c, q, kinds, Math.min(Math.max(Math.trunc(Number(page)) || 1, 1), 250))
+}
+
+async function searchKinds(c: Ctx, q: string, kinds: ('movie' | 'tv')[], p: number): Promise<{ hits: Hit[]; more: boolean }> {
+	const per = kinds.length > 1 ? 1 : 2 // TMDB-sider per type og side i appen
+	const parts = await Promise.all(kinds.map((k) => searchKindPage(c, q, k, p, per)))
+	const failed = parts.filter((x) => x.failed)
+	if (failed.length === parts.length) throw failed[0].failed
+	const more = parts.some((x) => x.more)
+	if (parts.length === 1) return { hits: parts[0].hits, more }
+	// Filmer og TV-serier flettet etter popularitet hos TMDB (stabil rekkefølge innen hver type)
+	const pop = (h: Hit) => (h as any).pop ?? 0
+	const hits = parts
+		.flatMap((x) => x.hits.map((h, i) => ({ h, i })))
+		.sort((a, b) => pop(b.h) - pop(a.h) || a.i - b.i)
+		.map((x) => x.h)
+	return { hits, more }
+}
+
+// Én type (filmer eller TV-serier): `per` TMDB-sider på engelsk, og norsk søk (nb-NO) bare på første side, der det fanger
+// norske titler.
+async function searchKindPage(c: Ctx, q: string, kind: 'movie' | 'tv', p: number, per: number): Promise<{ hits: Hit[]; more: boolean; failed?: unknown }> {
+	const ask = (language: string, n: number) => tmdb(c, `/search/${kind}`, { query: q, language, include_adult: 'false', page: String(n) })
+	const pages = Array.from({ length: per }, (_, i) => per * (p - 1) + i + 1)
+	const [nb, ...en] = await Promise.allSettled([p === 1 ? ask('nb-NO', 1) : Promise.resolve({ results: [] }), ...pages.map((n) => ask('en-US', n))])
+	const a = en[0]
+	if (a.status === 'rejected' && (p > 1 || nb.status === 'rejected')) return { hits: [], more: false, failed: a.reason }
+	const total = Math.max(0, ...en.map((r) => (r.status === 'fulfilled' ? Number(r.value.total_pages) || 0 : 0)))
+	const toHits = (d: any): Hit[] => ((d?.results ?? []) as any[]).map((x) => ({ ...hitFrom(x, kind), pop: Number(x.popularity) || 0 }))
+	const enHits = en.flatMap((r) => (r.status === 'fulfilled' ? toHits(r.value) : []))
+	const nbHits = nb.status === 'fulfilled' ? toHits(nb.value) : []
+	const hits = await mergeLanguages(c, enHits, nbHits, a.status === 'rejected', per * 20)
+	return { hits, more: total > per * p }
 }
 
 // Slår sammen engelske og norske treff: engelsk tittel, norsk oversikt når den finnes, og treff som bare kom på norsk

@@ -155,7 +155,7 @@ function renderRefLists() {
 	$('#lists-list').innerHTML = cats
 		.map((k) => {
 			const these = items.filter((it) => it.category === k);
-			// Hver kategori kan foldes sammen (punkt 282); sammenfoldede huskes i nettleseren. Under søk vises alle treff åpne.
+			// Hver kategori kan foldes sammen (punkt 283); sammenfoldede huskes i nettleseren. Under søk vises alle treff åpne.
 			const open = q || !refClosed().includes(k);
 			return `<details data-ref-cat="${esc(k)}" ${open ? 'open' : ''}><summary class="mb-2 flex cursor-pointer list-none select-none items-center gap-1 text-sm font-semibold text-slate-300">${ik(open ? 'chevron-down' : 'chevron-right')} ${esc(k)} <span class="font-normal text-slate-500">(${these.length})</span></summary>
 				<div class="${rows ? 'flex flex-col rounded-xl overflow-hidden border border-slate-700' : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3'}">${these.map(rows ? listRowHtml : listCard).join('')}</div></details>`;
