@@ -268,6 +268,7 @@ function renderFormatChips() {
 		[...(formats.length ? [''] : []), ...formats].map((f) => chip(f, f ? fmtLabel(f) : 'Alle', !lib.review && !lib.tv && lib.format === f)).join('') +
 		chip('__tv', `${ik('tv')} TV`, lib.tv) + // TV-serier og titler som har fått TV-treff (media_type = 'tv')
 		(canFixLib() ? chip('__review', `${ik('triangle-alert')} Å sjekke`, lib.review) : '');
+	renderFilterToggle();
 }
 
 function loadLibView() {
@@ -328,9 +329,27 @@ function renderDecades() {
 // Filtreres på serveren.
 function renderLibFacets() {
 	const el = $('#lib-facets');
+	renderFilterToggle();
 	if (!lib.facets) return void (el.innerHTML = '');
 	el.innerHTML = facetSelectsHtml({ genre: lib.genre, dir: lib.person ? '' : lib.director, rating: lib.rating, lang: lib.lang, tag: lib.tag }, lib.facets.genres ?? [], lib.facets.directors ?? [], undefined, 'Alle karakterer (snitt)', lib.facets.languages ?? [], lib.facets.tags ?? []);
 }
+// «Filter ▾» på mobil (punkt 352, designforslag F4): viser antall valgte filtre, og åpner/lukker panelet
+function libFilterCount() {
+	return [lib.kind, lib.format || lib.tv || lib.review, lib.decade, lib.genre, lib.rating, lib.lang, lib.tag, lib.person ? '' : lib.director].filter(Boolean).length;
+}
+function renderFilterToggle() {
+	const n = libFilterCount();
+	const open = !$('#lib-filters').classList.contains('hidden');
+	$('#lib-filter-toggle').querySelector('span').textContent = `Filter${n ? ` (${n})` : ''} ${open ? '▴' : '▾'}`;
+	$('#lib-filter-toggle').classList.toggle('ring-2', n > 0);
+	$('#lib-filter-toggle').classList.toggle('ring-amber-400', n > 0);
+	$('#lib-filter-toggle').setAttribute('aria-expanded', String(open));
+}
+$('#lib-filter-toggle').addEventListener('click', () => {
+	$('#lib-filters').classList.toggle('hidden');
+	renderFilterToggle();
+});
+
 function renderDirChip() {
 	const label = lib.person ? `${(ROLE_LABEL[lib.person.role] || '').replace(/^./, (ch) => ch.toUpperCase())}: ${lib.person.name}` : lib.director ? `Regissør: ${lib.director}` : '';
 	$('#lib-dir').innerHTML = label ? `<button id="lib-dir-clear" class="rounded-full bg-amber-400 text-slate-900 text-xs px-3 py-1">${esc(label)} ✕</button>` : '';
