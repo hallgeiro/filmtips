@@ -142,7 +142,12 @@ app.get('/api/library', async (c) => {
 	const wantCount = offset === 0 && c.req.query('count') !== '0'
 	const [rows, count] = await Promise.all([
 		c.env.DB.prepare(
-			`SELECT id, owner, title, year, director, genres, formats, runtime, added_date, tmdb_id, tmdb_title, poster_path, media_type, collection, match, episode, manual,
+			`SELECT id, owner, title, year, director, genres, formats, runtime, added_date, tmdb_id, tmdb_title, poster_path, media_type, collection, match, episode, manual,${
+				c.req.query('box') === '1'
+					? ` (SELECT e.edition FROM library_editions e WHERE e.library_id = library.id AND e.id IN (SELECT edition_id FROM edition_films) ORDER BY e.id LIMIT 1) AS box_name,
+		        (SELECT COUNT(DISTINCT f.library_id) FROM edition_films f WHERE f.edition_id = (SELECT e.id FROM library_editions e WHERE e.library_id = library.id AND e.id IN (SELECT edition_id FROM edition_films) ORDER BY e.id LIMIT 1)) AS box_n,`
+					: ''
+			}
 		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = library.tmdb_id AND r.media_type = library.media_type) AS avg_rating,
 		        (SELECT group_concat(t.tag, '|') FROM film_tags t WHERE t.media_type = library.media_type AND t.tmdb_id = library.tmdb_id) AS tags
 		 FROM library ${w} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,

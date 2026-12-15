@@ -216,3 +216,26 @@ describe('bilder av utgaver og box set (punkt 358)', () => {
 	})
 })
 
+describe('box set i riktig rekkefølge og med navn i filteret (punkt 362)', () => {
+	it('filmen box setet står under kan ha en plass midt i listen', async () => {
+		const ids: number[] = []
+		for (const [t, tm] of [['A1', 301], ['A2', 302], ['A3', 303]] as const) {
+			await DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES (?, 1960, 'Blu-ray', 'Roy', ?, 'movie')`).bind(t, tm).run()
+			ids.push((await DB.prepare(`SELECT id FROM library WHERE tmdb_id = ?`).bind(tm).first<number>('id'))!)
+		}
+		// Box setet lages på A2, så A1 og A3 rundt
+		const ny = await api(`/api/library/${ids[1]}/boxset`, { cookie: roy, body: { edition: 'Samlingen', format: 'Blu-ray' } })
+		const r = await api(`/api/library/editions/${ny.data.id}/films`, { method: 'PUT', cookie: roy, body: { library_ids: ids } })
+		expect(r.data.editions.find((e: any) => e.id === ny.data.id).films.map((f: any) => f.title)).toEqual(['A1', 'A2', 'A3'])
+		// Legg til en film til: rekkefølgen beholdes
+		await DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('A4', 1960, 'Blu-ray', 'Roy', 304, 'movie')`).run()
+		const a4 = (await DB.prepare(`SELECT id FROM library WHERE tmdb_id = 304`).first<number>('id'))!
+		const j = await api(`/api/library/editions/${ny.data.id}/join`, { cookie: roy, body: { library_id: a4 } })
+		expect(j.data.editions[0].films.map((f: any) => f.title)).toEqual(['A1', 'A2', 'A3', 'A4'])
+		// I Box set-filteret står box setet med navnet sitt og antallet filmer
+		const f = await api('/api/library?owner=Roy&box=1&limit=200', { cookie: roy })
+		const row = f.data.results.find((m: any) => m.id === ids[1])
+		expect(row).toMatchObject({ box_name: 'Samlingen', box_n: 4 })
+	})
+})
+

@@ -96,9 +96,11 @@ async function attachFilms(c: Ctx, eds: Edition[]) {
 	for (const e of eds) {
 		// Et box set har minst én rad i edition_films; filmen det står under har en merkerad (ord 0) så et nytt box set med
 		// bare én film også er et box set (punkt 356)
-		const mine = results.filter((r) => r.edition_id === e.id)
-		const rest = mine.filter((r) => r.library_id !== e.library_id).map(({ edition_id, ord, ...f }) => f)
-		if (mine.length && head.has(e.library_id)) e.films = [head.get(e.library_id)!, ...rest]
+		// Rekkefølgen følger `ord`, også for filmen box setet står under (punkt 362); uten merkerad står den først
+		const mine = results.filter((r) => r.edition_id === e.id).sort((a, b) => a.ord - b.ord)
+		if (!mine.length || !head.has(e.library_id)) continue
+		const films = mine.map(({ edition_id, ord, ...f }) => f)
+		e.films = films.some((f) => f.library_id === e.library_id) ? films : [head.get(e.library_id)!, ...films]
 	}
 }
 
@@ -153,7 +155,7 @@ async function syncLibrary(c: Ctx, libId: number) {
 }
 // Alle filmene i et box set (filmen det står under og de koblede)
 async function boxMembers(c: Ctx, eid: number): Promise<number[]> {
-	return (await c.env.DB.prepare(`SELECT library_id FROM edition_films WHERE edition_id = ?`).bind(eid).all<{ library_id: number }>()).results.map((r) => r.library_id)
+	return (await c.env.DB.prepare(`SELECT library_id FROM edition_films WHERE edition_id = ? ORDER BY ord`).bind(eid).all<{ library_id: number }>()).results.map((r) => r.library_id)
 }
 async function syncAll(c: Ctx, ids: number[]) {
 	for (const id of new Set(ids)) await syncLibrary(c, id)
@@ -216,8 +218,12 @@ app.put('/api/library/editions/:eid', async (c) => {
 // bibliotek. Tomme utgaver som appen laget av seg selv for de nye filmene (bare format/utgiver/strekkode), slettes, så
 // filmen ikke står med samme plate to ganger. Tom liste = vanlig utgave igjen.
 // Setter filmene i box set (utenom filmen det står under), i rekkefølge. Gir en feilmelding eller null.
+// Står filmen box setet står under i listen, får den den plassen; ellers beholder den plassen den hadde (punkt 362).
 async function setBoxFilms(c: Ctx, row: { id: number; library_id: number }, ids: unknown[]): Promise<string | null> {
-	const wanted = [...new Set(ids.map((x) => Math.trunc(Number(x))).filter((x) => x > 0 && x !== row.library_id))]
+	const order = [...new Set(ids.map((x) => Math.trunc(Number(x))).filter((x) => x > 0))]
+	const wanted = order.filter((x) => x !== row.library_id)
+	const oldHead = await c.env.DB.prepare(`SELECT ord FROM edition_films WHERE edition_id = ? AND library_id = ?`).bind(row.id, row.library_id).first<number>('ord')
+	const headOrd = order.includes(row.library_id) ? order.indexOf(row.library_id) + 1 : (oldHead ?? 0)
 	if (wanted.length > MAX_BOX) return `Maks ${MAX_BOX} filmer i et box set`
 	const owner = await c.env.DB.prepare(`SELECT owner FROM library WHERE id = ?`).bind(row.library_id).first<string>('owner')
 	const ok = wanted.length
@@ -228,8 +234,11 @@ async function setBoxFilms(c: Ctx, row: { id: number; library_id: number }, ids:
 	const added = [row.library_id, ...wanted].filter((id) => !before.includes(id))
 	await c.env.DB.batch([
 		c.env.DB.prepare(`DELETE FROM edition_films WHERE edition_id = ?`).bind(row.id),
-		c.env.DB.prepare(`INSERT INTO edition_films (edition_id, library_id, ord) VALUES (?, ?, 0)`).bind(row.id, row.library_id), // merkeraden
-		...wanted.map((id, i) => c.env.DB.prepare(`INSERT INTO edition_films (edition_id, library_id, ord) VALUES (?, ?, ?)`).bind(row.id, id, i + 1)),
+		c.env.DB.prepare(`INSERT INTO edition_films (edition_id, library_id, ord) VALUES (?, ?, ?)`).bind(row.id, row.library_id, headOrd), // merkeraden
+		...order
+			.map((id, i) => [id, i + 1] as const)
+			.filter(([id]) => id !== row.library_id)
+			.map(([id, i]) => c.env.DB.prepare(`INSERT INTO edition_films (edition_id, library_id, ord) VALUES (?, ?, ?)`).bind(row.id, id, i)),
 	])
 	// Tomme automatiske utgaver (bare format/utgiver/strekkode) hos de nye filmene og filmen box set står under, med
 	// formater box set dekker, er samme plate to ganger: de slettes.
@@ -250,7 +259,6 @@ async function setBoxFilms(c: Ctx, row: { id: number; library_id: number }, ids:
 	await syncAll(c, [row.library_id, ...before, ...wanted])
 	return null
 }
-const othersIn = async (c: Ctx, row: { id: number; library_id: number }) => (await boxMembers(c, row.id)).filter((id) => id !== row.library_id)
 
 // Box set (punkt 354): filmene i utgaven i tillegg til filmen den står under, i rekkefølge. Bare filmer fra samme
 // bibliotek. Tomme utgaver som appen laget av seg selv for de nye filmene (bare format/utgiver/strekkode), slettes, så
@@ -314,9 +322,9 @@ app.post('/api/library/editions/:eid/join', async (c) => {
 	const libId = Math.trunc(Number((await c.req.json<any>().catch(() => null))?.library_id)) || 0
 	const deniedFilm = await libRowDenied(c, libId)
 	if (deniedFilm) return deniedFilm
-	const others = await othersIn(c, row)
-	if (libId !== row.library_id && !others.includes(libId)) {
-		const err = await setBoxFilms(c, row, [...others, libId])
+	const members = await boxMembers(c, row.id)
+	if (libId !== row.library_id && !members.includes(libId)) {
+		const err = await setBoxFilms(c, row, [...(members.includes(row.library_id) ? members : [row.library_id, ...members]), libId])
 		if (err) return c.json({ error: err }, 400)
 	}
 	return c.json({ ok: true, editions: await editionsFor(c, libId) })
@@ -330,7 +338,7 @@ app.post('/api/library/editions/:eid/leave', async (c) => {
 	if (denied) return denied
 	const libId = Math.trunc(Number((await c.req.json<any>().catch(() => null))?.library_id)) || 0
 	if (libId === row.library_id) return c.json({ error: 'Box set står under denne filmen. Rediger eller slett box set i stedet.' }, 400)
-	const err = await setBoxFilms(c, row, (await othersIn(c, row)).filter((id) => id !== libId))
+	const err = await setBoxFilms(c, row, (await boxMembers(c, row.id)).filter((id) => id !== libId))
 	if (err) return c.json({ error: err }, 400)
 	return c.json({ ok: true, editions: await editionsFor(c, libId) })
 })
