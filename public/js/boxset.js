@@ -42,17 +42,32 @@ function renderBoxSet({ boxset: e, owner, can_edit }) {
 	const imgs = e.images || [];
 	const front = imgs.find((i) => i.kind === 'front');
 	const name = e.edition || e.label || 'Box set';
-	const meta = [
-		e.discs ? `${e.discs} ${e.discs === 1 ? 'plate' : 'plater'}` : '',
-		e.country,
-		e.region ? `Region ${e.region}` : '',
-		e.color,
-		e.released,
-		e.barcode ? `EAN ${e.barcode}` : '',
-	]
-		.filter(Boolean)
-		.map(esc)
-		.join(' · ');
+	const meta = [e.years, e.discs ? `${e.discs} ${e.discs === 1 ? 'plate' : 'plater'}` : ''].filter(Boolean).map(esc).join(' · ');
+	// Faktaboksen (punkt 374): bare feltene som er fylt inn
+	const facts = [
+		['År', e.years],
+		['Land', e.country],
+		['Aldersgrense', e.cert],
+		['Region', e.region],
+		['Format', edFmt(e.format)],
+		['Plater', e.discs],
+		['Farge', e.color],
+		['Katalognr.', e.catalog],
+		['EAN', e.barcode],
+		['Utgitt', boxDate(e.released)],
+		['Opplag', e.limited],
+	].filter(([, v]) => v);
+	const factsHtml = facts.length
+		? `<dl class="mt-4 grid gap-x-4 gap-y-1 text-sm" style="grid-template-columns:auto 1fr">${facts.map(([k, v]) => `<dt class="text-slate-400">${k}</dt><dd class="text-slate-200">${esc(v)}</dd>`).join('')}</dl>`
+		: '';
+	// Ekstramateriale som punktliste: én ting per linje, «* » eller «- » foran tas bort
+	const extras = String(e.extras || '')
+		.split('\n')
+		.map((l) => l.replace(/^\s*[*•-]\s*/, '').trim())
+		.filter(Boolean);
+	const extrasHtml = extras.length
+		? `<details class="mt-4" open><summary class="text-sm font-semibold text-slate-300 cursor-pointer">Ekstramateriale (${extras.length})</summary><ul class="mt-1 space-y-1 text-sm text-slate-300" style="list-style:disc;padding-left:1.25rem">${extras.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`
+		: '';
 	const block = (title, text) =>
 		text ? `<details class="mt-2"><summary class="text-sm text-amber-300 cursor-pointer">${title}</summary><p class="text-sm text-slate-300 mt-1" style="white-space:pre-line">${esc(text)}</p></details>` : '';
 	const films = e.films || [];
@@ -81,15 +96,19 @@ function renderBoxSet({ boxset: e, owner, can_edit }) {
 				${owner && !can_edit ? `<div class="mt-1 text-xs text-slate-500">I biblioteket til ${esc(owner)}</div>` : ''}
 			</div>
 		</div>
+		${e.description ? `<p class="mt-4 text-sm text-slate-300" style="white-space:pre-line">${esc(e.description)}</p>` : ''}
+		${factsHtml}
 		<h3 class="mt-5 text-sm font-semibold text-slate-300">Filmene</h3>
 		<ol class="mt-1">${films.map(filmItem).join('')}</ol>
 		<div id="box-images">${editionImages(e, can_edit)}</div>
+		${extrasHtml}
 		${block('Bilde og lyd', e.specs)}
-		${block('Ekstramateriale', e.extras)}
 		${e.note ? `<p class="text-sm text-slate-400 mt-2">${esc(e.note)}</p>` : ''}
 		${
 			can_edit
-				? `<p class="mt-4 text-xs text-slate-500">Navn, label, plater og filmer endres under Utgaver i filmvinduet til en av filmene (blyanten ved box setet).</p>`
+				? `<div class="mt-4"><button type="button" data-box-edit class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('pencil')} Rediger box set</button>
+					<p class="mt-1 text-xs text-slate-500">Filmene i box setet endres under Utgaver i filmvinduet til en av filmene.</p></div>
+					<div id="box-form"></div>`
 				: ''
 		}`;
 	$('#modal-body').onclick = async (ev) => {
@@ -99,6 +118,7 @@ function renderBoxSet({ boxset: e, owner, can_edit }) {
 			if (f) (boxReturn = e.id), openMovie({ id: f.tmdb_id, title: f.title, year: f.year, media_type: f.media_type, poster_path: f.poster_path });
 			return;
 		}
+		if (ev.target.closest('[data-box-edit]') && can_edit) return showBoxForm(e);
 		const up = ev.target.closest('[data-img-up]');
 		if (up && can_edit) return lastOppUtgaveBilde(e.id, up.dataset.kind, up, () => boxSetChanged(e.id));
 		// Trykk på forsiden eller et lite bilde: stort bilde med piler mellom alle bildene (public/js/bildevisning.js)
@@ -118,6 +138,78 @@ function renderBoxSet({ boxset: e, owner, can_edit }) {
 			}
 		}
 	};
+}
+
+// «2026-11-30» → «30.11.2026»; år og år-måned vises som de er
+function boxDate(d) {
+	const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || '');
+	return m ? `${Number(m[3])}.${m[2]}.${m[1]}` : d || '';
+}
+
+// Rediger box setet i box set-vinduet (punkt 374): alle feltene unntatt filmlisten. Lagres med PUT /api/library/editions/:eid.
+function showBoxForm(e) {
+	const slot = $('#box-form');
+	if (!slot) return;
+	const valgt = new Set(String(e.format || '').split('|').filter(Boolean));
+	const v = (k) => esc(e[k] ?? '');
+	const field = 'mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 px-3 min-h-[40px] text-slate-100';
+	const input = (k, label, extra = '') => `<label class="block text-sm text-slate-400">${label}<input data-bf="${k}" value="${v(k)}" ${extra} class="${field}"></label>`;
+	const area = (k, label, rows, ph = '') =>
+		`<label class="block text-sm text-slate-400">${label}<textarea data-bf="${k}" rows="${rows}" placeholder="${ph}" class="${field} py-2">${v(k)}</textarea></label>`;
+	const fmtBtn = (f) =>
+		`<button type="button" data-bf-fmt="${esc(f)}" aria-pressed="${valgt.has(f)}" class="rounded-full px-3 min-h-[40px] text-sm ${valgt.has(f) ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-800 border border-slate-700 text-slate-300'}">${f === 'Digital' ? 'Fil (digital)' : esc(f)}</button>`;
+	slot.innerHTML = `
+		<div class="mt-3 rounded-lg border border-slate-700 bg-slate-800 p-3 space-y-2">
+			<div class="font-semibold text-sm">Rediger box set</div>
+			<div class="flex flex-wrap gap-2">${ED_FORMATS.map(fmtBtn).join('')}</div>
+			${input('edition', 'Navn')}
+			${input('label', 'Label / utgiver')}
+			${area('description', 'Omtale', 6, 'Teksten fra utgiveren')}
+			<div class="grid grid-cols-2 gap-2">
+				${input('years', 'År / periode', 'placeholder="1958–1964"')}
+				${input('country', 'Land')}
+				${input('cert', 'Aldersgrense', 'placeholder="18"')}
+				${input('region', 'Region', 'placeholder="A, B, Regionfri"')}
+				${input('discs', 'Antall plater', 'inputmode="numeric"')}
+				${input('released', 'Utgitt', 'placeholder="2026-11-30"')}
+				${input('catalog', 'Katalognummer')}
+				${input('barcode', 'EAN', 'inputmode="numeric"')}
+			</div>
+			<label class="block text-sm text-slate-400">Farge<select data-bf="color" class="${field}">${['', 'Farge', 'Svart-hvitt', 'Farge og svart-hvitt'].map((c) => `<option value="${c}" ${(e.color || '') === c ? 'selected' : ''}>${c || 'Ikke valgt'}</option>`).join('')}</select></label>
+			${input('limited', 'Opplag', 'placeholder="Limited Edition of 5000 copies"')}
+			${area('extras', 'Ekstramateriale (én ting per linje)', 8)}
+			${area('specs', 'Bilde og lyd', 3)}
+			${input('note', 'Merknad')}
+			<div class="flex flex-wrap items-center gap-4">
+				<button type="button" data-bf-save class="rounded-lg bg-emerald-600 font-semibold px-4 min-h-[40px]">Lagre</button>
+				<button type="button" data-bf-cancel class="text-slate-400 underline min-h-[40px]">Avbryt</button>
+			</div>
+			<p data-bf-error class="text-red-400 text-sm hidden"></p>
+		</div>`;
+	slot.onclick = async (ev) => {
+		ev.stopPropagation();
+		const fb = ev.target.closest('[data-bf-fmt]');
+		if (fb) {
+			const f = fb.dataset.bfFmt;
+			valgt.has(f) ? valgt.delete(f) : valgt.add(f);
+			fb.outerHTML = fmtBtn(f);
+			return;
+		}
+		if (ev.target.closest('[data-bf-cancel]')) return (slot.innerHTML = '');
+		if (!ev.target.closest('[data-bf-save]')) return;
+		const err = slot.querySelector('[data-bf-error]');
+		if (!valgt.size) return (err.textContent = 'Velg minst ett format.'), err.classList.remove('hidden');
+		const body = { format: [...valgt].join('|') };
+		slot.querySelectorAll('[data-bf]').forEach((el) => (body[el.dataset.bf] = el.value));
+		try {
+			await api(`/api/library/editions/${e.id}`, { method: 'PUT', body: JSON.stringify(body) });
+			boxSetChanged(e.id);
+		} catch (x) {
+			err.textContent = x.message;
+			err.classList.remove('hidden');
+		}
+	};
+	slot.querySelector('input')?.focus();
 }
 
 // Nytt bilde eller slettet bilde: vis vinduet på nytt, og oppdater Bibliotek (forsiden i raden) i bakgrunnen

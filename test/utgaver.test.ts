@@ -269,3 +269,18 @@ describe('box set som egen enhet (punkt 370)', () => {
 		expect((await api(`/api/library/boxset/${info.id}`, { cookie: roy })).data.boxset.images[0].kind).toBe('front')
 	})
 })
+
+describe('mer informasjon på box set (punkt 374)', () => {
+	it('omtale, katalognummer, aldersgrense, år og opplag lagres og vises i box set-vinduet', async () => {
+		const eid = (await DB.prepare(`SELECT id FROM library_editions WHERE edition = 'Samlingen'`).first<number>('id'))!
+		const r = await api(`/api/library/editions/${eid}`, {
+			method: 'PUT',
+			cookie: roy,
+			body: { format: 'Blu-ray', edition: 'Samlingen', description: 'Tre filmer.\nRestaurert i 4K.', catalog: 'RAD212UHDLE', cert: '18', years: '1958–1964', limited: 'Limited Edition of 5000 copies', released: '2026-11-30', extras: '* Intervju\n* Trailer' },
+		})
+		expect(r.status).toBe(200)
+		const b = (await api(`/api/library/boxset/${eid}`, { cookie: daniel })).data.boxset
+		expect(b).toMatchObject({ description: 'Tre filmer.\nRestaurert i 4K.', catalog: 'RAD212UHDLE', cert: '18', years: '1958–1964', limited: 'Limited Edition of 5000 copies', released: '2026-11-30' })
+		expect(b.films).toHaveLength(4) // filmlisten røres ikke
+	})
+})
