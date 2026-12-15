@@ -16,7 +16,8 @@ const STREAM_LANGS = ['en', 'no', 'sv', 'da', 'fi', 'is', 'fr', 'de', 'it', 'es'
 // sel = valgte tjenester (punkt 229: flere samtidig). items = titlene vist så langt fra den lagrede katalogen.
 // kinds = filmer og/eller TV-serier, person = { id, name } når bare én persons titler vises (punkt 243).
 // sync er nøklet på «type:tjeneste», f.eks. «tv:8».
-const streamUi = { providers: null, sel: [], kinds: ['movie'], person: null, genre: '', lang: '', sort: 'popular', hideSeen: false, items: [], total: 0, all: 0, seen: 0, more: false, catalog: [], sync: {}, loading: false, seq: 0, lastKey: null };
+// title = tekst i søkefeltet (søk på tittel, punkt 276); showAll = vis alle tjenestene, ikke bare de 10 mest populære.
+const streamUi = { providers: null, sel: [], kinds: ['movie'], person: null, title: '', showAll: false, genre: '', lang: '', sort: 'popular', hideSeen: false, items: [], total: 0, all: 0, seen: 0, more: false, catalog: [], sync: {}, loading: false, seq: 0, lastKey: null };
 try {
 	const saved = JSON.parse(localStorage.getItem('filmtips_stream') || '{}');
 	if (!Array.isArray(saved.sel)) saved.sel = saved.provider ? [saved.provider] : []; // lagret før punkt 229: én tjeneste
@@ -26,8 +27,8 @@ try {
 } catch {}
 const saveStreamUi = () => {
 	try {
-		const { sel, kinds, genre, lang, sort, hideSeen } = streamUi;
-		localStorage.setItem('filmtips_stream', JSON.stringify({ sel, kinds, genre, lang, sort, hideSeen }));
+		const { sel, kinds, genre, lang, sort, hideSeen, showAll } = streamUi;
+		localStorage.setItem('filmtips_stream', JSON.stringify({ sel, kinds, genre, lang, sort, hideSeen, showAll }));
 	} catch {}
 };
 const tall = (n) => Number(n).toLocaleString('nb-NO');
@@ -44,16 +45,15 @@ function streamProviderBtn(p) {
 
 function renderStreamControls() {
 	const ps = streamUi.providers ?? [];
-	const main = ps.filter((p) => p.main);
-	const rest = ps.filter((p) => !p.main).sort((a, b) => a.name.localeCompare(b.name, 'nb'));
-	// Valgte tjenester fra «Flere tjenester» vises som knapper ved siden av hovedtjenestene, så de kan velges bort igjen
-	const chosenRest = rest.filter((p) => streamUi.sel.includes(p.id));
-	$('#stream-providers').innerHTML =
-		[...main, ...chosenRest].map(streamProviderBtn).join('') +
-		(rest.length
-			? `<select id="stream-more-providers" class="rounded-full bg-slate-800 border border-slate-700 px-3 py-1 text-sm" title="Legg til flere tjenester">
-				<option value="">+ Flere tjenester…</option>${rest.filter((p) => !streamUi.sel.includes(p.id)).map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>`
-			: '');
+	// De 10 mest populære i Norge vises alltid (punkt 276). Resten vises med «Vis alle tjenester»; valgte tjenester
+	// utenom de 10 vises uansett, så de kan velges bort igjen.
+	const top = ps.filter((p) => p.top);
+	const rest = ps.filter((p) => !p.top);
+	const shown = streamUi.showAll ? rest : rest.filter((p) => streamUi.sel.includes(p.id));
+	$('#stream-providers').innerHTML = [...top, ...shown].map(streamProviderBtn).join('');
+	$('#stream-show-all').checked = !!streamUi.showAll;
+	$('#stream-show-all-label').classList.toggle('hidden', !rest.length);
+	$('#stream-show-all-count').textContent = rest.length ? `(${tall(ps.length)})` : '';
 	$('#stream-kinds').innerHTML = [['movie', 'film', 'Filmer'], ['tv', 'tv', 'TV-serier']]
 		.map(([k, icon, label]) => {
 			const on = streamUi.kinds.includes(k);
@@ -99,43 +99,67 @@ async function loadStream() {
 	await fetchStream(true);
 }
 
-// Personfeltet: forslag fra personsøket mens man skriver, og valgt person som en brikke med ✕
+// Søkefeltet (punkt 276): teksten søker på tittel i katalogen, og forslag fra personsøket vises under mens man skriver.
+// Trykk på en person viser bare den personens titler (punkt 243); valgt person står som en brikke med ✕.
 function renderStreamPerson() {
 	const p = streamUi.person;
 	$('#stream-person-chip').innerHTML = p
-		? `<span class="inline-flex items-center gap-2 rounded-full bg-amber-400 py-1 pl-3 pr-1 text-sm font-semibold text-slate-900">${esc(p.name)}<button id="stream-person-clear" class="knapp-ik rounded-full hover:bg-amber-300" aria-label="Fjern personen" title="Vis alle igjen">${ik('x')}</button></span>`
+		? `<span class="mb-2 inline-flex items-center gap-2 rounded-full bg-amber-400 py-1 pl-3 pr-1 text-sm font-semibold text-slate-900">${esc(p.name)}<button id="stream-person-clear" class="knapp-ik rounded-full hover:bg-amber-300" aria-label="Fjern personen" title="Vis alle igjen">${ik('x')}</button></span>`
 		: '';
-	// Hele feltet med ×-knappen (lagt rundt feltet i navigasjon.js) skjules mens en person er valgt
-	$('#stream-person').parentElement.classList.toggle('hidden', !!p);
+	$('#stream-person').placeholder = p ? `Søk på tittel blant titlene til ${p.name}…` : 'Tittel, regissør eller skuespiller…';
 }
 let streamPersonTimer = null;
+let streamTitleTimer = null;
 $('#stream-person').addEventListener('input', (e) => {
 	clearTimeout(streamPersonTimer);
+	clearTimeout(streamTitleTimer);
 	const q = e.target.value.trim();
 	const box = $('#stream-person-hits');
-	if (q.length < 3) return void (box.innerHTML = '');
+	// Tittelsøket: listen oppdateres litt etter at man har sluttet å skrive
+	if (q !== streamUi.title)
+		streamTitleTimer = setTimeout(() => {
+			streamUi.title = q;
+			fetchStream(true);
+		}, 350);
+	if (q.length < 3 || streamUi.person) return void (box.innerHTML = '');
 	streamPersonTimer = setTimeout(async () => {
 		try {
 			const r = await api(`/api/search/people?q=${encodeURIComponent(q)}`);
-			if ($('#stream-person').value.trim() !== q) return;
+			if ($('#stream-person').value.trim() !== q || streamUi.person) return;
 			const seen = new Set();
 			const people = r.results.filter((p) => !seen.has(p.id) && seen.add(p.id)).slice(0, 5);
 			box.innerHTML = people.length
-				? people
+				? `<p class="px-3 pt-2 text-xs text-slate-400">Personer – trykk for å se titlene deres. Listen under viser titler med «${esc(q)}».</p>` +
+					people
 						.map((p) => `<button data-stream-person='${esc(JSON.stringify({ id: p.id, name: p.name }))}' class="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-slate-700">
 						<span class="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-slate-700">${p.profile_path ? `<img src="${IMG}w92${esc(p.profile_path)}" alt="" class="h-full w-full object-cover" />` : ''}</span>
 						<span class="min-w-0"><b>${esc(p.name)}</b>${p.known_for?.length ? `<span class="block truncate text-xs text-slate-400">${esc(p.known_for.join(', '))}</span>` : ''}</span></button>`)
 						.join('')
-				: `<p class="px-3 py-2 text-sm text-slate-400">Fant ingen med det navnet.</p>`;
+				: '';
 		} catch {}
 	}, 300);
+});
+// Enter eller Esc lukker personforslagene og søker med en gang
+$('#stream-person').addEventListener('keydown', (e) => {
+	if (e.key !== 'Enter' && e.key !== 'Escape') return;
+	clearTimeout(streamPersonTimer);
+	$('#stream-person-hits').innerHTML = '';
+	const q = e.target.value.trim();
+	if (e.key === 'Enter' && q !== streamUi.title) {
+		clearTimeout(streamTitleTimer);
+		streamUi.title = q;
+		fetchStream(true);
+	}
 });
 $('#stream-person-hits').addEventListener('click', (e) => {
 	const b = e.target.closest('[data-stream-person]');
 	if (!b) return;
 	streamUi.person = JSON.parse(b.dataset.streamPerson);
+	// Teksten var personens navn, ikke en tittel: tøm feltet og tittelsøket
 	$('#stream-person').value = '';
 	$('#stream-person').dispatchEvent(new Event('input')); // skjuler × og forslagene
+	clearTimeout(streamTitleTimer);
+	streamUi.title = '';
 	renderStreamPerson();
 	fetchStream(true);
 });
@@ -179,6 +203,7 @@ async function fetchStream(reset) {
 	try {
 		const q = new URLSearchParams({ providers: streamUi.sel.join(','), kinds: streamUi.kinds.join(','), sort: streamUi.sort, offset: String(streamUi.items.length) });
 		if (streamUi.person) q.set('person', streamUi.person.id);
+		if (streamUi.title) q.set('q', streamUi.title);
 		if (streamUi.genre) q.set('genre', streamUi.genre);
 		if (streamUi.lang) q.set('lang', streamUi.lang);
 		if (streamUi.hideSeen) q.set('hide_seen', '1');
@@ -313,10 +338,10 @@ function renderStreamStatus() {
 	const progress = syncing
 		.map((s) => (s.failed ? `Kunne ikke hente alle ${what(s.kind)} på ${streamName(s.provider)} fra TMDB, prøv igjen senere.` : `Henter ${what(s.kind)} på ${streamName(s.provider)}${s.pages ? `: ${tall(s.fetched)} av ${tall(s.pages)} sider` : ' …'}`))
 		.join(' ');
-	const filtered = (streamUi.person ? ` med ${streamUi.person.name}` : '') + (streamUi.genre || streamUi.lang ? ' med dette filteret' : '');
+	const filtered = (streamUi.title ? ` med «${streamUi.title}» i tittelen` : '') + (streamUi.person ? ` med ${streamUi.person.name}` : '') + (streamUi.genre || streamUi.lang ? ' med dette filteret' : '');
 	const [one, many] = streamUi.kinds.length > 1 ? ['tittel', 'titler'] : streamUi.kinds[0] === 'tv' ? ['TV-serie', 'TV-serier'] : ['film', 'filmer'];
 	let text;
-	if (!streamUi.all) text = syncing.length ? '' : `${names}: ingen ${many}${filtered}.${streamUi.person ? '' : ' Prøv et annet filter.'}`;
+	if (!streamUi.all) text = syncing.length ? '' : `${names}: ingen ${many}${filtered}.${streamUi.person && !streamUi.title ? '' : streamUi.title ? ' Prøv et annet ord, eller flere tjenester.' : ' Prøv et annet filter.'}`;
 	else
 		text =
 			`${names}: ${tall(streamUi.all)} ${streamUi.all === 1 ? one : many}${filtered}` +
@@ -338,8 +363,10 @@ $('#stream-providers').addEventListener('click', (e) => {
 	const b = e.target.closest('[data-stream-provider]');
 	if (b) toggleStreamProvider(Number(b.dataset.streamProvider));
 });
-$('#stream-providers').addEventListener('change', (e) => {
-	if (e.target.id === 'stream-more-providers' && e.target.value) toggleStreamProvider(Number(e.target.value));
+$('#stream-show-all').addEventListener('change', (e) => {
+	streamUi.showAll = e.target.checked;
+	saveStreamUi();
+	renderStreamControls();
 });
 for (const [id, key] of [['#stream-genre', 'genre'], ['#stream-lang', 'lang'], ['#stream-sort', 'sort']]) {
 	$(id).addEventListener('change', (e) => {

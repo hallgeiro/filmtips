@@ -1,6 +1,6 @@
 // Strømmekatalog «Stream» (punkt 222): rekkefølgen på tjenestene, parametrene til TMDB discover og merkene Sett / Vil se
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { catalogRow, sortProviders, streamQuery, syncParams } from '../src/felles/strom'
+import { catalogRow, sortProviders, streamQuery, syncParams, titleWords } from '../src/felles/strom'
 import { api, DB, lagSkjema, loggInn } from './hjelp'
 
 let daniel = ''
@@ -10,7 +10,7 @@ beforeAll(async () => {
 })
 
 describe('Stream', () => {
-	it('hovedtjenestene kommer først, varianter med reklame regnes ikke med', () => {
+	it('de 10 mest populære kommer først, varianter med reklame regnes ikke med (punkt 276)', () => {
 		const p = sortProviders([
 			{ provider_id: 1, provider_name: 'Rakuten TV', display_priorities: { NO: 3 } },
 			{ provider_id: 2, provider_name: 'Netflix Standard with Ads', display_priorities: { NO: 1 } },
@@ -18,8 +18,22 @@ describe('Stream', () => {
 			{ provider_id: 4, provider_name: 'Netflix', display_priorities: { NO: 2 } },
 			{ provider_id: 5, provider_name: 'Filmoteket', display_priorities: { NO: 50 } },
 		])
-		expect(p.map((x) => x.id)).toEqual([4, 3, 5, 2, 1])
-		expect(p.filter((x) => x.main).map((x) => x.name)).toEqual(['Netflix', 'NRK TV', 'Filmoteket'])
+		// Kjente tjenester etter rekkefølgen i Norge, så de andre; varianten er ikke blant de 10
+		expect(p.map((x) => x.id)).toEqual([4, 3, 5, 1, 2])
+		expect(p.filter((x) => x.top).map((x) => x.name)).toEqual(['Netflix', 'NRK TV', 'Filmoteket', 'Rakuten TV'])
+		// Med mange tjenester er bare 10 merket; resten kommer etter, sortert på navn
+		const many = sortProviders(Array.from({ length: 15 }, (_, i) => ({ provider_id: 100 + i, provider_name: `Tjeneste ${String.fromCharCode(79 - i)}`, display_priorities: { NO: i + 1 } })))
+		expect(many.filter((x) => x.top)).toHaveLength(10)
+		expect(many.slice(0, 2).map((x) => x.id)).toEqual([100, 101])
+		expect(many.slice(10).map((x) => x.name)).toEqual(['Tjeneste A', 'Tjeneste B', 'Tjeneste C', 'Tjeneste D', 'Tjeneste E'])
+	})
+
+	it('søkeordene i tittelsøket (punkt 276)', () => {
+		expect(titleWords('  the  Godfather the ')).toEqual([['%the%', '%THE%', '%The%'], ['%godfather%', '%GODFATHER%', '%Godfather%']])
+		expect(titleWords('schindler’s 100%_')[0][0]).toBe("%schindler's%")
+		expect(titleWords('schindler’s 100%_')[1]).toEqual(['%100\\%\\_%'])
+		expect(titleWords('')).toEqual([])
+		expect(titleWords('a b c d e f g h')).toHaveLength(6)
 	})
 
 	it('discover får region, tjeneste, abonnement og side', () => {
@@ -38,7 +52,7 @@ describe('Stream', () => {
 
 	it('valgene leses fra adressen', () => {
 		expect(streamQuery({})).toBeNull()
-		expect(streamQuery({ providers: '8,8,1857,x', sort: 'title', genre: '18', lang: 'ja', hide_seen: '1', offset: '60' })).toEqual({ providers: [8, 1857], kinds: ['movie'], genre: 18, lang: 'ja', sort: 'title', hideSeen: true, person: null, offset: 60 })
+		expect(streamQuery({ providers: '8,8,1857,x', sort: 'title', genre: '18', lang: 'ja', hide_seen: '1', offset: '60' })).toEqual({ providers: [8, 1857], kinds: ['movie'], genre: 18, lang: 'ja', sort: 'title', hideSeen: true, person: null, title: [], offset: 60 })
 		expect(streamQuery({ provider: '8', sort: 'tull', genre: '1', lang: 'xx' })).toMatchObject({ providers: [8], kinds: ['movie'], genre: null, lang: null, sort: 'popular', hideSeen: false, offset: 0 })
 		// TV-serier (punkt 243): egne sjangre, film-sjanger 28 finnes ikke for TV
 		expect(streamQuery({ providers: '8', kinds: 'tv', genre: '10765', person: '190' })).toMatchObject({ kinds: ['tv'], genre: 10765, person: 190 })
@@ -103,6 +117,19 @@ describe('Stream', () => {
 			expect(r.data.all).toBe(71)
 			expect(r.data.results[0]).toMatchObject({ id: 2001, title: 'Ærlig talt', providers: [1857], genres: 'Drama' })
 			expect(r.data.catalog.find((c: any) => c.provider === 1857).state).toBe('missing')
+		})
+
+		it('søk på tittel: hvert ord må finnes i tittelen, store og små bokstaver likt (punkt 276)', async () => {
+			const r = await api(`/api/stream?providers=8,1857&q=${encodeURIComponent('film 0')}&sort=title`, { cookie: daniel })
+			// «Film 01»–«Film 09» og «Film 10», «Film 20» … «Film 70»; «Ærlig talt» har ikke «film»
+			expect(r.data.all).toBe(16)
+			expect(r.data.results.slice(8, 10).map((m: any) => m.id)).toEqual([1009, 1010])
+			expect((await api(`/api/stream?providers=1857&q=${encodeURIComponent('ærlig')}`, { cookie: daniel })).data.all).toBe(1)
+			expect((await api(`/api/stream?providers=1857&q=TALT`, { cookie: daniel })).data.results.map((m: any) => m.id)).toEqual([2001])
+			const s = await api(`/api/stream?providers=8&q=FILM%2007&hide_seen=1`, { cookie: daniel })
+			expect(s.data).toMatchObject({ all: 1, seen: 0, total: 1 })
+			expect((await api(`/api/stream?providers=8&q=${encodeURIComponent('50%')}`, { cookie: daniel })).data.all).toBe(0)
+			expect((await api(`/api/stream?providers=8&q=Film%2070`, { cookie: daniel })).data).toMatchObject({ all: 1, seen: 1 })
 		})
 
 		it('TV-serier er et eget valg, og en serie med samme id som en film blandes ikke (punkt 243)', async () => {
