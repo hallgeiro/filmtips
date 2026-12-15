@@ -62,6 +62,42 @@ async function renderEditions(rows) {
 			return showBoxPanel(box, Number(boxBtn.dataset.edBox), rows);
 		}
 		if (ev.target.closest('[data-ed-ask-no]')) return box.querySelector('[data-ed-ask]')?.remove();
+		const up = ev.target.closest('[data-img-up]');
+		if (up) {
+			// Ett skjult filfelt per trykk; kameraet eller bildebiblioteket på mobil
+			const inp = document.createElement('input');
+			inp.type = 'file';
+			inp.accept = 'image/*';
+			inp.onchange = async () => {
+				const file = inp.files?.[0];
+				if (!file) return;
+				up.textContent = 'Laster opp…';
+				try {
+					const blob = await shrinkForEdition(file);
+					const res = await fetch(`/api/library/editions/${up.dataset.imgUp}/images?kind=${up.dataset.kind}`, { method: 'POST', headers: { 'content-type': blob.type }, body: blob });
+					const data = await res.json().catch(() => ({}));
+					if (!res.ok) throw new Error(data.error || 'Noe gikk galt');
+					box.dataset.open = '1';
+					editionsChanged(rows);
+				} catch (err) {
+					up.textContent = err.message;
+				}
+			};
+			inp.click();
+			return;
+		}
+		const imgDel = ev.target.closest('[data-img-del]');
+		if (imgDel) {
+			if (imgDel.dataset.sure !== '1') return (imgDel.dataset.sure = '1'), (imgDel.textContent = 'Slett?');
+			try {
+				await api(imgDel.dataset.imgDel, { method: 'DELETE' });
+				box.dataset.open = '1';
+				editionsChanged(rows);
+			} catch (err) {
+				imgDel.textContent = err.message;
+			}
+			return;
+		}
 		const leave = ev.target.closest('[data-ed-leave]');
 		if (leave) {
 			if (leave.dataset.sure !== '1') return (leave.dataset.sure = '1'), (leave.textContent = 'Trykk igjen for å ta den ut');
@@ -124,6 +160,7 @@ function editionCard(e, canEdit, libId) {
 					: ''
 			}
 			${canEdit && e.films && e.library_id !== libId ? `<button type="button" data-ed-leave="${e.id}" data-lib="${libId}" class="mt-1 min-h-[40px] text-sm text-red-300 underline">Ta filmen ut av box set</button>` : ''}
+			${editionImages(e, canEdit)}
 			${block('Bilde og lyd', e.specs)}
 			${block('Ekstramateriale', e.extras)}
 			${e.note ? `<p class="text-sm text-slate-400 mt-1">${esc(e.note)}</p>` : ''}
@@ -326,4 +363,52 @@ async function showBoxPanel(box, libId, rows) {
 		}
 	};
 	slot.querySelector('input')?.focus();
+}
+
+// Bilder av utgaven (punkt 358): forside, bakside og andre. Trykk på et bilde for å se det stort.
+const IMG_LABEL = { front: 'Forside', back: 'Bakside', other: 'Annet' };
+function editionImages(e, canEdit) {
+	const imgs = e.images || [];
+	if (!imgs.length && !canEdit) return '';
+	const has = (k) => imgs.some((i) => i.kind === k);
+	const upBtn = (kind, label) =>
+		`<button type="button" data-img-up="${e.id}" data-kind="${kind}" class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('camera')} ${label}</button>`;
+	return `
+		<div class="mt-2">
+			${
+				imgs.length
+					? `<div class="flex gap-2 overflow-x-auto pb-1">${imgs
+							.map(
+								(i) => `<figure class="shrink-0 text-center">
+								<a href="${esc(i.url)}" target="_blank" rel="noopener"><img src="${esc(i.url)}" alt="${IMG_LABEL[i.kind]}" loading="lazy" class="rounded border border-slate-700" style="height:7rem;width:auto"></a>
+								<figcaption class="text-xs text-slate-400">${IMG_LABEL[i.kind]}${canEdit ? ` <button type="button" data-img-del="${esc(i.url)}" class="px-1 text-slate-400 hover:text-white" aria-label="Slett bildet">${ik('x')}</button>` : ''}</figcaption>
+							</figure>`,
+							)
+							.join('')}</div>`
+					: ''
+			}
+			${canEdit ? `<div class="mt-1 flex flex-wrap gap-2">${upBtn('front', has('front') ? 'Ny forside' : 'Forside')}${upBtn('back', has('back') ? 'Ny bakside' : 'Bakside')}${upBtn('other', 'Annet bilde')}</div>` : ''}
+		</div>`;
+}
+
+// Gjør bildet mindre i nettleseren (maks 1600 px på den lengste siden, JPEG) før opplasting
+function shrinkForEdition(file) {
+	return new Promise((resolve, reject) => {
+		const url = URL.createObjectURL(file);
+		const img = new Image();
+		img.onload = () => {
+			const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+			const cv = document.createElement('canvas');
+			cv.width = Math.round(img.naturalWidth * scale);
+			cv.height = Math.round(img.naturalHeight * scale);
+			cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+			URL.revokeObjectURL(url);
+			cv.toBlob((b) => (b ? resolve(b) : reject(new Error('Kunne ikke lese bildet'))), 'image/jpeg', 0.85);
+		};
+		img.onerror = () => {
+			URL.revokeObjectURL(url);
+			reject(new Error('Kunne ikke lese bildet'));
+		};
+		img.src = url;
+	});
 }

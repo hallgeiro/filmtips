@@ -36,6 +36,11 @@
 		{
 			"binding": "BACKUP",
 			"bucket_name": "filmtips-backup"
+		},
+		// Bilder av utgaver og box set (forside, bakside, andre), punkt 358. Opprettet 2026-12-15.
+		{
+			"binding": "IMAGES",
+			"bucket_name": "filmtips-bilder"
 		}
 	],
 

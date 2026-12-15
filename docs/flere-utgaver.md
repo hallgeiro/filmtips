@@ -89,3 +89,9 @@ Eieren syntes det var vanskelig å legge til filmer fra redigeringsskjemaet. Nå
 i Utgaver: velg et box set i biblioteket eller lag et nytt. Appen spør også etter «Legg til i mitt bibliotek».
 Et box set kjennes på at det har rader i `edition_films`; filmen det står under har en merkerad med `ord` 0.
 
+## Bilder (punkt 358)
+
+Forside, bakside og andre bilder per utgave og box set. Lagres i R2-bøtta `filmtips-bilder` (binding `IMAGES`) som
+`utgaver/<utgave-id>/<type>-<tid>.jpg`; listen leses fra R2, så ingen D1-tabell trengs. Bildene er ikke med i den
+nattlige sikkerhetskopien (den tar bare D1).
+
