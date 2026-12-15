@@ -55,7 +55,7 @@ describe('sikkerhetskopi', () => {
 	})
 })
 
-describe('bildene i sikkerhetskopien (punkt 359)', () => {
+describe('bildene i sikkerhetskopien (punkt 360)', () => {
 	it('kopierer nye bilder til bilder/ og bare én gang', async () => {
 		const { env } = await import('cloudflare:test')
 		const { backupImages } = await import('../src/ruter/sikkerhetskopi')

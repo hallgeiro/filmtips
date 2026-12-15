@@ -130,8 +130,10 @@ app.get('/api/library', async (c) => {
 	if (unmatched) where.push('tmdb_id IS NULL AND episode IS NULL AND collection = 0')
 	// Søk-fanen: filmer som ikke finnes som film hos TMDB (uten treff eller koblet til en episode), så de også kan søkes opp der
 	if (c.req.query('notmdb') === '1') where.push('tmdb_id IS NULL AND collection = 0')
-	// Box set (punkt 357): filmer i et box set i Utgaver (edition_films), og rader som selv er en samling fra CLZ
-	if (c.req.query('box') === '1') where.push('(collection = 1 OR id IN (SELECT library_id FROM edition_films))')
+	// Box set (punkt 357 og 361): én rad per box set: rader som selv er en samling fra CLZ, og filmen et box set i Utgaver
+	// står under (library_editions med rader i edition_films), ikke alle filmene i det
+	if (c.req.query('box') === '1')
+		where.push('(collection = 1 OR id IN (SELECT library_id FROM library_editions WHERE id IN (SELECT edition_id FROM edition_films)))')
 	if (c.req.query('review') === '1') where.push("((tmdb_id IS NULL AND episode IS NULL AND collection = 0) OR match = 'fuzzy')")
 	const w = where.length ? 'WHERE ' + where.join(' AND ') : ''
 

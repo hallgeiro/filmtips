@@ -504,9 +504,13 @@ async function loadLibrary(reset) {
 		if (total != null) lib.total = total; // serveren teller bare på første side
 		lib.offset += results.length;
 		$('#lib-status').textContent = lib.total
-			? `${lib.total} filmer`
+			? lib.box
+				? `${lib.total} box set` // punkt 361
+				: `${lib.total} filmer`
 			: lib.q || lib.person || lib.director || lib.genre || lib.rating || lib.lang || lib.tag || lib.format || lib.decade || lib.review || lib.tv || lib.box
-				? 'Ingen filmer passer søket og filtrene.'
+				? lib.box
+					? 'Ingen box set passer søket og filtrene.'
+					: 'Ingen filmer passer søket og filtrene.'
 				: canEditLib()
 					? 'Ingen filmer i biblioteket ditt ennå. Legg til med «Legg til film» over, eller importer fra CLZ eller Plex under «Importer ▾» nederst. Andres biblioteker kan velges i menyen.'
 					: 'Ingen filmer i biblioteket ennå.';

@@ -121,7 +121,7 @@ export async function nightlyBackup(env: Bindings) {
 	if (old.length) await env.BACKUP.delete(old)
 }
 
-// Bildene av utgaver og box set (punkt 358–359): kopieres fra R2-bøtta filmtips-bilder (IMAGES) til sikkerhetskopibøtta
+// Bildene av utgaver og box set (punkt 358 og 360): kopieres fra R2-bøtta filmtips-bilder (IMAGES) til sikkerhetskopibøtta
 // under `bilder/` med samme navn. Bildenavnene har tiden i seg og endres aldri, så bare nye bilder kopieres. Bilder som er
 // slettet i appen, blir liggende i kopien (trygt ved uhell). Høyst `max` kopier per natt, resten tas neste natt.
 export async function backupImages(env: Bindings, max = 500): Promise<number> {
