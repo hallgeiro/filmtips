@@ -1,0 +1,46 @@
+# Filmtip og Samler: hva kan den ene lære av den andre?
+
+Hallgeirs ønske 2026-12-15: «Alt som finnes i Filmtip og som kan brukes i Samler bør vurderes og omvendt.»
+Gjennomgått funksjon for funksjon ut fra appene (Hjelp-siden i Filmtip, `docs/struktur.md` og koden i Samler).
+**Ingenting er bygget ennå.** Hallgeir velger rekkefølgen.
+
+Omfang: **liten** (under en time), **middels** (noen timer), **stor** (en økt eller mer). Nytte: ★★★ høy, ★★ middels, ★ lav.
+D1 = trenger nye tabeller eller kolonner (Samler lager dem selv i `ensureDb`; i Filmtip må SQL kjøres i D1-konsollen først).
+
+Allerede likt i begge: navn + PIN, profilmeny, lyst/mørkt (mose), Lister med referanselister, stor bildevisning med piler og ✕,
+uskarp coverbakgrunn, «Ny versjon»-knapp, «Til toppen», nattlig sikkerhetskopi, statistikk, admin-linje.
+
+## Fra Filmtip til Samler
+
+| # | Hva | Hvorfor | Omfang | Nytte |
+|---|---|---|---|---|
+| S-A | **Hjelp-side** (`hjelp.html`) med bruksanvisning, lenket fra profilmenyen | Samler har ingen bruksanvisning; Filmtip har det, og prosjektregelen sier Hjelp skal oppdateres hver økt | liten–middels | ★★★ |
+| S-B | **Karakter og kommentar fra flere** på et album (som «Anbefal» i Filmtip), synlig i andres bibliotek | I dag bare egne stjerner; familien kan anbefale musikk til hverandre | middels, D1 | ★★★ |
+| S-C | **«Hørt»-logg** med dato (som «Sett»/visninger), og «Vil høre» | Huske hva du har hørt og når; gir bedre statistikk | middels, D1 | ★★ |
+| S-D | **Rød prikk for nytt** på fanene (nye album hos andre, nye lister) | Ser at noe har skjedd uten å lete | liten–middels | ★★ |
+| S-E | **«Hør på …»-lenker** på albumsiden (søk i Spotify, Tidal, Apple Music, YouTube; bare lenker, ingen API) | Tilsvarer «Hvor kan du se» i Filmtip | liten | ★★ |
+| S-F | **Faste sjangre + tagger** (rydde MusicBrainz/Discogs-sjangre til en kort liste, smalere stiler som tagger) | Sjangermenyen blir kortere og mer nyttig | middels | ★★ |
+| S-G | **Statistikk som i Filmtip** (år-oversikt, faner, varmekart, «Ditt år») | Samlers statistikk er enklere | middels | ★ |
+| S-H | **Tilgang per bruker** (admin bestemmer hva hver ser) | Står som «ikke bestemt» i to-do | middels, D1 | ★ |
+| S-I | **«Å rette»-kø** for import som ikke fant album | Samme som i Filmtip; nyttig ved store importer | middels | ★ |
+
+## Fra Samler til Filmtip
+
+| # | Hva | Hvorfor | Omfang | Nytte |
+|---|---|---|---|---|
+| F-A | **Terning: «Hva skal vi se i kveld?»** Tilfeldig film fra det du ser på nå (Bibliotek, Vil se eller en liste, med filtrene) | Populært i Samler; enkelt og morsomt, passer filmkveld | liten | ★★★ |
+| F-B | **Kjøpeønsker for utgaver** (som Ønskeliste i Samler: prioritet, pristak, butikk, «Kjøpt» flytter til biblioteket) | «Vil se» er å se, ikke å kjøpe; nyttig for 4K/Criterion-jakt | middels–stor, D1 | ★★★ |
+| F-C | **Mapper som overskrifter i Bibliotek** (regissør, label, tiår, format), med «Fold sammen» | Bla som i CLZ; Samler har det | middels | ★★ |
+| F-D | **Velg flere + samlet redigering** i Bibliotek (admin): format, label, tagg, slett | Rydding av mange filmer på en gang | middels | ★★ |
+| F-E | **Duplikatfinner** for eget bibliotek (samme film og format to ganger) | Finnes i Samler; ryddehjelp etter CLZ-import | liten–middels | ★★ |
+| F-F | **Visning Liste / Kort / Bilder + størrelse** i Bibliotek | Samler har tre visninger og glidebryter | liten–middels | ★ |
+| F-G | **Bokstavlist til høyre** for å hoppe (A–Å) i lange lister på mobil | Filmtip har bokstavoverskrifter, men ikke hopp | liten | ★ |
+| F-H | **«Se endringer siden en kopi»** (hva som er lagt til/endret siden siste sikkerhetskopi) | Trygghet før større importer | middels | ★ |
+
+## Anbefalt rekkefølge
+
+1. **S-A Hjelp-side i Samler** (liten, oppfyller en fast prosjektregel).
+2. **F-A Terning i Filmtip** (liten, synlig glede).
+3. **S-B Karakter og kommentar fra flere i Samler** (gjør Samler sosial som Filmtip).
+4. **F-B Kjøpeønsker i Filmtip** (størst nytte for samleren, men størst jobb).
+5. Deretter S-E, F-C, S-C, F-D/F-E og resten etter ønske.
