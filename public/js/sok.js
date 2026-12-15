@@ -211,7 +211,7 @@ function searchGroupTitles(q) {
 // Sjanger og tagg under søkefeltet (punkt 292, erstatter filteret fra punkt 284): velges før søket og avgrenser hva det søkes i.
 // Sjanger = alle filmer i sjangeren hos TMDB (eieren valgte det 2026-12-15); uten tekst vises de mest populære.
 // Tagg = filmene med taggen i appen; uten tekst vises alle, alfabetisk. Begge kan kombineres. Valget huskes ikke etter omlasting.
-// Sjangerlisten (punkt 322/327/329/330): genres = «Vis titler med» (minst én), hideGenres = «Skjul titler med».
+// Sjangerlisten (punkt 322/327/331/332): genres = «Vis titler med» (minst én), hideGenres = «Skjul titler med».
 const searchFacet = { genres: [], hideGenres: [], genreOpen: false, tag: '', imdb: '' };
 const searchGenre = {
 	get sel() { return searchFacet.genres; },

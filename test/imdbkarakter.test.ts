@@ -86,6 +86,23 @@ describe('IMDb-karakterer i appen', () => {
 		// Filmen i appen (tt0000002) beholdes selv om den ikke var med i datasettet denne gangen
 		expect(await DB.prepare(`SELECT imdb_id FROM imdb_ratings WHERE imdb_id = 'tt0000002'`).first()).toBeTruthy()
 	})
+	it('lange lister (Stream): titler over grensen på 24 nye oppslag kommer i `pending` og hentes ved neste kall (punkt 328)', async () => {
+		mockFetch()
+		const keys = Array.from({ length: 30 }, (_, i) => `movie:${5000 + i}`)
+		const r1 = await api(`/api/imdb?k=${keys.join(',')}`, { cookie: roy })
+		expect(r1.data.pending).toHaveLength(6)
+		expect(r1.data.pending).toEqual(keys.slice(24))
+		const r2 = await api(`/api/imdb?k=${r1.data.pending.join(',')}`, { cookie: roy })
+		expect(r2.data.pending).toEqual([])
+	})
+	it('nattjobben henter IMDb-id for titlene i Stream-katalogen også (punkt 328)', async () => {
+		const kall = mockFetch()
+		await DB.prepare(`INSERT INTO stream_titles (provider_id, media_type, tmdb_id, title, run_id) VALUES (8, 'movie', 12, 'Liten strømmefilm', 'x')`).run()
+		const { backfillStreamImdbIds } = await import('../src/felles/imdb')
+		expect(await backfillStreamImdbIds(env as any, 10)).toBe(1)
+		expect(kall).toContain('/3/movie/12/external_ids')
+		expect(await DB.prepare(`SELECT imdb_id FROM imdb_ids WHERE tmdb_id = 12`).first('imdb_id')).toBe('tt0000004')
+	})
 	it('krever innlogging', async () => {
 		expect((await api('/api/imdb?k=movie:603')).status).toBe(401)
 	})

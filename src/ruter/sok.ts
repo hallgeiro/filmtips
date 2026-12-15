@@ -22,7 +22,7 @@ app.get('/api/search', async (c) => {
 	const genres = names(c.req.query('genre'))
 	const noGenres = names(c.req.query('no_genre')).filter((g) => !genres.includes(g))
 	// Én sjangerliste (punkt 322) med de felles sjangrene (punkt 327): only = de avkryssede etikettene («Krim og thriller»);
-	// treffene må ha minst én av dem (punkt 329). hide = «Skjul titler med» (punkt 330): ingen av disse.
+	// treffene må ha minst én av dem (punkt 331). hide = «Skjul titler med» (punkt 332): ingen av disse.
 	const only = parseLabels(c.req.query('only'))
 	const hide = parseLabels(c.req.query('hide')).filter((l) => !only.includes(l))
 	const tag = (c.req.query('tag') ?? '').trim()
@@ -177,7 +177,7 @@ async function scopedSearch(c: Ctx, q: string, kinds: ('movie' | 'tv')[], genres
 		return { hits: hits.slice((page - 1) * TAG_PAGE, page * TAG_PAGE), more: hits.length > page * TAG_PAGE, next: page + 1, total: hits.length }
 	}
 	const withIds = (k: 'movie' | 'tv') => [...new Set(genres.map((g) => genreId(k, g)))]
-	// «only»: TMDB-id-ene til de valgte gruppene, minst én (with_genres med |; punkt 329, før også without_genres for resten).
+	// «only»: TMDB-id-ene til de valgte gruppene, minst én (with_genres med |; punkt 331, før også without_genres for resten).
 	// Sjangre rettet i filmvinduet (genre_edits) går foran TMDB sine.
 	const onlyIds = (k: 'movie' | 'tv') => [...new Set(only.flatMap((l) => idsOf(l, k)))]
 	const withoutIds = (k: 'movie' | 'tv') => [...new Set([...noGenres.map((g) => genreId(k, g)).filter(Boolean), ...hide.flatMap((l) => idsOf(l, k))])]

@@ -255,6 +255,7 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 	const iWant = (data.want || []).includes(me);
 	const myViews = data.viewings.filter((v) => v.username === me);
 	if (onMine) onMine(mine);
+	filmtipFilmvindu(data);
 	box.innerHTML = `
 		${
 			me
@@ -664,7 +665,7 @@ async function openMovie(movie) {
 			<div class="min-w-0">
 				<h2 class="text-xl font-bold leading-tight pr-10">${esc(movie.title)}</h2>
 				<div class="text-slate-400 text-sm">${esc(movie.year ?? '')}<span id="modal-genres"></span><button type="button" id="genre-edit" class="hidden -my-3 ml-0.5 px-2 py-3 text-slate-500 hover:text-amber-300" aria-label="Rett sjangrene">✎</button></div>
-				<div id="modal-imdb"></div>
+				<div class="kar-vindu"><div id="modal-filmtip"></div><div id="modal-imdb"></div></div>
 				<div id="modal-tags"></div>
 				<div id="lib-badge"></div>
 				<div id="lib-add-box"></div>

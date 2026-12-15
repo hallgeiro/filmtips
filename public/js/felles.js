@@ -107,8 +107,8 @@ const genreGroupOf = (name) => genreGroupMap.get(String(name ?? '').trim().toLow
 const genreGroups = (genres) => [...new Set((Array.isArray(genres) ? genres : String(genres ?? '').split('|')).map((x) => String(x).trim()).filter(Boolean).map((x) => genreGroupOf(x) ?? x))];
 
 // Sjangerlisten (punkt 322; før «Sjanger» + «Ikke vis» i punkt 321 og 1-2-3-trykk i punkt 301), brukt i Søk og Stream: én rund
-// knapp «Sjanger» som åpner en liste med avkrysninger under raden. To deler (punkt 330): «Vis titler med» = minst én av disse
-// (punkt 329; tom = alle) og «Skjul titler med» = ingen av disse.
+// knapp «Sjanger» som åpner en liste med avkrysninger under raden. To deler (punkt 332): «Vis titler med» = minst én av disse
+// (punkt 331; tom = alle) og «Skjul titler med» = ingen av disse.
 // key = hvilken side (f.eks. «search»), list = [[verdi, norsk navn]], sel = «Vis», hide = «Skjul», open = om listen er åpen.
 function genreButtonsHtml(key, list, sel, open, hide = []) {
 	const name = new Map(list.map(([v, l]) => [String(v), l]));

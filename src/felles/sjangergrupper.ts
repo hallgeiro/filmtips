@@ -50,6 +50,6 @@ export const groupOfId = (kind: 'movie' | 'tv', id: number) => GENRE_GROUPS.find
 export const parseLabels = (v: string | undefined) => [...new Set((v ?? '').split(',').map((x) => groupOf(x)?.label).filter((x): x is string => !!x))].slice(0, 20)
 
 // «Bare disse sjangrene» (punkt 322) med grupper: tittelen må ha minst én kjent gruppe, og alle må være valgt
-// Sjangerlisten (punkt 329/330): «Vis» = minst én av disse (tom = alle), «Skjul» = ingen av disse.
+// Sjangerlisten (punkt 331/332): «Vis» = minst én av disse (tom = alle), «Skjul» = ingen av disse.
 export const onlyFits = (groups: string[], selected: string[], hide: string[] = []) =>
 	(!selected.length || groups.some((g) => selected.includes(g))) && !groups.some((g) => hide.includes(g))

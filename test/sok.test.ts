@@ -133,7 +133,7 @@ describe('Søk', () => {
 		expect(await titles('tag=Criterion&genre=Action,Western')).toEqual([])
 		expect(await titles('tag=Criterion&no_genre=Western')).toEqual(['Seven Samurai'])
 		expect(await titles('tag=Criterion&no_genre=Drama,Western')).toEqual([])
-		// Én sjangerliste (punkt 322) med de felles sjangrene (punkt 327): minst én må være krysset av (punkt 329)
+		// Én sjangerliste (punkt 322) med de felles sjangrene (punkt 327): minst én må være krysset av (punkt 331)
 		expect(await titles(`tag=Criterion&only=${encodeURIComponent('Action og eventyr')}`)).toEqual(['Seven Samurai'])
 		expect(await titles('tag=Criterion&only=Komedie')).toEqual([])
 		expect(await titles(`tag=Criterion&only=${encodeURIComponent('Action og eventyr,Western')}&hide=Drama`)).toEqual(['Stagecoach'])
@@ -198,7 +198,7 @@ describe('Søk', () => {
 		expect(await titles('genre=Action,Ukjent')).toEqual(['Hard Target', 'Hard Boiled Kids'])
 	})
 
-	it('én sjangerliste i Søk: treff med minst én avkrysset sjanger (punkt 322/329)', async () => {
+	it('én sjangerliste i Søk: treff med minst én avkrysset sjanger (punkt 322/331)', async () => {
 		const real = globalThis.fetch
 		const asked: string[] = []
 		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
@@ -222,13 +222,13 @@ describe('Søk', () => {
 		expect([...new Set(r.data.results.map((h: any) => h.id))]).toEqual([51])
 		const [movie] = asked
 		expect(movie.startsWith('/3/discover/movie:28|12|80|53|9648:')).toBe(true)
-		// Minst én (punkt 329): ingen without_genres
+		// Minst én (punkt 331): ingen without_genres
 		expect(movie.split(':')[2]).toBe('null')
 		const titles = async (qs: string) => (await api('/api/search?kinds=movie&q=hard&' + qs, { cookie: daniel })).data.results.map((h: any) => h.title)
 		expect(await titles(`only=${only}`)).toEqual(['Hard Target', 'Hard Kids'])
 		expect(await titles('only=Animasjon')).toEqual(['Hard Kids'])
 		expect(await titles('only=Komedie')).toEqual([])
-		// «Skjul titler med» (punkt 330)
+		// «Skjul titler med» (punkt 332)
 		expect(await titles(`only=${only}&hide=Animasjon`)).toEqual(['Hard Target'])
 		expect(await titles('hide=Animasjon')).toEqual(['Hard Target'])
 		asked.length = 0

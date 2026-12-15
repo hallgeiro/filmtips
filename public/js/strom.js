@@ -9,7 +9,7 @@ const STREAM_LANGS = ['en', 'no', 'sv', 'da', 'fi', 'is', 'fr', 'de', 'it', 'es'
 // title = tekst i søkefeltet (søk på tittel, punkt 276); showAll = vis alle tjenestene, ikke bare de 12 mest populære.
 // Avkrysningen «Velg alle 12» (punkt 278) velger eller fjerner alle de 12 mest populære tjenestene på én gang.
 // genres = de avkryssede sjangrene (punkt 322: bare titler der alle sjangrene er krysset av; før én sjanger i genre, og
-// «med/uten» i punkt 301 og 321; minst én fra punkt 329). hideGenres = «Skjul titler med» (punkt 330). genreOpen = om sjangerlisten er åpen.
+// «med/uten» i punkt 301 og 321; minst én fra punkt 331). hideGenres = «Skjul titler med» (punkt 332). genreOpen = om sjangerlisten er åpen.
 const streamUi = { providers: null, sel: [], kinds: ['movie'], person: null, title: '', showAll: false, genres: [], hideGenres: [], genreOpen: false, lang: '', sort: 'popular', hideSeen: false, items: [], total: 0, all: 0, seen: 0, more: false, catalog: [], sync: {}, loading: false, seq: 0, lastKey: null };
 try {
 	const saved = JSON.parse(localStorage.getItem('filmtips_stream') || '{}');

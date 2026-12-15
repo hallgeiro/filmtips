@@ -143,8 +143,19 @@ export async function refreshImdbRatings(env: Bindings, source = IMDB_DATASET): 
 	return { rows: rows.length, wanted: wanted.size }
 }
 
+// Titlene i Stream-katalogen (punkt 328) som mangler IMDb-id. Tas etter filmene i appen, med det som er igjen av nattens kvote,
+// så små strømmefilmer får id og dermed karakter fra datasettet samme natt (de med under 10 000 stemmer lagres bare når id-en er kjent).
+const STREAM_TODO = `FROM (SELECT DISTINCT media_type, tmdb_id FROM stream_titles) x WHERE x.media_type IN ('movie', 'tv')
+	AND NOT EXISTS (SELECT 1 FROM imdb_ids i WHERE i.media_type = x.media_type AND i.tmdb_id = x.tmdb_id)`
+export async function backfillStreamImdbIds(env: Bindings, limit: number): Promise<number> {
+	if (limit <= 0) return 0
+	const { results } = await env.DB.prepare(`SELECT x.media_type, x.tmdb_id ${STREAM_TODO} LIMIT ?`).bind(limit).all<{ media_type: string; tmdb_id: number }>()
+	return storeImdbIds(env, results)
+}
+
 export async function nightlyImdb(env: Bindings) {
-	await backfillImdbIds(env, BACKFILL_PER_RUN).catch((e) => console.error('IMDb-id', e))
+	const app = await backfillImdbIds(env, BACKFILL_PER_RUN).catch((e) => (console.error('IMDb-id', e), { done: BACKFILL_PER_RUN, left: 0 }))
+	await backfillStreamImdbIds(env, BACKFILL_PER_RUN - app.done).catch((e) => console.error('IMDb-id (Stream)', e))
 	await refreshImdbRatings(env).catch((e) => console.error('IMDb-karakterer', e))
 }
 
@@ -152,6 +163,13 @@ export async function nightlyImdb(env: Bindings) {
 // søketreff og strømmetitler også får karakter. Gir { «movie:603»: { imdb: 'tt0133093', rating: 8.7, votes: 2100000 } }.
 export type ImdbRating = { imdb: string; rating: number | null; votes: number | null }
 export async function ratingsFor(env: Bindings, keys: { kind: Kind; id: number }[], fresh = 24): Promise<Record<string, ImdbRating>> {
+	return (await ratingsMedVenter(env, keys, fresh)).ratings
+}
+
+// Som ratingsFor, men sier også hvilke titler som ikke ble slått opp hos TMDB i dette kallet (`pending`: over grensen på
+// `fresh` nye, eller TMDB svarte ikke). Klienten spør om dem igjen (punkt 328). Før ble de regnet som «uten karakter»,
+// så lange lister som Stream fikk merke bare på de 24 første ukjente titlene.
+export async function ratingsMedVenter(env: Bindings, keys: { kind: Kind; id: number }[], fresh = 24): Promise<{ ratings: Record<string, ImdbRating>; pending: string[] }> {
 	const q = () =>
 		env.DB.prepare(
 			`SELECT i.media_type, i.tmdb_id, i.imdb_id, r.rating, r.votes FROM json_each(?) j
@@ -168,9 +186,19 @@ export async function ratingsFor(env: Bindings, keys: { kind: Kind; id: number }
 		.all<{ media_type: string; tmdb_id: number }>()
 	const have = new Set(known.results.map((r) => `${r.media_type}:${r.tmdb_id}`))
 	const missing = keys.filter((k) => !have.has(`${k.kind}:${k.id}`)).slice(0, fresh)
-	if (missing.length) await storeImdbIds(env, missing.map((k) => ({ media_type: k.kind, tmdb_id: k.id })), 12)
+	const tried = new Set(missing.map((k) => `${k.kind}:${k.id}`))
+	let stored = missing.length
+	if (missing.length) stored = await storeImdbIds(env, missing.map((k) => ({ media_type: k.kind, tmdb_id: k.id })), 12)
 	const { results } = await q()
 	const out: Record<string, ImdbRating> = {}
 	for (const r of results) out[`${r.media_type}:${r.tmdb_id}`] = { imdb: r.imdb_id, rating: r.rating ?? null, votes: r.votes ?? null }
-	return out
+	// Ikke prøvd ennå, eller prøvd uten svar fra TMDB (da ble færre lagret enn prøvd)
+	const failed = stored < tried.size ? await env.DB.prepare(
+		`SELECT i.media_type, i.tmdb_id FROM json_each(?) j JOIN imdb_ids i ON i.media_type = json_extract(j.value, '$[0]') AND i.tmdb_id = json_extract(j.value, '$[1]')`,
+	)
+		.bind(JSON.stringify(missing.map((k) => [k.kind, k.id])))
+		.all<{ media_type: string; tmdb_id: number }>()
+		.then((r) => { const ok = new Set(r.results.map((x) => `${x.media_type}:${x.tmdb_id}`)); return [...tried].filter((k) => !ok.has(k)) }) : []
+	const pending = [...keys.map((k) => `${k.kind}:${k.id}`).filter((k) => !have.has(k) && !tried.has(k)), ...failed]
+	return { ratings: out, pending }
 }
