@@ -376,6 +376,9 @@ describe('utgave fra butikklenke (punkt 381)', () => {
 		expect(h.fields).toBeGreaterThanOrEqual(5)
 		const eg = (await api(`/api/library/${await id(601)}/editions`, { cookie: roy })).data.editions.find((e: any) => e.id === egen.data.id)
 		expect(eg).toMatchObject({ label: 'Criterion', description: 'Egen tekst', cert: '12', years: '1971', note: `Kjøpt 2020\nKilde: ${arrow}` })
+		// Ny henting legger bare til bildetyper utgaven mangler (punkt 386): forside og «annet» finnes, så ingen nye bilder
+		const h2 = (await api(`/api/library/editions/${egen.data.id}/shop`, { method: 'POST', cookie: roy, body: { url: arrow } })).data
+		expect(h2).toMatchObject({ images: 0, had_images: true, errors: [] })
 		// Eureka med to filmer blir et box set
 		const eu = 'https://eurekavideo.co.uk/movie/deadly-masters-four-films-by-joseph-kuo/'
 		const b = await api('/api/library/shop-add', { method: 'POST', cookie: roy, body: { url: eu, library_ids: [await id(602), await id(603)], format: 'Blu-ray', label: 'Eureka', edition: 'Deadly Masters' } })
