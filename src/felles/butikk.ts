@@ -334,15 +334,17 @@ export function parseBluray(html: string, id: string): Product {
 				.split('\n')
 				.map((l) => l.replace(/\s+/g, ' ').replace(/\s+([.,;:)])/g, '$1').trim())
 				.filter(Boolean)
-		const items = [...sec.matchAll(/<li[^>]*>([\s\S]*?)(?=<li[^>]*>|<\/ul>)/gi)].map((m) => clean(m[1]).map((l) => l.replace(/^\*\s*/, '')))
+		// Punktene og plateoverskriftene («4K BLU-RAY DISC», «BLU-RAY DISC») i rekkefølge
+		const items = [...sec.matchAll(/<li[^>]*>([\s\S]*?)(?=<li[^>]*>|<\/ul>)|<u>([^<]*\bDIS[CK]\b[^<]*)/gi)].map((m) =>
+			m[2] ? [m[2].replace(/\s+/g, ' ').trim().toUpperCase()] : clean(m[1]).map((l) => l.replace(/^\*\s*/, '')),
+		)
 		const out: string[] = []
 		for (const it of items.length ? items : [clean(sec)]) {
-			if (/^Bonus Features - all bonus features/i.test(it[0] ?? '')) continue
 			const [first, ...rest] = it
 			if (!first) continue
 			out.push(rest.length ? first.replace(/\s*-$/, ':') : first, ...rest.map((l) => '  ' + l))
 		}
-		const cut = out.map((l) => (l.length > 400 ? l.slice(0, 397).replace(/\s+\S*$/, '') + ' …' : l))
+		const cut = out.map((l) => (l.length > 1200 ? l.slice(0, 1197).replace(/\s+\S*$/, '') + ' …' : l))
 		if (cut.length) info.extras = cut.join('\n').slice(0, LIM.extras)
 	}
 	const imgs = ['front', 'back', 'slip', 'slipback']

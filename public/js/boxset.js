@@ -71,13 +71,9 @@ function renderBoxSet({ boxset: e, owner, can_edit }) {
 	const factsHtml = facts.length
 		? `<dl class="mt-4 grid gap-x-4 gap-y-1 text-sm" style="grid-template-columns:auto 1fr">${facts.map(([k, v]) => `<dt class="text-slate-400">${k}</dt><dd class="text-slate-200">${esc(v)}</dd>`).join('')}</dl>`
 		: '';
-	// Ekstramateriale som punktliste: én ting per linje, «* » eller «- » foran tas bort
-	const extras = String(e.extras || '')
-		.split('\n')
-		.map((l) => l.replace(/^\s*[*•-]\s*/, '').trim())
-		.filter(Boolean);
-	const extrasHtml = extras.length
-		? `<details class="mt-4" open><summary class="text-sm font-semibold text-slate-300 cursor-pointer">Ekstramateriale (${extras.length})</summary><ul class="mt-1 space-y-1 text-sm text-slate-300" style="list-style:disc;padding-left:1.25rem">${extras.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`
+	// Ekstramateriale som punktliste (felles visning i utgaver.js, punkt 384)
+	const extrasHtml = e.extras
+		? `<details class="mt-4" open><summary class="text-sm font-semibold text-slate-300 cursor-pointer">Ekstramateriale</summary>${extrasList(e.extras)}</details>`
 		: '';
 	const block = (title, text) =>
 		text ? `<details class="mt-2"><summary class="text-sm text-amber-300 cursor-pointer">${title}</summary><p class="text-sm text-slate-300 mt-1" style="white-space:pre-line">${esc(text)}</p></details>` : '';

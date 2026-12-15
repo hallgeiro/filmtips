@@ -48,7 +48,7 @@ describe('blu-ray.com (punkt 384)', () => {
 		)
 		expect(p.info.description).toBe('A bright-eyed young actress travels to Hollywood, only to be ensnared in a dark conspiracy.')
 		expect(p.info.extras).toBe(
-			'Trailer - original trailer for Mulholland Drive. In English, not subtitled. (2 min, 1080p).\nInterviews:\n  1. David Lynch - new interview.\n  2. Angelo Badalamenti - new interview.',
+			'4K BLU-RAY DISC\nBonus Features - all bonus features are placed on the Blu-ray disc.\nBLU-RAY DISC\nTrailer - original trailer for Mulholland Drive. In English, not subtitled. (2 min, 1080p).\nInterviews:\n  1. David Lynch - new interview.\n  2. Angelo Badalamenti - new interview.',
 		)
 		expect(p.images).toEqual([`https://images.static-bluray.com/movies/covers/${ID}_front.jpg`, `https://images.static-bluray.com/movies/covers/${ID}_back.jpg`])
 	})

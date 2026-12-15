@@ -122,6 +122,29 @@ async function renderEditions(rows) {
 	};
 }
 
+// Ekstramateriale som liste (punkt 384): én ting per linje. Linjer i store bokstaver («BLU-RAY DISC») blir
+// overskrifter, linjer med innrykk blir underpunkter, og lange punkter viser starten med en «mer»-knapp.
+function extrasList(text) {
+	const lines = String(text || '').split('\n').filter((l) => l.trim());
+	if (!lines.length) return '';
+	const item = (raw) => {
+		const t = raw.trim().replace(/^[*•]\s*|^-\s+/, '');
+		if (t.length <= 110) return esc(t);
+		const cut = t.indexOf(' - ');
+		const name = cut > 0 && cut < 80 ? t.slice(0, cut) : '';
+		const rest = name ? t.slice(cut + 3) : t;
+		const short = rest.slice(0, name ? 70 : 100).replace(/\s+\S*$/, '');
+		return `<details class="group"><summary class="cursor-pointer list-none">${name ? `<span class="text-slate-200">${esc(name)}</span> – ` : ''}<span class="group-open:hidden">${esc(short)} … <span class="text-sky-300 underline">mer</span></span></summary><span>${esc(rest)}</span></details>`;
+	};
+	return `<ul class="mt-1 space-y-1 text-sm text-slate-300" style="list-style:disc;padding-left:1.25rem">${lines
+		.map((l) => {
+			if (/^[A-Z0-9][A-Z0-9 +\-\/&]*$/.test(l.trim()) && /[A-Z]{3}/.test(l) && l.trim().length <= 40)
+				return `<li class="list-none -ml-5 mt-2 text-xs font-semibold uppercase tracking-wide text-slate-400">${esc(l.trim())}</li>`;
+			return `<li${/^\s{2,}/.test(l) ? ' class="ml-4"' : ''}>${item(l)}</li>`;
+		})
+		.join('')}</ul>`;
+}
+
 function editionCard(e, canEdit, libId) {
 	const line = [e.label, e.edition].filter(Boolean).map(esc).join(' · ');
 	const meta = [e.country, e.region ? `Region ${e.region}` : '', e.discs ? `${e.discs} ${e.discs === 1 ? 'plate' : 'plater'}` : '', e.color, e.years, e.cert ? `Aldersgrense ${e.cert}` : '', e.released, e.catalog, e.barcode ? `EAN ${e.barcode}` : '', e.limited]
@@ -154,7 +177,7 @@ function editionCard(e, canEdit, libId) {
 			${editionImages(e, canEdit)}
 			${block('Omtale', e.description)}
 			${block('Bilde og lyd', e.specs)}
-			${block('Ekstramateriale', e.extras)}
+			${e.extras ? `<details class="mt-1"><summary class="text-sm text-amber-300 cursor-pointer">Ekstramateriale</summary>${extrasList(e.extras)}</details>` : ''}
 			${e.note ? `<p class="text-sm text-slate-400 mt-1">${esc(e.note)}</p>` : ''}
 		</div>`;
 }
