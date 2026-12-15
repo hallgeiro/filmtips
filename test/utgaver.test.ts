@@ -331,3 +331,50 @@ describe('opplysninger og bilder fra Radiance (punkt 377)', () => {
 		expect((await api('/api/library/shop-import', { method: 'POST', cookie: roy })).data.editions).toBe(0)
 	})
 })
+
+// Punkt 381: utgave fra butikklenke (Arrow-lignende side med JSON-LD og faktaboks, Eureka med WooCommerce-API)
+const ARROW = `<html><head><meta property="og:image" content="https://main.thgimages.com/?url=https://static.thcdn.com/productimg/original/18186113-1.jpg&amp;width=1500">
+<script type="application/ld+json">{"@type":"Product","name":"The Omega Man Limited Edition 4K UHD","description":"THE LAST MAN ON EARTH\\nGod film.\\nProduct Features\\n4K ULTRA HD LIMITED EDITION CONTENTS\\n\\n Brand new 4K restoration\\n Theatrical trailers"}</script></head>
+<body><div>Run Time</div><div>98 MINS</div><div>Certificate</div><div>12</div><div>Theatrical Release Year</div><div>1971</div><div>Number of Discs</div><div>1</div><div>Region</div><div>Free</div>
+<img src="https://static.thcdn.com/productimg/original/18186113-2.jpg"> {"barcode":[0,"5027035031507"]}</body></html>`
+describe('utgave fra butikklenke (punkt 381)', () => {
+	it('forhåndsviser og legger inn en utgave fra Arrow, og et box set fra Eureka', async () => {
+		await DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('The Omega Man', 1971, 'Blu-ray', 'Roy', 601, 'movie'), ('Kuo 1', 1977, 'Blu-ray', 'Roy', 602, 'movie'), ('Kuo 2', 1978, 'Blu-ray', 'Roy', 603, 'movie')`).run()
+		const id = async (t: number) => (await DB.prepare(`SELECT id FROM library WHERE tmdb_id = ?`).bind(t).first<number>('id'))!
+		const real = globalThis.fetch
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+			const url = new URL(typeof input === 'string' ? input : input.url)
+			if (!new Headers(init?.headers).get('user-agent') && url.hostname !== 'filmtips.test') return new Response('nei', { status: 403 })
+			if (url.hostname === 'static.thcdn.com' || url.pathname.endsWith('.jpg')) return new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/jpeg' } })
+			if (url.hostname === 'www.arrowfilms.com') return new Response(ARROW, { headers: { 'content-type': 'text/html' } })
+			if (url.hostname === 'www.criterion.com') return new Response('<title>Just a moment...</title>', { status: 403 })
+			if (url.hostname === 'eurekavideo.co.uk' && url.pathname.startsWith('/wp-json/'))
+				return Response.json([{ name: 'Deadly Masters: Four Films by Joseph Kuo', sku: 'EKA70511', description: '<p>Kuo var stor.</p>', images: [{ src: 'https://eurekavideo.co.uk/wp-content/uploads/a.jpg' }] }])
+			if (url.hostname === 'eurekavideo.co.uk')
+				return new Response('<link href="/wp-json/"><p>Special Features</p><p>Two discs</p><p>Interview</p><p>Technical Details</p><p>Year of Production</p><p>1977-1979</p><p>Disc Region</p><p>Region B</p><p>BBFC Certificate</p><p>18</p>', { headers: { 'content-type': 'text/html' } })
+			return real(input, init)
+		})
+		const arrow = 'https://www.arrowfilms.com/p/4k/the-omega-man-limited-edition-4k-uhd/18186113/'
+		expect((await api('/api/library/shop-preview', { method: 'POST', body: { url: arrow } })).status).toBe(401) // ikke innlogget
+		expect((await api('/api/library/shop-preview', { method: 'POST', cookie: roy, body: { url: 'http://example.com/x' } })).status).toBe(400)
+		expect((await api('/api/library/shop-preview', { method: 'POST', cookie: roy, body: { url: 'https://www.criterion.com/films/1' } })).data.error).toMatch(/stopper automatisk/)
+		const p = (await api('/api/library/shop-preview', { method: 'POST', cookie: roy, body: { url: arrow } })).data
+		expect(p).toMatchObject({ title: 'The Omega Man Limited Edition 4K UHD', label: 'Arrow Films', format: '4K UHD', edition: 'Limited Edition (4K UHD)' })
+		expect(p.info).toMatchObject({ description: 'THE LAST MAN ON EARTH\nGod film.', extras: 'Brand new 4K restoration\nTheatrical trailers', cert: '12', years: '1971', discs: '1', region: 'Free', barcode: '5027035031507' })
+		expect(p.images).toEqual(['https://static.thcdn.com/productimg/original/18186113-1.jpg', 'https://static.thcdn.com/productimg/original/18186113-2.jpg'])
+		// Daniel kan ikke legge utgaver på Roys filmer
+		expect((await api('/api/library/shop-add', { method: 'POST', cookie: daniel, body: { url: arrow, library_ids: [await id(601)], format: '4K UHD' } })).status).toBe(403)
+		const a = await api('/api/library/shop-add', { method: 'POST', cookie: roy, body: { url: arrow, library_ids: [await id(601)], format: '4K UHD', label: 'Arrow Films', edition: p.edition } })
+		expect(a.data).toMatchObject({ boxset: false, filled: 1, images: 2 })
+		const ed = (await api(`/api/library/${await id(601)}/editions`, { cookie: roy })).data.editions.find((e: any) => e.id === a.data.id)
+		expect(ed).toMatchObject({ format: '4K UHD', label: 'Arrow Films', cert: '12', years: '1971', discs: 1, barcode: '5027035031507', note: `Kilde: ${arrow}` })
+		// Eureka med to filmer blir et box set
+		const eu = 'https://eurekavideo.co.uk/movie/deadly-masters-four-films-by-joseph-kuo/'
+		const b = await api('/api/library/shop-add', { method: 'POST', cookie: roy, body: { url: eu, library_ids: [await id(602), await id(603)], format: 'Blu-ray', label: 'Eureka', edition: 'Deadly Masters' } })
+		vi.restoreAllMocks()
+		expect(b.data).toMatchObject({ boxset: true, images: 1 })
+		const box = (await api(`/api/library/boxset/${b.data.id}`, { cookie: roy })).data.boxset
+		expect(box.films).toHaveLength(2)
+		expect(box).toMatchObject({ description: 'Kuo var stor.', catalog: 'EKA70511', years: '1977–1979', region: 'B', cert: '18', extras: 'Two discs\nInterview' })
+	})
+})

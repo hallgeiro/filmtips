@@ -19,7 +19,7 @@ document.addEventListener(
 );
 
 let currentBoxSet = 0;
-const SHOP_RE = /radiancefilms\.co\.uk\/products\//;
+const SHOP_RE = /radiancefilms\.co\.uk\/products\/|kilde:\s*https:\/\//i; // butikklenke (punkt 377 og 381)
 const shopTried = new Set();
 let boxReturn = 0; // filmvinduet åpnet fra et box set: × går tilbake til box setet (se closeModal i filmvindu.js)
 async function openBoxSet(eid) {
@@ -38,7 +38,7 @@ async function openBoxSet(eid) {
 		const e = d.boxset;
 		if (d.can_edit && SHOP_RE.test(e.note || '') && (!e.description || !(e.images || []).length) && !shopTried.has(e.id)) {
 			shopTried.add(e.id);
-			$('#modal-body').innerHTML = '<p class="text-slate-400 text-sm">Henter opplysninger og bilder fra Radiance…</p>';
+			$('#modal-body').innerHTML = '<p class="text-slate-400 text-sm">Henter opplysninger og bilder fra butikken…</p>';
 			await api(`/api/library/shop-import?eid=${e.id}`, { method: 'POST' }).catch(() => {});
 			d = await api(`/api/library/boxset/${encodeURIComponent(eid)}`);
 			if (currentBoxSet !== Number(eid) || $('#modal').classList.contains('hidden')) return;
@@ -118,7 +118,7 @@ function renderBoxSet({ boxset: e, owner, can_edit }) {
 		${
 			can_edit
 				? `<div class="mt-4"><button type="button" data-box-edit class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('pencil')} Rediger box set</button>
-					${SHOP_RE.test(e.note || '') ? `<button type="button" data-shop-all class="ml-2 min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('download')} Hent fra Radiance (alle utgavene dine)</button>` : ''}
+					${SHOP_RE.test(e.note || '') ? `<button type="button" data-shop-all class="ml-2 min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('download')} Hent fra butikkene (alle utgavene dine)</button>` : ''}
 					<p class="mt-1 text-xs text-slate-500">Filmene i box setet endres under Utgaver i filmvinduet til en av filmene.</p></div>
 					<div id="box-form"></div>`
 				: ''
@@ -154,7 +154,7 @@ function renderBoxSet({ boxset: e, owner, can_edit }) {
 	};
 }
 
-// «Hent fra Radiance»: fyller inn alle egne utgaver med Radiance-lenke, noen om gangen, til ingen gjenstår (punkt 377)
+// «Hent fra butikkene»: fyller inn alle egne utgaver med butikklenke, noen om gangen, til ingen gjenstår (punkt 377 og 381)
 async function shopImportAll(btn, eid) {
 	btn.disabled = true;
 	let total = 0;
@@ -162,7 +162,7 @@ async function shopImportAll(btn, eid) {
 	const errors = [];
 	try {
 		for (let i = 0; i < 100; i++) {
-			btn.textContent = `Henter fra Radiance … ${total} utgaver ferdig`;
+			btn.textContent = `Henter fra butikkene … ${total} utgaver ferdig`;
 			const r = await api('/api/library/shop-import', { method: 'POST' });
 			total += r.editions;
 			imgs += r.images;

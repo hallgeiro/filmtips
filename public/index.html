@@ -435,6 +435,7 @@
 						<button id="import-plex" class="rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-slate-700">Plex-XML…</button>
 						<button id="import-letterboxd" class="rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-slate-700">Letterboxd-liste…</button>
 						<button id="import-imdb" class="rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-slate-700">IMDb-CSV…</button>
+						<button id="import-shop" class="rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-slate-700">Utgave fra butikklenke…</button>
 					</div>
 				</details>
 				<input id="restore-file" type="file" accept=".json,application/json" class="hidden" />
@@ -480,6 +481,24 @@
 				<button id="add-save" class="w-full rounded-lg bg-emerald-600 py-3 font-semibold hover:bg-emerald-500">Legg til i biblioteket</button>
 			</div>
 			<p id="add-error" class="text-red-400 text-sm hidden"></p>
+		</div>
+	</div>
+
+	<!-- Utgave fra butikklenke (punkt 381): lim inn en produktlenke (Arrow, Eureka, Radiance, Shopify-butikker), velg film(er) -->
+	<div id="shop-modal" class="hidden fixed inset-0 z-30 bg-black/70 flex items-end sm:items-center justify-center">
+		<div class="bg-slate-800 w-full sm:max-w-xl max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-5 space-y-3">
+			<div class="flex items-center justify-between">
+				<h2 class="text-lg font-bold">Utgave fra butikklenke</h2>
+				<button id="shop-close" class="knapp-ik text-slate-400 hover:text-white" aria-label="Lukk"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#x"></use></svg></button>
+			</div>
+			<p class="text-sm text-slate-400">Lim inn lenken til en film eller et box set i en nettbutikk, f.eks. Arrow, Eureka, Radiance, 88 Films eller Vinegar Syndrome. Noen butikker (Criterion, Diabolik) stopper automatisk henting; da kommer det en melding.</p>
+			<div class="flex gap-2">
+				<input id="shop-url" type="url" placeholder="https://…" autocomplete="off"
+					class="flex-1 min-w-0 rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-amber-400" />
+				<button id="shop-fetch" class="rounded-lg bg-amber-400 text-slate-900 font-semibold px-4 min-h-[44px] hover:bg-amber-300">Hent</button>
+			</div>
+			<p id="shop-status" class="text-sm text-slate-400"></p>
+			<div id="shop-form" class="hidden space-y-3 border-t border-slate-700 pt-3"></div>
 		</div>
 	</div>
 
@@ -602,6 +621,7 @@
 	<script src="/js/bibliotek-velg.js"></script>
 	<script src="/js/admin-bibliotek.js"></script>
 	<script src="/js/admin-verktoy.js"></script>
+	<script src="/js/butikklenke.js"></script>
 	<script src="/js/letterboxd.js"></script>
 	<script src="/js/imdb.js"></script>
 	<script src="/js/sok.js"></script>

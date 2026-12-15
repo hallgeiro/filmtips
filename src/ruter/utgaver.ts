@@ -2,6 +2,8 @@ import { Hono } from 'hono'
 import { libRowDenied, myLib } from '../felles/bibliotek'
 import type { Bindings, Ctx } from '../felles/typer'
 import { FORMATS } from './legg-til'
+import { fetchProduct, guessEdition, labelFor, type Product, SHOP_UA, storeLinkIn, storeUrl } from '../felles/butikk'
+export { parseShop } from '../felles/butikk'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -487,116 +489,69 @@ app.get('/api/library/edition-images/:eid/:name', async (c) => {
 })
 
 // Forsiden til en utgave (punkt 370): brukes som bilde for box set-raden i Bibliotek. 404 når det ikke finnes noen, så
-// Opplysninger og bilder fra nettbutikken til utgiveren (punkt 377, eieren 2026-12-15: «gå gjennom box settene her og
-// hente ned bilder og opplysninger»). Utgaver med en produktlenke fra Radiance i merknaden
-// (https://www.radiancefilms.co.uk/products/…) får tomme felt fylt inn fra produktsiden (omtale, ekstramateriale, år, land,
-// aldersgrense, region, katalognummer, EAN, utgitt, opplag), og bildene hvis utgaven ikke har noen: det første som forside,
-// resten som «Annet» (maks 12). Bare egne utgaver. Shopify gir produktet som JSON på <lenke>.json, og bildene skaleres ned
-// på CDN-en med ?width=1600. Tar noen utgaver per kall; `left` sier hvor mange som gjenstår, så klienten kaller igjen.
-const SHOP_LINK = /https:\/\/www\.radiancefilms\.co\.uk\/products\/[a-z0-9-]+/
-export const SHOP_IMG_HOSTS = ['cdn.shopify.com', 'www.radiancefilms.co.uk']
-// Butikken svarer 403 uten User-Agent, og fetch i Workers sender ingen (punkt 379)
-const SHOP_UA = 'Mozilla/5.0 (compatible; Filmtip/1.0; +https://filmtip.fun)'
-type ShopInfo = Partial<Record<'description' | 'extras' | 'years' | 'country' | 'cert' | 'region' | 'catalog' | 'barcode' | 'released' | 'limited', string>>
+// Opplysninger og bilder fra nettbutikken til utgiveren (punkt 377 for Radiance, punkt 381 for andre butikker; lesingen
+// står i src/felles/butikk.ts). Egne utgaver med en butikklenke i merknaden får tomme felt fylt inn fra produktsiden
+// (omtale, ekstramateriale, år, land, aldersgrense, region, plater, katalognr., EAN, utgitt, opplag), og bildene hvis
+// utgaven ikke har noen: det første som forside, resten som «Annet» (maks 12). Tar noen utgaver per kall; `left` sier
+// hvor mange som gjenstår, så klienten kaller igjen.
 
-const unHtml = (s: string) =>
-	s
-		.replace(/<br\s*\/?>/gi, '\n')
-		.replace(/<\/(p|h\d)>/gi, '\n\n')
-		.replace(/<\/(li|div)>/gi, '\n')
-		.replace(/<li[^>]*>/gi, '* ')
-		.replace(/<[^>]+>/g, '')
-		.replace(/&nbsp;|\u00a0/g, ' ')
-		.replace(/&amp;/g, '&')
-		.replace(/&lt;/g, '<')
-		.replace(/&gt;/g, '>')
-		.replace(/&quot;/g, '"')
-		.replace(/&#39;|&rsquo;/g, '’')
-		.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-
-// Teksten på en produktside hos Radiance: omtale, så «… SPECIAL FEATURES» med punkter, så Year/Country/Cert/…, katalognummer og EAN
-export function parseShop(bodyHtml: string, title: string): ShopInfo {
-	// Faktalinjene står noen ganger uten linjeskift mellom seg («Cert: 15Format: Blu-rayRegion: AB…»)
-	const text = unHtml(bodyHtml)
-		.replace(/(Year|Country|Cert|Format|Region|EAN|Release date)\s*:/g, '\n$1:')
-		.replace(/([^\n])((RAD|TX|RARO|FCE)[A-Z]*\d{3}[A-Z]*)(?=\s*\n|\s*EAN)/g, '$1\n$2')
-		.replace(/EAN:\s*\n\s*(\d)/g, 'EAN: $1')
-	const lines = text.split('\n').map((l) => l.trim())
-	const joined: string[] = []
-	for (const l of lines) {
-		if (joined.length && joined[joined.length - 1] === '*' && l) joined[joined.length - 1] = '* ' + l
-		else joined.push(l)
+// Fyll inn én utgave fra et hentet produkt. description settes alltid (også «–»), så utgaven ikke prøves igjen og igjen.
+async function applyProduct(c: Ctx, e: Edition, p: Product, opt: { text: boolean; images: boolean }) {
+	let filled = 0
+	let saved = 0
+	if (opt.text) {
+		const info: Record<string, string | number> = { ...p.info }
+		if (info.discs) info.discs = Math.trunc(Number(info.discs)) || 0
+		const keys = Object.keys(info).filter((k) => k !== 'description' && SHOP_FIELDS.includes(k) && info[k] && !(e as any)[k])
+		const sets = [...keys.map((k) => `${k} = ?`), 'description = ?']
+		await c.env.DB.prepare(`UPDATE library_editions SET ${sets.join(', ')} WHERE id = ?`)
+			.bind(...keys.map((k) => info[k]), p.info.description || e.description || '–', e.id)
+			.run()
+		filled = 1
 	}
-	const info: ShopInfo = {}
-	const desc: string[] = []
-	const extras: string[] = []
-	let stage = 'desc'
-	const name = title.replace(/\s*\((UHD ?\+ ?BD LE|LE|SE|SP)\)$/i, '').toLowerCase()
-	for (const l of joined) {
-		if (!l) {
-			if (stage === 'desc') desc.push('')
-			continue
-		}
-		// Sitater og priser («Press:», «Press and Awards:») hoppes over, men faktalinjene kan komme etter dem
-		if (/^Press\b/i.test(l)) {
-			stage = 'press'
-			continue
-		}
-		if (/SPECIAL FEATURES|BLU-RAY FEATURES/.test(l)) {
-			stage = 'extras'
-			continue
-		}
-		const m = /^(Year|Country|Cert|Region|EAN|Release date)\s*:\s*(.+)$/i.exec(l)
-		if (m) {
-			const v = m[2].trim()
-			const k = m[1].toLowerCase()
-			if (k === 'year') info.years = v.replace(/(\d)\s*-\s*(\d)/g, '$1–$2')
-			else if (k === 'country') info.country = v
-			else if (k === 'cert' && !/tbc/i.test(v)) info.cert = v
-			else if (k === 'region') info.region = v
-			else if (k === 'ean') info.barcode = v.replace(/\D/g, '')
-			else if (k === 'release date') {
-				const d = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(v)
-				if (d) info.released = `${d[3].length === 2 ? '20' + d[3] : d[3]}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')}`
+	if (opt.images && c.env.IMAGES) {
+		let n = 0
+		for (const src of p.images.slice(0, MAX_IMAGES * 2)) {
+			if (n >= MAX_IMAGES) break
+			let u: URL
+			try {
+				u = new URL(src)
+			} catch {
+				continue
 			}
-			stage = 'facts'
-			continue
+			if (u.protocol !== 'https:') continue
+			const img = await fetch(u.toString(), { headers: { 'user-agent': SHOP_UA } }).catch(() => null)
+			if (!img?.ok) continue
+			const type = (img.headers.get('content-type') ?? '').split(';')[0].trim()
+			const ext = IMG_TYPES[type]
+			if (!ext) continue
+			const buf = await img.arrayBuffer()
+			if (!buf.byteLength || buf.byteLength > MAX_IMG_BYTES) continue
+			const kind = n === 0 ? 'front' : 'other'
+			await c.env.IMAGES.put(`${imgPrefix(e.id)}${kind}-${Date.now()}${String(n).padStart(2, '0')}.${ext}`, buf, { httpMetadata: { contentType: type } })
+			n++
 		}
-		if (/^(RAD|TX|RARO|FCE)[A-Z]*\d{3}[A-Z]*$/.test(l)) {
-			info.catalog = l
-			stage = 'facts'
-			continue
-		}
-		if (l.startsWith('* ')) {
-			const x = l.slice(2).trim()
-			if (x && stage === 'extras') extras.push(x)
-			continue
-		}
-		if (/^(Members receive|.*also available in the US|Add all .* to cart)/i.test(l) || /PRE-ORDER/.test(l)) continue
-		if (stage === 'desc' && !(!desc.some(Boolean) && name.startsWith(l.toLowerCase()))) desc.push(l)
+		if (!n && p.images.length) throw new Error('fant ingen bilder som kunne lagres')
+		saved = n
 	}
-	const d = desc.join('\n').replace(/\n{3,}/g, '\n\n').trim()
-	if (d) info.description = d.slice(0, TEXT_LIMITS.description)
-	if (extras.length) info.extras = extras.join('\n').slice(0, TEXT_LIMITS.extras)
-	const lim = extras.map((x) => /^(limited edition of [\d,]+ copies)/i.exec(x)?.[1]).find(Boolean)
-	if (lim) info.limited = lim
-	return info
+	return { filled, saved }
 }
+const SHOP_FIELDS = ['extras', 'years', 'country', 'cert', 'region', 'discs', 'catalog', 'barcode', 'released', 'limited']
 
 app.post('/api/library/shop-import', async (c) => {
 	const owner = await myLib(c)
 	if (!owner) return c.json({ error: 'Logg inn først' }, 403)
 	const { results } = await c.env.DB.prepare(
 		`SELECT e.${COLS.split(', ').join(', e.')} FROM library_editions e JOIN library l ON l.id = e.library_id
-		 WHERE l.owner = ? AND e.note LIKE '%radiancefilms.co.uk/products/%' ORDER BY e.id`,
+		 WHERE l.owner = ? AND e.note LIKE '%https://%' ORDER BY e.id`,
 	)
 		.bind(owner)
 		.all<Edition>()
 	const only = Number(c.req.query('eid')) || 0
-	const todo: { e: Edition; link: string; text: boolean; images: boolean }[] = []
+	const todo: { e: Edition; link: URL; text: boolean; images: boolean }[] = []
 	for (const e of results) {
 		if (only && e.id !== only) continue
-		const link = SHOP_LINK.exec(e.note ?? '')?.[0]
+		const link = storeLinkIn(e.note)
 		if (!link) continue
 		const text = !e.description
 		const images = !!c.env.IMAGES && !(await listImages(c, e.id)).length
@@ -608,45 +563,79 @@ app.post('/api/library/shop-import', async (c) => {
 	const errors: string[] = []
 	for (const { e, link, text, images } of batch) {
 		try {
-			const res = await fetch(`${link}.json`, { headers: { accept: 'application/json', 'user-agent': SHOP_UA } })
-			if (!res.ok) throw new Error(`HTTP ${res.status}`)
-			const product = ((await res.json()) as any)?.product
-			if (!product) throw new Error('fant ikke produktet')
-			if (text) {
-				const info = parseShop(String(product.body_html ?? ''), String(product.title ?? ''))
-				const keys = (Object.keys(info) as (keyof ShopInfo)[]).filter((k) => info[k] && !(e as any)[k])
-				// description settes alltid (også tom), så utgaven ikke prøves igjen og igjen
-				const sets = [...keys.filter((k) => k !== 'description').map((k) => `${k} = ?`), 'description = ?']
-				await c.env.DB.prepare(`UPDATE library_editions SET ${sets.join(', ')} WHERE id = ?`)
-					.bind(...keys.filter((k) => k !== 'description').map((k) => info[k]!), info.description || e.description || '–', e.id)
-					.run()
-				filled++
-			}
-			if (images && c.env.IMAGES) {
-				const srcs: string[] = (product.images ?? []).map((i: any) => String(i?.src ?? '')).filter(Boolean).slice(0, MAX_IMAGES)
-				let n = 0
-				for (const src of srcs) {
-					const u = new URL(src.startsWith('//') ? 'https:' + src : src)
-					if (u.protocol !== 'https:' || !SHOP_IMG_HOSTS.includes(u.hostname)) continue
-					u.searchParams.set('width', '1600')
-					const img = await fetch(u.toString(), { headers: { 'user-agent': SHOP_UA } })
-					const type = (img.headers.get('content-type') ?? '').split(';')[0].trim()
-					const ext = IMG_TYPES[type]
-					if (!img.ok || !ext) continue
-					const buf = await img.arrayBuffer()
-					if (!buf.byteLength || buf.byteLength > MAX_IMG_BYTES) continue
-					const kind = n === 0 ? 'front' : 'other'
-					await c.env.IMAGES.put(`${imgPrefix(e.id)}${kind}-${Date.now()}${String(n).padStart(2, '0')}.${ext}`, buf, { httpMetadata: { contentType: type } })
-					n++
-				}
-				if (!n) throw new Error('fant ingen bilder')
-				saved += n
-			}
+			const r = await applyProduct(c, e, await fetchProduct(link), { text, images })
+			filled += r.filled
+			saved += r.saved
 		} catch (err) {
+			// Teksten merkes som prøvd, så en side som ikke kan leses ikke stopper resten
+			if (text) await c.env.DB.prepare(`UPDATE library_editions SET description = COALESCE(description, '–') WHERE id = ?`).bind(e.id).run()
 			errors.push(`${e.edition || e.id}: ${(err as Error).message}`)
 		}
 	}
 	return c.json({ ok: true, editions: batch.length, filled, images: saved, left: Math.max(0, todo.length - batch.length), errors })
+})
+
+// Hent utgave fra lenke (punkt 381, Admin → Importer): forhåndsvis et produkt fra en butikklenke
+app.post('/api/library/shop-preview', async (c) => {
+	if (!(await myLib(c))) return c.json({ error: 'Logg inn først' }, 403)
+	const b = await c.req.json<{ url?: string }>().catch(() => null)
+	const u = storeUrl(String(b?.url ?? ''))
+	if (!u) return c.json({ error: 'Lim inn en produktlenke som begynner med https://' }, 400)
+	try {
+		const p = await fetchProduct(u)
+		return c.json({ ok: true, url: u.toString(), title: p.title, label: labelFor(u), ...guessEdition(p.title, false), info: p.info, images: p.images.slice(0, 6) })
+	} catch (err) {
+		return c.json({ error: `Kunne ikke hente siden: ${(err as Error).message}` }, 502)
+	}
+})
+
+// …og legg den inn: én film gir en vanlig utgave, flere gir et box set. Lenken lagres i merknaden («Kilde: …»).
+app.post('/api/library/shop-add', async (c) => {
+	const owner = await myLib(c)
+	if (!owner) return c.json({ error: 'Logg inn først' }, 403)
+	const b = await c.req.json<any>().catch(() => null)
+	const u = storeUrl(String(b?.url ?? ''))
+	if (!u) return c.json({ error: 'Ugyldig butikklenke' }, 400)
+	const ids = [...new Set((Array.isArray(b?.library_ids) ? b.library_ids : []).map((x: unknown) => Math.trunc(Number(x))).filter((x: number) => x > 0))] as number[]
+	if (!ids.length) return c.json({ error: 'Velg minst én film' }, 400)
+	if (ids.length > MAX_BOX + 1) return c.json({ error: `Maks ${MAX_BOX} filmer i et box set` }, 400)
+	const denied = await libRowDenied(c, ids[0])
+	if (denied) return denied
+	const box = ids.length > 1
+	const e = cleanEdition({ ...b, note: `Kilde: ${u.toString()}` })
+	if (!e) return c.json({ error: 'Velg et format' }, 400)
+	if (box && !e.edition) return c.json({ error: 'Skriv navnet på box set' }, 400)
+	let p: Product
+	try {
+		p = await fetchProduct(u)
+	} catch (err) {
+		return c.json({ error: `Kunne ikke hente siden: ${(err as Error).message}` }, 502)
+	}
+	await editionsFor(c, ids[0])
+	const r = await c.env.DB.prepare(
+		`INSERT INTO library_editions (library_id, format, label, edition, country, region, discs, color, released, barcode, specs, extras, note, description, catalog, cert, years, limited, added_date)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, date('now'))`,
+	)
+		.bind(ids[0], e.format, e.label, e.edition, e.country, e.region, e.discs, e.color, e.released, e.barcode, e.specs, e.extras, e.note, e.description, e.catalog, e.cert, e.years, e.limited)
+		.run()
+	const eid = Number(r.meta.last_row_id)
+	const row = { id: eid, library_id: ids[0] }
+	if (box) {
+		const err = await setBoxFilms(c, row, ids)
+		if (err) {
+			await c.env.DB.prepare(`DELETE FROM library_editions WHERE id = ?`).bind(eid).run()
+			return c.json({ error: err }, 400)
+		}
+	} else await syncLibrary(c, ids[0])
+	const ed = await c.env.DB.prepare(`SELECT ${COLS} FROM library_editions WHERE id = ?`).bind(eid).first<Edition>()
+	let res = { filled: 0, saved: 0 }
+	const errors: string[] = []
+	try {
+		res = await applyProduct(c, ed!, p, { text: true, images: true })
+	} catch (err) {
+		errors.push((err as Error).message)
+	}
+	return c.json({ ok: true, id: eid, boxset: box, filled: res.filled, images: res.saved, errors })
 })
 
 // klienten viser plakaten i stedet. Kort hurtigbuffer, fordi en ny forside får nytt navn, men samme adresse her.
