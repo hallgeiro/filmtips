@@ -292,6 +292,11 @@ function toggleView() {
 	if (!$('#tab-want').classList.contains('hidden')) renderWant();
 	if (!$('#lists-view').classList.contains('hidden')) renderLists();
 	if (!$('#tab-stream').classList.contains('hidden')) renderStream();
+	// Bibliotek og Søk tegnes også på nytt, selv om de ligger bak et åpent vindu (punkt 294). Ellers ble filmene
+	// som var tegnet som plakatkort, stående i en liste-beholder når visningen ble byttet fra personsiden,
+	// og hver plakat fylte hele bredden da vinduet ble lukket.
+	if ($('#lib-list').children.length) loadLibrary(true);
+	if (lastSearchResults.length) renderSearchResults();
 }
 for (const id of ['#list-view', '#seen-view', '#want-view', '#lists-overview-view', '#stream-view']) $(id).addEventListener('click', toggleView);
 
@@ -536,14 +541,9 @@ $('#lib-formats').addEventListener('click', (e) => {
 	loadLibrary(true);
 });
 $('#lib-more').addEventListener('click', () => loadLibrary(false));
-$('#lib-view').addEventListener('click', () => {
-	toggleView();
-	loadLibrary(true);
-});
-$('#search-view').addEventListener('click', () => {
-	toggleView();
-	renderSearchResults();
-});
+// Bibliotek og Søk tegnes på nytt i toggleView()
+$('#lib-view').addEventListener('click', toggleView);
+$('#search-view').addEventListener('click', toggleView);
 loadLibView();
 applyLibView();
 $('#lib-sort').addEventListener('change', (e) => {
