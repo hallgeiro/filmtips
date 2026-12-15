@@ -6,6 +6,10 @@ Skrevet 2026-12-09, sist oppdatert ved slutten av økta 2026-12-15 (punkt 268–
 
 Gjennomgang av filmtip.fun og samler.fun i nettleser (PC og iPhone-bredde, testbrukeren «Hallgeir Test»): prioritert liste i [designforslag.md](designforslag.md). Viktigst: regissørlenken i lister treffes ved uhell på mobil (F1), Filmkveld-banneret tar en firedel av iPhone-skjermen (F2), Sett/karakter langt ned i filmvinduet (F3), kommende filmkveld under skjemaet (F5). Hallgeir velger hva som bygges.
 
+## Flere utgaver av samme film (forslag 15.12.2026, ikke bygget)
+
+Eieren vil ha flere utgaver av samme film (label, format, innhold, spesifikasjoner). Forslag med ny D1-tabell `library_editions` i [flere-utgaver.md](flere-utgaver.md) (punkt 344). Venter på eierens ja før D1 endres og noe bygges.
+
 ## Start her neste sesjon (oppdatert 2026-12-15 ved slutten av økta, etter PR #297)
 
 **Claude: si dette til Hallgeir først, før noe annet.** Hold det kort, og vis to-do-listen for både Filmtip og Samler (se også `docs/todo.md` i `hallgeiro/cd-samling`).
