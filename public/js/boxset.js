@@ -110,7 +110,7 @@ function renderBoxSet({ boxset: e, owner, can_edit }) {
 		<div id="box-images">${editionImages(e, can_edit)}</div>
 		${extrasHtml}
 		${block('Bilde og lyd', e.specs)}
-		${e.note ? `<p class="text-sm text-slate-400 mt-2">${esc(e.note)}</p>` : ''}
+		${noteHtml(e.note, 'mt-2')}
 		${
 			can_edit
 				? `<div class="mt-4"><button type="button" data-box-edit class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('pencil')} Rediger box set</button>
