@@ -41,6 +41,8 @@ document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () 
 $('#home').addEventListener('click', (e) => {
 	e.preventDefault();
 	closeModal(true);
+	// Admin-vinduene «🔒 Tilgang» og «Sjangre → tagger» ligger i admin-raden og lukkes også (punkt 270)
+	for (const id of ['#access-box', '#genre-rules-box']) $(id)?.classList.add('hidden');
 	listId = null;
 	combinedKey = null;
 	listsSub = 'lists';
