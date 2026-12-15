@@ -189,12 +189,18 @@ CREATE TABLE IF NOT EXISTS library_editions (
   specs       TEXT,                 -- bilde og lyd, fritekst
   extras      TEXT,                 -- ekstramateriale, fritekst (én ting per linje)
   note        TEXT,                 -- egen merknad
+  description TEXT,                 -- omtale av utgaven/box setet (punkt 372)
+  catalog     TEXT,                 -- katalognummer: 'RAD212UHDLE'
+  cert        TEXT,                 -- aldersgrense: '18'
+  years       TEXT,                 -- år eller periode for filmene: '1958–1964'
+  limited     TEXT,                 -- opplag: 'Limited Edition of 5000 copies'
   added_date  TEXT,
   created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_editions_library ON library_editions (library_id);
 CREATE INDEX IF NOT EXISTS idx_editions_barcode ON library_editions (barcode);
 -- Lagt til 2026-12-15 (punkt 354): ALTER TABLE library_editions ADD COLUMN color TEXT;
+-- Lagt til 2026-12-15 (punkt 372): ALTER TABLE library_editions ADD COLUMN description/catalog/cert/years/limited TEXT;
 
 -- Bokssett (punkt 354): én utgave med flere filmer, f.eks. «Radical Japan» med seks filmer og én strekkode. Utgaven står
 -- under den første filmen (library_editions.library_id); de andre filmene fra samme bibliotek kobles her, i rekkefølge.

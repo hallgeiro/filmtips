@@ -122,7 +122,7 @@ async function renderEditions(rows) {
 
 function editionCard(e, canEdit, libId) {
 	const line = [e.label, e.edition].filter(Boolean).map(esc).join(' · ');
-	const meta = [e.country, e.region ? `Region ${e.region}` : '', e.discs ? `${e.discs} ${e.discs === 1 ? 'plate' : 'plater'}` : '', e.color, e.released, e.barcode ? `EAN ${e.barcode}` : '']
+	const meta = [e.country, e.region ? `Region ${e.region}` : '', e.discs ? `${e.discs} ${e.discs === 1 ? 'plate' : 'plater'}` : '', e.color, e.years, e.cert ? `Aldersgrense ${e.cert}` : '', e.released, e.catalog, e.barcode ? `EAN ${e.barcode}` : '', e.limited]
 		.filter(Boolean)
 		.map(esc)
 		.join(' · ');
@@ -150,6 +150,7 @@ function editionCard(e, canEdit, libId) {
 			}
 			${canEdit && e.films && e.library_id !== libId ? `<button type="button" data-ed-leave="${e.id}" data-lib="${libId}" class="mt-1 min-h-[40px] text-sm text-red-300 underline">Ta filmen ut av box set</button>` : ''}
 			${editionImages(e, canEdit)}
+			${block('Omtale', e.description)}
 			${block('Bilde og lyd', e.specs)}
 			${block('Ekstramateriale', e.extras)}
 			${e.note ? `<p class="text-sm text-slate-400 mt-1">${esc(e.note)}</p>` : ''}
@@ -180,6 +181,10 @@ function showEditionForm(box, libId, e, rows) {
 				${input('region', 'Region', 'placeholder="A, B, Regionfri"')}
 				${input('discs', 'Antall plater', 'inputmode="numeric"')}
 				${input('released', 'Utgitt', 'placeholder="2021 eller 2021-10-26"')}
+				${input('years', 'År / periode', 'placeholder="1958–1964"')}
+				${input('cert', 'Aldersgrense', 'placeholder="18"')}
+				${input('catalog', 'Katalognummer', 'placeholder="RAD212UHDLE, CC1072"')}
+				${input('limited', 'Opplag', 'placeholder="Limited Edition of 5000 copies"')}
 			</div>
 			<label class="block text-sm text-slate-400">Farge<select data-ed="color" class="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 px-3 min-h-[40px] text-slate-100">${['', 'Farge', 'Svart-hvitt', 'Farge og svart-hvitt'].map((c) => `<option value="${c}" ${(e?.color || '') === c ? 'selected' : ''}>${c || 'Ikke valgt'}</option>`).join('')}</select></label>
 			${input('barcode', 'Strekkode (EAN/UPC)', 'inputmode="numeric"')}
@@ -188,6 +193,7 @@ function showEditionForm(box, libId, e, rows) {
 				<input data-ed-film-q placeholder="Søk i biblioteket for å legge til en film" class="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 px-3 min-h-[40px] text-slate-100">
 				<div data-ed-film-hits class="mt-1 space-y-1"></div>
 			</div>
+			${area('description', 'Omtale', 'Teksten fra utgiveren om utgaven')}
 			${area('specs', 'Bilde og lyd', 'Dolby Vision, HDR10, DTS-HD MA 5.1, norsk tekst …')}
 			${area('extras', 'Ekstramateriale', 'Én ting per linje')}
 			${input('note', 'Merknad')}

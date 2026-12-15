@@ -102,3 +102,8 @@ Eieren 2026-12-15: et box set skal være sin egen enhet, ikke vises som filmen d
 bildene og filmene (trykk åpner filmen, × går tilbake til box setet). I filmvinduet åpner «Åpne box set» det samme vinduet.
 Datamodellen er uendret: `library_editions.library_id` er bare et internt anker. Navn, label og filmliste endres fortsatt
 med blyanten under Utgaver i en av filmene. En egen tabell for box set uten anker kan vurderes senere (krever D1-endring).
+
+## Mer informasjon på box set (punkt 372)
+
+Nye kolonner i `library_editions` (kjørt i D1 2026-12-15 etter eierens ja): `description`, `catalog`, `cert`, `years`, `limited`.
+Box set-vinduet viser omtale, faktaboks og ekstramateriale som liste, og har «Rediger box set» for eieren.

@@ -27,13 +27,18 @@ export type Edition = {
 	specs: string | null
 	extras: string | null
 	note: string | null
+	description: string | null // punkt 372: omtale/beskrivelse
+	catalog: string | null // katalognummer, f.eks. RAD212UHDLE
+	cert: string | null // aldersgrense, f.eks. 18
+	years: string | null // år eller periode for filmene, f.eks. 1958–1964
+	limited: string | null // opplag, f.eks. Limited Edition of 5000 copies
 	added_date: string | null
 	images?: EditionImage[] // bilder i R2 (punkt 358)
 	films?: BoxFilm[] // box set (punkt 354): filmen utgaven står under først, så de andre i rekkefølge
 }
 
-const COLS = 'id, library_id, format, label, edition, country, region, discs, color, released, barcode, specs, extras, note, added_date'
-const TEXT_LIMITS = { label: 100, edition: 150, country: 40, region: 20, released: 10, barcode: 20, note: 1000, specs: 2000, extras: 4000 } as const
+const COLS = 'id, library_id, format, label, edition, country, region, discs, color, released, barcode, specs, extras, note, description, catalog, cert, years, limited, added_date'
+const TEXT_LIMITS = { label: 100, edition: 150, country: 40, region: 20, released: 10, barcode: 20, note: 1000, specs: 2000, extras: 6000, description: 6000, catalog: 40, cert: 20, years: 20, limited: 200 } as const
 export const COLORS = ['Farge', 'Svart-hvitt', 'Farge og svart-hvitt']
 export const MAX_BOX = 50 // filmer i ett box set
 
@@ -61,6 +66,11 @@ export function cleanEdition(b: any): Omit<Edition, 'id' | 'library_id' | 'added
 		specs: txt('specs'),
 		extras: txt('extras'),
 		note: txt('note'),
+		description: txt('description'),
+		catalog: txt('catalog'),
+		cert: txt('cert'),
+		years: txt('years'),
+		limited: txt('limited'),
 	}
 }
 
@@ -183,10 +193,10 @@ app.post('/api/library/:id/editions', async (c) => {
 	const n = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM library_editions WHERE library_id = ?`).bind(id).first<number>('n')
 	if ((n ?? 0) >= 30) return c.json({ error: 'Maks 30 utgaver per film' }, 400)
 	const r = await c.env.DB.prepare(
-		`INSERT INTO library_editions (library_id, format, label, edition, country, region, discs, color, released, barcode, specs, extras, note, added_date)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, date('now'))`,
+		`INSERT INTO library_editions (library_id, format, label, edition, country, region, discs, color, released, barcode, specs, extras, note, description, catalog, cert, years, limited, added_date)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, date('now'))`,
 	)
-		.bind(id, e.format, e.label, e.edition, e.country, e.region, e.discs, e.color, e.released, e.barcode, e.specs, e.extras, e.note)
+		.bind(id, e.format, e.label, e.edition, e.country, e.region, e.discs, e.color, e.released, e.barcode, e.specs, e.extras, e.note, e.description, e.catalog, e.cert, e.years, e.limited)
 		.run()
 	await syncLibrary(c, id)
 	return c.json({ ok: true, id: r.meta.last_row_id, editions: await editionsFor(c, id) })
@@ -206,9 +216,9 @@ app.put('/api/library/editions/:eid', async (c) => {
 	const e = cleanEdition(await c.req.json().catch(() => null))
 	if (!e) return c.json({ error: 'Velg et format' }, 400)
 	await c.env.DB.prepare(
-		`UPDATE library_editions SET format = ?, label = ?, edition = ?, country = ?, region = ?, discs = ?, color = ?, released = ?, barcode = ?, specs = ?, extras = ?, note = ? WHERE id = ?`,
+		`UPDATE library_editions SET format = ?, label = ?, edition = ?, country = ?, region = ?, discs = ?, color = ?, released = ?, barcode = ?, specs = ?, extras = ?, note = ?, description = ?, catalog = ?, cert = ?, years = ?, limited = ? WHERE id = ?`,
 	)
-		.bind(e.format, e.label, e.edition, e.country, e.region, e.discs, e.color, e.released, e.barcode, e.specs, e.extras, e.note, row.id)
+		.bind(e.format, e.label, e.edition, e.country, e.region, e.discs, e.color, e.released, e.barcode, e.specs, e.extras, e.note, e.description, e.catalog, e.cert, e.years, e.limited, row.id)
 		.run()
 	await syncAll(c, [row.library_id, ...(await boxMembers(c, row.id))])
 	return c.json({ ok: true, editions: await editionsFor(c, row.library_id) })
@@ -319,10 +329,10 @@ app.post('/api/library/:id/boxset', async (c) => {
 	if (!e.edition) return c.json({ error: 'Skriv navnet på box set' }, 400)
 	await editionsFor(c, id)
 	const r = await c.env.DB.prepare(
-		`INSERT INTO library_editions (library_id, format, label, edition, country, region, discs, color, released, barcode, specs, extras, note, added_date)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, date('now'))`,
+		`INSERT INTO library_editions (library_id, format, label, edition, country, region, discs, color, released, barcode, specs, extras, note, description, catalog, cert, years, limited, added_date)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, date('now'))`,
 	)
-		.bind(id, e.format, e.label, e.edition, e.country, e.region, e.discs, e.color, e.released, e.barcode, e.specs, e.extras, e.note)
+		.bind(id, e.format, e.label, e.edition, e.country, e.region, e.discs, e.color, e.released, e.barcode, e.specs, e.extras, e.note, e.description, e.catalog, e.cert, e.years, e.limited)
 		.run()
 	const eid = Number(r.meta.last_row_id)
 	await setBoxFilms(c, { id: eid, library_id: id }, [])
