@@ -259,6 +259,7 @@ $('#modal-body').addEventListener('click', (e) => {
 		lib.kind = '';
 		lib.format = '';
 		lib.tv = false;
+		lib.box = false;
 		closeModal(true);
 		setTab('library'); // laster biblioteket selv (loadLibrary(true)) med filteret over
 		return;

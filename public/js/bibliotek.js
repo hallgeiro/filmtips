@@ -4,7 +4,7 @@
 /* ---------- Bibliotek (CLZ) ---------- */
 const FORMAT_FILTERS = ['4K UHD', 'Blu-ray', 'DVD', 'Digital'];
 // Bibliotek åpnes på «Alle» (fysisk og filsamling), punkt 220
-const lib = { view: 'grid', kind: '', q: '', format: '', review: false, tv: false, sort: 'title', decade: 0, director: '', genre: '', rating: '', lang: '', tag: '', person: null, facets: null, facetsKey: '', lastKey: null, offset: 0, total: 0, timer: null };
+const lib = { view: 'grid', kind: '', q: '', format: '', review: false, tv: false, box: false, sort: 'title', decade: 0, director: '', genre: '', rating: '', lang: '', tag: '', person: null, facets: null, facetsKey: '', lastKey: null, offset: 0, total: 0, timer: null };
 const firstDirector = (d) => String(d ?? '').split('|')[0].trim();
 
 const fmtLabel = (f) => (f === 'Digital' ? 'Fil' : f);
@@ -265,7 +265,8 @@ function renderFormatChips() {
 		`<button data-f="${esc(f)}" class="rounded-full px-3 py-1 text-xs ${on ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300'}">${label}</button>`;
 	const formats = lib.kind === 'files' ? [] : lib.kind === 'physical' ? FORMAT_FILTERS.filter((f) => f !== 'Digital') : FORMAT_FILTERS;
 	$('#lib-formats').innerHTML =
-		[...(formats.length ? [''] : []), ...formats].map((f) => chip(f, f ? fmtLabel(f) : 'Alle', !lib.review && !lib.tv && lib.format === f)).join('') +
+		[...(formats.length ? [''] : []), ...formats].map((f) => chip(f, f ? fmtLabel(f) : 'Alle', !lib.review && !lib.tv && !lib.box && lib.format === f)).join('') +
+		(lib.kind === 'files' ? '' : chip('__box', `${ik('disc-3')} Box set`, lib.box)) + // filmer i et box set (punkt 357)
 		chip('__tv', `${ik('tv')} TV`, lib.tv) + // TV-serier og titler som har fått TV-treff (media_type = 'tv')
 		(canFixLib() ? chip('__review', `${ik('triangle-alert')} Å sjekke`, lib.review) : '');
 	renderFilterToggle();
@@ -335,7 +336,7 @@ function renderLibFacets() {
 }
 // «Filter ▾» på mobil (punkt 352, designforslag F4): viser antall valgte filtre, og åpner/lukker panelet
 function libFilterCount() {
-	return [lib.kind, lib.format || lib.tv || lib.review, lib.decade, lib.genre, lib.rating, lib.lang, lib.tag, lib.person ? '' : lib.director].filter(Boolean).length;
+	return [lib.kind, lib.format || lib.tv || lib.box || lib.review, lib.decade, lib.genre, lib.rating, lib.lang, lib.tag, lib.person ? '' : lib.director].filter(Boolean).length;
 }
 function renderFilterToggle() {
 	const n = libFilterCount();
@@ -484,6 +485,7 @@ async function loadLibrary(reset) {
 		if (lib.format) params.set('format', lib.format);
 		if (lib.review && canFixLib()) params.set('review', '1');
 		if (lib.tv) params.set('media_type', 'tv');
+		if (lib.box) params.set('box', '1');
 		if (lib.sort !== 'title') params.set('sort', lib.sort);
 		if (lib.decade) params.set('decade', String(lib.decade));
 		if (lib.director) params.set('director', lib.director);
@@ -503,7 +505,7 @@ async function loadLibrary(reset) {
 		lib.offset += results.length;
 		$('#lib-status').textContent = lib.total
 			? `${lib.total} filmer`
-			: lib.q || lib.person || lib.director || lib.genre || lib.rating || lib.lang || lib.tag || lib.format || lib.decade || lib.review || lib.tv
+			: lib.q || lib.person || lib.director || lib.genre || lib.rating || lib.lang || lib.tag || lib.format || lib.decade || lib.review || lib.tv || lib.box
 				? 'Ingen filmer passer søket og filtrene.'
 				: canEditLib()
 					? 'Ingen filmer i biblioteket ditt ennå. Legg til med «Legg til film» over, eller importer fra CLZ eller Plex under «Importer ▾» nederst. Andres biblioteker kan velges i menyen.'
@@ -551,7 +553,7 @@ $('#lib-q').addEventListener('input', (e) => {
 // Alle filtre tilbake til «Alle» (punkt 220): brukes når man bytter til et annet bibliotek (sitt eget eller en annens).
 // Søketekst og sortering beholdes.
 function resetLibFilters() {
-	Object.assign(lib, { kind: '', format: '', review: false, tv: false, decade: 0, director: '', genre: '', rating: '', lang: '', tag: '', person: null, facets: null });
+	Object.assign(lib, { kind: '', format: '', review: false, tv: false, box: false, decade: 0, director: '', genre: '', rating: '', lang: '', tag: '', person: null, facets: null });
 }
 $('#lib-kinds').addEventListener('click', (e) => {
 	const b = e.target.closest('button');
@@ -560,6 +562,7 @@ $('#lib-kinds').addEventListener('click', (e) => {
 	lib.format = '';
 	lib.review = false;
 	lib.tv = false;
+	lib.box = false;
 	lib.decade = 0;
 	lib.facets = null;
 	loadLibrary(true);
@@ -569,7 +572,8 @@ $('#lib-formats').addEventListener('click', (e) => {
 	if (!b) return;
 	lib.review = b.dataset.f === '__review';
 	lib.tv = b.dataset.f === '__tv';
-	lib.format = lib.review || lib.tv ? '' : b.dataset.f;
+	lib.box = b.dataset.f === '__box';
+	lib.format = lib.review || lib.tv || lib.box ? '' : b.dataset.f;
 	loadLibrary(true);
 });
 $('#lib-more').addEventListener('click', () => loadLibrary(false));

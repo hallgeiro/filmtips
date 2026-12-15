@@ -1,9 +1,9 @@
-// Flere utgaver av samme film (punkt 348, docs/flere-utgaver.md), bokssett og farge (punkt 354). Boksen «Utgaver» i filmvinduet: ett kort per fysisk
+// Flere utgaver av samme film (punkt 348, docs/flere-utgaver.md), box set og farge (punkt 354). Boksen «Utgaver» i filmvinduet: ett kort per fysisk
 // utgave (format, label, utgavenavn, land, region, plater, strekkode, bilde og lyd, ekstramateriale) for hvert bibliotek
 // som har filmen. Eieren av biblioteket kan legge til, endre og slette utgaver.
 
 const ED_FORMATS = ['4K UHD', 'Blu-ray', 'DVD', 'Digital'];
-let edAskBox = null; // «mt:id» for filmen som nettopp ble lagt til i biblioteket: spør om bokssett (punkt 356)
+let edAskBox = null; // «mt:id» for filmen som nettopp ble lagt til i biblioteket: spør om box set (punkt 356)
 const edFmt = (f) => String(f ?? '').split('|').filter(Boolean).map((x) => (x === 'Digital' ? 'Fil' : x)).join(' + ');
 
 // rows: radene fra /api/library?tmdb_id=…&all=1 (alle bibliotekene som har filmen)
@@ -22,7 +22,7 @@ async function renderEditions(rows) {
 	const own = (r) => r.owner === myLibrary || isAdmin;
 	const many = rows.length > 1 || rows[0].owner !== myLibrary;
 	const n = lists.reduce((s, l) => s + l.editions.length, 0);
-	// Spørsmålet etter «Legg til i mitt bibliotek» (punkt 356): er filmen del av et bokssett?
+	// Spørsmålet etter «Legg til i mitt bibliotek» (punkt 356): er filmen del av et box set?
 	const ask = edAskBox === forFilm ? lists.find((l) => l.row.owner === myLibrary && !l.editions.some((e) => e.films)) : null;
 	edAskBox = null;
 	box.innerHTML = `
@@ -35,9 +35,9 @@ async function renderEditions(rows) {
 					.map(
 						({ row, editions }) => `
 					${many ? `<div class="text-xs uppercase tracking-wide text-slate-400 mt-2">${esc(row.owner)}</div>` : ''}
-					${ask && ask.row === row ? `<div data-ed-ask class="rounded-lg border border-slate-700 bg-slate-800 p-3 text-sm"><div class="font-semibold">Er filmen del av et bokssett?</div><div class="mt-2 flex flex-wrap gap-2"><button type="button" data-ed-box="${row.id}" class="min-h-[40px] rounded-full bg-emerald-600 px-3 font-semibold text-white">${ik('plus')} Ja, legg i bokssett</button><button type="button" data-ed-ask-no class="min-h-[40px] px-3 text-slate-400 underline">Nei</button></div></div>` : ''}
+					${ask && ask.row === row ? `<div data-ed-ask class="rounded-lg border border-slate-700 bg-slate-800 p-3 text-sm"><div class="font-semibold">Er filmen del av et box set?</div><div class="mt-2 flex flex-wrap gap-2"><button type="button" data-ed-box="${row.id}" class="min-h-[40px] rounded-full bg-emerald-600 px-3 font-semibold text-white">${ik('plus')} Ja, legg i box set</button><button type="button" data-ed-ask-no class="min-h-[40px] px-3 text-slate-400 underline">Nei</button></div></div>` : ''}
 					${editions.map((e) => editionCard(e, own(row), row.id)).join('')}
-					${own(row) ? `<div class="flex flex-wrap gap-2"><button type="button" data-ed-new="${row.id}" class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('plus')} Legg til utgave</button><button type="button" data-ed-box="${row.id}" class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('plus')} Legg i bokssett</button></div>` : ''}
+					${own(row) ? `<div class="flex flex-wrap gap-2"><button type="button" data-ed-new="${row.id}" class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('plus')} Legg til utgave</button><button type="button" data-ed-box="${row.id}" class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('plus')} Legg i box set</button></div>` : ''}
 					<div data-ed-form-for="${row.id}"></div>`,
 					)
 					.join('')}
@@ -115,7 +115,7 @@ function editionCard(e, canEdit, libId) {
 			</div>
 			${
 				e.films
-					? `<div class="mt-2 text-sm"><div class="text-slate-400">Bokssett · ${e.films.length} ${e.films.length === 1 ? 'film' : 'filmer'}</div><ol class="mt-1 space-y-1">${e.films
+					? `<div class="mt-2 text-sm"><div class="text-slate-400">Box set · ${e.films.length} ${e.films.length === 1 ? 'film' : 'filmer'}</div><ol class="mt-1 space-y-1">${e.films
 							.map(
 								(f, i) =>
 									`<li class="flex gap-2"><span class="text-slate-400">${i + 1}</span>${f.tmdb_id ? `<button type="button" data-ed-film="${i}" data-ed-of="${e.id}" class="text-left text-amber-300 hover:underline">${esc(f.title)}</button>` : `<span>${esc(f.title)}</span>`}<span class="ml-auto text-slate-400">${esc(f.year || '')}</span></li>`,
@@ -123,7 +123,7 @@ function editionCard(e, canEdit, libId) {
 							.join('')}</ol></div>`
 					: ''
 			}
-			${canEdit && e.films && e.library_id !== libId ? `<button type="button" data-ed-leave="${e.id}" data-lib="${libId}" class="mt-1 min-h-[40px] text-sm text-red-300 underline">Ta filmen ut av bokssettet</button>` : ''}
+			${canEdit && e.films && e.library_id !== libId ? `<button type="button" data-ed-leave="${e.id}" data-lib="${libId}" class="mt-1 min-h-[40px] text-sm text-red-300 underline">Ta filmen ut av box set</button>` : ''}
 			${block('Bilde og lyd', e.specs)}
 			${block('Ekstramateriale', e.extras)}
 			${e.note ? `<p class="text-sm text-slate-400 mt-1">${esc(e.note)}</p>` : ''}
@@ -157,7 +157,7 @@ function showEditionForm(box, libId, e, rows) {
 			</div>
 			<label class="block text-sm text-slate-400">Farge<select data-ed="color" class="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 px-3 min-h-[40px] text-slate-100">${['', 'Farge', 'Svart-hvitt', 'Farge og svart-hvitt'].map((c) => `<option value="${c}" ${(e?.color || '') === c ? 'selected' : ''}>${c || 'Ikke valgt'}</option>`).join('')}</select></label>
 			${input('barcode', 'Strekkode (EAN/UPC)', 'inputmode="numeric"')}
-			<div class="text-sm text-slate-400">Bokssett: andre filmer i samme utgave
+			<div class="text-sm text-slate-400">Box set: andre filmer i samme utgave
 				<div data-ed-films class="mt-1 space-y-1"></div>
 				<input data-ed-film-q placeholder="Søk i biblioteket for å legge til en film" class="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 px-3 min-h-[40px] text-slate-100">
 				<div data-ed-film-hits class="mt-1 space-y-1"></div>
@@ -176,7 +176,7 @@ function showEditionForm(box, libId, e, rows) {
 		(slot.querySelector('[data-ed-films]').innerHTML = films
 			.map(
 				(f, i) =>
-					`<div class="flex items-center gap-2 text-slate-100"><span class="text-slate-400">${i + 2}</span><span class="min-w-0 truncate">${esc(f.title)} ${f.year ? `(${esc(f.year)})` : ''}</span><button type="button" data-ed-film-rm="${f.id}" class="ml-auto px-2 min-h-[40px] text-slate-400 hover:text-white" aria-label="Ta ut av bokssettet">${ik('x')}</button></div>`,
+					`<div class="flex items-center gap-2 text-slate-100"><span class="text-slate-400">${i + 2}</span><span class="min-w-0 truncate">${esc(f.title)} ${f.year ? `(${esc(f.year)})` : ''}</span><button type="button" data-ed-film-rm="${f.id}" class="ml-auto px-2 min-h-[40px] text-slate-400 hover:text-white" aria-label="Ta ut av box set">${ik('x')}</button></div>`,
 			)
 			.join(''));
 	drawFilms();
@@ -250,12 +250,12 @@ function editionsChanged() {
 	if (!$('#tab-library').classList.contains('hidden')) loadLibrary(true);
 }
 
-// «Legg i bokssett» (punkt 356): velg et bokssett i biblioteket, eller lag et nytt med navn, label, format og strekkode
+// «Legg i box set» (punkt 356): velg et box set i biblioteket, eller lag et nytt med navn, label, format og strekkode
 async function showBoxPanel(box, libId, rows) {
 	const slot = box.querySelector(`[data-ed-form-for="${libId}"]`);
 	if (!slot) return;
 	const owner = (rows.find((r) => r.id === libId) || rows[0]).owner;
-	slot.innerHTML = '<p class="text-sm text-slate-400">Henter bokssettene…</p>';
+	slot.innerHTML = '<p class="text-sm text-slate-400">Henter box set…</p>';
 	let boxsets = [];
 	try {
 		boxsets = (await api(`/api/library/boxsets?owner=${encodeURIComponent(owner)}`)).boxsets.filter((b) => !b.films?.some((f) => f.library_id === libId));
@@ -267,20 +267,20 @@ async function showBoxPanel(box, libId, rows) {
 		`<label class="block text-sm text-slate-400">${label}<input data-bx="${k}" ${extra} class="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 px-3 min-h-[40px] text-slate-100"></label>`;
 	slot.innerHTML = `
 		<div class="rounded-lg border border-slate-700 bg-slate-800 p-3 space-y-3">
-			<div class="font-semibold text-sm">Legg i bokssett</div>
+			<div class="font-semibold text-sm">Legg i box set</div>
 			${
 				boxsets.length
-					? `<div class="space-y-2"><div class="text-sm text-slate-400">Velg et bokssett du har:</div>${boxsets
+					? `<div class="space-y-2"><div class="text-sm text-slate-400">Velg et box set du har:</div>${boxsets
 							.map(
 								(b) =>
-									`<button type="button" data-bx-join="${b.id}" class="block w-full text-left rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 min-h-[40px]"><span class="font-semibold">${esc(b.edition || 'Bokssett uten navn')}</span><span class="block text-xs text-slate-400">${[b.label, edFmt(b.format), `${b.films?.length || 1} ${(b.films?.length || 1) === 1 ? 'film' : 'filmer'}`].filter(Boolean).map(esc).join(' · ')}</span></button>`,
+									`<button type="button" data-bx-join="${b.id}" class="block w-full text-left rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 min-h-[40px]"><span class="font-semibold">${esc(b.edition || 'Box set uten navn')}</span><span class="block text-xs text-slate-400">${[b.label, edFmt(b.format), `${b.films?.length || 1} ${(b.films?.length || 1) === 1 ? 'film' : 'filmer'}`].filter(Boolean).map(esc).join(' · ')}</span></button>`,
 							)
 							.join('')}</div>`
-					: '<p class="text-sm text-slate-400">Du har ingen bokssett ennå. Lag et nytt under.</p>'
+					: '<p class="text-sm text-slate-400">Du har ingen box set ennå. Lag et nytt under.</p>'
 			}
 			<div class="space-y-2">
-				<div class="text-sm text-slate-400">${boxsets.length ? 'Eller lag et nytt bokssett:' : 'Nytt bokssett:'}</div>
-				${field('edition', 'Navn på bokssettet', 'placeholder="Radical Japan 2"')}
+				<div class="text-sm text-slate-400">${boxsets.length ? 'Eller lag et nytt box set:' : 'Nytt box set:'}</div>
+				${field('edition', 'Navn på box set', 'placeholder="Radical Japan 2"')}
 				${field('label', 'Label / utgiver', 'placeholder="Radiance"')}
 				<div class="flex flex-wrap gap-2">${ED_FORMATS.map(fmtBtn).join('')}</div>
 				<div class="grid grid-cols-2 gap-2">
@@ -288,7 +288,7 @@ async function showBoxPanel(box, libId, rows) {
 					${field('barcode', 'Strekkode', 'inputmode="numeric"')}
 				</div>
 				<div class="flex flex-wrap items-center gap-4">
-					<button type="button" data-bx-new class="rounded-lg bg-emerald-600 font-semibold px-4 min-h-[40px]">Lag bokssett</button>
+					<button type="button" data-bx-new class="rounded-lg bg-emerald-600 font-semibold px-4 min-h-[40px]">Lag box set</button>
 					<button type="button" data-bx-cancel class="text-slate-400 underline min-h-[40px]">Avbryt</button>
 				</div>
 			</div>
@@ -316,7 +316,7 @@ async function showBoxPanel(box, libId, rows) {
 				if (!valgt.size) return fail('Velg minst ett format.');
 				const body = { format: [...valgt].join('|') };
 				slot.querySelectorAll('[data-bx]').forEach((el) => (body[el.dataset.bx] = el.value));
-				if (!String(body.edition).trim()) return fail('Skriv navnet på bokssettet.');
+				if (!String(body.edition).trim()) return fail('Skriv navnet på box set.');
 				await api(`/api/library/${libId}/boxset`, { method: 'POST', body: JSON.stringify(body) });
 			} else return;
 			box.dataset.open = '1';
