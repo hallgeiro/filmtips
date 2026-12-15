@@ -16,11 +16,9 @@ uskarp coverbakgrunn, «Ny versjon»-knapp, «Til toppen», nattlig sikkerhetsko
 |---|---|---|---|---|
 | S-A | ✅ **Gjort 15.12.2026.** **Hjelp-side** (`hjelp.html`) med bruksanvisning, lenket fra profilmenyen | Samler har ingen bruksanvisning; Filmtip har det, og prosjektregelen sier Hjelp skal oppdateres hver økt | liten–middels | ★★★ |
 | S-B | ✅ **Gjort 15.12.2026.** **Karakter og kommentar fra flere** på et album (som «Anbefal» i Filmtip), synlig i andres bibliotek | I dag bare egne stjerner; familien kan anbefale musikk til hverandre | middels, D1 | ★★★ |
-| S-D | **Rød prikk for nytt** på fanene (nye album hos andre, nye lister) | Ser at noe har skjedd uten å lete | liten–middels | ★★ |
-| S-F | **Faste sjangre + tagger** (rydde MusicBrainz/Discogs-sjangre til en kort liste, smalere stiler som tagger) | Sjangermenyen blir kortere og mer nyttig | middels | ★★ |
-| S-G | **Statistikk som i Filmtip** (år-oversikt, faner, varmekart, «Ditt år») | Samlers statistikk er enklere | middels | ★ |
-| S-H | **Tilgang per bruker** (admin bestemmer hva hver ser) | Står som «ikke bestemt» i to-do | middels, D1 | ★ |
-| S-I | **«Å rette»-kø** for import som ikke fant album | Samme som i Filmtip; nyttig ved store importer | middels | ★ |
+| S-D | ✅ **Bygget 15.12.2026.** **Rød prikk for nytt** på fanene (nye album hos andre, nye lister) | Ser at noe har skjedd uten å lete | liten–middels | ★★ |
+| S-H | ⏸ **Senere (Hallgeir 15.12.2026: «Visningen er ok, for nå»).** **Tilgang per bruker** (admin bestemmer hva hver ser) | Står som «ikke bestemt» i to-do | middels, D1 | ★ |
+| S-I | ⏸ **Senere (Hallgeir 15.12.2026: «Trenger ikke gjøre noe mer for Samler akkurat nå»).** **«Å rette»-kø** for import som ikke fant album | Samme som i Filmtip; nyttig ved store importer | middels | ★ |
 
 ## Fra Samler til Filmtip
 
@@ -35,7 +33,7 @@ uskarp coverbakgrunn, «Ny versjon»-knapp, «Til toppen», nattlig sikkerhetsko
 | F-G | **Bokstavlist til høyre** for å hoppe (A–Å) i lange lister på mobil | Filmtip har bokstavoverskrifter, men ikke hopp | liten | ★ |
 | F-H | **«Se endringer siden en kopi»** (hva som er lagt til/endret siden siste sikkerhetskopi) | Trygghet før større importer | middels | ★ |
 
-Forslag S-C («Hørt»-logg) og S-E («Hør på»-lenker) er tatt bort etter Hallgeirs ønske 2026-12-15.
+Forslag S-C («Hørt»-logg), S-E («Hør på»-lenker), S-F (faste sjangre og tagger) og S-G (statistikk som i Filmtip; «ok foreløpig») er tatt bort etter Hallgeirs ønske 2026-12-15.
 
 ## Anbefalt rekkefølge
 
