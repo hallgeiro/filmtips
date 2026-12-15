@@ -214,7 +214,7 @@ const SEARCH_GENRES = ['Action', 'Adventure', 'Animation', 'Comedy', 'Crime', 'D
 let searchTags = [];
 const searchScoped = () => !!(searchFacet.genre || searchFacet.tag);
 function renderSearchFacets() {
-	// Samme utseende som Filmer/TV-serier-knappene (punkt 295): en rund knapp med teksten, gul og fet med ✓ når noe er valgt.
+	// Samme utseende som Filmer/TV-serier-knappene (punkt 297): en rund knapp med teksten, gul og fet med ✓ når noe er valgt.
 	// Selve nedtrekket ligger usynlig over knappen, så knappen blir like smal som teksten (et <select> blir like bredt som det lengste valget).
 	const opt = (v, label, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(label)}</option>`;
 	const genres = SEARCH_GENRES.map((g) => ({ g, label: genreName(g) })).sort((a, b) => a.label.localeCompare(b.label, 'nb'));

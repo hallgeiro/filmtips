@@ -67,6 +67,7 @@
 		<button id="reset-pin" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Nullstill PIN for navnet som er valgt øverst"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#key"></use></svg> Nullstill PIN</button>
 		<button id="fill-people" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#users"></use></svg> Hent medvirkende</button>
 		<button id="fill-info" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Sjanger, regissør, spilletid, land, språk og TMDB-snitt fra TMDB for filmene i Sett, Vil se og lister"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#tag"></use></svg> Hent filminfo</button>
+		<button id="fill-imdb" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="IMDb-karakterer: hent IMDb-id fra TMDB for filmene som mangler, og les IMDbs datasett nå (skjer ellers av seg selv hver natt)"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#star"></use></svg> IMDb-karakterer</button>
 		<button id="genre-rules" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Flytt sjangre som egentlig er tagger (f.eks. Criterion), eller fjern dem"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#tag"></use></svg> Sjangre → tagger</button>
 		<button id="access" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Velg hva hver bruker kan se (Bibliotek, Filmkveld, Statistikk …)"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#lock"></use></svg> Tilgang</button>
 		<div id="genre-rules-box" class="hidden w-full"></div>
@@ -99,7 +100,7 @@
 			</div>
 			<!-- Filmer og/eller TV-serier i søket, som i Stream (punkt 275) -->
 			<!-- Sjanger og tagg velges før søket (punkt 292): søket går da bare gjennom f.eks. Western (TMDB) eller Criterion (taggen i appen).
-			     Står på samme rad som Filmer/TV-serier og ser ut som de knappene (punkt 295). -->
+			     Står på samme rad som Filmer/TV-serier og ser ut som de knappene (punkt 297). -->
 			<div class="-mx-0.5 mt-1.5 flex gap-1.5 overflow-x-auto p-0.5">
 				<div id="search-kinds" class="flex shrink-0 gap-1.5"></div>
 				<div id="search-facets" class="flex shrink-0 gap-1.5"></div>
@@ -538,6 +539,7 @@
 
 	<!-- Appen ligger i public/js/ (punkt 210). Rekkefølgen betyr noe: felles.js først, navigasjon.js sist (den starter appen). -->
 	<script src="/js/felles.js"></script>
+	<script src="/js/imdbkarakter.js"></script>
 	<script src="/js/innlogging.js"></script>
 	<script src="/js/bibliotek.js"></script>
 	<script src="/js/admin-bibliotek.js"></script>
