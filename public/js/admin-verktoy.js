@@ -231,6 +231,38 @@ $('#fill-info').addEventListener('click', async () => {
 	}
 });
 
+/* ---------- IMDb-karakterer (admin, punkt 292) ---------- */
+// Skjer av seg selv hver natt (800 nye IMDb-id-er per natt). Knappen henter IMDb-id for alle filmer som mangler, 40 om gangen,
+// og leser så IMDbs datasett med en gang.
+$('#fill-imdb').addEventListener('click', async () => {
+	const st = await api('/api/admin/imdb').catch(() => null);
+	const sist = st?.fetched_at ? `Sist hentet: ${st.fetched_at} (UTC), ${st.ratings} karakterer lagret, ${st.ids} filmer med IMDb-id.` : 'Ikke hentet ennå.';
+	if (!confirm(`IMDb-karakterer hentes av seg selv hver natt. ${sist}\n\nHente IMDb-id for filmene som mangler og lese IMDbs datasett nå? Første gang kan det ta 10–20 minutter. Siden må stå åpen.`)) return;
+	const status = $('#import-status');
+	let done = 0;
+	try {
+		for (;;) {
+			let r;
+			try {
+				r = await api('/api/admin/imdb/ids', { method: 'POST', body: '{}' });
+			} catch {
+				r = await api('/api/admin/imdb/ids', { method: 'POST', body: '{}' }); // ett nytt forsøk
+			}
+			done += r.done;
+			status.textContent = `Henter IMDb-id… ${done} ferdig, ${r.left} igjen`;
+			if (!r.done || !r.left) break;
+		}
+		status.textContent = 'Leser IMDbs datasett…';
+		const r = await api('/api/admin/imdb/refresh', { method: 'POST', body: '{}' });
+		status.textContent = '';
+		imdbCache.clear();
+		alert(`Ferdig. ${r.rows} IMDb-karakterer lagret (${r.wanted} filmer med IMDb-id i appen).`);
+	} catch (err) {
+		status.textContent = '';
+		alert('Stoppet: ' + err.message + '\nTrykk «IMDb-karakterer» igjen for å fortsette der den slapp.');
+	}
+});
+
 /* ---------- Fyll inn manglende opplysninger (admin) ---------- */
 // Titler med TMDB-treff som mangler år, regissør, spilletid eller plakat (f.eks. Plex-filer som fikk treff senere)
 $('#fill-missing').addEventListener('click', async () => {
