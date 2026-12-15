@@ -21,29 +21,43 @@ export const genreNameOf = (kind: Kind, id: number) => (kind === 'tv' ? TMDB_TV_
 // Originalspråk man kan velge (ISO 639-1, som TMDB bruker). Navnene lages i nettleseren (Intl.DisplayNames).
 export const STREAM_LANGS = ['en', 'no', 'sv', 'da', 'fi', 'is', 'fr', 'de', 'it', 'es', 'pt', 'nl', 'pl', 'ru', 'ja', 'ko', 'zh', 'cn', 'hi', 'fa', 'tr', 'ar']
 
-// De norske hovedtjenestene vises som knapper øverst; resten ligger i «Flere tjenester». Varianter med reklame
-// eller som «kanal» hos en annen tjeneste (f.eks. «Netflix Standard with Ads», «… Amazon Channel») regnes ikke som hovedtjeneste.
-const MAIN = [/^netflix$/i, /^nrk/i, /^viaplay$/i, /^(hbo )?max$/i, /^hbo max$/i, /^amazon prime video$/i, /^disney ?(plus|\+)$/i, /^filmoteket/i, /^skyshowtime$/i, /^tv ?2 play$/i, /^apple tv\+?$/i, /^mubi$/i]
+// De mest brukte tjenestene i Norge vises som knapper øverst (punkt 276: de 10 mest populære, 12 med MUBI og YouTube Premium i punkt 278); resten vises når man
+// krysser av for «Vis alle tjenester». Kjente abonnementstjenester (MAIN) kommer først, sortert etter JustWatch sin
+// rekkefølge for Norge (display_priorities.NO); er det færre enn 12, fylles det på med de neste i den rekkefølgen.
+// Varianter med reklame eller som «kanal» hos en annen tjeneste (f.eks. «Netflix Standard with Ads», «… Amazon Channel»)
+// regnes ikke med blant de 12.
+const MAIN = [/^netflix$/i, /^nrk/i, /^viaplay$/i, /^(hbo )?max$/i, /^hbo max$/i, /^amazon prime video$/i, /^disney ?(plus|\+)$/i, /^filmoteket/i, /^skyshowtime$/i, /^tv ?2 play$/i, /^apple tv\+?$/i, /^mubi$/i, /^youtube premium$/i]
 const VARIANT = /with ads|channel|kids|basic/i
+export const TOP_COUNT = 12
 
-export type Provider = { id: number; name: string; logo_path: string | null; main: boolean }
+export type Provider = { id: number; name: string; logo_path: string | null; top: boolean }
 
 export function sortProviders(raw: any[]): Provider[] {
 	const list = (raw ?? [])
 		.filter((p) => Number.isInteger(p?.provider_id) && p?.provider_name)
-		.map((p) => ({
-			id: p.provider_id as number,
-			name: String(p.provider_name),
-			logo_path: (p.logo_path as string) ?? null,
-			prio: Number(p.display_priorities?.NO ?? p.display_priority ?? 999),
-			main: !VARIANT.test(p.provider_name) && MAIN.some((re) => re.test(String(p.provider_name).trim())),
-		}))
-	const order = (p: Provider) => {
-		const i = MAIN.findIndex((re) => re.test(p.name.trim()))
-		return i < 0 ? 99 : i
-	}
-	list.sort((a, b) => Number(b.main) - Number(a.main) || (a.main ? order(a) - order(b) : a.prio - b.prio) || a.name.localeCompare(b.name))
-	return list.map(({ prio: _p, ...p }) => p)
+		.map((p) => {
+			const name = String(p.provider_name)
+			const variant = VARIANT.test(name)
+			const i = MAIN.findIndex((re) => re.test(name.trim()))
+			return { id: p.provider_id as number, name, logo_path: (p.logo_path as string) ?? null, prio: Number(p.display_priorities?.NO ?? p.display_priority ?? 999), variant, mainAt: variant || i < 0 ? 99 : i, top: false }
+		})
+	// Rangering: kjente tjenester først, så JustWatch-rekkefølgen i Norge, så rekkefølgen i MAIN og navnet
+	const rank = (a: (typeof list)[number], b: (typeof list)[number]) => Number(a.mainAt === 99) - Number(b.mainAt === 99) || a.prio - b.prio || a.mainAt - b.mainAt || a.name.localeCompare(b.name)
+	const top = list.filter((p) => !p.variant).sort(rank).slice(0, TOP_COUNT)
+	top.forEach((p) => (p.top = true))
+	const rest = list.filter((p) => !p.top).sort((a, b) => a.name.localeCompare(b.name, 'nb'))
+	return [...top, ...rest].map(({ prio: _p, variant: _v, mainAt: _m, ...p }) => p)
+}
+
+// Søk på tittel i Stream (punkt 276): ordene i søket, høyst 6, som hver må finnes i tittelen eller originaltittelen.
+// Krøllete apostrofer gjøres om til vanlige, og % og _ har ingen spesiell betydning. LIKE i SQLite skiller bare store og
+// små bokstaver likt for a–z, så hvert ord får varianter (små, store, stor forbokstav) slik at «ærlig» finner «Ærlig talt».
+export function titleWords(q: string | null | undefined): string[][] {
+	const s = String(q ?? '').replace(/[‘’ʼ`´]/g, "'").trim().slice(0, 100)
+	const like = (w: string) => `%${w.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`
+	return [...new Set(s.toLocaleLowerCase('nb').split(/\s+/).filter(Boolean))]
+		.slice(0, 6)
+		.map((w) => [...new Set([w, w.toLocaleUpperCase('nb'), w.charAt(0).toLocaleUpperCase('nb') + w.slice(1)])].map(like))
 }
 
 // Sortering i Stream (punkt 229): gjelder hele den lagrede katalogen, ikke bare det som er hentet
@@ -110,8 +124,8 @@ export function catalogRow(r: any, kind: Kind = 'movie'): CatalogRow | null {
 }
 
 // Valgene i Stream fra adressen: tjenester (kommaseparert, høyst 20), filmer og/eller TV-serier (kinds, standard filmer),
-// sjanger, språk, sortering, skjul sette, en person (TMDB-id) og hvor langt man har bladd
-export type StreamQuery = { providers: number[]; kinds: Kind[]; genre: number | null; lang: string | null; sort: StreamSort; hideSeen: boolean; person: number | null; offset: number }
+// sjanger, språk, sortering, skjul sette, en person (TMDB-id), ord i tittelen (punkt 276) og hvor langt man har bladd
+export type StreamQuery = { providers: number[]; kinds: Kind[]; genre: number | null; lang: string | null; sort: StreamSort; hideSeen: boolean; person: number | null; title: string[][]; offset: number }
 export function streamQuery(q: Record<string, string | undefined>): StreamQuery | null {
 	const providers = [...new Set((q.providers ?? q.provider ?? '').split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 20)
 	if (!providers.length) return null
@@ -128,6 +142,7 @@ export function streamQuery(q: Record<string, string | undefined>): StreamQuery 
 		sort: (STREAM_SORTS as readonly string[]).includes(q.sort ?? '') ? (q.sort as StreamSort) : 'popular',
 		hideSeen: q.hide_seen === '1',
 		person: Number.isInteger(person) && person > 0 ? person : null,
+		title: titleWords(q.q),
 		offset: Math.min(20000, Math.max(0, Math.floor(Number(q.offset) || 0))),
 	}
 }

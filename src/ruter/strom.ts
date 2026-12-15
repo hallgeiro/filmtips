@@ -47,12 +47,19 @@ app.get('/api/stream', async (c) => {
 	const me = (await getIdentity(c)) ?? ''
 	const now = Date.now()
 	// Tjenester, typer, sjanger, språk og personens titler er kontrollert (heltall og koder fra faste lister), så de kan stå
-	// rett i SQL-en. D1 krever at antall bundne verdier stemmer med spørringen, så bare brukernavnet (?1) bindes.
+	// rett i SQL-en. D1 krever at antall bundne verdier stemmer med spørringen, så bare brukernavnet (?1) og ordene i
+	// tittelsøket (?2 …) bindes, og bare i spørringer som bruker dem.
 	const ids = q.providers.join(',')
 	const kinds = q.kinds.map((k) => `'${k}'`).join(',')
 	const where = [`c.provider_id IN (${ids})`, `c.media_type IN (${kinds})`]
 	if (q.genre) where.push(`c.genre_ids LIKE '%|${q.genre}|%'`)
 	if (q.lang) where.push(`c.lang = '${q.lang}'`)
+	// Søk på tittel (punkt 276): hvert ord (i én av variantene) må finnes i tittelen eller originaltittelen.
+	// Variantene bindes som ?2, ?3 …
+	const words = q.title.flat()
+	const txt = `replace(c.title || ' ' || COALESCE(c.original_title, ''), '’', '''')`
+	let n = 2
+	for (const variants of q.title) where.push(`(${variants.map(() => `${txt} LIKE ?${n++} ESCAPE '\\'`).join(' OR ')})`)
 	let person: { name: string } | null = null
 	if (q.person) {
 		const p = await personTitles(c, q.person)
@@ -68,10 +75,11 @@ app.get('/api/stream', async (c) => {
 		MAX(c.popularity) AS pop, MAX(c.vote_average) AS vote, MAX(c.vote_count) AS votes, group_concat(c.provider_id) AS providers
 		FROM stream_titles c WHERE ${where.join(' AND ')} GROUP BY c.media_type, c.tmdb_id`
 	const list = c.env.DB.prepare(`SELECT f.* FROM (${films}) f ${q.hideSeen ? `WHERE NOT ${seenSql}` : ''} ORDER BY ${SORT_SQL[q.sort]}, f.media_type, f.id LIMIT ${PAGE_SIZE} OFFSET ${q.offset}`)
+	const args = [me, ...words]
 	const [syncRes, countRes, listRes] = await c.env.DB.batch([
 		c.env.DB.prepare(`SELECT * FROM stream_progress WHERE provider_id IN (${ids}) AND media_type IN (${kinds})`),
-		c.env.DB.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(${seenSql}), 0) AS seen FROM (${films}) f`).bind(me),
-		q.hideSeen ? list.bind(me) : list,
+		c.env.DB.prepare(`SELECT COUNT(*) AS total, COALESCE(SUM(${seenSql}), 0) AS seen FROM (${films}) f`).bind(...args),
+		q.hideSeen || words.length ? list.bind(...args) : list,
 	])
 	const syncs = new Map((syncRes.results as SyncRow[]).map((s) => [`${s.media_type}:${s.provider_id}`, s]))
 	const catalog = q.providers.flatMap((id) =>

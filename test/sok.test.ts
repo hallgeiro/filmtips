@@ -46,7 +46,7 @@ describe('Søk', () => {
 		expect(r.data.more).toBe(false) // side 5 av 5
 		expect(asked.sort()).toEqual(['en-US:5:Tarzan', 'en-US:6:Tarzan']) // norsk søk bare på første side
 	})
-	it('TV-serier med avkrysning (punkt 274): bare TV, eller film og TV flettet etter popularitet', async () => {
+	it('TV-serier med avkrysning (punkt 275): bare TV, eller film og TV flettet etter popularitet', async () => {
 		const real = globalThis.fetch
 		const asked: string[] = []
 		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {

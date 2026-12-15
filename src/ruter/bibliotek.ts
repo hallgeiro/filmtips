@@ -142,39 +142,63 @@ export const KIND_SQL: Record<string, string> = {
 	files: `formats LIKE '%Digital%'`,
 }
 
-// Tiår, sjangre, regissører og originalspråk (med antall filmer) i valgt bibliotek og type, til nedtrekkene over listen (punkt 180).
+// Tiår, sjangre, regissører, originalspråk og tagger (med antall filmer) i valgt bibliotek og type, til nedtrekkene over listen (punkt 180).
 // Sjangre og regissører telles per navn: «A | B» og «A|B» deles opp.
+// Valgt sjanger, tagg og språk (?genre=, ?tag=, ?lang=) gjelder antallene i de andre menyene, så sjanger og tagg kan kombineres
+// og tallene stemmer med det man får (punkt 281). Hver meny teller uten sitt eget valg.
 app.get('/api/library/facets', async (c) => {
 	const kind = KIND_SQL[c.req.query('kind') ?? ''] ?? '1'
 	const owner = await viewLib(c)
-	const [dec, rows, langs, tags] = await Promise.all([
+	const genre = (c.req.query('genre') ?? '').trim()
+	const tag = (c.req.query('tag') ?? '').trim()
+	const lang = (c.req.query('lang') ?? '').trim()
+	const sel = (skip: '' | 'genre' | 'tag' | 'lang') => {
+		const where: string[] = []
+		const args: string[] = []
+		if (genre && skip !== 'genre') (where.push("(' | ' || library.genres || ' | ') LIKE ?"), args.push(`% | ${genre} | %`))
+		if (tag && skip !== 'tag')
+			(where.push('EXISTS (SELECT 1 FROM film_tags ft WHERE ft.media_type = library.media_type AND ft.tmdb_id = library.tmdb_id AND ft.tag = ?)'), args.push(tag))
+		if (/^[a-z]{2,3}$/.test(lang) && skip !== 'lang')
+			(where.push('EXISTS (SELECT 1 FROM film_info fl WHERE fl.media_type = library.media_type AND fl.tmdb_id = library.tmdb_id AND fl.language = ?)'), args.push(lang))
+		return { sql: where.map((w) => ' AND ' + w).join(''), args }
+	}
+	const all = sel('')
+	const forGenre = sel('genre')
+	const forLang = sel('lang')
+	const forTag = sel('tag')
+	const [dec, rows, genreRows, langs, tags] = await Promise.all([
 		c.env.DB.prepare(`SELECT (year / 10) * 10 AS decade, COUNT(*) AS n FROM library WHERE owner = ? AND year > 0 AND ${kind} GROUP BY decade ORDER BY decade`)
 			.bind(owner)
 			.all(),
-		c.env.DB.prepare(`SELECT genres, director, COUNT(*) AS n FROM library WHERE owner = ? AND ${kind} GROUP BY genres, director`)
-			.bind(owner)
-			.all<{ genres: string | null; director: string | null; n: number }>(),
+		// Regissører: med alle valgene
+		c.env.DB.prepare(`SELECT director, COUNT(*) AS n FROM library WHERE owner = ? AND ${kind}${all.sql} GROUP BY director`)
+			.bind(owner, ...all.args)
+			.all<{ director: string | null; n: number }>(),
+		// Sjangre: med tagg og språk
+		c.env.DB.prepare(`SELECT genres, COUNT(*) AS n FROM library WHERE owner = ? AND ${kind}${forGenre.sql} GROUP BY genres`)
+			.bind(owner, ...forGenre.args)
+			.all<{ genres: string | null; n: number }>(),
 		// Originalspråk (punkt 219) fra film_info; filmer uten treff eller uten hentet filminfo telles ikke
 		c.env.DB.prepare(
 			`SELECT fi.language AS name, COUNT(*) AS n FROM library JOIN film_info fi ON fi.media_type = library.media_type AND fi.tmdb_id = library.tmdb_id
-			 WHERE owner = ? AND ${kind} AND fi.language <> '' GROUP BY fi.language ORDER BY n DESC, name`,
+			 WHERE owner = ? AND ${kind} AND fi.language <> ''${forLang.sql} GROUP BY fi.language ORDER BY n DESC, name`,
 		)
-			.bind(owner)
+			.bind(owner, ...forLang.args)
 			.all<{ name: string; n: number }>(),
 		// Tagger (punkt 254)
 		c.env.DB.prepare(
 			`SELECT t.tag AS name, COUNT(DISTINCT library.id) AS n FROM library JOIN film_tags t ON t.media_type = library.media_type AND t.tmdb_id = library.tmdb_id
-			 WHERE owner = ? AND ${kind} GROUP BY t.tag ORDER BY n DESC, name`,
+			 WHERE owner = ? AND ${kind}${forTag.sql} GROUP BY t.tag ORDER BY n DESC, name`,
 		)
-			.bind(owner)
+			.bind(owner, ...forTag.args)
 			.all<{ name: string; n: number }>(),
 	])
 	const genres = new Map<string, number>()
 	const directors = new Map<string, number>()
-	for (const r of rows.results) {
+	for (const r of genreRows.results)
 		for (const g of new Set(String(r.genres ?? '').split('|').map((x) => x.trim()).filter(Boolean))) genres.set(g, (genres.get(g) ?? 0) + r.n)
+	for (const r of rows.results)
 		for (const d of new Set(String(r.director ?? '').split('|').map((x) => x.trim()).filter(Boolean))) directors.set(d, (directors.get(d) ?? 0) + r.n)
-	}
 	const sorted = (m: Map<string, number>) => [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'nb')).map(([name, n]) => ({ name, n }))
 	return c.json({ decades: dec.results, genres: sorted(genres), directors: sorted(directors), languages: langs.results, tags: tags.results })
 })

@@ -2,7 +2,7 @@ import type { Bindings } from '../felles/typer'
 import { Hono } from 'hono'
 import { ownedFormats } from '../felles/bibliotek'
 import { fillDirectors, filmInfoCols, filmInfoJoin } from '../felles/filminfo'
-import { canEditItems, canEditList, getList, insertListItems, listFields, listMembers, MAX_LIST_ITEMS, touchList } from '../felles/lister'
+import { canEditItems, canEditList, getList, LIST_CATEGORIES, insertListItems, listFields, listMembers, MAX_LIST_ITEMS, touchList } from '../felles/lister'
 import type { ListRow } from '../felles/lister'
 import { actAs, getIdentity, getUsers } from '../felles/tilgang'
 import { POSTER_RE } from '../felles/tmdb'
@@ -44,6 +44,7 @@ app.post('/api/lists', async (c) => {
 	if ('error' in who) return c.json({ error: who.error }, who.status)
 	const f = listFields(b)
 	if (typeof f === 'string') return c.json({ error: f }, 400)
+	// Nye lister lages alltid åpne; de låses etterpå med «Rediger» når filmene er på plass (punkt 279)
 	const res = await c.env.DB.prepare(`INSERT INTO film_lists (username, title, description, ranked) VALUES (?, ?, ?, ?)`)
 		.bind(who.user, f.title, f.description, f.ranked)
 		.run()
@@ -148,7 +149,7 @@ app.get('/api/lists/:id', async (c) => {
 		.bind(id)
 		.all()
 	await fillDirectors(c, results)
-	return c.json({ list, items: results, members: await listMembers(c, id), can_edit: await canEditItems(c, list), is_owner: await canEditList(c, list), max_items: MAX_LIST_ITEMS })
+	return c.json({ list, items: results, members: await listMembers(c, id), can_edit: await canEditItems(c, list), is_owner: await canEditList(c, list), max_items: MAX_LIST_ITEMS, categories: LIST_CATEGORIES })
 })
 
 app.patch('/api/lists/:id', async (c) => {
@@ -161,8 +162,8 @@ app.patch('/api/lists/:id', async (c) => {
 	if (!b) return c.json({ error: 'Ugyldig JSON' }, 400)
 	const f = listFields(b)
 	if (typeof f === 'string') return c.json({ error: f }, 400)
-	await c.env.DB.prepare(`UPDATE film_lists SET title = ?, description = ?, ranked = ?, updated_at = datetime('now') WHERE id = ?`)
-		.bind(f.title, f.description, f.ranked, id)
+	await c.env.DB.prepare(`UPDATE film_lists SET title = ?, description = ?, ranked = ?, locked = ?, category = ?, updated_at = datetime('now') WHERE id = ?`)
+		.bind(f.title, f.description, f.ranked, f.locked, f.category, id)
 		.run()
 	return c.json({ ok: true })
 })

@@ -77,7 +77,7 @@ async function findImdb(c: Ctx, code: string): Promise<Hit[]> {
 	return [...(data.movie_results ?? []).map((r: any) => hitFrom(r, 'movie')), ...(data.tv_results ?? []).map((r: any) => hitFrom(r, 'tv'))]
 }
 
-// Søk-fanen med avkrysning for filmer og/eller TV-serier (punkt 274), som i Stream. Én type: to TMDB-sider per side i appen
+// Søk-fanen med avkrysning for filmer og/eller TV-serier (punkt 275), som i Stream. Én type: to TMDB-sider per side i appen
 // (40 treff). Begge typer: én side av hver (20 + 20), slått sammen etter popularitet; gruppene etter tittel ordnes i nettleseren.
 export async function searchTmdbKinds(c: Ctx, query: string, kinds: ('movie' | 'tv')[], page = '1'): Promise<{ hits: Hit[]; more: boolean }> {
 	const q = plainQuery(query)

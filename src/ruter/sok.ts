@@ -13,7 +13,7 @@ app.get('/api/search', async (c) => {
 	const q = plainQuery(c.req.query('q') ?? '')
 	if (q.length < 2) return c.json({ results: [] })
 	try {
-		// kinds=movie,tv fra Søk-fanen (punkt 274); ellers som før: type=multi (film + TV, én side) eller bare filmer
+		// kinds=movie,tv fra Søk-fanen (punkt 275); ellers som før: type=multi (film + TV, én side) eller bare filmer
 		const kq = c.req.query('kinds')
 		const kinds = kq != null ? (['movie', 'tv'] as const).filter((k) => kq.split(',').includes(k)) : null
 		const { hits, more } = kinds

@@ -73,7 +73,7 @@ $('#theme').addEventListener('click', () => {
 renderTheme();
 
 /* ---------- Søk ---------- */
-// Filmer og/eller TV-serier i søket (punkt 274), samme knapper som i Stream. Minst én er valgt; valget huskes i nettleseren.
+// Filmer og/eller TV-serier i søket (punkt 275), samme knapper som i Stream. Minst én er valgt; valget huskes i nettleseren.
 let searchKinds = ['movie'];
 try {
 	const saved = (localStorage.getItem('filmtips_sok_typer') || '').split(',').filter((k) => k === 'movie' || k === 'tv');
