@@ -80,7 +80,7 @@ describe('utgaver', () => {
 	})
 })
 
-describe('bokssett (punkt 354)', () => {
+describe('box set (punkt 354)', () => {
 	const ids: number[] = []
 	beforeAll(async () => {
 		for (const [t, y, tm] of [['Stolen Desire', 1958, 101], ['Pigs and Battleships', 1961, 102], ['The Insect Woman', 1963, 103]] as const) {
@@ -103,7 +103,7 @@ describe('bokssett (punkt 354)', () => {
 		expect(insect.data.editions).toHaveLength(1) // den tomme automatiske utgaven er borte
 		expect(insect.data.editions[0]).toMatchObject({ id: ny.data.id, edition: 'Radical Japan: Survival and Desire' })
 		expect(insect.data.editions[0].films).toHaveLength(3)
-		// Filmen bokssettet står under, mister også sin tomme Blu-ray-utgave
+		// Filmen box set står under, mister også sin tomme Blu-ray-utgave
 		expect((await api(`/api/library/${ids[0]}/editions`, { cookie: roy })).data.editions.map((e: any) => e.id)).toEqual([ny.data.id])
 		const lib = await DB.prepare(`SELECT formats, distributor FROM library WHERE id = ?`).bind(ids[2]).first()
 		expect(lib).toEqual({ formats: '4K UHD|Blu-ray', distributor: 'Radiance' })
@@ -116,7 +116,7 @@ describe('bokssett (punkt 354)', () => {
 		expect((await api(`/api/library/editions/${eid}/films`, { method: 'PUT', cookie: daniel, body: { library_ids: [] } })).status).toBe(403)
 	})
 
-	it('slettes bokssettet, får filmene en vanlig utgave igjen', async () => {
+	it('slettes box set, får filmene en vanlig utgave igjen', async () => {
 		const eid = (await api(`/api/library/${ids[2]}/editions`, { cookie: roy })).data.editions[0].id
 		expect((await api(`/api/library/editions/${eid}`, { method: 'DELETE', cookie: roy })).status).toBe(200)
 		const insect = await api(`/api/library/${ids[2]}/editions`, { cookie: roy })
@@ -125,7 +125,7 @@ describe('bokssett (punkt 354)', () => {
 	})
 })
 
-describe('bokssett som eget valg (punkt 356)', () => {
+describe('box set som eget valg (punkt 356)', () => {
 	let insect = 0
 	let pigs = 0
 	beforeAll(async () => {
@@ -134,12 +134,12 @@ describe('bokssett som eget valg (punkt 356)', () => {
 		pigs = (await DB.prepare(`SELECT id FROM library WHERE tmdb_id = 202`).first<number>('id'))!
 	})
 
-	it('nytt bokssett med én film, så velge det fra en annen film', async () => {
+	it('nytt box set med én film, så velge det fra en annen film', async () => {
 		await api(`/api/library/${insect}/editions`, { cookie: roy }) // automatisk utgave først
 		expect((await api(`/api/library/${insect}/boxset`, { cookie: roy, body: { format: 'Blu-ray' } })).status).toBe(400) // navn mangler
 		const ny = await api(`/api/library/${insect}/boxset`, { cookie: roy, body: { edition: 'Radical Japan 2', label: 'Radiance', format: 'Blu-ray', barcode: '5060974684229' } })
 		expect(ny.status).toBe(200)
-		// Den tomme automatiske Blu-ray-utgaven er erstattet av bokssettet
+		// Den tomme automatiske Blu-ray-utgaven er erstattet av box set
 		expect(ny.data.editions).toHaveLength(1)
 		expect(ny.data.editions[0]).toMatchObject({ edition: 'Radical Japan 2', label: 'Radiance' })
 		expect(ny.data.editions[0].films.map((f: any) => f.title)).toEqual(['The Insect Woman 2'])
@@ -154,14 +154,24 @@ describe('bokssett som eget valg (punkt 356)', () => {
 		expect((await api(`/api/library/editions/${ny.data.id}/join`, { cookie: daniel, body: { library_id: pigs } })).status).toBe(403)
 	})
 
-	it('ta en film ut av bokssettet', async () => {
+	it('ta en film ut av box set', async () => {
 		const eid = (await api(`/api/library/${insect}/editions`, { cookie: roy })).data.editions[0].id
 		expect((await api(`/api/library/editions/${eid}/leave`, { cookie: roy, body: { library_id: insect } })).status).toBe(400)
 		const r = await api(`/api/library/editions/${eid}/leave`, { cookie: roy, body: { library_id: pigs } })
 		expect(r.status).toBe(200)
 		expect(r.data.editions.map((e: any) => [e.format, e.films])).toEqual([['Blu-ray', undefined]]) // vanlig utgave igjen
 		const head = (await api(`/api/library/${insect}/editions`, { cookie: roy })).data.editions
-		expect(head[0].films.map((f: any) => f.title)).toEqual(['The Insect Woman 2']) // fortsatt et bokssett
+		expect(head[0].films.map((f: any) => f.title)).toEqual(['The Insect Woman 2']) // fortsatt et box set
+	})
+})
+
+describe('Box set-filter i Bibliotek (punkt 357)', () => {
+	it('viser filmene som er i et box set', async () => {
+		const r = await api('/api/library?owner=Roy&box=1&limit=200', { cookie: roy })
+		const titles = r.data.results.map((m: any) => m.title)
+		expect(titles).toContain('The Insect Woman 2')
+		expect(titles).not.toContain('Pigs 2') // tatt ut igjen
+		expect(titles).not.toContain('Nadja')
 	})
 })
 
