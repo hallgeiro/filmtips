@@ -21,7 +21,7 @@ app.get('/api/search', async (c) => {
 		try {
 			const r = await scopedSearch(c, q, kinds?.length ? [...kinds] : ['movie'], genre, tag, Math.max(1, Math.trunc(Number(c.req.query('page'))) || 1))
 			const results = await fillDirectors(c, await withLibrary(c, r.hits), 'id')
-			return c.json({ results: await withGenresAndTags(c, results), more: r.more, next: r.next })
+			return c.json({ results: await withGenresAndTags(c, results), more: r.more, next: r.next, total: r.total })
 		} catch {
 			return c.json({ error: 'Søket mot TMDB feilet' }, 502)
 		}
@@ -63,14 +63,15 @@ const TV_GENRE: Record<string, number> = {
 	Action: 10759, Adventure: 10759, Animation: 16, Comedy: 35, Crime: 80, Documentary: 99, Drama: 18, Family: 10751, Fantasy: 10765,
 	Mystery: 9648, 'Science Fiction': 10765, War: 10768, Western: 37,
 }
-const PER_PAGE = 40
+// Taggsøket viser alle filmene på én gang (punkt 299: Criterion har 269 filmer; med 40 per side så det ut som noen manglet)
+const TAG_PAGE = 500
 
 // Søk innenfor en sjanger og/eller tagg (punkt 292). page er siden i appen; next sier hvilken side som hentes ved «Vis flere treff».
 // - Tagg: filmene med taggen i appen (film_tags), med tittel fra biblioteket (ellers TMDB), søketeksten må finnes i tittelen,
 //   og sjangeren (om valgt) blant filmens sjangre. Alfabetisk, 40 per side.
 // - Bare sjanger, uten tekst: TMDB discover, mest populære først.
 // - Sjanger og tekst: vanlig TMDB-søk, bare treffene i sjangeren; leser inntil 5 sider om gangen til det er minst 20 treff.
-async function scopedSearch(c: Ctx, q: string, kinds: ('movie' | 'tv')[], genre: string, tag: string, page: number): Promise<{ hits: Hit[]; more: boolean; next: number }> {
+async function scopedSearch(c: Ctx, q: string, kinds: ('movie' | 'tv')[], genre: string, tag: string, page: number): Promise<{ hits: Hit[]; more: boolean; next: number; total?: number }> {
 	const genreId = (kind: 'movie' | 'tv') => {
 		if (!genre) return 0
 		if (kind === 'tv') return TV_GENRE[genre] ?? Number(Object.entries(TMDB_GENRES).find(([id, n]) => n === genre && Number(id) >= 10759)?.[0] ?? 0)
@@ -111,7 +112,7 @@ async function scopedSearch(c: Ctx, q: string, kinds: ('movie' | 'tv')[], genre:
 			.filter((r) => !gl || r.genres.toLowerCase().split('|').includes(gl))
 			.sort((a, b) => String(a.title).localeCompare(String(b.title), 'nb'))
 			.map((r) => ({ id: r.tmdb_id, media_type: r.media_type, title: String(r.title), original_title: null, year: r.year ? String(r.year) : null, poster_path: r.poster_path, overview: '', genres: r.genres }) as Hit)
-		return { hits: hits.slice((page - 1) * PER_PAGE, page * PER_PAGE), more: hits.length > page * PER_PAGE, next: page + 1 }
+		return { hits: hits.slice((page - 1) * TAG_PAGE, page * TAG_PAGE), more: hits.length > page * TAG_PAGE, next: page + 1, total: hits.length }
 	}
 	const ks = kinds.filter((k) => genreId(k))
 	if (!ks.length) return { hits: [], more: false, next: page }

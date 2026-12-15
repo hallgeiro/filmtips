@@ -353,9 +353,12 @@ async function search(q) {
 		.catch(() => {});
 	$('#search-more').innerHTML = '';
 	try {
-		const { results, more, next } = await api(searchParams(q));
+		const { results, more, next, total } = await api(searchParams(q));
 		if (seq !== searchPeopleSeq) return; // et nyere søk er i gang
-		$('#search-status').textContent = results.length || $('#search-lib').innerHTML ? '' : searchScoped() ? 'Ingen treff i valgt sjanger og tagg.' : 'Ingen treff.';
+		// Taggsøket sier hvor mange filmer det fant (punkt 299)
+		$('#search-status').textContent = results.length || $('#search-lib').innerHTML
+			? total != null ? `${total} ${total === 1 ? 'film' : 'filmer'} med taggen «${searchFacet.tag}»${searchFacet.genre || q ? ' som passer søket' : ''}` : ''
+			: searchScoped() ? 'Ingen treff i valgt sjanger og tagg.' : 'Ingen treff.';
 		lastSearchResults = results;
 		searchQuery = q;
 		searchPage = next ?? 2; // neste side for «Vis flere treff»
