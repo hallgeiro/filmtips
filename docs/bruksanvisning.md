@@ -8,4 +8,4 @@ Bruksanvisningen ligger i appen som egen side: **[public/hjelp.html](../public/h
 `public/lys.css` og følger lyst/mørkt utseende.
 
 
-Sist oppdatert 2026-12-15 kveld (punkt 377–390): utgaver og box set, «Utgave fra butikklenke», «Hent fra lenke» (også blu-ray.com og Orbit DVD), «Hent fra butikkene», ekstramateriale med «mer», Kilde-nedtrekk og årsspenn for box set. Alt står i hjelp.html under «Utgaver».
+Sist oppdatert 2026-12-17 (punkt 393–398): Stream fornyes om natten, filmvinduet med medvirkende under plakaten og like knapper, svarte formatmerker (IMDb gult) og lukket Utgaver-linje med forsider (hjelp.html i PR #368). Før det 2026-12-15 kveld (punkt 377–390): utgaver og box set, «Utgave fra butikklenke», «Hent fra lenke» (også blu-ray.com og Orbit DVD), «Hent fra butikkene», ekstramateriale med «mer», Kilde-nedtrekk og årsspenn for box set. Alt står i hjelp.html under «Utgaver».

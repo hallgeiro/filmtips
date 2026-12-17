@@ -1,6 +1,35 @@
 # Sesjonsnotat
 
-Skrevet 2026-12-09, sist oppdatert ved slutten av økta 2026-12-15 (punkt 268–333, PR #251–297: Hjelp-side, Stream, Søk med sjanger/tagg/IMDb, 14 felles sjangre, referanselister, IMDb-karakterer, admin-passord). Les «Oppsummering 2026-12-15» rett under «Start her» først. Eieren tok pause her. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
+Skrevet 2026-12-09, sist oppdatert ved slutten av økta 2026-12-17 (se «Oppsummering 2026-12-17» øverst); før det 2026-12-15 (punkt 268–333, PR #251–297: Hjelp-side, Stream, Søk med sjanger/tagg/IMDb, 14 felles sjangre, referanselister, IMDb-karakterer, admin-passord). Les «Oppsummering 2026-12-15» rett under «Start her» først. Eieren tok pause her. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
+
+## Start her neste sesjon: Oppsummering 2026-12-17 (punkt 393–398, PR #359–#368)
+
+Eieren avsluttet for dagen 2026-12-17. Les dette først, så «Oppsummering 2026-12-15 kveld» lenger ned.
+
+**Live i dag (slått sammen etter eierens ja, «Tester» og «Workers Builds» grønne):**
+- Stream fornyes om natten (nattjobb `53 0-5 * * *` UTC, 600 sider per kjøring), nettleseren henter bare kataloger over tre døgn, og lista blir stående mens noe hentes (punkt 393, PR #359).
+- Alle formatmerker ser ut som 4K-merket (punkt 394, PR #361).
+- Medvirkende rett under plakaten i filmvinduet (punkt 395, PR #362).
+- Filmvinduet etter skisse A: svarte merker, like knapper i to kolonner, liten lukket Utgaver-linje med forsider, mindre lysegrønt i lyst utseende (punkt 396, PR #364).
+- IMDb-merket beholder gul farge overalt (punkt 397, PR #367).
+- Designprofilen er felles med Samler: `docs/profil.md` (PR #366), Samler fulgte etter (cd-samling #87, #88).
+
+**Bekreftet av eieren:** Stream gikk raskt igjen etter at katalogene var hentet («Det går raskt nå»).
+
+**Ikke testet live:** ingen av endringene er sett på filmtip.fun fra økta (vertsnavnet er ikke tillatt i nettverket); testet med Playwright og falskt API. Nattjobben har ikke kjørt ennå.
+
+**Venter på eieren:**
+- Si ja til PR #368 (hjelp.html med dagens endringer).
+- Se på filmvinduet og Utgaver-linjen på mobil, og si fra om Stream er rask første gang i morgen.
+
+**Neste steg:** en planlagt påminnelse 2026-12-18 kl. 07:34 sjekker i D1 at `stream_progress.finished_at` er fra natten (00:53–05:53 UTC) og at ingen er NULL, og melder fra til eieren.
+
+**To-do:**
+- [x] Stream rask igjen (393)
+- [x] Like formatmerker, medvirkende under plakaten, enhetlig filmvindu (394–396)
+- [x] IMDb gul overalt (397), Samler følger profilen
+- [ ] Sjekk nattjobben 18.12 morgen
+- [ ] Hjelp-siden (PR #368) etter ja
 
 ## Nytt 2026-12-17: Stream fornyes om natten (punkt 393)
 
