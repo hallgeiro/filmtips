@@ -91,7 +91,7 @@ function initBuyBox(movie, mt) {
 						)
 						.join('')}</div>`
 				: '') +
-			(edit ? kjopSkjema(edit) : `<button type="button" data-kjop-ny class="mt-2 inline-flex items-center gap-1 rounded-full border border-slate-700 text-slate-200 text-sm px-4 min-h-[40px]">${ik('shopping-cart')} Vil kjøpe</button>`) +
+			(edit ? kjopSkjema(edit) : `<button type="button" data-kjop-ny class="film-knapp">${ik('shopping-cart')} Vil kjøpe</button>`) +
 			melding;
 	};
 	const hent = async () => {
