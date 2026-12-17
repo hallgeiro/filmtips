@@ -8,6 +8,8 @@ Stream var treg første gang den ble åpnet hver dag, fordi alle 15 valgte katal
 
 **Også 2026-12-17:** formatmerkene (Blu-ray, DVD, Fil) ser ut som 4K-merket (punkt 394, PR #361) og medvirkende står rett under plakaten i filmvinduet (punkt 395, PR #362). Begge slått sammen etter eierens ja, «Tester» og «Workers Builds» grønne. Ikke bekreftet live av eieren.
 
+**Også 2026-12-17 (punkt 396):** filmvinduet etter skisse A (svarte merker, like knapper i to kolonner, liten lukket Utgaver-linje med forsider) og mindre lysegrønt i lyst utseende. **Samler bør følge etter** (profilregelen); spør eieren.
+
 ## Start her neste sesjon: Oppsummering 2026-12-15 kveld (punkt 377–390, PR #330–356, utgaver og butikklenker)
 
 Eieren avsluttet for dagen 2026-12-15 ca. kl. 21.50. Les dette først, så «Start her neste sesjon» lenger ned for resten.

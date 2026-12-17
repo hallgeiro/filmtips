@@ -491,7 +491,7 @@ function initLibRemove(movie, mt, rows) {
 				</div>
 				<button type="button" data-lib-rm-cancel class="min-h-[40px] text-sm text-slate-400 underline">Avbryt</button>
 			</div>`
-			: `<button type="button" data-lib-rm-open class="mt-1 min-h-[40px] text-sm text-red-300 underline">${ik('trash-2')} Fjern fra biblioteket</button>${message}`;
+			: `<button type="button" data-lib-rm-open class="film-knapp film-knapp-fjern" title="Fjern fra biblioteket">${ik('trash-2')} Fjern</button>${message}`;
 	};
 	box.onclick = async (e) => {
 		if (e.target.closest('[data-lib-rm-open]')) open = true;
@@ -540,7 +540,7 @@ function initLibAdd(movie, mt) {
 				<div class="flex items-center gap-4"><button type="button" data-lib-save class="rounded-lg bg-emerald-600 font-semibold px-4 min-h-[40px]">Legg til</button><button type="button" data-lib-cancel class="text-slate-400 underline min-h-[40px]">Avbryt</button></div>
 				<p id="lib-add-error" class="text-red-400 text-sm hidden"></p>
 			</div>`
-			: `<button type="button" data-lib-open class="mt-2 rounded-full bg-emerald-700 text-white text-sm px-4 min-h-[40px]">＋ Legg til i mitt bibliotek</button>${message}`;
+			: `<button type="button" data-lib-open class="film-knapp" title="Legg til i mitt bibliotek">${ik('plus')} Mitt bibliotek</button>${message}`;
 	};
 	box.addEventListener('click', async (e) => {
 		const fmt = e.target.closest('[data-lib-fmt]');
@@ -712,12 +712,16 @@ async function openMovie(movie) {
 				<div class="kar-vindu"><div id="modal-filmtip"></div><div id="modal-imdb"></div></div>
 				<div id="modal-tags"></div>
 				<div id="lib-badge"></div>
-				<div id="lib-add-box"></div>
-				<div id="lib-remove-box"></div>
-				<div id="buy-box"></div>
-				<button type="button" id="share-chat" class="mt-2 inline-flex items-center gap-1 rounded-full border border-slate-700 px-3 py-1 text-sm text-slate-300 hover:text-white">${ik('message-circle')} Del i chat</button>
 				${movie.overview ? `<p id="overview" class="text-sm text-slate-300 mt-2" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden">${esc(movie.overview)}</p><button type="button" id="overview-more" class="hidden mt-1 text-sm text-amber-300 hover:underline">Mer ▾</button>` : ''}
 			</div>
+		</div>
+
+		<!-- Handlingene som like knapper i to kolonner under plakaten, i full bredde (punkt 396, skisse A) -->
+		<div class="film-handlinger">
+			<div id="lib-add-box"></div>
+			<div id="buy-box"></div>
+			<div><button type="button" id="share-chat" class="film-knapp">${ik('message-circle')} Del i chat</button></div>
+			<div id="lib-remove-box"></div>
 		</div>
 
 		<!-- Medvirkende rett under plakaten (eieren 2026-12-17, punkt 395) -->

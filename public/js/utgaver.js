@@ -26,10 +26,22 @@ async function renderEditions(rows) {
 	// Spørsmålet etter «Legg til i mitt bibliotek» (punkt 356): er filmen del av et box set?
 	const ask = edAskBox === forFilm ? lists.find((l) => l.row.owner === myLibrary && !l.editions.some((e) => e.films)) : null;
 	edAskBox = null;
+	// Lukket som standard (punkt 396, eieren 2026-12-17: «Utgave nedfellsbildet er veldig dominerende»): én lav linje med små
+	// forsider av utgavene, antallet og format + label. Har utgavene samme forside (samme bildefil) eller ingen, vises én.
+	const all = lists.flatMap((l) => l.editions);
+	const fronts = [...new Set(all.map((e) => (e.images || []).find((i) => i.kind === 'front')?.url).filter(Boolean))];
+	const thumbs = fronts.slice(0, 3).map((u) => `<img src="${esc(u)}" alt="" loading="lazy" class="h-10 w-7 shrink-0 rounded-sm object-cover">`).join('');
+	// Samme label på alle (f.eks. Criterion): formatene først og labelen én gang
+	const labels = [...new Set(all.map((e) => e.label || ''))];
+	const oneLabel = labels.length === 1 && labels[0];
+	const infos = [...new Set(all.map((e) => `${fmtIcons(e.format)}${e.label && !oneLabel ? ` <span>${esc(e.label)}</span>` : ''}`))];
+	const info = infos.slice(0, 3).join('<span class="text-slate-500"> · </span>') + (infos.length > 3 ? ` <span class="text-slate-500">+${infos.length - 3}</span>` : '') + (oneLabel ? ` <span>${esc(oneLabel)}</span>` : '');
 	box.innerHTML = `
-		<details class="mt-4 rounded-lg bg-slate-900 border border-slate-700" ${n > 1 || ask || rows.some((r) => r.owner === myLibrary) || box.dataset.open === '1' ? 'open' : ''}>
-			<summary class="flex items-center justify-between gap-3 px-3 py-2 text-sm cursor-pointer select-none">
-				<span class="font-semibold">${ik('disc-3')} Utgaver · ${n}</span><span class="text-slate-400">${ik('chevron-down')}</span>
+		<details class="mt-4 rounded-lg bg-slate-900 border border-slate-700" ${ask || box.dataset.open === '1' ? 'open' : ''}>
+			<summary class="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer select-none">
+				${thumbs ? `<span class="flex shrink-0 gap-1">${thumbs}</span>` : `<span class="text-slate-400">${ik('disc-3')}</span>`}
+				<span class="min-w-0"><span class="block font-semibold">${n} ${n === 1 ? 'utgave' : 'utgaver'}</span>${n ? `<span class="mt-0.5 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-slate-400">${info}</span>` : ''}</span>
+				<span class="ml-auto text-slate-400">${ik('chevron-down')}</span>
 			</summary>
 			<div class="px-3 pb-3 space-y-3">
 				${lists

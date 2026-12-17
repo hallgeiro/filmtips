@@ -40,7 +40,7 @@ function showModalTags(tags) {
 	const el = $('#modal-tags');
 	if (!el) return;
 	el.dataset.tags = JSON.stringify(tags);
-	const chips = tags.map((t) => `<span class="rounded-full border border-slate-700 px-2 py-0.5 text-xs text-slate-300">${esc(t)}</span>`).join('');
+	const chips = tags.map((t) => `<span class="tagg-chip">${esc(t)}</span>`).join('');
 	el.innerHTML =
 		chips || me
 			? `<div class="mt-1 flex flex-wrap items-center gap-1">${chips}${me ? `<button type="button" id="tag-edit" class="-my-2 px-2 py-2 text-xs text-slate-500 hover:text-amber-300" aria-label="Rett taggene">${tags.length ? '✎' : '🏷 Legg til tagg'}</button>` : ''}</div>`

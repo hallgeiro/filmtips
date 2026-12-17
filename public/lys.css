@@ -130,15 +130,15 @@ html.lys .dir-names { color: rgb(var(--aksent-tekst)); }
 html.lys input:not([type='checkbox']):not([type='radio']), html.lys select, html.lys textarea { background-color: rgb(var(--flate-kort)); color: rgb(var(--tekst-sterk)); }
 html.lys input::placeholder, html.lys textarea::placeholder { color: rgb(var(--tekst-dempet)); }
 
-/* Grønt («finnes i biblioteket», fullførte steg, grønne knapper): alltid lys grønn bunn med mørk grønn tekst */
-html.lys .bg-emerald-900\/60, html.lys .bg-emerald-500\/20,
-html.lys .bg-emerald-600, html.lys .bg-emerald-700 {
-	background-color: rgb(var(--gronn-bunn)); color: rgb(var(--gronn-tekst)); box-shadow: inset 0 0 0 1px rgb(var(--gronn-kant));
-}
-html.lys .bg-emerald-900\/60.text-emerald-300, html.lys .bg-emerald-500\/20.text-emerald-300,
-html.lys .bg-emerald-600.text-white, html.lys .bg-emerald-700.text-white { color: rgb(var(--gronn-tekst)); }
-html.lys .hover\:bg-emerald-500:hover { background-color: rgb(var(--gronn-kant)); }
+/* Grønt (punkt 396, eieren 2026-12-17: «Det lysegrønne stikker seg for mye ut flere steder i appen»). Før: lys grønn bunn
+   med mørk grønn tekst. Nå: grønne knapper (Lagre, Legg til, Kjøpt) er svarte hovedknapper som de andre, og grønne merker
+   («finnes i biblioteket», fullførte steg) er grå. Grønt brukes bare i små tekster (text-emerald-300, f.eks. «✓ Lagt til»). */
+html.lys .bg-emerald-600, html.lys .bg-emerald-700, html.lys .bg-emerald-600\/80 { background-color: rgb(var(--aksent-knapp)); color: #ffffff; }
+html.lys .bg-emerald-600.text-white, html.lys .bg-emerald-700.text-white { color: #ffffff; }
+html.lys .hover\:bg-emerald-500:hover { background-color: rgb(var(--aksent-knapp-hover)); }
+html.lys .bg-emerald-900\/60, html.lys .bg-emerald-500\/20 { background-color: rgb(var(--flate-dempet)); color: rgb(var(--tekst)); }
+html.lys .bg-emerald-900\/60.text-emerald-300, html.lys .bg-emerald-500\/20.text-emerald-300 { color: rgb(var(--tekst)); }
 
-/* Eierinitialer i 📀-merket (punkt 151): andres biblioteker grønne, ditt eget i aksentfargen */
-html.lys .owner-chip { background-color: rgb(var(--gronn-bunn)); color: rgb(var(--gronn-tekst)); }
+/* Eierinitialer i 📀-merket (punkt 151): andres biblioteker svarte som formatmerkene (punkt 396, før grønne), ditt eget i aksentfargen */
+html.lys .owner-chip { background-color: #111; color: #fff; }
 html.lys .owner-chip.owner-chip-mine, html.lys .lib-pill.lib-pill-mine { background-color: rgb(var(--aksent-tekst)); color: #ffffff; }
