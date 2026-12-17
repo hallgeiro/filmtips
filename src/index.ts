@@ -36,6 +36,7 @@ import imdb from './ruter/imdb'
 import utgaver from './ruter/utgaver'
 import kjopeonsker from './ruter/kjopeonsker'
 import { IMDB_CRON, nightlyImdb } from './felles/imdb'
+import { nightlyStream, STREAM_CRON } from './felles/strom-henting'
 
 export { ChatRoom }
 
@@ -94,7 +95,14 @@ app.notFound((c) => (c.req.path.startsWith('/api/') ? c.json({ error: 'Ikke funn
 
 export default {
 	fetch: app.fetch,
-	// To nattjobber (wrangler.jsonc): sikkerhetskopi 17 2 * * * og IMDb-karakterer 41 4 * * * (punkt 295)
+	// Tre nattjobber (wrangler.jsonc): sikkerhetskopi 17 2 * * *, IMDb-karakterer 41 4 * * * (punkt 295) og
+	// strømmekatalogene hver time 53 0-5 * * * (punkt 393)
 	scheduled: (event: ScheduledEvent, env: Bindings, ctx: ExecutionContext) =>
-		ctx.waitUntil(event.cron === IMDB_CRON ? nightlyImdb(env) : nightlyBackup(env)),
+		ctx.waitUntil(
+			event.cron === IMDB_CRON
+				? nightlyImdb(env)
+				: event.cron === STREAM_CRON
+					? nightlyStream(env).then((r) => console.log('Stream-natt', r), (e) => console.error('Stream-natt', e))
+					: nightlyBackup(env),
+		),
 }

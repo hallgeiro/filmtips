@@ -3,16 +3,14 @@ import { Hono } from 'hono'
 import { getIdentity } from '../felles/tilgang'
 import { fillDirectors } from '../felles/filminfo'
 import { knownGroups, onlyFits } from '../felles/sjangergrupper'
-import { catalogRow, onlySql, genreNameOf, KINDS, SORT_SQL, sortProviders, streamQuery, syncParams, SYNC_MAX_PAGES, type Kind } from '../felles/strom'
+import { onlySql, genreNameOf, KINDS, SORT_SQL, sortProviders, streamQuery, type Kind } from '../felles/strom'
+import { CLIENT_MAX_AGE_MS, syncState, syncStep, type SyncRow } from '../felles/strom-henting'
 import { peopleInRole, ROLES } from '../felles/tmdb'
 import { tmdb, type Hit } from '../felles/tmdb'
 import { withLibrary } from '../felles/bibliotek'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
-const DAY_MS = 24 * 3600 * 1000
-const STALE_RUN_MS = 30 * 60 * 1000 // en henting som ikke er ferdig etter 30 minutter, startes på nytt
-const PAGES_PER_CALL = 20 // sider fra TMDB per kall til /api/stream/sync (20 deloppslag)
 const PAGE_SIZE = 60 // filmer per side i listen
 
 // Strømmekatalog (punkt 222). Tjenestene i Norge (JustWatch via TMDB), hurtigbufret et døgn. Tjenester for film og
@@ -27,16 +25,6 @@ app.get('/api/stream/providers', async (c) => {
 		return c.json({ error: 'Kunne ikke hente strømmetjenestene fra TMDB' }, 502)
 	}
 })
-
-type SyncRow = { provider_id: number; media_type: Kind; run_id: string; next_page: number; total_pages: number | null; total_results: number | null; started_at: string; finished_at: string | null }
-
-// Status for katalogen til en tjeneste: ready (hentet siste døgn), stale (eldre, vises mens den fornyes),
-// syncing (hentes nå, første gang) eller missing (aldri hentet)
-function syncState(s: SyncRow | undefined, now: number) {
-	if (!s) return 'missing'
-	if (s.finished_at) return now - Date.parse(s.finished_at) > DAY_MS ? 'stale' : 'ready'
-	return 'syncing'
-}
 
 // Titlene på valgte tjenester fra den lagrede katalogen (punkt 229), 60 om gangen, sortert og filtrert i SQL over hele
 // katalogen. Filmer og/eller TV-serier (punkt 243), og eventuelt bare titlene til én person (regi, skuespill, manus,
@@ -141,90 +129,17 @@ app.get('/api/stream', async (c) => {
 	})
 })
 
-// Henter katalogen til én tjeneste fra TMDB, filmer eller TV-serier (kind), 20 sider per kall. Nettleseren kaller igjen til done = true. Flere kan hente
-// samtidig: hvert kall tar neste ledige bolk med sider. Når alle sider er hentet, slettes filmer som ikke lenger er med.
+// Henter katalogen til én tjeneste fra TMDB, filmer eller TV-serier (kind), 20 sider per kall. Nettleseren kaller igjen
+// til done = true. Selve hentingen står i felles/strom-henting.ts og brukes også av nattjobben (punkt 393).
 app.post('/api/stream/sync', async (c) => {
 	const body = await c.req.json().catch(() => ({}))
 	const provider = Number((body as any).provider)
 	if (!Number.isInteger(provider) || provider <= 0) return c.json({ error: 'Velg en strømmetjeneste' }, 400)
 	const kind: Kind = (body as any).kind === 'tv' ? 'tv' : 'movie'
-	const DB = c.env.DB
-	const one = `SELECT * FROM stream_progress WHERE provider_id = ?1 AND media_type = ?2`
-	const now = new Date()
-	let s = (await DB.prepare(one).bind(provider, kind).first<SyncRow>()) ?? undefined
-	const fresh = s?.finished_at && now.getTime() - Date.parse(s.finished_at) <= DAY_MS
-	if (fresh) return c.json(syncReply(s!, true))
-	const abandoned = s && !s.finished_at && now.getTime() - Date.parse(s.started_at) > STALE_RUN_MS
-	if (!s || s.finished_at || abandoned) {
-		// Ny henting. WHERE hindrer at to som starter samtidig begge nullstiller.
-		const run = now.toISOString()
-		await DB.prepare(
-			`INSERT INTO stream_progress (provider_id, media_type, run_id, next_page, total_pages, total_results, started_at, finished_at) VALUES (?1, ?4, ?2, 1, NULL, NULL, ?2, NULL)
-			 ON CONFLICT (provider_id, media_type) DO UPDATE SET run_id = ?2, next_page = 1, total_pages = NULL, total_results = NULL, started_at = ?2, finished_at = NULL
-			 WHERE stream_progress.run_id = ?3`,
-		)
-			.bind(provider, run, s?.run_id ?? '', kind)
-			.run()
-		s = (await DB.prepare(one).bind(provider, kind).first<SyncRow>())!
-	}
-	const run = s.run_id
-	// Første side alene, så vi vet hvor mange sider det er
-	if (s.total_pages == null) {
-		const claimed = await DB.prepare(`UPDATE stream_progress SET next_page = 2 WHERE provider_id = ? AND media_type = ? AND run_id = ? AND next_page = 1 AND total_pages IS NULL RETURNING run_id`).bind(provider, kind, run).first()
-		if (claimed) {
-			let d: any
-			try {
-				d = await tmdb(c, `/discover/${kind}`, syncParams(provider, 1), 3600)
-			} catch {
-				await DB.prepare(`UPDATE stream_progress SET next_page = 1 WHERE provider_id = ? AND media_type = ? AND run_id = ?`).bind(provider, kind, run).run()
-				return c.json({ error: `Kunne ikke hente ${kind === 'tv' ? 'TV-seriene' : 'filmene'} fra TMDB` }, 502)
-			}
-			const pages = Math.min(SYNC_MAX_PAGES, Number(d.total_pages) || 0)
-			await storeRows(c, provider, kind, run, d.results)
-			s = (await DB.prepare(`UPDATE stream_progress SET total_pages = ?, total_results = ? WHERE provider_id = ? AND media_type = ? AND run_id = ? RETURNING *`).bind(pages, Number(d.total_results) || 0, provider, kind, run).first<SyncRow>())!
-		} else {
-			return c.json(syncReply(s, false)) // en annen holder på med første side
-		}
-	}
-	// Ta neste bolk med sider
-	const claim = await DB.prepare(`UPDATE stream_progress SET next_page = next_page + ? WHERE provider_id = ? AND media_type = ? AND run_id = ? AND finished_at IS NULL RETURNING next_page - ? AS start, total_pages`)
-		.bind(PAGES_PER_CALL, provider, kind, run, PAGES_PER_CALL)
-		.first<{ start: number; total_pages: number }>()
-	if (claim && claim.start <= claim.total_pages) {
-		const last = Math.min(claim.total_pages, claim.start + PAGES_PER_CALL - 1)
-		const pages = Array.from({ length: last - claim.start + 1 }, (_, i) => claim.start + i)
-		const got = await Promise.allSettled(pages.map((p) => tmdb(c, `/discover/${kind}`, syncParams(provider, p), 3600)))
-		await storeRows(c, provider, kind, run, got.flatMap((g) => (g.status === 'fulfilled' ? (g.value.results ?? []) : [])))
-	}
-	s = (await DB.prepare(one).bind(provider, kind).first<SyncRow>())!
-	if (s.run_id === run && !s.finished_at && s.total_pages != null && s.next_page > s.total_pages) {
-		// Alle sider er tatt: filmer fra eldre hentinger som ikke kom med nå, er borte fra tjenesten
-		await DB.batch([
-			DB.prepare(`UPDATE stream_progress SET finished_at = ? WHERE provider_id = ? AND media_type = ? AND run_id = ?`).bind(new Date().toISOString(), provider, kind, run),
-			DB.prepare(`DELETE FROM stream_titles WHERE provider_id = ? AND media_type = ? AND run_id <> ?`).bind(provider, kind, run),
-		])
-		return c.json(syncReply(s, true))
-	}
-	return c.json(syncReply(s, false))
+	const step = await syncStep(c, provider, kind, CLIENT_MAX_AGE_MS)
+	if ('error' in step) return c.json({ error: step.error }, 502)
+	return c.json(step.reply)
 })
-
-function syncReply(s: SyncRow, done: boolean) {
-	const pages = s.total_pages ?? null
-	return { done, pages, fetched: done ? pages : pages == null ? 0 : Math.min(pages, Math.max(0, s.next_page - 1)), total_results: s.total_results ?? null }
-}
-
-async function storeRows(c: Ctx, provider: number, kind: Kind, run: string, results: any[]) {
-	const rows = (results ?? []).map((r) => catalogRow(r, kind)).filter((r): r is NonNullable<typeof r> => !!r)
-	if (!rows.length) return
-	const stmt = c.env.DB.prepare(
-		`INSERT INTO stream_titles (provider_id, media_type, tmdb_id, title, original_title, year, release_date, poster_path, genre_ids, lang, popularity, vote_average, vote_count, run_id)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		 ON CONFLICT (provider_id, media_type, tmdb_id) DO UPDATE SET title = excluded.title, original_title = excluded.original_title, year = excluded.year,
-		 release_date = excluded.release_date, poster_path = excluded.poster_path, genre_ids = excluded.genre_ids, lang = excluded.lang,
-		 popularity = excluded.popularity, vote_average = excluded.vote_average, vote_count = excluded.vote_count, run_id = excluded.run_id`,
-	)
-	await c.env.DB.batch(rows.map((r) => stmt.bind(provider, kind, r.tmdb_id, r.title, r.original_title, r.year, r.release_date, r.poster_path, r.genre_ids, r.lang, r.popularity, r.vote_average, r.vote_count, run)))
-}
 
 // Merkene alene for noen titler (høyst 100), når filmvinduet lukkes i Stream. TV-serier har type=tv.
 app.get('/api/stream/marks', async (c) => {
