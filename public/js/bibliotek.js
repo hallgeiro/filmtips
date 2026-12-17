@@ -64,7 +64,7 @@ function libBadge(formats, icons = false) {
 }
 
 /* ---------- Formatikoner (som CLZ, 2026-12-15) ---------- */
-// Små merker i stedet for tekst: 4K UHD svart, Blu-ray blått, DVD mørkt og Fil med harddisk. Egne merker (ikke logoene),
+// Små merker i stedet for tekst, alle svarte som 4K UHD (punkt 394); Blu-ray med plate og Fil med harddisk. Egne merker (ikke logoene),
 // samme farger i lyst og mørkt utseende. Teksten står i title og aria-label.
 const FMT_ICON = {
 	'4K UHD': ['fmt-4k', '4K<small>UHD</small>'],
