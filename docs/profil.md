@@ -32,6 +32,25 @@ og «Felles profil med Filmtip» sist i `public/style.css`.
 - Knapper og felt avrundet (8–12 px), valg og verktøy som piller (helt runde) med ikon, plakater og cover med rette hjørner.
 - Innlogging: hvitt kort med logo og appnavn på én linje.
 
+## Merker, knapper og utgaver (Hallgeir 2026-12-17)
+
+Hallgeir: «Det er for mange forskjellige knapper og ikoner, ønsker mer enhetlig utseende» og «Det lysegrønne stikker seg
+for mye ut flere steder i appen». Valgt skisse A («én stil for alt»), og Samler skal følge etter.
+
+- **Merker** (format, karakterkilder, eierinitialer): svarte `#111` med hvit, fet tekst, 3 px hjørner og tynn lys kant
+  (`inset 0 0 0 1px rgba(255,255,255,.25)`), likt i lyst og mørkt. Filmtip: `.fmt-ikon` (4K UHD, Blu-ray, DVD, Fil) og
+  Filmtip/IMDb/initialer i filmvinduet. Samler: `.fmt-merke` (CD, Vinyl …) på albumsiden og i Utgaver. I listene beholder
+  IMDb-merket i Filmtip sin gule farge.
+- **Andre opplysninger og tagger:** grå piller (bunn som flate-dempet/`--chip`, helt runde).
+- **Handlinger i film-/albumvinduet:** like knapper i to kolonner, helt runde, hvite med kant, ikon og kort tekst
+  (Filmtip: Mitt bibliotek, Vil kjøpe, Del i chat, Fjern; Samler: Rediger, Lister, Flere valg). «Fjern» har bare rød tekst.
+  Et åpent skjema tar hele bredden. En hovedhandling som står alene (Samler: «Kjøpt, flytt til biblioteket») er svart og
+  tar hele bredden.
+- **Utgaver:** lukket som standard, én lav linje med små cover (like bildefiler én gang), «N utgaver» og formatmerkene.
+  Trykk viser alle utgavene.
+- **Ikke lysegrønt:** grønne knapper er svarte hovedknapper (gule i mørkt i Samler), grønne merker er grå. Grønt bare i
+  små bekreftelser («✓ Lagt til»).
+
 ## Ikoner
 
 - Ikonsettet er Lucide (ISC-lisens) i `public/ikoner.svg` i begge appene.
