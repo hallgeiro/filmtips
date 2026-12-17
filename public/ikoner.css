@@ -210,8 +210,9 @@ body.velger .lib-item { cursor: pointer; }
 .prio-3 { background: #475569; color: #fff; }
 
 /* ---------- Filmvinduet: én stil for merker og knapper (punkt 396, eieren valgte skisse A 2026-12-17) ---------- */
-/* Filmtip, IMDb og eierinitialene er svarte som formatmerkene (id-en gjør at dette går foran fargene i imdbkarakter.js) */
-#modal-body .kar-vindu .kar-merke b, #modal-body .owner-chip, html.lys #modal-body .owner-chip.owner-chip-mine { background: #111; color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
+/* Filmtip og eierinitialene er svarte som formatmerkene (id-en gjør at dette går foran fargene i imdbkarakter.js).
+   IMDb beholder sin gule farge overalt (eieren 2026-12-17, punkt 397). */
+#modal-body .kar-vindu .kar-merke:not(.imdb-badge) b, #modal-body .owner-chip, html.lys #modal-body .owner-chip.owner-chip-mine { background: #111; color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
 /* Taggene som grå piller */
 .tagg-chip { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 10px; font-size: .75rem; background: rgb(var(--flate-dempet)); color: rgb(var(--tekst)); }
 /* Handlingene (Legg til, Vil kjøpe, Del i chat, Fjern) som like knapper i to kolonner. Et åpent skjema tar hele bredden. */

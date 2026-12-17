@@ -39,8 +39,8 @@ for mye ut flere steder i appen». Valgt skisse A («én stil for alt»), og Sam
 
 - **Merker** (format, karakterkilder, eierinitialer): svarte `#111` med hvit, fet tekst, 3 px hjørner og tynn lys kant
   (`inset 0 0 0 1px rgba(255,255,255,.25)`), likt i lyst og mørkt. Filmtip: `.fmt-ikon` (4K UHD, Blu-ray, DVD, Fil) og
-  Filmtip/IMDb/initialer i filmvinduet. Samler: `.fmt-merke` (CD, Vinyl …) på albumsiden og i Utgaver. I listene beholder
-  IMDb-merket i Filmtip sin gule farge.
+  Filmtip/initialer i filmvinduet. Samler: `.fmt-merke` (CD, Vinyl …) på albumsiden og i Utgaver.
+- **Unntak: IMDb** beholder sin gule farge (`#f5c518`) overalt, også i filmvinduet (Hallgeir 2026-12-17).
 - **Andre opplysninger og tagger:** grå piller (bunn som flate-dempet/`--chip`, helt runde).
 - **Handlinger i film-/albumvinduet:** like knapper i to kolonner, helt runde, hvite med kant, ikon og kort tekst
   (Filmtip: Mitt bibliotek, Vil kjøpe, Del i chat, Fjern; Samler: Rediger, Lister, Flere valg). «Fjern» har bare rød tekst.
