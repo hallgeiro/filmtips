@@ -720,12 +720,15 @@ async function openMovie(movie) {
 			</div>
 		</div>
 
+		<!-- Medvirkende rett under plakaten (eieren 2026-12-17, punkt 395) -->
+		<div id="credits" data-for="${mt}:${movie.id}" class="mt-4 text-sm text-slate-400">Henter medvirkende…</div>
+
 		<div id="genre-editor" class="hidden"></div>
 		<div id="tag-editor" class="hidden"></div>
 		<div id="editions" data-for="${mt}:${movie.id}"></div>
 
-		<!-- Det man gjør oftest (sett, vil se, karakter, lister) står rett under tittelen (punkt 346, designforslag F3);
-		     trailer og medvirkende kommer etter. Før måtte man forbi trailer og fem skuespillere. -->
+		<!-- Det man gjør oftest (sett, vil se, karakter, lister) står rett under medvirkende (punkt 346, designforslag F3,
+		     og punkt 395); trailer kommer etter. -->
 		<h3 class="font-semibold mt-5 mb-2">Karakter</h3>
 		<div id="ratings" class="text-sm text-slate-400">Henter…</div>
 
@@ -735,8 +738,6 @@ async function openMovie(movie) {
 		<div id="providers" class="text-sm text-slate-400">Henter…</div>
 
 		<div id="trailer" class="mt-4" data-for="${mt}:${movie.id}"></div>
-
-		<div id="credits" data-for="${mt}:${movie.id}" class="mt-4 text-sm text-slate-400">Henter medvirkende…</div>
 
 		<h3 class="font-semibold mt-5 mb-1">Kommentarer</h3>
 		<p class="text-xs text-slate-500 mb-2">Skriv hva du synes uten å anbefale filmen. Alle ser kommentaren, og bare du kan slette den.</p>
