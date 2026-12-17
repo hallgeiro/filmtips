@@ -1,6 +1,8 @@
 // Strømmekatalog «Stream» (punkt 222): rekkefølgen på tjenestene, parametrene til TMDB discover og merkene Sett / Vil se
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { catalogRow, sortProviders, streamQuery, syncParams, titleWords } from '../src/felles/strom'
+import { nightlyStream } from '../src/felles/strom-henting'
+import { env } from 'cloudflare:test'
 import { api, DB, lagSkjema, loggInn } from './hjelp'
 
 let daniel = ''
@@ -285,6 +287,55 @@ describe('Stream', () => {
 			const s = await api('/api/stream?providers=77', { cookie: daniel })
 			expect(s.data.all).toBe(50)
 			expect(s.data.catalog[0].state).toBe('ready')
+		})
+
+		it('nattjobben fornyer gamle kataloger innenfor budsjettet og fortsetter neste time (punkt 393)', async () => {
+			const real = globalThis.fetch
+			const asked: string[] = []
+			vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+				const url = new URL(typeof input === 'string' ? input : input.url)
+				if (url.hostname !== 'api.themoviedb.org') return real(input, init)
+				const page = Number(url.searchParams.get('page'))
+				const provider = Number(url.searchParams.get('with_watch_providers'))
+				asked.push(`${provider}:${page}`)
+				const results = [{ id: provider * 1000 + page, title: `T${page}` }]
+				return new Response(JSON.stringify({ page, total_pages: provider === 81 ? 30 : 3, total_results: 30, results }), { headers: { 'content-type': 'application/json' } })
+			})
+			const old = new Date(Date.now() - 30 * 3600 * 1000).toISOString()
+			const recent = new Date(Date.now() - 2 * 3600 * 1000).toISOString()
+			const progress = `INSERT INTO stream_progress (provider_id, media_type, run_id, next_page, total_pages, total_results, started_at, finished_at) VALUES (?, 'movie', ?, 99, 3, 3, ?, ?)`
+			await DB.batch([
+				DB.prepare(progress).bind(81, old, old, old), // 30 sider, eldst
+				DB.prepare(progress).bind(82, recent, recent, recent), // fersk: røres ikke
+				DB.prepare(progress).bind(83, old, old, new Date(Date.now() - 25 * 3600 * 1000).toISOString()),
+			])
+			const e = env as any
+			// Budsjett 25 sider: 81 får første side og én bolk (21 sider), 83 må vente
+			let r = await nightlyStream(e, 25)
+			expect(r).toEqual({ pages: 21, finished: 0 })
+			expect(asked.every((a) => a.startsWith('81:'))).toBe(true)
+			// Neste time: 81 blir ferdig (9 sider), deretter 83 (3 sider); 82 er fersk
+			asked.length = 0
+			r = await nightlyStream(e, 600)
+			expect(r).toEqual({ pages: 12, finished: 2 })
+			expect(asked.some((a) => a.startsWith('82:'))).toBe(false)
+			const done = await DB.prepare(`SELECT provider_id, finished_at > ? AS fresh FROM stream_progress WHERE provider_id IN (81, 82, 83) ORDER BY provider_id`).bind(recent).all()
+			expect(done.results).toEqual([{ provider_id: 81, fresh: 1 }, { provider_id: 82, fresh: 0 }, { provider_id: 83, fresh: 1 }])
+			// Alt er ferskt: ingenting å gjøre
+			asked.length = 0
+			expect(await nightlyStream(e, 600)).toEqual({ pages: 0, finished: 0 })
+			expect(asked).toEqual([])
+		})
+
+		it('nettleseren henter ikke kataloger som er under tre døgn gamle (punkt 393)', async () => {
+			const twoDays = new Date(Date.now() - 48 * 3600 * 1000).toISOString()
+			await DB.prepare(`INSERT INTO stream_progress (provider_id, media_type, run_id, next_page, total_pages, total_results, started_at, finished_at) VALUES (84, 'movie', ?1, 2, 1, 0, ?1, ?1)`).bind(twoDays).run()
+			const spy = vi.spyOn(globalThis, 'fetch')
+			const s = await api('/api/stream?providers=84', { cookie: daniel })
+			expect(s.data.catalog[0].state).toBe('ready')
+			const r = await api('/api/stream/sync', { body: { provider: 84 }, cookie: daniel })
+			expect(r.data.done).toBe(true)
+			expect(spy.mock.calls.filter((c: any[]) => String(c[0]?.url ?? c[0]).includes('themoviedb'))).toEqual([])
 		})
 	})
 })

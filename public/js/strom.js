@@ -223,9 +223,12 @@ $('#stream-kinds').addEventListener('click', (e) => {
 const streamName = (id) => (streamUi.providers ?? []).find((p) => p.id === id)?.name ?? 'Tjenesten';
 
 // Henter neste 60 filmer fra den lagrede katalogen (punkt 229). Sortering, filtre og «Skjul sette» gjelder hele katalogen.
-async function fetchStream(reset) {
+// quiet (punkt 393): oppdatering etter at en katalog er hentet. Lista blir stående til svaret er her, og byttes bare
+// ut når den ikke er lengre enn første side (ellers ville du miste plassen du har bladd til); tallene oppdateres uansett.
+async function fetchStream(reset, quiet = false) {
+	if (quiet && streamUi.loading) return; // en vanlig henting er på vei og tar med det nye
 	const seq = reset ? ++streamUi.seq : streamUi.seq;
-	if (reset) {
+	if (reset && !quiet) {
 		streamUi.items = [];
 		streamUi.more = false;
 		streamUi.total = 0;
@@ -236,11 +239,13 @@ async function fetchStream(reset) {
 		renderStream(true);
 		return;
 	}
-	streamUi.loading = true;
-	$('#stream-more').classList.add('hidden');
-	if (reset) $('#stream-status').textContent = streamUi.person ? `Henter titlene til ${streamUi.person.name}…` : 'Henter…';
+	if (!quiet) {
+		streamUi.loading = true;
+		$('#stream-more').classList.add('hidden');
+		if (reset) $('#stream-status').textContent = streamUi.person ? `Henter titlene til ${streamUi.person.name}…` : 'Henter…';
+	}
 	try {
-		const q = new URLSearchParams({ providers: streamUi.sel.join(','), kinds: streamUi.kinds.join(','), sort: streamUi.sort, offset: String(streamUi.items.length) });
+		const q = new URLSearchParams({ providers: streamUi.sel.join(','), kinds: streamUi.kinds.join(','), sort: streamUi.sort, offset: quiet ? '0' : String(streamUi.items.length) });
 		if (streamUi.person) q.set('person', streamUi.person.id);
 		if (streamUi.title) q.set('q', streamUi.title);
 		if (streamUi.genres.length) q.set('only', streamUi.genres.join(','));
@@ -249,15 +254,26 @@ async function fetchStream(reset) {
 		if (streamUi.hideSeen) q.set('hide_seen', '1');
 		const d = await api(`/api/stream?${q}`);
 		if (seq !== streamUi.seq) return; // brukeren har valgt noe annet i mellomtiden
+		if (quiet) {
+			if (streamUi.loading) return; // en vanlig henting startet i mellomtiden og tar med det nye
+			const replace = streamUi.items.length <= d.results.length;
+			if (replace) streamUi.items = d.results;
+			Object.assign(streamUi, { total: d.total, all: d.all, seen: d.seen, more: replace ? d.more : streamUi.items.length < d.total, catalog: d.catalog });
+			if (replace) renderStream(true);
+			else renderStreamStatus();
+			return;
+		}
 		const have = new Set(streamUi.items.map(streamKey));
 		const fresh = d.results.filter((m) => !have.has(streamKey(m)));
 		streamUi.items.push(...fresh);
 		Object.assign(streamUi, { total: d.total, all: d.all, seen: d.seen, more: d.more, catalog: d.catalog });
 		streamUi.loading = false;
 		renderStream(reset, reset ? streamUi.items : fresh);
-		// Kataloger som mangler eller er over et døgn gamle hentes fra TMDB (i bakgrunnen; gamle vises så lenge)
+		// Kataloger som mangler eller er over tre døgn gamle hentes fra TMDB (i bakgrunnen; gamle vises så lenge). Ellers
+		// fornyes de av nattjobben (punkt 393).
 		for (const c of d.catalog) if (c.state !== 'ready' && !streamUi.sync[`${c.kind}:${c.provider}`]) syncCatalog(c.provider, c.kind);
 	} catch (err) {
+		if (quiet) return; // lista som vises, gjelder fortsatt
 		streamUi.loading = false;
 		if (seq === streamUi.seq) $('#stream-status').textContent = err.message;
 	}
@@ -292,6 +308,8 @@ async function syncCatalog(provider, kind = 'movie') {
 		streamSyncRelease();
 	}
 }
+// Lista oppdateres stille (punkt 393): underveis bare når tjenesten ikke hadde noe fra før, og ellers én gang når
+// alle katalogene som hentes, er ferdige.
 async function syncCatalogRun(provider, kind, key, st) {
 	const hadFilms = streamUi.catalog.find((c) => c.provider === provider && c.kind === kind)?.state === 'stale';
 	let n = 0;
@@ -301,7 +319,7 @@ async function syncCatalogRun(provider, kind, key, st) {
 			Object.assign(st, { fetched: r.fetched, pages: r.pages });
 			if (r.done) break;
 			if (!streamWanted(provider, kind)) return void delete streamUi.sync[key]; // valgt bort: fortsett senere
-			if (!hadFilms && n % 3 === 0 && !streamUi.loading) fetchStream(true);
+			if (!hadFilms && n % 3 === 0) fetchStream(true, true);
 			else renderStreamStatus();
 		}
 	} catch {
@@ -310,7 +328,10 @@ async function syncCatalogRun(provider, kind, key, st) {
 		return;
 	}
 	delete streamUi.sync[key];
-	if (streamWanted(provider, kind)) fetchStream(true);
+	if (!streamWanted(provider, kind)) return;
+	const busy = Object.values(streamUi.sync).some((s) => !s.failed && streamWanted(s.provider, s.kind));
+	if (busy) renderStreamStatus();
+	else fetchStream(true, true);
 }
 
 // Små logoer for tjenestene tittelen ligger på, når flere tjenester er valgt eller en person vises
