@@ -28,12 +28,12 @@ Eieren avsluttet for dagen 2026-12-17. Les dette først, så «Oppsummering 2026
 - [x] Stream rask igjen (393)
 - [x] Like formatmerker, medvirkende under plakaten, enhetlig filmvindu (394–396)
 - [x] IMDb gul overalt (397), Samler følger profilen
-- [ ] Sjekk nattjobben 18.12 morgen
-- [ ] Hjelp-siden (PR #368) etter ja
+- [x] Sjekk nattjobben 18.12 morgen (22 fornyet, 15 under 20 t gamle, ingen uferdige)
+- [x] Hjelp-siden (PR #368) slått sammen etter ja
 
 ## Nytt 2026-12-17: Stream fornyes om natten (punkt 393)
 
-Stream var treg første gang den ble åpnet hver dag, fordi alle 15 valgte kataloger ble hentet på nytt fra TMDB når de var over et døgn gamle (ca. 4 minutter). Ny nattjobb fornyer dem hver time kl. 01:53–06:53, nettleseren henter bare kataloger som mangler eller er over tre døgn gamle, og lista blir stående mens noe hentes. Se ARBEIDSLOGG 393. **Slått sammen (PR #359) 2026-12-17 etter eierens ja; «Tester» og «Workers Builds» grønne.** Ikke sjekket på live-siden fra økta (filmtip.fun er ikke tillatt i nettverket der). **Neste:** sjekk morgenen etter at `stream_progress.finished_at` er fra natten, og spør eieren om Stream er rask første gang på dagen.
+Stream var treg første gang den ble åpnet hver dag, fordi alle 15 valgte kataloger ble hentet på nytt fra TMDB når de var over et døgn gamle (ca. 4 minutter). Ny nattjobb fornyer dem hver time kl. 01:53–06:53, nettleseren henter bare kataloger som mangler eller er over tre døgn gamle, og lista blir stående mens noe hentes. Se ARBEIDSLOGG 393. **Slått sammen (PR #359) 2026-12-17 etter eierens ja; «Tester» og «Workers Builds» grønne.** Ikke sjekket på live-siden fra økta (filmtip.fun er ikke tillatt i nettverket der). **Sjekket 2026-12-18 morgen i D1:** nattjobben virker. 22 av 37 kataloger ble fornyet i natt (kjøringene 00:53, 01:53 og 02:53 UTC; 03:53–05:53 hadde ingenting å gjøre). De 15 andre ble hentet 17.12 kl. 12:05–18:45 og var under 20 timer gamle, så de fornyes neste natt, som planlagt. Ingen uferdige (ingen `finished_at` er NULL). **Neste:** spør eieren om Stream er rask første gang på dagen.
 
 **Også 2026-12-17:** formatmerkene (Blu-ray, DVD, Fil) ser ut som 4K-merket (punkt 394, PR #361) og medvirkende står rett under plakaten i filmvinduet (punkt 395, PR #362). Begge slått sammen etter eierens ja, «Tester» og «Workers Builds» grønne. Ikke bekreftet live av eieren.
 
