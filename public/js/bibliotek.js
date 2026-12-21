@@ -304,10 +304,12 @@ const libFormats = () => String(lib.format || '').split(',').filter(Boolean);
 function loadFormatCounts() {
 	const p = libParams();
 	for (const k of ['format', 'box', 'media_type', 'review', 'sort']) p.delete(k);
-	const key = p.toString();
+	// Biblioteket som vises, er med i nøkkelen (punkt 399): ellers ble antallene fra ditt eget bibliotek stående når du byttet
+	// til en annens, og formatraden viste f.eks. «4K UHD 340» i et bibliotek med én film.
+	const key = `${libOwner}|${p.toString()}`;
 	if (lib.counts && lib.countsKey === key) return;
 	lib.countsKey = key;
-	api('/api/library/folders?' + key)
+	api('/api/library/folders?' + p.toString())
 		.then((c) => {
 			if (lib.countsKey !== key) return;
 			lib.counts = c;

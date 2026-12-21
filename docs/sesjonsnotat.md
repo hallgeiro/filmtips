@@ -2,6 +2,10 @@
 
 Skrevet 2026-12-09, sist oppdatert ved slutten av økta 2026-12-17 (se «Oppsummering 2026-12-17» øverst); før det 2026-12-15 (punkt 268–333, PR #251–297: Hjelp-side, Stream, Søk med sjanger/tagg/IMDb, 14 felles sjangre, referanselister, IMDb-karakterer, admin-passord). Les «Oppsummering 2026-12-15» rett under «Start her» først. Eieren tok pause her. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
 
+## Nytt 2026-12-21: formatraden i andres bibliotek (punkt 399)
+
+Når man byttet til en annens bibliotek, viste formatraden (4K UHD, Blu-ray, DVD, Fil) fortsatt tallene fra det forrige biblioteket, så knappene så ut til å ikke virke. Rettet i `loadFormatCounts` (biblioteket er nå med i nøkkelen). Ingen D1-endring. Prøvd i Chromium mot falskt API; ikke bekreftet live av eieren. Se ARBEIDSLOGG 399.
+
 ## Start her neste sesjon: Oppsummering 2026-12-17 (punkt 393–398, PR #359–#368)
 
 Eieren avsluttet for dagen 2026-12-17. Les dette først, så «Oppsummering 2026-12-15 kveld» lenger ned.
