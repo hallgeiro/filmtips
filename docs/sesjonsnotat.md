@@ -4,7 +4,7 @@ Skrevet 2026-12-09, sist oppdatert ved slutten av økta 2026-12-17 (se «Oppsumm
 
 ## Nytt 2026-12-21: formatraden i andres bibliotek (punkt 399)
 
-Når man byttet til en annens bibliotek, viste formatraden (4K UHD, Blu-ray, DVD, Fil) fortsatt tallene fra det forrige biblioteket, så knappene så ut til å ikke virke. Rettet i `loadFormatCounts` (biblioteket er nå med i nøkkelen). Ingen D1-endring. Prøvd i Chromium mot falskt API; ikke bekreftet live av eieren. Se ARBEIDSLOGG 399.
+Når man byttet til en annens bibliotek, viste formatraden (4K UHD, Blu-ray, DVD, Fil) fortsatt tallene fra det forrige biblioteket, så knappene så ut til å ikke virke. Rettet i `loadFormatCounts` (biblioteket er nå med i nøkkelen). Ingen D1-endring. Live (PR #372), **bekreftet av eieren 2026-12-21** («Testet, virker nå»). Se ARBEIDSLOGG 399.
 
 ## Start her neste sesjon: Oppsummering 2026-12-17 (punkt 393–398, PR #359–#368)
 
