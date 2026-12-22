@@ -1,5 +1,6 @@
 // Sikkerhetskopi og gjenoppretting (punkt 159): en kopi som lastes ned, skal kunne legges tilbake og gi samme data
 import { beforeAll, describe, expect, it } from 'vitest'
+import { BACKUP_TABLES, BACKUP_UTEN } from '../src/ruter/sikkerhetskopi'
 import { api, DB, lagSkjema, leggIBibliotek, loggInnAdmin } from './hjelp'
 
 let admin = ''
@@ -11,6 +12,15 @@ beforeAll(async () => {
 const antall = async (t: string) => (await DB.prepare(`SELECT count(*) AS n FROM ${t}`).first<{ n: number }>())!.n
 
 describe('sikkerhetskopi', () => {
+	it('hver tabell er enten med i kopien eller et bevisst unntak (punkt 404)', async () => {
+		const { results } = await DB.prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'`).all<{ name: string }>()
+		const alle = results.map((r) => r.name)
+		expect(alle.length).toBeGreaterThan(30)
+		// Ny tabell: legg den i BACKUP_TABLES (brukerdata) eller BACKUP_UTEN i src/ruter/sikkerhetskopi.ts
+		expect(alle.filter((n) => !BACKUP_TABLES.includes(n) && !BACKUP_UTEN.includes(n))).toEqual([])
+		expect(BACKUP_TABLES.filter((n) => BACKUP_UTEN.includes(n))).toEqual([])
+	})
+
 	it('tar med årsmålene og chatmeldingene (punkt 371)', async () => {
 		await DB.prepare(`INSERT INTO stat_goals (username, year, films) VALUES ('Hallgeir', 2026, 150)`).run()
 		const r = await api('/api/admin/backup', { cookie: admin })

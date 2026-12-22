@@ -18,6 +18,10 @@ export const BACKUP_TABLES = [
 	// Medvirkende (punkt 159): stor (over 100 000 rader), men uten den må alt hentes fra TMDB på nytt etter en gjenoppretting
 	'library_people',
 ]
+// Tabeller som bevisst ikke er med: PIN-er og sperrer (se over), hurtiglagre som hentes på nytt fra TMDB og IMDb,
+// feiltellingen og databasens versjonsnummer. En ny tabell må inn i en av de to listene: test/sikkerhetskopi.test.ts
+// feiler ellers (punkt 404; stat_goals manglet i kopien fram til punkt 371).
+export const BACKUP_UTEN = ['user_pins', 'login_locks', 'film_info', 'imdb_ids', 'imdb_ratings', 'title_en', 'stream_titles', 'stream_progress', 'app_errors', 'schema_version']
 export const BACKUP_PAGE = 20000 // store tabeller leses i bolker (etter rowid), så ingen enkelt spørring blir for stor
 export const BACKUP_KEEP = 30 // antall nattlige kopier som beholdes i R2
 
