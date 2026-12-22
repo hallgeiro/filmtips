@@ -4,7 +4,7 @@ Skrevet 2026-12-09, sist oppdatert ved slutten av økta 2026-12-17 (se «Oppsumm
 
 ## Nytt 2026-12-22: forslag fra fiskeappen
 
-Eieren sa «Begynn på forslagene». Pull requester er laget for sjekk etter publisering (PR #374, punkt 400; cd-samling #90) og for dette kortere notatet (eldre stoff ligger uendret i [arkiv/](arkiv/sesjonsnotat-2026-12.md)). **Venter på eieren:** ja til sammenslåing. Ikke slått sammen da dette ble skrevet. **Står igjen av forslagene:** databasekopi for fiskeappen og feilfanger (trenger D1), nummererte databaseendringer og nettlesertester i Filmtip.
+**Live:** sjekk etter publisering (PR #374, punkt 400), kortere notat (PR #375, eldre stoff i [arkiv/](arkiv/sesjonsnotat-2026-12.md)) og feilfanger (PR #376, punkt 401). Tabellen `app_errors` ble laget i D1 før sammenslåing etter eierens ja. «Publisert og svarer» ble grønn. **Ikke testet:** telefon, feilmeldingen i en ekte nettleser og visningen «Feil i appen» på skjerm. **Ikke bekreftet av eieren.** **Står igjen av forslagene:** nattlig databasekopi for fiskeappen, nummererte databaseendringer og nettlesertester i Filmtip.
 
 ## Nytt 2026-12-21: formatraden i andres bibliotek (punkt 399)
 
