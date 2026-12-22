@@ -18,35 +18,50 @@ export const BACKUP_TABLES = [
 	// Medvirkende (punkt 159): stor (over 100 000 rader), men uten den må alt hentes fra TMDB på nytt etter en gjenoppretting
 	'library_people',
 ]
+// Tabeller som bevisst ikke er med: PIN-er og sperrer (se over), hurtiglagre som hentes på nytt fra TMDB og IMDb,
+// feiltellingen og databasens versjonsnummer. En ny tabell må inn i en av de to listene: test/sikkerhetskopi.test.ts
+// feiler ellers (punkt 404; stat_goals manglet i kopien fram til punkt 371).
+export const BACKUP_UTEN = ['user_pins', 'login_locks', 'film_info', 'imdb_ids', 'imdb_ratings', 'title_en', 'stream_titles', 'stream_progress', 'app_errors', 'schema_version']
 export const BACKUP_PAGE = 20000 // store tabeller leses i bolker (etter rowid), så ingen enkelt spørring blir for stor
 export const BACKUP_KEEP = 30 // antall nattlige kopier som beholdes i R2
 
-export async function makeBackup(env: Bindings): Promise<string> {
-	const tables: Record<string, unknown[]> = {}
+// Kopien bygges bolk for bolk som bytes (punkt 406): hver bolk på BACKUP_PAGE rader gjøres om til JSON-tekst og bytes
+// med en gang, og radene slippes. Før lå alle radene som objekter og hele kopien som én tekst i minnet samtidig
+// (målt 2026-12-22: ca. 25 MB JSON, derav 18 MB medvirkende; en Worker har 128 MB). Filformatet er uendret.
+export async function makeBackup(env: Bindings): Promise<Blob> {
+	const enc = new TextEncoder()
+	const parts: Uint8Array[] = []
+	const skriv = (t: string) => parts.push(enc.encode(t))
+	skriv(`{"app":"filmtips","format":1,"created":${JSON.stringify(new Date().toISOString())},"note":"user_pins er ikke med","tables":{`)
+	let førsteTabell = true
 	for (const t of BACKUP_TABLES) {
+		skriv(`${førsteTabell ? '' : ','}${JSON.stringify(t)}:[`)
+		førsteTabell = false
 		try {
-			const rows: unknown[] = []
 			let after = -1
+			let førsteRad = true
 			for (;;) {
 				const { results } = await env.DB.prepare(`SELECT rowid AS _rowid, * FROM ${t} WHERE rowid > ? ORDER BY rowid LIMIT ${BACKUP_PAGE}`)
 					.bind(after)
 					.all<Record<string, unknown>>()
-				for (const r of results) {
-					after = r._rowid as number
-					delete r._rowid
-					rows.push(r)
+				if (results.length) {
+					after = results[results.length - 1]._rowid as number
+					for (const r of results) delete r._rowid
+					skriv((førsteRad ? '' : ',') + results.map((r) => JSON.stringify(r)).join(','))
+					førsteRad = false
 				}
 				if (results.length < BACKUP_PAGE) break
 			}
-			tables[t] = rows
 		} catch {
-			tables[t] = [] // tabellen finnes ikke (ennå)
+			// tabellen finnes ikke (ennå): tom liste
 		}
+		skriv(']')
 	}
 	// Chatmeldingene ligger i Durable Object-et, ikke i D1 (punkt 371). Med i kopien som `chat` (utenfor `tables`, så
 	// «Gjenopprett» ikke prøver å legge dem i D1). En feil her stopper ikke resten av kopien.
 	const chat = await chatMessages(env).catch(() => null)
-	return JSON.stringify({ app: 'filmtips', format: 1, created: new Date().toISOString(), note: 'user_pins er ikke med', tables, chat })
+	skriv(`},"chat":${JSON.stringify(chat)}}`)
+	return new Blob(parts, { type: 'application/json' })
 }
 
 export async function chatMessages(env: Bindings): Promise<unknown[] | null> {
@@ -65,12 +80,17 @@ app.get('/api/admin/backup', async (c) => {
 })
 
 // Kopiene i skyen (R2): liste og nedlasting av én
+// Nattkopien regnes som forsinket når den nyeste er eldre enn 36 timer, eller ingen finnes (punkt 405). Da viser
+// admin-linjen et rødt merke. `late` er false når R2 ikke er koblet til (lokalt).
+export const BACKUP_LATE_HOURS = 36
+export const kopiForsinket = (nyeste: string | null, nå = Date.now()) => !nyeste || nå - Date.parse(nyeste) > BACKUP_LATE_HOURS * 3600 * 1000
 app.get('/api/admin/backups', async (c) => {
 	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
-	if (!c.env.BACKUP) return c.json({ results: [], error: 'R2 er ikke koblet til' })
+	if (!c.env.BACKUP) return c.json({ results: [], late: false, error: 'R2 er ikke koblet til' })
 	const list = await c.env.BACKUP.list({ prefix: 'natt/' })
 	const results = list.objects.map((o) => ({ key: o.key, size: o.size, uploaded: o.uploaded.toISOString() })).sort((a, b) => b.key.localeCompare(a.key))
-	return c.json({ results })
+	const latest = results.map((r) => r.uploaded).sort().pop() ?? null
+	return c.json({ results, latest, late: kopiForsinket(latest) })
 })
 app.get('/api/admin/backups/:name', async (c) => {
 	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)

@@ -18,6 +18,15 @@ Skrevet 2026-12-09, sist oppdatert ved slutten av økta 2026-12-17 (se «Oppsumm
 
 **Lærdom:** `wrangler` finnes ikke lokalt i Claude sin økt; nettlesertesten kan prøves mot en falsk server med `FILMTIP_ADRESSE`. Databaseendringer skjer nå ved sammenslåing, så spør før.
 
+## Nytt 2026-12-22 (kveld): gjennomgangen, 14 punkter
+
+Eieren ba om en gjennomgang av Filmtip og Samler som for fiskeappen, og svarte «Gjør alle 14 i rekkefølge». Listen står i Claude-dokumentet «Gjennomgang av Filmtip og Samler: hva bør forbedres» (2026-12-22). Gjort i Filmtip så langt:
+
+- **Nr. 1 (punkt 404):** test som feiler når en ny tabell verken er med i sikkerhetskopien eller står i `BACKUP_UTEN`.
+- **Nr. 2 (405):** rødt merke i admin-linjen når nattkopien mangler eller er over 36 timer gammel.
+- **Nr. 3 (406):** kopien er målt til ca. 25 MB og bygges nå bolk for bolk. **Sjekk 2026-12-23 at nattkopien kom** (Admin: merket skal ikke vises).
+- **Nr. 4 (407):** strekkodeleseren ligger i `public/vendor/`, unpkg er ute av CSP. Ikke prøvd med kamera.
+
 ## Nytt 2026-12-21: formatraden i andres bibliotek (punkt 399)
 
 Når man byttet til en annens bibliotek, viste formatraden (4K UHD, Blu-ray, DVD, Fil) fortsatt tallene fra det forrige biblioteket, så knappene så ut til å ikke virke. Rettet i `loadFormatCounts` (biblioteket er nå med i nøkkelen). Ingen D1-endring. Live (PR #372), **bekreftet av eieren 2026-12-21** («Testet, virker nå»). Se ARBEIDSLOGG 399.
