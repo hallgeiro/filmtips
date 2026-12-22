@@ -35,6 +35,7 @@ import tagger from './ruter/tagger'
 import imdb from './ruter/imdb'
 import utgaver from './ruter/utgaver'
 import kjopeonsker from './ruter/kjopeonsker'
+import feil from './ruter/feil'
 import { IMDB_CRON, nightlyImdb } from './felles/imdb'
 import { nightlyStream, STREAM_CRON } from './felles/strom-henting'
 
@@ -90,6 +91,7 @@ app.route('/', tagger)
 app.route('/', imdb)
 app.route('/', utgaver)
 app.route('/', kjopeonsker)
+app.route('/', feil)
 
 app.notFound((c) => (c.req.path.startsWith('/api/') ? c.json({ error: 'Ikke funnet' }, 404) : c.env.ASSETS.fetch(c.req.raw)))
 

@@ -92,6 +92,21 @@ $('#admin').addEventListener('click', async () => {
 		localStorage.setItem('ft_admin_bar', '1');
 	});
 });
+// Feil i appen (punkt 401): antall per dag og fil. Trykk en gang til for å lukke.
+$('#show-errors').addEventListener('click', async () => {
+	const boks = $('#errors-box')
+	if (!boks.classList.toggle('hidden')) {
+		boks.textContent = 'Henter …'
+		try {
+			const { days, errors } = await api('/api/admin/feil')
+			boks.innerHTML = errors.length
+				? errors.map((f) => `<div>${esc(f.day)} · ${esc(f.source || 'ukjent fil')} · ${f.count}</div>`).join('')
+				: `Ingen feil de siste ${days} dagene.`
+		} catch (e) {
+			boks.textContent = e.message
+		}
+	}
+})
 $('#admin-logout').addEventListener('click', () => adminChange(() => api('/api/admin/logout', { method: 'POST' })));
 
 async function adminChange(fn) {

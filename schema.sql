@@ -496,3 +496,11 @@ CREATE TABLE IF NOT EXISTS buy_wishes (
   added_at    TEXT    NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_buy_wishes_owner ON buy_wishes (owner, media_type, tmdb_id);
+
+-- Telling av feil i appen (punkt 401). Ikke med i sikkerhetskopien.
+CREATE TABLE IF NOT EXISTS app_errors (
+	day    TEXT    NOT NULL,
+	source TEXT    NOT NULL,
+	count  INTEGER NOT NULL DEFAULT 1,
+	PRIMARY KEY (day, source)
+);
