@@ -1,6 +1,7 @@
 // Sikkerhetskopi og gjenoppretting (punkt 159): en kopi som lastes ned, skal kunne legges tilbake og gi samme data
+import { env } from 'cloudflare:test'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { BACKUP_TABLES, BACKUP_UTEN } from '../src/ruter/sikkerhetskopi'
+import { BACKUP_TABLES, BACKUP_UTEN, kopiForsinket } from '../src/ruter/sikkerhetskopi'
 import { api, DB, lagSkjema, leggIBibliotek, loggInnAdmin } from './hjelp'
 
 let admin = ''
@@ -12,6 +13,22 @@ beforeAll(async () => {
 const antall = async (t: string) => (await DB.prepare(`SELECT count(*) AS n FROM ${t}`).first<{ n: number }>())!.n
 
 describe('sikkerhetskopi', () => {
+	it('sier fra når nattkopien mangler eller er over 36 timer gammel (punkt 405)', async () => {
+		const nå = Date.parse('2026-12-22T12:00:00Z')
+		expect(kopiForsinket(null, nå)).toBe(true)
+		expect(kopiForsinket('2026-12-22T02:17:00Z', nå)).toBe(false)
+		expect(kopiForsinket('2026-12-21T02:17:00Z', nå)).toBe(false)
+		expect(kopiForsinket('2026-12-20T02:17:00Z', nå)).toBe(true)
+		// Ingen kopi i skyen ennå: late. Etter en nattkopi: ikke late.
+		const BACKUP = (env as unknown as { BACKUP: R2Bucket }).BACKUP
+		expect((await api('/api/admin/backups', { cookie: admin })).data.late).toBe(true)
+		await BACKUP.put('natt/2026-12-22.json', '{}')
+		const r = await api('/api/admin/backups', { cookie: admin })
+		expect(r.data.late).toBe(false)
+		expect(r.data.results).toHaveLength(1)
+		await BACKUP.delete('natt/2026-12-22.json')
+	})
+
 	it('hver tabell er enten med i kopien eller et bevisst unntak (punkt 404)', async () => {
 		const { results } = await DB.prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'`).all<{ name: string }>()
 		const alle = results.map((r) => r.name)

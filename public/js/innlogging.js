@@ -77,6 +77,20 @@ function renderAdmin() {
 	$('#admin').innerHTML = `${ik('lock')} ${isAdmin ? (adminBarOn() ? 'Admin ✓ · skjul admin-linjen' : 'Admin ✓ · vis admin-linjen') : 'Admin'}`;
 	$('#admin').title = isAdmin ? (adminBarOn() ? 'Skjul admin-linjen' : 'Vis admin-linjen') : 'Logg inn som admin';
 	$('#admin-bar').classList.toggle('hidden', !isAdmin || !adminBarOn());
+	sjekkNattkopi();
+}
+
+// Rødt merke i admin-linjen når nattkopien mangler eller er eldre enn 36 timer (punkt 405). Spørres én gang per innlasting.
+let nattkopiSjekket = false;
+async function sjekkNattkopi() {
+	if (!isAdmin || nattkopiSjekket) return;
+	nattkopiSjekket = true;
+	const r = await api('/api/admin/backups').catch(() => null);
+	if (!r || !r.late) return;
+	const el = $('#backup-warn');
+	el.textContent = r.latest ? `Nattkopien mangler (siste ${new Date(r.latest).toLocaleDateString('nb-NO')})` : 'Ingen nattkopi i skyen';
+	el.title = 'Den nattlige sikkerhetskopien er ikke tatt siste 36 timer. Last ned en kopi med «Sikkerhetskopi», og si fra til Claude.';
+	el.classList.remove('hidden');
 }
 
 $('#admin').addEventListener('click', async () => {

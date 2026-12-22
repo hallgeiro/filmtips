@@ -36,7 +36,7 @@ async function stopScan() {
 async function startScan() {
 	addError('');
 	try {
-		if (!window.Html5Qrcode) await loadScript('https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js');
+		if (!window.Html5Qrcode) await loadScript('/vendor/html5-qrcode-2.3.8.min.js');
 		$('#scan-box').classList.remove('hidden');
 		const F = window.Html5QrcodeSupportedFormats;
 		scanner = new window.Html5Qrcode('scan-reader', { formatsToSupport: [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E], verbose: false });

@@ -23,6 +23,9 @@ Skrevet 2026-12-09, sist oppdatert ved slutten av økta 2026-12-17 (se «Oppsumm
 Eieren ba om en gjennomgang av Filmtip og Samler som for fiskeappen, og svarte «Gjør alle 14 i rekkefølge». Listen står i Claude-dokumentet «Gjennomgang av Filmtip og Samler: hva bør forbedres» (2026-12-22). Gjort i Filmtip så langt:
 
 - **Nr. 1 (punkt 404):** test som feiler når en ny tabell verken er med i sikkerhetskopien eller står i `BACKUP_UTEN`.
+- **Nr. 2 (405):** rødt merke i admin-linjen når nattkopien mangler eller er over 36 timer gammel.
+- **Nr. 3 (406):** kopien er målt til ca. 25 MB og bygges nå bolk for bolk. **Sjekk 2026-12-23 at nattkopien kom** (Admin: merket skal ikke vises).
+- **Nr. 4 (407):** strekkodeleseren ligger i `public/vendor/`, unpkg er ute av CSP. Ikke prøvd med kamera.
 
 ## Nytt 2026-12-21: formatraden i andres bibliotek (punkt 399)
 
