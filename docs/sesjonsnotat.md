@@ -15,11 +15,13 @@ Eieren ba om en gjennomgang av Filmtip og Samler som for fiskeappen, og svarte �
 - **Nr. 8 (410):** fem nye nettlesersteg (24 i alt).
 - **Nr. 12 (411):** motsigelsene i dette notatet er rettet (regelen om sammenslåing fra 2026-12-15, admin-cookien gjelder 7 dager), Plex- og Letterboxd-oppskriftene ligger i [plex.md](plex.md) og [letterboxd.md](letterboxd.md), og sjekken etter publisering ser nå også etter `/sw.js`.
 
-**Live:** nr. 1–4 (PR #381), nr. 6 (#382), nr. 7 og 8 (#383), alle med grønn «Tester», «Workers Builds» og «Publisert og svarer». Ingen D1-endring. **Ikke bekreftet av eieren.**
+**Live:** nr. 1–4 (PR #381), nr. 6 (#382), nr. 7 og 8 (#383), nr. 12 (#384), alle med grønn «Tester», «Workers Builds» og «Publisert og svarer». Ingen D1-endring. **Ikke bekreftet av eieren.**
 
 **Ikke testet:** telefon (service workeren på iPhone, «Ny versjon», strekkodeleseren med kamera), det røde merket live, og en ekte nattkopi etter omskrivingen (første kommer natt til 2026-12-23).
 
-**Venter på eieren:** se i Admin 2026-12-23 at merket «Nattkopien mangler» ikke vises. Slå på «Automatically delete head branches» i GitHub. Sjekklisten for telefonen ligger i prosjektet (Claude-dokument).
+**Venter på eieren:** se i Admin 2026-12-23 at merket «Nattkopien mangler» ikke vises. Slå på «Automatically delete head branches» i GitHub. Sjekklisten for telefonen er Claude-dokumentet «Sjekkliste for telefonen: Filmtip og Samler» (<https://claude.ai/artifact/FoXU9UZ72rKmRr8UQhhMFi>).
+
+**I Samler samme kveld:** nr. 5, 9, 10 og 11 (lister kan gjenopprettes, `app.js` og `worker.js` er delt, nummererte databaseendringer, brukerkopiene bare i R2), se sesjonsnotatet der. **Nr. 13 og 14:** sjekklisten over, og eieren slår selv på automatisk sletting av grener (290 grener 2026-12-22).
 
 **Lærdom:** en endring i `scripts/sjekk-publisert.mjs` kjøres mot den live siden allerede på pull requesten, så en sjekk av noe nytt må komme i en egen pull request etter at det nye er publisert. Gjenopprettingsprøven fant en feil ingen test hadde sett (kjøpeønsker manglet i «Gjenopprett…»).
 
