@@ -22,6 +22,8 @@ jobs:
         run: npm run typecheck
       - name: Tester
         run: npm test
+      - name: Nettlesertester (Chrome, mobil og bred skjerm)
+        run: timeout 300 npm run test:nettleser
       - name: Tailwind-filen er oppdatert (punkt 158)
         run: |
           npm run css
