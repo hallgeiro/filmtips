@@ -182,7 +182,15 @@ checkVersion();
 document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && checkVersion());
 window.addEventListener('focus', checkVersion);
 setInterval(checkVersion, 10 * 60 * 1000);
-$('#update-banner').addEventListener('click', () => location.reload());
+// Service worker (punkt 409): lagrer selve appen, så den starter raskt ved dårlig dekning. Se public/sw.js.
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+$('#update-banner').addEventListener('click', async () => {
+	try {
+		const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
+		if (reg) await reg.update();
+	} catch {}
+	location.reload();
+});
 
 /* ---------- Til toppen (punkt 164) ---------- */
 // Ønsket av eieren 2026-12-11: langt nede i Bibliotek (og alle andre lange lister) skal man raskt kunne komme til

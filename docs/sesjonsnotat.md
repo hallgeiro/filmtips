@@ -27,6 +27,8 @@ Eieren ba om en gjennomgang av Filmtip og Samler som for fiskeappen, og svarte �
 - **Nr. 3 (406):** kopien er målt til ca. 25 MB og bygges nå bolk for bolk. **Sjekk 2026-12-23 at nattkopien kom** (Admin: merket skal ikke vises).
 - **Nr. 4 (407):** strekkodeleseren ligger i `public/vendor/`, unpkg er ute av CSP. Ikke prøvd med kamera.
 - **Nr. 6 (408):** gjenopprettingsprøve mot prøvedatabase i full størrelse (`npm run prove:gjenoppretting`), grønn. Fant at kjøpeønsker ikke kunne velges i «Gjenopprett…»; rettet.
+- **Nr. 7 (409):** service worker (`public/sw.js`): appen lagres på enheten og starter fra lagret kopi når nettet er tregt; uten nett vises «Får ikke kontakt med Filmtip». **Ikke prøvd på iPhone.** Virker først andre gang appen åpnes etter publisering.
+- **Nr. 8 (410):** fem nye nettlesersteg (24 i alt).
 
 ## Nytt 2026-12-21: formatraden i andres bibliotek (punkt 399)
 
