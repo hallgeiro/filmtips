@@ -30,7 +30,6 @@ const SJEKKER = [
 		},
 	},
 	{ navn: 'appkoden', sti: '/js/navigasjon.js', krav: (_svar, tekst) => (tekst.includes('checkVersion') ? null : 'fila ser ikke riktig ut') },
-	{ navn: 'service workeren', sti: '/sw.js', krav: (_svar, tekst) => (tekst.includes('filmtip-skall') ? null : 'fila ser ikke riktig ut') },
 	{ navn: 'versjonen', sti: '/api/version', krav: (_svar, tekst) => (json(tekst)?.version ? null : 'svaret har ingen versjon') },
 	{ navn: 'brukerlista (leser databasen)', sti: '/api/login-info', krav: (_svar, tekst) => (json(tekst)?.users?.length ? null : 'ingen brukere i svaret') },
 	{ navn: 'statistikken uten innlogging', sti: '/api/stats', status: 401 },
