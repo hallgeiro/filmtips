@@ -4,7 +4,9 @@ Skrevet 2026-12-09, sist oppdatert ved slutten av økta 2026-12-17 (se «Oppsumm
 
 ## Nytt 2026-12-22: forslag fra fiskeappen
 
-**Live:** sjekk etter publisering (PR #374, punkt 400), kortere notat (PR #375, eldre stoff i [arkiv/](arkiv/sesjonsnotat-2026-12.md)) og feilfanger (PR #376, punkt 401). Tabellen `app_errors` ble laget i D1 før sammenslåing etter eierens ja. «Publisert og svarer» ble grønn. **Ikke testet:** telefon, feilmeldingen i en ekte nettleser og visningen «Feil i appen» på skjerm. **Ikke bekreftet av eieren.** **Står igjen av forslagene:** nattlig databasekopi for fiskeappen, nummererte databaseendringer og nettlesertester i Filmtip.
+**Live:** sjekk etter publisering (PR #374, punkt 400), kortere notat (PR #375, eldre stoff i [arkiv/](arkiv/sesjonsnotat-2026-12.md)) og feilfanger (PR #376, punkt 401). Tabellen `app_errors` ble laget i D1 før sammenslåing etter eierens ja. «Publisert og svarer» ble grønn. **Ikke testet:** telefon, feilmeldingen i en ekte nettleser og visningen «Feil i appen» på skjerm. **Ikke bekreftet av eieren.** Nattlig databasekopi for fiskeappen står i to do-listen der (karmoy PR #173).
+
+**Nettlesertester** (punkt 402, PR #378): slått sammen, kjører i «Tester». **Nummererte databaseendringer** (punkt 403): egen pull request, venter på eierens ja. Etter sammenslåing: sjekk at `schema_version` i D1 har `nr = 1`. **Lærdom:** `wrangler` finnes ikke lokalt i Claude sin økt; nettlesertesten kan prøves mot en falsk server med `FILMTIP_ADRESSE`.
 
 ## Nytt 2026-12-21: formatraden i andres bibliotek (punkt 399)
 
@@ -83,14 +85,14 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 
 - Skriver norsk (Europe/Oslo). Svar på norsk, kort og konkret, uten å gjenta hele historikken. Brukerens gjøremål punktvis.
 - **Har ikke terminal på jobb-PC-en.** Alt brukeren skal gjøre må kunne gjøres i nettleseren, i GitHub eller i Cloudflare-dashbordet. Publisering skjer bare via pull request som brukeren selv slår sammen (se [../CLAUDE.md](../CLAUDE.md)).
-- **Alt arbeid dokumenteres underveis i `.md`-filer i repoet. Oppdater dokumentasjonen i samme commit som endringen:** nytt punkt i kronologien i `ARBEIDSLOGG.md`, `schema.sql` ved databaseendring, og dette sesjonsnotatet ved slutten av en økt eller etter en større endring. Skriv aldri at noe er dokumentert eller gjort uten at det faktisk er gjort. Skriv «virker live» først når brukeren har bekreftet det.
+- **Alt arbeid dokumenteres underveis i `.md`-filer i repoet. Oppdater dokumentasjonen i samme commit som endringen:** nytt punkt i kronologien i `ARBEIDSLOGG.md`, `src/felles/skjema.ts` ved databaseendring, og dette sesjonsnotatet ved slutten av en økt eller etter en større endring. Skriv aldri at noe er dokumentert eller gjort uten at det faktisk er gjort. Skriv «virker live» først når brukeren har bekreftet det.
 - Foretrekker å velge mellom alternativer (spørsmål med valg) fremfor åpne spørsmål. Vis en plan før endringer i mange filer.
 - Test selv før push, og si ærlig hva som ikke er testet. Spør bare når noe ikke kan angres eller er uklart.
 
 ## Regler som gjelder hele tiden
 
-- Arbeid på en gren, aldri rett på `main`. Pull request mot `main`. Claude spør «Skal jeg slå sammen?», og slår bare sammen (`gh api -X PUT …/pulls/<n>/merge`) etter at brukeren har svart ja i chatten (bestemt 2026-12-09). Aldri før SQL er kjørt, og aldri push til `main`. Sjekk `gh api repos/hallgeiro/filmtips/pulls/<n> --jq .merged` før hver ny push.
-- Databaseendringer (D1) kjøres i remote-databasen *før* koden slås sammen, og `schema.sql` oppdateres i samme pull request.
+- Arbeid på en gren, aldri rett på `main`. Pull request mot `main`. Claude spør «Skal jeg slå sammen?», og slår bare sammen (`gh api -X PUT …/pulls/<n>/merge`) etter at brukeren har svart ja i chatten (bestemt 2026-12-09). Aldri push til `main`. Sjekk `gh api repos/hallgeiro/filmtips/pulls/<n> --jq .merged` før hver ny push.
+- Databaseendringer (D1) legges i `src/felles/skjema.ts`; Workeren kjører dem etter publisering (punkt 403). Spør alltid før en slik pull request slås sammen.
 - Hemmeligheter settes bare i Cloudflare (Runtime), aldri i koden. Repoet er offentlig.
 - Titler vises på engelsk automatisk (se «Status nå»). Lagre ikke egne titlerettelser i tabellene; vis-laget tar seg av det.
 - Ikke rør andre prosjekter på Cloudflare-kontoen (`cd-samling`, `vindusrekka`, `om-sorg`, `karmoy-fiskeapp`).

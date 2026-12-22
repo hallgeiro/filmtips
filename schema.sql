@@ -1,4 +1,5 @@
 -- Kjør: npm run db:setup (lokalt)  |  npm run db:setup:remote (produksjon)
+-- Utgangspunktet fra før nummererte databaseendringer (punkt 403). Endres ikke mer: nye endringer legges i src/felles/skjema.ts.
 CREATE TABLE IF NOT EXISTS recommendations (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   tmdb_id     INTEGER NOT NULL,
