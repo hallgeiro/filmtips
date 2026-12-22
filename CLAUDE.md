@@ -14,7 +14,7 @@ Live: <https://filmtip.fun> (fra punkt 214; appen heter «Filmtip» for brukerne
 Samme regler som i `hallgeiro/om-sorg`. Eieren ønsker dette hver gang:
 
 - **Dokumenter underveis, i samme commit som endringen:** nytt punkt i kronologien i
-  `ARBEIDSLOGG.md`, `schema.sql` ved databaseendring, og `docs/sesjonsnotat.md` etter en større
+  `ARBEIDSLOGG.md`, `src/felles/skjema.ts` ved databaseendring, og `docs/sesjonsnotat.md` etter en større
   endring og alltid ved slutten av en økt («Status nå», «Hva som ikke er testet», «Bestemt for
   neste økt», «Lærdom»).
 - **Oppsummering ved hver pause og slutt på økta (eieren 2026-12-15, «gjør dette alltid»):** skriv
@@ -41,18 +41,19 @@ aldri med `wrangler deploy` selv. Foreslå det heller ikke.
 3. Si fra til eieren, med lenke, og spør «Skal jeg slå sammen?». **Først når eieren svarer ja i
    chatten** slår Claude sammen med
    `gh api -X PUT repos/hallgeiro/filmtips/pulls/<n>/merge -f merge_method=merge` og går til
-   punkt 5. Aldri uten ja, aldri før en nødvendig D1-endring er kjørt, og Claude pusher aldri
+   punkt 5. Aldri uten ja, og Claude pusher aldri
    direkte til `main`. Eieren kan fortsatt trykke «Merge pull request» selv.
 4. Cloudflare Workers Builds publiserer automatisk når `main` endres.
 5. Etter sammenslåing: sjekk at siden er live, f.eks. en endret fil på
    <https://filmtips.hallgeirolsen.com> med `?sjekk=<tall>` bak adressen for å komme rundt
    hurtigbufring. Byggestatus står i GitHub-sjekken «Workers Builds».
 
-**Databaseendringer (D1) trenger et ekstra steg.** Nye tabeller, kolonner og ombygginger må
-kjøres i den eksterne D1-databasen `filmtips` *før* koden som bruker dem slås sammen, ellers
-feiler appen. Eieren har ikke terminal, så Claude gir SQL-en klar til å limes inn i
-D1-konsollen i Cloudflare-dashbordet (Storage & databases → D1 → filmtips → Console), sier
-tydelig at den må kjøres først, og oppdaterer `schema.sql` i samme pull request.
+**Databaseendringer (D1) kjører Workeren selv (punkt 403).** Legg en ny liste med SQL-setninger nederst i
+`ENDRINGER` i `src/felles/skjema.ts` og fingeravtrykket i `test/skjema.test.ts`. Endre aldri en publisert endring,
+og ikke `schema.sql`. Endringen kjøres ved første forespørsel etter publisering, så eieren trenger ikke lime inn SQL.
+Sammenslåingen er derfor det som endrer databasen: **spør alltid før du slår sammen en slik pull request**, si hva
+SQL-en gjør, og si fra om den sletter eller skriver om data (da: sikkerhetskopi først). Nye tabeller med brukerdata
+skal også inn i `BACKUP_TABLES` i `src/ruter/sikkerhetskopi.ts`.
 **Fast regel (eieren 2026-12-11, utvidet 2026-12-15):** En pull request som *bare* endrer dokumentasjon
 (`.md`-filer) kan Claude slå sammen uten å spørre. **Fra 2026-12-15** kan Claude også slå sammen kodeendringer
 uten å spørre når testene er grønne og pull requesten ikke endrer D1. Spør fortsatt (punkt 3) når pull

@@ -13,6 +13,7 @@ import { kreverInnlogging, lastBrukere } from './felles/tilgang'
 import { omradeSperre, utenBibliotek } from './felles/omrader'
 import { engelskeTitler } from './felles/titler'
 import type { Bindings } from './felles/typer'
+import { skjemaKlart } from './felles/skjema'
 import apne from './ruter/apne'
 import chat from './ruter/chat'
 import innlogging from './ruter/innlogging'
@@ -50,6 +51,12 @@ app.use('/api/*', async (c, next) => {
 	c.res.headers.set('X-Frame-Options', 'DENY')
 	c.res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
 	c.res.headers.set('Content-Security-Policy', "default-src 'none'; img-src 'self'; frame-ancestors 'none'")
+})
+
+// Databasen oppgraderes før første forespørsel leser den (punkt 403)
+app.use('/api/*', async (c, next) => {
+	await skjemaKlart(c.env.DB)
+	await next()
 })
 
 // Brukere lagt til i appen (punkt 268) leses før alle ruter, også innloggingen
@@ -101,10 +108,12 @@ export default {
 	// strømmekatalogene hver time 53 0-5 * * * (punkt 393)
 	scheduled: (event: ScheduledEvent, env: Bindings, ctx: ExecutionContext) =>
 		ctx.waitUntil(
-			event.cron === IMDB_CRON
-				? nightlyImdb(env)
-				: event.cron === STREAM_CRON
-					? nightlyStream(env).then((r) => console.log('Stream-natt', r), (e) => console.error('Stream-natt', e))
-					: nightlyBackup(env),
+			skjemaKlart(env.DB).then(() =>
+				event.cron === IMDB_CRON
+					? nightlyImdb(env)
+					: event.cron === STREAM_CRON
+						? nightlyStream(env).then((r) => console.log('Stream-natt', r), (e) => console.error('Stream-natt', e))
+						: nightlyBackup(env),
+			),
 		),
 }
