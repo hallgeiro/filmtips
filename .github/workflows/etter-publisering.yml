@@ -1,0 +1,34 @@
+# Sjekker den publiserte appen etter hver sammenslåing til main (idé fra Karmøy-fiskeappen, 2026-12-22).
+# Venter til Cloudflare har bygget commiten, og spør så siden og API-et (scripts/sjekk-publisert.mjs).
+# Resultatet vises som sjekken «Publisert og svarer» på commiten i main. Jobben leser bare.
+# På en pull request som endrer skriptet eller denne fila, kjøres bare spørringene mot siden slik den er nå.
+name: Etter publisering
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - scripts/sjekk-publisert.mjs
+      - .github/workflows/etter-publisering.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  checks: read
+# Kommer det en ny sammenslåing mens denne venter, er det den nye som skal sjekkes
+concurrency:
+  group: etter-publisering-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  publisert:
+    name: Publisert og svarer
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Den publiserte appen svarer
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/sjekk-publisert.mjs ${{ github.event_name == 'pull_request' && '--uten-bygg' || '' }}
