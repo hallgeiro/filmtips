@@ -1,57 +1,45 @@
-# Forslag til design og navigering (gjennomgang 15.12.2026)
+# Designgjennomgang 22.12.2026: Filmtip og Samler
 
-Claude gikk gjennom **filmtip.fun** og **samler.fun** i en ekte nettleser (Chromium) 15.12.2026, innlogget som
-testbrukeren «Hallgeir Test», på PC-bredde (1280 px) og iPhone-bredde (iPhone 13, 390 px). Bare sett og klikket;
-ingen data endret utover at testbrukeren fikk satt PIN i Filmtip ved første innlogging. Admin ble ikke åpnet.
-Samme fil ligger i begge repoene (`docs/designforslag.md`).
+Hallgeir ba om en gjennomgang som for fiskeappen, med ønske om et moderne uttrykk «men ikke på bekostning av
+konsistens og funksjonalitet». Samme fil ligger i begge repoene. **Ingenting her er bygget.** Hallgeir velger numre;
+de valgte bygges i rekkefølge med bilder før og etter før noe legges ut. Forrige gjennomgang (15.12, F1–F10 og S1–S6,
+alt bygget unntatt S4) ligger i [arkiv/designforslag-2026-12-15.md](arkiv/designforslag-2026-12-15.md).
 
-**Ingenting her er bygget.** Hallgeir velger hva som skal gjøres. Størrelse: liten = under en time,
-middels = noen timer, stor = en hel økt.
+**Slik er det målt:** lokal kopi av `main` i begge appene (Filmtip commit 34c0550 med 14 testfilmer og ekte
+TMDB-plakater, Samler commit 3ee82d0 med testdataene fra nettlesertesten), Playwright/Chromium i iPhone-bredde
+(390 × 844) og PC-bredde (1280), lyst og mørkt, alle hovedfanene. Tellingene er gjort med `getComputedStyle` på alt
+som er synlig. **Ikke sett:** ekte iPhone/Safari, live-data, filmvinduet i Filmtip (trenger TMDB) og albumsiden i
+Samler. Bilder: prosjektmappen `designgjennomgang-2026-12-22/`. Størrelse: liten = under en time, middels = noen
+timer, stor = en hel økt.
 
-**Begrensninger:** sett i Chromium med iPhone-mål, ikke på ekte iPhone/Safari. Testbrukeren i Samler har bare
-ett album, så Bibliotek ble sett via «Andres bibliotek» (Hallgeir, 2334 album). Stream og trailer-avspilling
-ble ikke prøvd.
+## De fem som merkes mest på iPhone
 
-## Filmtip
+| # | Hva | Målt nå | Forslag | Størrelse |
+|---|---|---|---|---|
+| 1 | **Bibliotek: innholdet starter for langt ned** (begge) | Første plakat 552 px ned av 844 i Filmtip, første cover 477 px i Samler; to tredjedeler av skjermen er valg og knapper | Én verktøylinje (søk + ikonknapper for filter, sortering og visning), biblioteksvelgeren som overskrift («Mitt bibliotek ▾ · 14»), «Legg til» som rund +-knapp nede til høyre, vedlikehold (Kryssjekk, Fyll inn, Last ned) i en ⋯-meny. Mål: første plakat under 250 px | middels |
+| 2 | **Trykkflater under 44 px** (begge) | Filmtip: Søk-valgene 28 px, filterbrikkene i Lister ca. 24 px, «Mine lister/Referanselister» 32 px, «Rett» på plakat 24 px, Kryssjekk/Fyll inn 34 px. Samler: Velg 36, Cover/Liste 36, Mine lister 38, Importer/Eksporter 38 | Minst 44 px trykkflate overalt (brikken kan se lik ut, men får usynlig margin) | liten |
+| 3 | **Samme slags valg ser ulikt ut** (begge) | 6–16 ulike knappeutseender per side i Filmtip (Lister: 16), 4–9 i Samler; mål er 3. «Velg én av flere» har fem utseender: firkantede faner (Filmtip Lister), piller (Søk), understrek (Statistikk), sammenhengende med rette hjørner (Samler Liste/Kort/Bilder) og piller (Samler Cover/Liste) | Ett felles sett i begge: hovedknapp, sekundærknapp, tekstlenke, én segmentvelger (grå skinne med hvit markør som glir, som i iOS) og én brikke | middels |
+| 4 | **Mørkt: hovedknappen har to farger** (Filmtip, litt i Samler) | Filmtip: «Legg til film» og «Ny liste» grønne, «Ny filmkveld» og «Ditt filmår» gule. Samler: gul overalt, men valgt «Kort»/«Cover» er hvit mens andre valgte er gule | Gul hovedknapp og gul valgt-markør overalt i mørkt, slik profilen sier | liten |
+| 5 | **Valgt fane nederst er svak** (begge) | Bare fet tekst og mørkere grønt (#4a5a3a mot grå #71717a) i 12 px. På PC: seks like brede faner i Filmtip, venstrestilte i Samler | Myk pille bak ikonet på valgt fane (som iOS 26 og Material 3) og fanelinje i halvgjennomsiktig glass. Samme fanerad på PC i begge | liten |
 
-| # | Hva | Hvorfor | Størrelse |
-|---|---|---|---|
-| F1 | **Regissørlenken i lister og rutenett åpner filmen på mobil** (bare i filmvinduet er regissøren en lenke), eller blir en egen liten knapp med god avstand | Hallgeir treffer ofte regissøren når han vil åpne filmen. Lenken er 17 px høy og står rett under tittelen, midt i raden. | liten |
-| F2 | **Filmkveld-banneret krympes til én linje** («Filmkveld lør 19.12 · Svar →») på alle faner unntatt Filmkveld | På iPhone tar det ca. en firedel av skjermen på hver fane, også i Bibliotek og Lister. | liten |
-| F3 | **Handlingene i filmvinduet flyttes opp**: Sett · Vil se · Din karakter · Legg i liste rett under tittelen/plakaten; trailer og medvirkende under | I dag må man forbi trailer, regi, foto, manus og fem skuespillere før «Jeg har sett denne» og stjernene. | liten–middels |
-| F4 | **Filterpanel i Bibliotek på mobil**: søkefelt + sortering synlig, resten (format, tiår, sjanger, regissør, karakter, språk, tagg) bak én knapp «Filter (2)», med valgte filtre som små brikker | Ca. tolv kontroller står over første film; på iPhone ser man ingen filmer før man ruller. | middels |
-| F5 | **Filmkveld-fanen: kommende kvelder først**, «+ Ny filmkveld» som knapp som åpner skjemaet | Skjemaet for ny kveld står øverst; kvelden man skal svare på kommer under. | liten |
-| F6 | **Profilmeny i toppen** (rund knapp med initialer): navn, Admin, Mørkt utseende, Hjelp, Bytt PIN, Logg ut. Samme i Samler | På iPhone brytes «Logg ut» på to linjer og navnevelgeren tar halve bredden. Innstillinger ligger også nederst på Søk-siden. | liten–middels |
-| F7 | **Søk: filmtreff før personer** når søket treffer en tittel | «alien» viser to ukjente personer før filmen Alien. | liten |
-| F8 | **Bredere side på PC** (ca. 1100–1200 px), 5–6 plakater per rad | Appen er 768 px bred på en 1280 px skjerm; tre store plakater per rad gir mye rulling. | liten–middels |
-| F9 | **Filterraden i Søk (Filmer, TV-serier, Sjanger, Tagg, IMDb) kuttes på iPhone**: kortere etiketter, eller vis at raden kan rulles | «IMDb» er skjult til høyre uten at det synes. | liten |
-| F10 | Teknisk: innholdsreglene (CSP) stopper Cloudflare Web Analytics, så hver side gir en feil i konsollen | Slå av Web Analytics for domenet i Cloudflare, eller tillat skriptet i CSP. Ingen synlig feil for brukerne. | liten |
+## Resten
 
-## Samler
-
-| # | Hva | Hvorfor | Størrelse |
-|---|---|---|---|
-| S1 | **Vedlikeholdsknappene ut av Bibliotek** («Fyll ut cover og spor», «Hent beskrivelser», «Finn duplikater») og inn i profilmenyen/admin-linjen | De står øverst over albumene og skyver samlingen ned, men brukes sjelden. | liten |
-| S2 | **Søk «Prince»: Princes egne album først** når første artist er eksakt treff; mindre knapper (ikon «+» og «♡») per treff | Album-delen viser «Peter Prince», «Spinach Prince», «BEST-PRINCE» osv. Hver rad har to store knapper, så lista blir lang og det er lett å trykke «Legg til» ved et uhell. | liten–middels |
-| S3 | **Lik bredde på alle faner på PC**, søkefeltet i Bibliotek og Ønskeliste i vanlig høyde, større cover | Søk og Ønskeliste er smale, Bibliotek bred, så siden hopper ved fanebytte. Søkefeltet er dobbelt så høyt som menyene ved siden av. | liten |
-| S4 | **Andres bibliotek som eget Bibliotek i lesemodus** (cover, sortering, mapper, sjanger) | I dag en enkel liste uten sortering, mapper eller coverrutenett. | middels |
-| S5 | **Albumsiden**: artistnavnet må se ut som en lenke, og toppen kan vise artist i stedet for bare «Album» | Artisten står i grått og ser ikke klikkbar ut. | liten |
-| S6 | **Profilmeny som F6**: Mørkt utseende, Importer, Eksporter, Bytt PIN og Discogs-teksten flyttes fra Søk-siden | Søk-siden blir ren, og appene blir like. | liten–middels |
-
-## Felles for begge (profilregelen)
-
-- F6/S6 (profilmeny) bør bygges likt i begge appene samtidig. Det samme gjelder et felles filterpanel (F4 og Samlers Bibliotek/Ønskeliste, som har samme problem med mange kontroller over innholdet).
-- Begge viser «Admin»-knappen også for testbrukeren. Kan skjules for brukere som ikke er admin, eller ligge i profilmenyen.
+| # | Hva | Målt nå | Forslag | Størrelse |
+|---|---|---|---|---|
+| 6 | Skriftstørrelser | Samler 8–10 per side (13,6 / 14,08 / 14,4 / 14,72 / 15,2 px …, fordi størrelsene er i em); Filmtip 3–4 på mobil, 7 på PC | Fast skala 12 · 14 · 16 · 20 · 28 px i begge | liten–middels |
+| 7 | Hjørneradier | Filmtip opptil 6 (pille, 12, 8, 6, 4, 3), Samler 4 (pille, 12, 10, 8); hovedknappen 8 px i Filmtip og 10 px i Samler | Tre: pille for brikker og valg, 12 px for knapper, felt og kort, 0 for plakater og cover | liten |
+| 8 | Minste tekst | Formatmerkene i Bibliotek på PC 7 og 10 px («4K UHD»), Statistikk 11 px, Samler 11,5 px | Minst 12 px | liten |
+| 9 | Tomme sider | Filmtip Statistikk: ti ruter med 0 for ny bruker. Samler Statistikk: «– betalt», «– verdi nå». Samler Lister: bare «Ingen lister her.» | Kort oppfordring med knapp, slik Ønskelisten i Samler alt gjør | liten |
+| 10 | Tekstvegger | Samler Søk: 7 linjer Discogs-tekst på iPhone. Filmtip: TMDB-teksten nederst på alle faner, forklaringsavsnitt i Statistikk | Én kort linje, resten under «Om» i Hjelp; forklaringer bak et (i) | liten |
+| 11 | Samler Bibliotek på PC | Søkefeltet en tredjedel bredt, valgene i to kolonner med tomrom til venstre, visningsvalget midt på | Én rad som i Filmtip | liten |
+| 12 | Tegn brukt som ikoner | Ingen emoji funnet, men ▾ ✓ ✕ står som tekst ved Lucide-ikoner (Sjanger ▾, ✓ Filmer, ✕ i banneret, Importer ▾) | Lucide `chevron-down`, `check`, `x` | liten |
+| 13 | Moderne: store sidetitler | Ingen sidetittel; bare logoen viser hvor man er | Fet 28 px tittel («Bibliotek», «Lister») som krymper inn i topplinjen ved rulling, som i iOS-apper | liten–middels |
+| 14 | Moderne: myke overganger | Vinduer og faner bytter brått, tomme grå flater mens bilder lastes | Film-/albumvinduet glir opp fra plakaten (View Transitions), grå «skjelett»-plakater mens bilder lastes, ingen bevegelse når «Reduser bevegelse» er på | middels |
+| 15 | «Hva skal vi se/høre?» ulikt plassert | Samler: stort kort på Søk og terning i toppen. Filmtip: knapp i Bibliotek | Samme plass i begge (terningen i toppen) | liten |
 
 ## Anbefalt rekkefølge
 
-1. **F1, F2, F5, S1** (små, merkes hver dag på iPhone; én PR per app).
-2. **F3 og S2** (raskere til det man vil gjøre).
-3. **F6/S6 profilmeny i begge** (vis skisse først).
-4. **F4 filterpanel**, deretter **F8/S3** (PC-bredde) og **S4**.
-
-## Gjentakelse
-
-Det fantes ingen ferdig skill for dette. Gjennomgangen ble gjort med Playwright i skyøkta (vertene `filmtip.fun`,
-`samler.fun` og `image.tmdb.org` er lagt til i miljøets nettverksliste 15.12.2026), og kan gjentas på samme måte
-etter større endringer.
+1. **4, 2, 5, 12** (små, merkes hver dag; én PR per app).
+2. **3 og 7** sammen (felles knapp- og valgsett, beskrevet i `docs/profil.md`).
+3. **1** (Bibliotek), vis skisse først.
+4. **6, 8, 9, 10, 11, 15**, så **13 og 14** til slutt.
