@@ -2,11 +2,21 @@
 
 Skrevet 2026-12-09, sist oppdatert ved slutten av økta 2026-12-17 (se «Oppsummering 2026-12-17» øverst); før det 2026-12-15 (punkt 268–333, PR #251–297: Hjelp-side, Stream, Søk med sjanger/tagg/IMDb, 14 felles sjangre, referanselister, IMDb-karakterer, admin-passord). Les «Oppsummering 2026-12-15» rett under «Start her» først. Eieren tok pause her. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
 
-## Nytt 2026-12-22: forslag fra fiskeappen
+## Start her neste sesjon: Oppsummering 2026-12-22 (punkt 399–403, PR #372–#379)
 
-**Live:** sjekk etter publisering (PR #374, punkt 400), kortere notat (PR #375, eldre stoff i [arkiv/](arkiv/sesjonsnotat-2026-12.md)) og feilfanger (PR #376, punkt 401). Tabellen `app_errors` ble laget i D1 før sammenslåing etter eierens ja. «Publisert og svarer» ble grønn. **Ikke testet:** telefon, feilmeldingen i en ekte nettleser og visningen «Feil i appen» på skjerm. **Ikke bekreftet av eieren.** Nattlig databasekopi for fiskeappen står i to do-listen der (karmoy PR #173).
+**Live:**
+- Formatraden i andres bibliotek (punkt 399, PR #372), bekreftet av eieren 2026-12-21.
+- Sjekk etter publisering (400, PR #374), kortere notat (PR #375), feilfanger (401, PR #376; tabellen `app_errors` laget i D1 etter eierens ja).
+- Nettlesertester i «Tester» (402, PR #378).
+- Nummererte databaseendringer (403, PR #379, slått sammen etter eierens ja). Sjekket i D1: `schema_version.nr = 1`, 7378 filmer i biblioteket. «Publisert og svarer» grønn.
 
-**Nettlesertester** (punkt 402, PR #378): slått sammen, kjører i «Tester». **Nummererte databaseendringer** (punkt 403): egen pull request, venter på eierens ja. Etter sammenslåing: sjekk at `schema_version` i D1 har `nr = 1`. **Lærdom:** `wrangler` finnes ikke lokalt i Claude sin økt; nettlesertesten kan prøves mot en falsk server med `FILMTIP_ADRESSE`.
+**Ikke testet:** telefon, feilmeldingen i en ekte nettleser og visningen «Feil i appen» på skjerm (begge er dekket av nettlesertesten, ikke sett av eieren).
+
+**Venter på eieren:** ingenting som haster. Se gjerne på «Feil i appen» (admin) når det passer.
+
+**Neste steg:** ingen åpne pull requests i Filmtip etter denne. Nattlig databasekopi og hjelpeside for fiskeappen står i to do-listen der.
+
+**Lærdom:** `wrangler` finnes ikke lokalt i Claude sin økt; nettlesertesten kan prøves mot en falsk server med `FILMTIP_ADRESSE`. Databaseendringer skjer nå ved sammenslåing, så spør før.
 
 ## Nytt 2026-12-21: formatraden i andres bibliotek (punkt 399)
 
@@ -48,32 +58,6 @@ Stream var treg første gang den ble åpnet hver dag, fordi alle 15 valgte katal
 **Også 2026-12-17:** formatmerkene (Blu-ray, DVD, Fil) ser ut som 4K-merket (punkt 394, PR #361) og medvirkende står rett under plakaten i filmvinduet (punkt 395, PR #362). Begge slått sammen etter eierens ja, «Tester» og «Workers Builds» grønne. Ikke bekreftet live av eieren.
 
 **Også 2026-12-17 (punkt 396):** filmvinduet etter skisse A (svarte merker, like knapper i to kolonner, liten lukket Utgaver-linje med forsider) og mindre lysegrønt i lyst utseende. Slått sammen (PR #364) etter eierens ja, «Tester» og «Workers Builds» grønne; ikke bekreftet live. **Samler bør følge etter** (profilregelen); spør eieren.
-
-## Start her neste sesjon: Oppsummering 2026-12-15 kveld (punkt 377–390, PR #330–356, utgaver og butikklenker)
-
-Eieren avsluttet for dagen 2026-12-15 ca. kl. 21.50. Les dette først, så «Start her neste sesjon» i [arkivet](arkiv/sesjonsnotat-2026-12.md) for resten.
-
-**Live i dag (alt slått sammen og sjekket på filmtip.fun):**
-- Box set som egen enhet og info-felt (PR #330, #334; D1-kolonnene laget etter eierens ja).
-- Radiance: import av hele katalogen (145 utgaver, 16 nye filmer), tagger med underlabels, henting av tekst og forsider (PR #342–#345, #349, #354). **Alle 178 Radiance-utgaver har nå tekst** (sjekket i D1 kl. 21.51: 0 tomme).
-- «Utgave fra butikklenke» under Importer ▾, «Hent fra lenke» på hver utgave og i box set-vinduet (PR #346, #348).
-- Blu-ray.com tolkes ryddig: label, år, dato, Bilde og lyd, plater, region, handling, ekstramateriale med plateoverskrifter, omslag Front/Back/Slip/Slipback (PR #350, #351).
-- Ekstramateriale vises med «mer»-knapp på lange punkter (PR #350). Kilde-lenker i egen nedtrekksmeny «Kilde» (PR #353).
-- «Hent fra lenke» legger til bildetyper utgaven mangler, så tekst fra én butikk (Orbit DVD) kan kombineres med omslag fra blu-ray.com (PR #352).
-- «Hent fra butikkene (alle)» prøver på nytt og hopper over ved feil (PR #354).
-- Box set viser filmenes årsspenn og «utgitt <år>»; Arrow gir utgivelsesdato; flere år blir spenn (PR #355, #356).
-
-**Bekreftet av eieren:** blu-ray.com-hentingen og Kilde-nedtrekket («Dette virker»), Orbit-teksten er bra, Arrow-henting for A Better Tomorrow «ble bra».
-
-**Dataretting i D1 i dag (ikke skjema):** Mulholland StudioCanal-utgaven (id 1) ryddet; box set 22, 174, 175, 176, 195 fikk årsspenn (195 også utgivelsesdato); box set «V-Cinema Essentials: Bullets & Betrayal» lagt inn (utgave 198, filmene 114–122 knyttet til, utgiver Arrow Films). Tekst og bilder til V-Cinema hentes når eieren åpner box setet.
-
-**Ikke testet:** Orbit DVD fra her (vertsnavnet er ikke i nettverkslisten, men eieren sier teksten ble bra). Overstyringen av ett årstall for box set har ingen egen enhetstest. Diabolik og criterion.com blokkerer automatisk henting; Zavvi svarer ikke herfra.
-
-**Venter på eieren:** åpne V-Cinema-box setet én gang så tekst og bilder hentes; slette eventuelle feile bilder på Mulholland StudioCanal med ✕.
-
-**Neste steg (forslag):** ingen åpne pull requests. Mulige forbedringer: egen tolkning for Orbit DVD hvis teksten blir rotete; Arrow-år «1989 1990 …» er rettet for nye hentinger.
-
-**Lærdom:** blu-ray.com-søk er stengt for roboter («noindex»), bruk websøk for å finne riktig utgave-id. Sidene deler «| år | min» på egne linjer i `pageLines`, så les undertittelen linje for linje. Lange hentinger fra klienten må tåle at enkeltkall feiler.
 
 ## Hva prosjektet er
 
@@ -313,7 +297,7 @@ Skrevet ved slutten av femte økt 2026-12-11, oppdatert ved pausen 2026-12-15 (e
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtip.fun (appen heter «Filmtip» for brukerne, punkt 214; gammel adresse https://filmtips.hallgeirolsen.com virker fortsatt).
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–334). Les «Oppsummering 2026-12-15» øverst i sesjonsnotatet. Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–403). Les «Oppsummering 2026-12-22» øverst i sesjonsnotatet. Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
 2. Sjekk hvilke pull requests som står åpne (gh api repos/hallgeiro/filmtips/pulls). Ved pausen 2026-12-15 var alle slått sammen (siste PR #297 og dokumentasjons-PR-en etter den).
 3. Følg «Start her neste sesjon» øverst i sesjonsnotatet først. Høyst to oppgaver (tråder) samtidig. Vis to-do-listen for Filmtip og Samler fra «Bestemt for neste økt» (strekkodeleseren står øverst, og gjelder begge appene) og spør hva som er viktigst. Feile TMDB-treff og TV-titlene retter jeg selv.
 

@@ -2,6 +2,32 @@
 
 Flyttet uendret fra [../sesjonsnotat.md](../sesjonsnotat.md) 2026-12-22. Lenker i teksten er skrevet ut fra `docs/`.
 
+## Start her neste sesjon: Oppsummering 2026-12-15 kveld (punkt 377–390, PR #330–356, utgaver og butikklenker)
+
+Eieren avsluttet for dagen 2026-12-15 ca. kl. 21.50. Les dette først, så «Start her neste sesjon» i [arkivet](sesjonsnotat-2026-12.md) for resten.
+
+**Live i dag (alt slått sammen og sjekket på filmtip.fun):**
+- Box set som egen enhet og info-felt (PR #330, #334; D1-kolonnene laget etter eierens ja).
+- Radiance: import av hele katalogen (145 utgaver, 16 nye filmer), tagger med underlabels, henting av tekst og forsider (PR #342–#345, #349, #354). **Alle 178 Radiance-utgaver har nå tekst** (sjekket i D1 kl. 21.51: 0 tomme).
+- «Utgave fra butikklenke» under Importer ▾, «Hent fra lenke» på hver utgave og i box set-vinduet (PR #346, #348).
+- Blu-ray.com tolkes ryddig: label, år, dato, Bilde og lyd, plater, region, handling, ekstramateriale med plateoverskrifter, omslag Front/Back/Slip/Slipback (PR #350, #351).
+- Ekstramateriale vises med «mer»-knapp på lange punkter (PR #350). Kilde-lenker i egen nedtrekksmeny «Kilde» (PR #353).
+- «Hent fra lenke» legger til bildetyper utgaven mangler, så tekst fra én butikk (Orbit DVD) kan kombineres med omslag fra blu-ray.com (PR #352).
+- «Hent fra butikkene (alle)» prøver på nytt og hopper over ved feil (PR #354).
+- Box set viser filmenes årsspenn og «utgitt <år>»; Arrow gir utgivelsesdato; flere år blir spenn (PR #355, #356).
+
+**Bekreftet av eieren:** blu-ray.com-hentingen og Kilde-nedtrekket («Dette virker»), Orbit-teksten er bra, Arrow-henting for A Better Tomorrow «ble bra».
+
+**Dataretting i D1 i dag (ikke skjema):** Mulholland StudioCanal-utgaven (id 1) ryddet; box set 22, 174, 175, 176, 195 fikk årsspenn (195 også utgivelsesdato); box set «V-Cinema Essentials: Bullets & Betrayal» lagt inn (utgave 198, filmene 114–122 knyttet til, utgiver Arrow Films). Tekst og bilder til V-Cinema hentes når eieren åpner box setet.
+
+**Ikke testet:** Orbit DVD fra her (vertsnavnet er ikke i nettverkslisten, men eieren sier teksten ble bra). Overstyringen av ett årstall for box set har ingen egen enhetstest. Diabolik og criterion.com blokkerer automatisk henting; Zavvi svarer ikke herfra.
+
+**Venter på eieren:** åpne V-Cinema-box setet én gang så tekst og bilder hentes; slette eventuelle feile bilder på Mulholland StudioCanal med ✕.
+
+**Neste steg (forslag):** ingen åpne pull requests. Mulige forbedringer: egen tolkning for Orbit DVD hvis teksten blir rotete; Arrow-år «1989 1990 …» er rettet for nye hentinger.
+
+**Lærdom:** blu-ray.com-søk er stengt for roboter («noindex»), bruk websøk for å finne riktig utgave-id. Sidene deler «| år | min» på egne linjer i `pageLines`, så les undertittelen linje for linje. Lange hentinger fra klienten må tåle at enkeltkall feiler.
+
 ## Uavhengig av Cloudflare (punkt 369, 15.12.2026, bare vurdering)
 
 Eieren vil kunne flytte appene til en annen vert. Vurdering og plan i [portabilitet.md](portabilitet.md) (samme i Samler). Eieren valgte steg 1 (punkt 371): chatmeldingene og årsmålene er med i sikkerhetskopien, «Gjenopprett» viser alle tabellene, og et skript på Droplet-en (i `hallgeiro/cd-samling`, `proxy/kopi/`) henter kopiene og bildene ut av Cloudflare hver natt og lager `filmtip.db`. **Satt opp og virker** (eieren 2026-12-15 kl. 18.59: «Det virket»): Droplet-en henter `filmtips-backup` hver natt kl. 05:30 UTC og lager `/var/lib/kopi/filmtip/filmtip.db`. Oppskrift og sjekk i `docs/kopi-utenfor-cloudflare.md` i cd-samling. Steg 2 (plattformlag, Node/Docker) og steg 3 (flyttedagen) er parkert med ferdig oppskrift i portabilitet.md (punkt 373): eieren sier «Bygg steg 2 i portabilitet.md» når han vil flytte.
