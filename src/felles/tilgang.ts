@@ -8,7 +8,6 @@ export const IDENTITY_COOKIE = 'filmtips_user'
 export const ADMIN_LABEL = 'filmtips-admin-v3'
 // Admin-økten varer 7 dager og gjelder bare for navnet som skrev passordet (punkt 325, eierens valg 2026-12-15)
 export const ADMIN_MAX_AGE = 60 * 60 * 24 * 7
-export const COOKIE_MAX_AGE = 60 * 60 * 24 * 90 // 90 dager
 export const enc = new TextEncoder()
 
 /* ---------- Passord / økt ---------- */

@@ -2,6 +2,47 @@
 
 Flyttet uendret fra [../sesjonsnotat.md](../sesjonsnotat.md) 2026-12-22. Lenker i teksten er skrevet ut fra `docs/`.
 
+## Start her neste sesjon: Oppsummering 2026-12-17 (punkt 393–398, PR #359–#368)
+
+Eieren avsluttet for dagen 2026-12-17. Les dette først, så «Oppsummering 2026-12-15 kveld» lenger ned.
+
+**Live i dag (slått sammen etter eierens ja, «Tester» og «Workers Builds» grønne):**
+- Stream fornyes om natten (nattjobb `53 0-5 * * *` UTC, 600 sider per kjøring), nettleseren henter bare kataloger over tre døgn, og lista blir stående mens noe hentes (punkt 393, PR #359).
+- Alle formatmerker ser ut som 4K-merket (punkt 394, PR #361).
+- Medvirkende rett under plakaten i filmvinduet (punkt 395, PR #362).
+- Filmvinduet etter skisse A: svarte merker, like knapper i to kolonner, liten lukket Utgaver-linje med forsider, mindre lysegrønt i lyst utseende (punkt 396, PR #364).
+- IMDb-merket beholder gul farge overalt (punkt 397, PR #367).
+- Designprofilen er felles med Samler: `docs/profil.md` (PR #366), Samler fulgte etter (cd-samling #87, #88).
+
+**Bekreftet av eieren:** Stream gikk raskt igjen etter at katalogene var hentet («Det går raskt nå»).
+
+**Ikke testet live:** ingen av endringene er sett på filmtip.fun fra økta (vertsnavnet er ikke tillatt i nettverket); testet med Playwright og falskt API. Nattjobben har ikke kjørt ennå.
+
+**Venter på eieren:**
+- Si ja til PR #368 (hjelp.html med dagens endringer).
+- Se på filmvinduet og Utgaver-linjen på mobil, og si fra om Stream er rask første gang i morgen.
+
+**Neste steg:** en planlagt påminnelse 2026-12-18 kl. 07:34 sjekker i D1 at `stream_progress.finished_at` er fra natten (00:53–05:53 UTC) og at ingen er NULL, og melder fra til eieren.
+
+**To-do:**
+- [x] Stream rask igjen (393)
+- [x] Like formatmerker, medvirkende under plakaten, enhetlig filmvindu (394–396)
+- [x] IMDb gul overalt (397), Samler følger profilen
+- [x] Sjekk nattjobben 18.12 morgen (22 fornyet, 15 under 20 t gamle, ingen uferdige)
+- [x] Hjelp-siden (PR #368) slått sammen etter ja
+
+## Nytt 2026-12-21: formatraden i andres bibliotek (punkt 399)
+
+Når man byttet til en annens bibliotek, viste formatraden (4K UHD, Blu-ray, DVD, Fil) fortsatt tallene fra det forrige biblioteket, så knappene så ut til å ikke virke. Rettet i `loadFormatCounts` (biblioteket er nå med i nøkkelen). Ingen D1-endring. Live (PR #372), **bekreftet av eieren 2026-12-21** («Testet, virker nå»). Se ARBEIDSLOGG 399.
+
+## Nytt 2026-12-17: Stream fornyes om natten (punkt 393)
+
+Stream var treg første gang den ble åpnet hver dag, fordi alle 15 valgte kataloger ble hentet på nytt fra TMDB når de var over et døgn gamle (ca. 4 minutter). Ny nattjobb fornyer dem hver time kl. 01:53–06:53, nettleseren henter bare kataloger som mangler eller er over tre døgn gamle, og lista blir stående mens noe hentes. Se ARBEIDSLOGG 393. **Slått sammen (PR #359) 2026-12-17 etter eierens ja; «Tester» og «Workers Builds» grønne.** Ikke sjekket på live-siden fra økta (filmtip.fun er ikke tillatt i nettverket der). **Sjekket 2026-12-18 morgen i D1:** nattjobben virker. 22 av 37 kataloger ble fornyet i natt (kjøringene 00:53, 01:53 og 02:53 UTC; 03:53–05:53 hadde ingenting å gjøre). De 15 andre ble hentet 17.12 kl. 12:05–18:45 og var under 20 timer gamle, så de fornyes neste natt, som planlagt. Ingen uferdige (ingen `finished_at` er NULL). **Bekreftet av eieren 2026-12-18:** «Stream var rask» første gang på dagen. Punkt 393 er ferdig.
+
+**Også 2026-12-17:** formatmerkene (Blu-ray, DVD, Fil) ser ut som 4K-merket (punkt 394, PR #361) og medvirkende står rett under plakaten i filmvinduet (punkt 395, PR #362). Begge slått sammen etter eierens ja, «Tester» og «Workers Builds» grønne. Ikke bekreftet live av eieren.
+
+**Også 2026-12-17 (punkt 396):** filmvinduet etter skisse A (svarte merker, like knapper i to kolonner, liten lukket Utgaver-linje med forsider) og mindre lysegrønt i lyst utseende. Slått sammen (PR #364) etter eierens ja, «Tester» og «Workers Builds» grønne; ikke bekreftet live. **Samler bør følge etter** (profilregelen); spør eieren.
+
 ## Start her neste sesjon: Oppsummering 2026-12-15 kveld (punkt 377–390, PR #330–356, utgaver og butikklenker)
 
 Eieren avsluttet for dagen 2026-12-15 ca. kl. 21.50. Les dette først, så «Start her neste sesjon» i [arkivet](sesjonsnotat-2026-12.md) for resten.
