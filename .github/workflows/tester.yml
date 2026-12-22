@@ -24,6 +24,8 @@ jobs:
         run: npm test
       - name: Nettlesertester (Chrome, mobil og bred skjerm)
         run: timeout 300 npm run test:nettleser
+      - name: Gjenopprettingsprøve i liten utgave (punkt 408)
+        run: timeout 240 node scripts/gjenopprettingsprove.mjs --liten
       - name: Tailwind-filen er oppdatert (punkt 158)
         run: |
           npm run css
