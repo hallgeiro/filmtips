@@ -1,8 +1,29 @@
 # Sesjonsnotat
 
-Skrevet 2026-12-09, sist oppdatert ved slutten av økta 2026-12-17 (se «Oppsummering 2026-12-17» øverst); før det 2026-12-15 (punkt 268–333, PR #251–297: Hjelp-side, Stream, Søk med sjanger/tagg/IMDb, 14 felles sjangre, referanselister, IMDb-karakterer, admin-passord). Les «Oppsummering 2026-12-15» rett under «Start her» først. Eieren tok pause her. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Status nå» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md).
+Sist oppdatert 2026-12-22 (kveld). Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
-## Start her neste sesjon: Oppsummering 2026-12-22 (punkt 399–403, PR #372–#379)
+## Start her neste sesjon: Oppsummering 2026-12-22 kveld (punkt 404–411, PR #381–#384, gjennomgangen)
+
+Eieren ba om en gjennomgang av Filmtip og Samler som for fiskeappen, og svarte «Gjør alle 14 i rekkefølge». Listen står i Claude-dokumentet «Gjennomgang av Filmtip og Samler: hva bør forbedres» (2026-12-22). Gjort i Filmtip så langt:
+
+- **Nr. 1 (punkt 404):** test som feiler når en ny tabell verken er med i sikkerhetskopien eller står i `BACKUP_UTEN`.
+- **Nr. 2 (405):** rødt merke i admin-linjen når nattkopien mangler eller er over 36 timer gammel.
+- **Nr. 3 (406):** kopien er målt til ca. 25 MB og bygges nå bolk for bolk. **Sjekk 2026-12-23 at nattkopien kom** (Admin: merket skal ikke vises).
+- **Nr. 4 (407):** strekkodeleseren ligger i `public/vendor/`, unpkg er ute av CSP. Ikke prøvd med kamera.
+- **Nr. 6 (408):** gjenopprettingsprøve mot prøvedatabase i full størrelse (`npm run prove:gjenoppretting`), grønn. Fant at kjøpeønsker ikke kunne velges i «Gjenopprett…»; rettet.
+- **Nr. 7 (409):** service worker (`public/sw.js`): appen lagres på enheten og starter fra lagret kopi når nettet er tregt; uten nett vises «Får ikke kontakt med Filmtip». **Ikke prøvd på iPhone.** Virker først andre gang appen åpnes etter publisering.
+- **Nr. 8 (410):** fem nye nettlesersteg (24 i alt).
+- **Nr. 12 (411):** motsigelsene i dette notatet er rettet (regelen om sammenslåing fra 2026-12-15, admin-cookien gjelder 7 dager), Plex- og Letterboxd-oppskriftene ligger i [plex.md](plex.md) og [letterboxd.md](letterboxd.md), og sjekken etter publisering ser nå også etter `/sw.js`.
+
+**Live:** nr. 1–4 (PR #381), nr. 6 (#382), nr. 7 og 8 (#383), alle med grønn «Tester», «Workers Builds» og «Publisert og svarer». Ingen D1-endring. **Ikke bekreftet av eieren.**
+
+**Ikke testet:** telefon (service workeren på iPhone, «Ny versjon», strekkodeleseren med kamera), det røde merket live, og en ekte nattkopi etter omskrivingen (første kommer natt til 2026-12-23).
+
+**Venter på eieren:** se i Admin 2026-12-23 at merket «Nattkopien mangler» ikke vises. Slå på «Automatically delete head branches» i GitHub. Sjekklisten for telefonen ligger i prosjektet (Claude-dokument).
+
+**Lærdom:** en endring i `scripts/sjekk-publisert.mjs` kjøres mot den live siden allerede på pull requesten, så en sjekk av noe nytt må komme i en egen pull request etter at det nye er publisert. Gjenopprettingsprøven fant en feil ingen test hadde sett (kjøpeønsker manglet i «Gjenopprett…»).
+
+## Oppsummering 2026-12-22 (punkt 399–403, PR #372–#379)
 
 **Live:**
 - Formatraden i andres bibliotek (punkt 399, PR #372), bekreftet av eieren 2026-12-21.
@@ -18,59 +39,6 @@ Skrevet 2026-12-09, sist oppdatert ved slutten av økta 2026-12-17 (se «Oppsumm
 
 **Lærdom:** `wrangler` finnes ikke lokalt i Claude sin økt; nettlesertesten kan prøves mot en falsk server med `FILMTIP_ADRESSE`. Databaseendringer skjer nå ved sammenslåing, så spør før.
 
-## Nytt 2026-12-22 (kveld): gjennomgangen, 14 punkter
-
-Eieren ba om en gjennomgang av Filmtip og Samler som for fiskeappen, og svarte «Gjør alle 14 i rekkefølge». Listen står i Claude-dokumentet «Gjennomgang av Filmtip og Samler: hva bør forbedres» (2026-12-22). Gjort i Filmtip så langt:
-
-- **Nr. 1 (punkt 404):** test som feiler når en ny tabell verken er med i sikkerhetskopien eller står i `BACKUP_UTEN`.
-- **Nr. 2 (405):** rødt merke i admin-linjen når nattkopien mangler eller er over 36 timer gammel.
-- **Nr. 3 (406):** kopien er målt til ca. 25 MB og bygges nå bolk for bolk. **Sjekk 2026-12-23 at nattkopien kom** (Admin: merket skal ikke vises).
-- **Nr. 4 (407):** strekkodeleseren ligger i `public/vendor/`, unpkg er ute av CSP. Ikke prøvd med kamera.
-- **Nr. 6 (408):** gjenopprettingsprøve mot prøvedatabase i full størrelse (`npm run prove:gjenoppretting`), grønn. Fant at kjøpeønsker ikke kunne velges i «Gjenopprett…»; rettet.
-- **Nr. 7 (409):** service worker (`public/sw.js`): appen lagres på enheten og starter fra lagret kopi når nettet er tregt; uten nett vises «Får ikke kontakt med Filmtip». **Ikke prøvd på iPhone.** Virker først andre gang appen åpnes etter publisering.
-- **Nr. 8 (410):** fem nye nettlesersteg (24 i alt).
-
-## Nytt 2026-12-21: formatraden i andres bibliotek (punkt 399)
-
-Når man byttet til en annens bibliotek, viste formatraden (4K UHD, Blu-ray, DVD, Fil) fortsatt tallene fra det forrige biblioteket, så knappene så ut til å ikke virke. Rettet i `loadFormatCounts` (biblioteket er nå med i nøkkelen). Ingen D1-endring. Live (PR #372), **bekreftet av eieren 2026-12-21** («Testet, virker nå»). Se ARBEIDSLOGG 399.
-
-## Start her neste sesjon: Oppsummering 2026-12-17 (punkt 393–398, PR #359–#368)
-
-Eieren avsluttet for dagen 2026-12-17. Les dette først, så «Oppsummering 2026-12-15 kveld» lenger ned.
-
-**Live i dag (slått sammen etter eierens ja, «Tester» og «Workers Builds» grønne):**
-- Stream fornyes om natten (nattjobb `53 0-5 * * *` UTC, 600 sider per kjøring), nettleseren henter bare kataloger over tre døgn, og lista blir stående mens noe hentes (punkt 393, PR #359).
-- Alle formatmerker ser ut som 4K-merket (punkt 394, PR #361).
-- Medvirkende rett under plakaten i filmvinduet (punkt 395, PR #362).
-- Filmvinduet etter skisse A: svarte merker, like knapper i to kolonner, liten lukket Utgaver-linje med forsider, mindre lysegrønt i lyst utseende (punkt 396, PR #364).
-- IMDb-merket beholder gul farge overalt (punkt 397, PR #367).
-- Designprofilen er felles med Samler: `docs/profil.md` (PR #366), Samler fulgte etter (cd-samling #87, #88).
-
-**Bekreftet av eieren:** Stream gikk raskt igjen etter at katalogene var hentet («Det går raskt nå»).
-
-**Ikke testet live:** ingen av endringene er sett på filmtip.fun fra økta (vertsnavnet er ikke tillatt i nettverket); testet med Playwright og falskt API. Nattjobben har ikke kjørt ennå.
-
-**Venter på eieren:**
-- Si ja til PR #368 (hjelp.html med dagens endringer).
-- Se på filmvinduet og Utgaver-linjen på mobil, og si fra om Stream er rask første gang i morgen.
-
-**Neste steg:** en planlagt påminnelse 2026-12-18 kl. 07:34 sjekker i D1 at `stream_progress.finished_at` er fra natten (00:53–05:53 UTC) og at ingen er NULL, og melder fra til eieren.
-
-**To-do:**
-- [x] Stream rask igjen (393)
-- [x] Like formatmerker, medvirkende under plakaten, enhetlig filmvindu (394–396)
-- [x] IMDb gul overalt (397), Samler følger profilen
-- [x] Sjekk nattjobben 18.12 morgen (22 fornyet, 15 under 20 t gamle, ingen uferdige)
-- [x] Hjelp-siden (PR #368) slått sammen etter ja
-
-## Nytt 2026-12-17: Stream fornyes om natten (punkt 393)
-
-Stream var treg første gang den ble åpnet hver dag, fordi alle 15 valgte kataloger ble hentet på nytt fra TMDB når de var over et døgn gamle (ca. 4 minutter). Ny nattjobb fornyer dem hver time kl. 01:53–06:53, nettleseren henter bare kataloger som mangler eller er over tre døgn gamle, og lista blir stående mens noe hentes. Se ARBEIDSLOGG 393. **Slått sammen (PR #359) 2026-12-17 etter eierens ja; «Tester» og «Workers Builds» grønne.** Ikke sjekket på live-siden fra økta (filmtip.fun er ikke tillatt i nettverket der). **Sjekket 2026-12-18 morgen i D1:** nattjobben virker. 22 av 37 kataloger ble fornyet i natt (kjøringene 00:53, 01:53 og 02:53 UTC; 03:53–05:53 hadde ingenting å gjøre). De 15 andre ble hentet 17.12 kl. 12:05–18:45 og var under 20 timer gamle, så de fornyes neste natt, som planlagt. Ingen uferdige (ingen `finished_at` er NULL). **Bekreftet av eieren 2026-12-18:** «Stream var rask» første gang på dagen. Punkt 393 er ferdig.
-
-**Også 2026-12-17:** formatmerkene (Blu-ray, DVD, Fil) ser ut som 4K-merket (punkt 394, PR #361) og medvirkende står rett under plakaten i filmvinduet (punkt 395, PR #362). Begge slått sammen etter eierens ja, «Tester» og «Workers Builds» grønne. Ikke bekreftet live av eieren.
-
-**Også 2026-12-17 (punkt 396):** filmvinduet etter skisse A (svarte merker, like knapper i to kolonner, liten lukket Utgaver-linje med forsider) og mindre lysegrønt i lyst utseende. Slått sammen (PR #364) etter eierens ja, «Tester» og «Workers Builds» grønne; ikke bekreftet live. **Samler bør følge etter** (profilregelen); spør eieren.
-
 ## Hva prosjektet er
 
 «Filmtips» er en ikke-kommersiell filmapp for familie og venner: anbefalinger med karakter 1–10, bibliotek (CLZ-import, fysisk og filsamling), filmlister (også delte), «sett» med visninger, kommentarer og filmkveld med ønsker, avstemning og påmelding. Cloudflare Worker (Hono, TypeScript) + D1 + vanlig JS i `public/` med Tailwind som ferdig CSS-fil (`public/tailwind.css`). Live: <https://filmtips.hallgeirolsen.com>. Språk i appen, kommentarer og dokumentasjon: norsk bokmål. Oppsett: [../README.md](../README.md).
@@ -80,19 +48,19 @@ Stream var treg første gang den ble åpnet hver dag, fordi alle 15 valgte katal
 Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 
 - Skriver norsk (Europe/Oslo). Svar på norsk, kort og konkret, uten å gjenta hele historikken. Brukerens gjøremål punktvis.
-- **Har ikke terminal på jobb-PC-en.** Alt brukeren skal gjøre må kunne gjøres i nettleseren, i GitHub eller i Cloudflare-dashbordet. Publisering skjer bare via pull request som brukeren selv slår sammen (se [../CLAUDE.md](../CLAUDE.md)).
+- **Har ikke terminal på jobb-PC-en.** Alt brukeren skal gjøre må kunne gjøres i nettleseren, i GitHub eller i Cloudflare-dashbordet. Publisering skjer bare via pull request (se [../CLAUDE.md](../CLAUDE.md)).
 - **Alt arbeid dokumenteres underveis i `.md`-filer i repoet. Oppdater dokumentasjonen i samme commit som endringen:** nytt punkt i kronologien i `ARBEIDSLOGG.md`, `src/felles/skjema.ts` ved databaseendring, og dette sesjonsnotatet ved slutten av en økt eller etter en større endring. Skriv aldri at noe er dokumentert eller gjort uten at det faktisk er gjort. Skriv «virker live» først når brukeren har bekreftet det.
 - Foretrekker å velge mellom alternativer (spørsmål med valg) fremfor åpne spørsmål. Vis en plan før endringer i mange filer.
 - Test selv før push, og si ærlig hva som ikke er testet. Spør bare når noe ikke kan angres eller er uklart.
 
 ## Regler som gjelder hele tiden
 
-- Arbeid på en gren, aldri rett på `main`. Pull request mot `main`. Claude spør «Skal jeg slå sammen?», og slår bare sammen (`gh api -X PUT …/pulls/<n>/merge`) etter at brukeren har svart ja i chatten (bestemt 2026-12-09). Aldri push til `main`. Sjekk `gh api repos/hallgeiro/filmtips/pulls/<n> --jq .merged` før hver ny push.
+- Arbeid på en gren, aldri rett på `main`. Pull request mot `main`. Fra 2026-12-15 slår Claude sammen selv (`gh api -X PUT …/pulls/<n>/merge`) når «Tester» er grønn og pull requesten ikke endrer D1. Claude spør «Skal jeg slå sammen?» og venter på ja når D1 endres, eller når det har vært diskusjon eller usikkerhet rundt løsningen. Aldri push til `main`. Sjekk `gh api repos/hallgeiro/filmtips/pulls/<n> --jq .merged` før hver ny push.
 - Databaseendringer (D1) legges i `src/felles/skjema.ts`; Workeren kjører dem etter publisering (punkt 403). Spør alltid før en slik pull request slås sammen.
 - Hemmeligheter settes bare i Cloudflare (Runtime), aldri i koden. Repoet er offentlig.
 - Titler vises på engelsk automatisk (se «Status nå»). Lagre ikke egne titlerettelser i tabellene; vis-laget tar seg av det.
 - Ikke rør andre prosjekter på Cloudflare-kontoen (`cd-samling`, `vindusrekka`, `om-sorg`, `karmoy-fiskeapp`).
-- En pull request som *bare* endrer dokumentasjon (`.md`) kan Claude slå sammen uten å spørre (eieren 2026-12-11). Kode og D1 krever fortsatt ja.
+- En pull request som *bare* endrer dokumentasjon (`.md`) kan Claude slå sammen uten å spørre (eieren 2026-12-11).
 - **Høyst to tråder (oppgaver) jobber samtidig** (regel fra sjette økt 2026-12-12). Flere samtidige pull requests ga gjentatte konflikter i `ARBEIDSLOGG.md`, `sesjonsnotat.md`, `index.html` og `tailwind.css`.
 
 ## Status nå
@@ -101,55 +69,20 @@ Status står i oppsummeringene øverst, og historikken i [../ARBEIDSLOGG.md](../
 fra 2026-12-12, eldre oppsummeringer og øktlogger ligger uendret i [arkiv/sesjonsnotat-2026-12.md](arkiv/sesjonsnotat-2026-12.md).
 Behold de to nyeste oppsummeringene her, og flytt eldre uendret til arkivet (nyeste øverst).
 
-## Plex-idé fra eieren (2026-12-09; importen er laget og kjørt, se ARBEIDSLOGG 72–73 og 85. «Tilgjengelig på Plex»-merke og -lenke er ikke laget)
+## Oppskrifter
 
-Eieren limte inn denne beskrivelsen og vil at den følger med til neste økt. Teksten står her slik han ga den (uten å være verifisert av Claude); kommentarer fra Claude står under.
-
-> **Slik utnytter du Plex-serveren i appen din**
->
-> **Lynrask import på sekunder (uten å mase på TMDB):** Du kan kalle Plex sitt lokale API direkte på nettverket ditt (én enkelt forespørsel til `http://[DIN-PLEX-IP]:32400/library/sections/[ID]/all?includeGuids=1&X-Plex-Token=[DIN-TOKEN]`). Dette gir deg en ferdig liste over alle 5 000 filmene med ferdig matchet TMDB-ID, tittel, årstall, oppløsning (4K/1080p) og Plex-ID. Importen som ellers ville tatt flere minutter med gjetting på filnavn, blir nå 100 % nøyaktig og tar bare noen få sekunder.
->
-> **Direkte «Se på Plex»-knapp i anbefalingsappen:** Hvis familie og venner allerede har tilgang til Plex-serveren din (eller når dere sitter i stua og bruker appen), kan appen vise en grønn/oransje [▶️ Tilgjengelig på Plex]-merkelapp på alle de 5 000 filmene. Du kan til og med legge inn en direktelenke (`https://plex.tv[SERVER-ID]/details?key=%2Flibrary%2Fmetadata%2F[PLEX-ID]`) som åpner filmen rett i Plex med ett klikk!
->
-> **Enkel synkronisering når du legger til nye filmer:** Siden det bare er ett API-kall mot Plex, kan du kjøre dette synkroniseringsskriptet på nytt når som helst (eller sette det opp som en automatisk jobb) for å oppdatere appen med nye filmer du legger inn på Plex.
-
-Claudes kommentarer (til å bygge videre på):
-
-- Eieren har filene i Plex Media Server på en Mac, og var ikke ved den maskinen da dette kom opp. Plex-serveren kan ikke nås fra skyen eller fra Claudes skall; bare mapper koblet til via Claude-appen på Macen («Add folder») er tilgjengelige.
-- Tokenet (`X-Plex-Token`) er en hemmelighet: aldri i chatten, i koden eller i repoet. Eieren åpner adressen selv i nettleseren og lagrer svaret som `plex-filmer.xml` i en mappe som kobles til chatten.
-- Detaljer å sjekke mot ekte XML før import: at `Guid`-elementene faktisk har `tmdb://`-id-er (ellers: bruk tittel og år og TMDB-søk), at antallet stemmer (eieren sier 5 000), at serier og filmer holdes fra hverandre, og hvordan oppløsning (`videoResolution` i `Media`) skal vises.
-- Direktelenken i teksten over ser ikke helt riktig ut (Plex-lenker til filmer pleier å se ut som `https://app.plex.tv/desktop/#!/server/<SERVER-ID>/details?key=%2Flibrary%2Fmetadata%2F<PLEX-ID>`). Sjekk riktig format mot en ekte lenke fra eierens Plex før den bygges inn. Lenkene virker bare for dem som har tilgang til serveren.
-- «Tilgjengelig på Plex»-merke bygges på den importerte listen (en kolonne eller tabell med Plex-id per film), siden appen kjører i skyen og ikke kan spørre serveren direkte. Databaseendring betyr D1-SQL kjørt før sammenslåing, og bare når eieren ber om det.
-- Synkronisering senere: et skript på Macen som henter listen og sender den til appen (admin-rute med innlogging), eller ny manuell import med samme fremgangsmåte. Spør eieren hva han vil.
-
-## Slik henter du Plex-listen (for Plex-importen, punkt 72)
-
-1. Åpne Plex i nettleseren (app.plex.tv eller `http://localhost:32400/web` på Macen). Serveren må være på.
-2. Åpne en hvilken som helst film → ⋯ → «Get Info» → «View XML». Det åpnes en adresse som slutter med `…/library/metadata/<tall>?…X-Plex-Token=<nøkkel>`.
-3. Finn `librarySectionID="<nr>"` i XML-en som vises (nummeret til filmbiblioteket).
-4. I adressefeltet: bytt ut `/library/metadata/<tall>` med `/library/sections/<nr>/all`, og legg til `includeGuids=1&` rett etter `?`. Behold `X-Plex-Token=…` slik den er.
-5. Lagre siden (Ctrl+S / Cmd+S) som `plex-filmer.xml`.
-6. I Filmtips: Admin → «Importer Plex-XML…» → velg filen → les oversikten → OK.
-
-Nøkkelen (`X-Plex-Token`) er et passord: aldri i chatten eller i repoet. Filen kan importeres på nytt senere; filmer som har Fil fra før, endres ikke.
-
-## Slik importerer du fra Letterboxd (punkt 108 og 122)
-
-Samme tekst står i appen under «Slik henter du filene fra Letterboxd» i Lister.
-
-1. letterboxd.com i nettleseren (PC/Mac er enklest) → profilbildet → Settings → fanen Data → «Export your data». Du får en ZIP-fil (nedlasting eller e-post).
-2. Åpne ZIP-filen (Windows: høyreklikk → «Pakk ut alle»).
-3. **Én liste:** Filmtips → Lister → «⬆ Fra Letterboxd ▾» → «Én liste…» → velg en fil i mappen `lists` (likes/films.csv går også). **Vil se:** «⬆ Fra Letterboxd ▾» → «Vil se…» → velg `watchlist.csv`. Rett navnet, velg nummerert eller ikke, «Finn filmene», søk opp dem som ikke ble funnet, «Lagre liste».
-4. **Sett, karakterer og dagbok:** Lister → «⬆ Fra Letterboxd ▾» → «Sett, karakterer og dagbok…» → velg `watched.csv`, `ratings.csv` og `diary.csv` samtidig (Ctrl/Cmd + klikk). «Finn filmene» (ca. 1 min per 250 filmer, la siden stå åpen), søk opp dem som ikke ble funnet, «Lagre som sett». Det som finnes fra før, endres ikke.
+- Plex: [plex.md](plex.md) (slik henter du Plex-listen, og eierens Plex-idé fra 2026-12-09).
+- Letterboxd: [letterboxd.md](letterboxd.md) (slik importerer du).
+- Når noe går galt med dataene: [gjenoppretting.md](gjenoppretting.md).
 
 ## Gjøremål for eieren (sikkerhet og rydding, fra gjennomgangen 2026-12-09)
 
 - [ ] Last ned en sikkerhetskopi av og til (Admin → «⬇ Sikkerhetskopi») og legg den i Google Drive eller på PC. Sjekk av og til at det kommer nattlige kopier (meldingen etter nedlasting viser antall og siste dato).
 - [x] Sikkerhetskopiene `library_backup_20261209` og `library_backup_20261211` er slettet i D1 2026-12-11 etter eierens ja (punkt 166). Nattlige kopier i R2 og D1s egen tilbakespoling (30 dager) finnes fortsatt.
-- [ ] Sjekk at `ADMIN_PASSWORD` er langt og tilfeldig (Cloudflare → Workers & Pages → filmtips → Settings → Variables and Secrets). Admin-cookien gjelder i 90 dager og kan bare trekkes tilbake ved å bytte passordet.
+- [ ] Sjekk at `ADMIN_PASSWORD` er langt og tilfeldig (Cloudflare → Workers & Pages → filmtips → Settings → Variables and Secrets). Admin-cookien gjelder i 7 dager (`ADMIN_MAX_AGE` i `src/felles/tilgang.ts`) og kan bare trekkes tilbake før det ved å bytte passordet.
 - [x] Slå av grenbygg (Cloudflare → filmtips → Settings → Build → Branch control). Gjort av eieren 2026-12-11.
 - [ ] Slå på «Automatically delete head branches» (GitHub → hallgeiro/filmtips → Settings → General → Pull Requests). Claude kan ikke endre repo-innstillinger herfra.
-- [ ] Slett gamle grener (52 grener 2026-12-09) under GitHub → Branches, eller la dem stå; de er alle slått sammen.
+- [ ] Slett gamle grener (52 grener 2026-12-09, 290 grener 2026-12-22) under GitHub → Branches, eller la dem stå.
 - [ ] 4–5-sifrede PIN-er godtas ikke lenger (punkt 153). Alle PIN-ene i D1 er laget 2026-11-23 eller senere; får noen beskjed om å be admin nullstille, gjør det med «🔑 Nullstill PIN».
 - (Lav prioritet) PBKDF2 med 100 000 runder er under dagens anbefaling.
 
@@ -303,14 +236,14 @@ Ingen pull requests står åpne ved slutten av sjette økt 2026-12-12 (siste: PR
 
 ## Oppstartsprompt til neste økt
 
-Skrevet ved slutten av femte økt 2026-12-11, oppdatert ved pausen 2026-12-15 (etter PR #297). Kopier blokken under inn som første melding i en ny økt.
+Oppdatert 2026-12-22 (kveld). Kopier blokken under inn som første melding i en ny økt.
 
 ```
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtip.fun (appen heter «Filmtip» for brukerne, punkt 214; gammel adresse https://filmtips.hallgeirolsen.com virker fortsatt).
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–403). Les «Oppsummering 2026-12-22» øverst i sesjonsnotatet. Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
-2. Sjekk hvilke pull requests som står åpne (gh api repos/hallgeiro/filmtips/pulls). Ved pausen 2026-12-15 var alle slått sammen (siste PR #297 og dokumentasjons-PR-en etter den).
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–411). Les «Oppsummering 2026-12-22» øverst i sesjonsnotatet. Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+2. Sjekk hvilke pull requests som står åpne (gh api repos/hallgeiro/filmtips/pulls).
 3. Følg «Start her neste sesjon» øverst i sesjonsnotatet først. Høyst to oppgaver (tråder) samtidig. Vis to-do-listen for Filmtip og Samler fra «Bestemt for neste økt» (strekkodeleseren står øverst, og gjelder begge appene) og spør hva som er viktigst. Feile TMDB-treff og TV-titlene retter jeg selv.
 
 SLIK ER DET SATT OPP
@@ -321,7 +254,7 @@ SLIK ER DET SATT OPP
 - Kommentarer: på anbefalinger i rec_comments (tråd under anbefalingen), på filmen alene i film_comments (filmvinduet, punkt 179). Bare den som skrev (og admin) sletter.
 - Tilgang per bruker (punkt 263): src/felles/omrader.ts og tabellen user_access (bare det som er slått av; ingen rad = alt). Mellomvarene omradeSperre (403) og utenBibliotek (fjerner library_formats/in_library fra svarene) ligger rett etter kreverInnlogging i src/index.ts. Nye API-ruter for Stream, Bibliotek, Lister, Filmkveld, Statistikk eller Chat må ligge under prefiksene i STIER, og nye bibliotekfelt i svar må inn i BIBLIOTEKFELT. Admin ser alltid alt. Brukerne er vars.USERS + tabellen app_users (admin legger til i «🔒 Tilgang», punkt 268); bruk getUsers(c.env), aldri env.USERS direkte.
 - Filmkveld: inviterte i tabellen night_invites (punkt 167); ingen rader = alle invitert. Brukere uten Filmkveld kan ikke inviteres. Nedlastinger går alltid via saveFile() i public/js/ (delingsark i iPhone-appen, punkt 168).
-- Publisering: alltid gren + pull request mot main. Spør meg «Skal jeg slå sammen?» og slå sammen først når jeg svarer ja (gh api -X PUT …/pulls/<n>/merge). Unntak: en PR som bare endrer dokumentasjon slår du sammen uten å spørre. Vent på grønt «Workers Builds» for main. Aldri push til main. gh pr create virker ikke; bruk gh api. Grenbygg er slått av (bare main bygges). Flere PR-er som endrer dokumentasjonen, gir konflikt: slå main inn i grenen og løs den.
+- Publisering: alltid gren + pull request mot main. Når «Tester» er grønn og PR-en ikke endrer D1, slår du sammen selv (gh api -X PUT …/pulls/<n>/merge) og sier fra. Spør meg «Skal jeg slå sammen?» når D1 endres eller løsningen har vært diskutert. Vent på grønt «Workers Builds» for main. Aldri push til main. gh pr create virker ikke; bruk gh api. Grenbygg er slått av (bare main bygges). Flere PR-er som endrer dokumentasjonen, gir konflikt: slå main inn i grenen og løs den.
 - Databaseendringer: legg dem i src/felles/skjema.ts (punkt 403); Workeren kjører dem etter publisering. Spør før en slik PR slås sammen. Rettinger av data med SQL i remote D1 «filmtips» bare når jeg har sagt ja, og vis tallene før og etter. Lesing (tellinger, oppslag) kan gjøres fritt; PIN-tabellen leses aldri utover navn.
 - Film koblet til TV-episode: `library.episode = '<serie>/<sesong>/<episode>'` og `tmdb_id` NULL; medvirkende i library_people med media_type 'episode' og tmdb_id = library.id. Lenken limes inn i «Rett match».
 - Søk i Bibliotek bruker søkenøkler (`library.search_key`, `library_people.name_key`, laget med searchKey() i Workeren; en trigger i D1 nullstiller search_key når tittel/regissør endres). Nye rader får nøkkel ved søk eller «Hent medvirkende».
@@ -331,7 +264,7 @@ SLIK ER DET SATT OPP
 - Innlogging: navn + 6-sifret PIN. Sperre ved feil i tabellen login_locks (punkt 153): 5 feil per nett-adresse, 20 per navn, låsetid som dobles opptil 24 t; samme for admin-passordet.
 - Sikkerhetshoder (CSP) står i public/_headers. Nye eksterne skript, bilder eller kall må legges til der, ellers blokkeres de (punkt 161).
 - Tailwind: kjør `npm run css` etter endringer i klasser i public/index.html eller public/js/, og sjekk inn public/tailwind.css (punkt 158).
-- Tester: `npm test` og `npm run test:nettleser` (e2e/, punkt 402) før hver push, eller la «Tester» i GitHub kjøre dem; `npm test` (test/*.test.ts, Vitest med @cloudflare/vitest-plugin). Nye regler for tilgang skal ha en test. GitHub-sjekken «Tester» skal være grønn før jeg spør om sammenslåing.
+- Tester: `npm test` og `npm run test:nettleser` (e2e/, punkt 402) før hver push, eller la «Tester» i GitHub kjøre dem; `npm test` (test/*.test.ts, Vitest med @cloudflare/vitest-plugin). Nye regler for tilgang skal ha en test. GitHub-sjekken «Tester» skal være grønn før sammenslåing.
 - Titler vises på engelsk automatisk via en middleware på GET /api/* (ARBEIDSLOGG 45–46), lagret i tabellen title_en (punkt 162). Norske, svenske og danske filmer vises med originaltittel (shownTitle, punkt 163).
 - Egne biblioteker (punkt 148): library.owner er eieren (navn fra USERS; alt fra før 2026-12-11 er mitt). Alle ser alle biblioteker via menyen i Bibliotek; klienten sender valget i headeren x-bibliotek, og det styrer listen i Bibliotek. 📀-merkene viser alle bibliotekene med eierens initialer (vars.INITIALS, punkt 151), mitt eget i aksentfarge. Bare eieren endrer (admin kan rette alle rader). Kryssjekk, Fyll inn og «⬇ Last ned mitt bibliotek» (CSV) ligger i Bibliotek for hver eier; sikkerhetskopi og gjenoppretting av hele databasen bare for admin. Navn i USERS må aldri endres eller fjernes (eierskap, karakterer, lister og sett er knyttet til navnet). Medvirkende (library_people) og søkenøkler deles. Nye spørringer mot library må ta stilling til owner.
 - Letterboxd-import (alle brukere, Lister → «⬆ Fra Letterboxd ▾»): én liste, sett/karakterer/dagbok, og «Vil se» (watchlist). Filmer som ikke blir funnet, lagres i «🛠 Å rette» (tabell import_fix). «Vil se» ligger i tabellen watchlist; en film fjernes når den blir sett første gang, eller ved en ny visning hvis den var sett fra før (punkt 173). Jeg har over 8 000 sette filmer: ingen skjulte LIMIT, tegn i porsjoner.
