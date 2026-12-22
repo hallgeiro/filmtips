@@ -45,3 +45,7 @@ Fra punkt 371 (satt opp og bekreftet av eieren 2026-12-15) henter Droplet-en hos
 - Etter «⬇ Last ned» viser appen hvor mange nattlige kopier som finnes og datoen for den siste. Er den eldre enn et
   par dager, si fra.
 - Gjenopprettingen prøves automatisk i testene (`test/sikkerhetskopi.test.ts`) på hver pull request.
+- **Full øvelse (punkt 408, 2026-12-22):** `npm run prove:gjenoppretting` fyller en prøvedatabase på størrelse med den
+  ekte, tømmer den og gjenoppretter alt fra en kopi, og krever at alt er likt etterpå. Sist kjørt 2026-12-22: 28
+  tabeller, 141 582 rader, 9 sekunder. En liten utgave kjøres i «Tester» på hver pull request. Den ekte
+  databasen røres ikke. Ikke prøvd: en ekte nattkopi fra R2 lest inn i en tom database.

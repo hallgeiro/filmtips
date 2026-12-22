@@ -26,6 +26,7 @@ Eieren ba om en gjennomgang av Filmtip og Samler som for fiskeappen, og svarte �
 - **Nr. 2 (405):** rødt merke i admin-linjen når nattkopien mangler eller er over 36 timer gammel.
 - **Nr. 3 (406):** kopien er målt til ca. 25 MB og bygges nå bolk for bolk. **Sjekk 2026-12-23 at nattkopien kom** (Admin: merket skal ikke vises).
 - **Nr. 4 (407):** strekkodeleseren ligger i `public/vendor/`, unpkg er ute av CSP. Ikke prøvd med kamera.
+- **Nr. 6 (408):** gjenopprettingsprøve mot prøvedatabase i full størrelse (`npm run prove:gjenoppretting`), grønn. Fant at kjøpeønsker ikke kunne velges i «Gjenopprett…»; rettet.
 
 ## Nytt 2026-12-21: formatraden i andres bibliotek (punkt 399)
 
