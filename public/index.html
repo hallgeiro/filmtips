@@ -41,6 +41,12 @@
 <body class="bg-slate-900 text-slate-100 min-h-screen">
 
 	<!-- Innlogging -->
+	<!-- Uten nett (punkt 409): appen er åpnet fra lagret kopi, men får ikke kontakt med serveren -->
+	<div id="offline" class="hidden mx-auto mt-24 max-w-sm space-y-3 px-4 text-center" role="status">
+		<p class="text-lg font-semibold">Får ikke kontakt med Filmtip</p>
+		<p class="text-sm text-slate-400">Sjekk nettet og prøv igjen. Filmer, lister og bibliotek hentes fra nettet.</p>
+		<button id="offline-retry" type="button" class="rounded-lg bg-amber-400 px-4 py-2 font-semibold text-slate-900">Prøv igjen</button>
+	</div>
 	<section id="login" class="hidden min-h-screen flex items-center justify-center p-6">
 		<form id="pin-login-form" class="w-full max-w-sm bg-slate-800 rounded-2xl p-6 space-y-4 shadow-xl">
 			<h1 class="text-2xl font-bold"><svg class="ik ik-logo" aria-hidden="true"><use href="/ikoner.svg#clapperboard"></use></svg> Filmtip</h1>

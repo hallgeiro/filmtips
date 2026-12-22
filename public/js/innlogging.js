@@ -256,12 +256,16 @@ $('#reset-pin').addEventListener('click', async () => {
 });
 
 /* ---------- Oppstart ---------- */
+$('#offline-retry').addEventListener('click', () => location.reload());
 async function start() {
 	try {
 		await refreshConfig();
 	} catch {
-		return; // showLogin() er allerede kalt ved 401
+		// showLogin() er allerede kalt ved 401. Ellers svarte ikke serveren (uten nett, punkt 409): si fra i stedet for blank side.
+		if ($('#login').classList.contains('hidden')) $('#offline').classList.remove('hidden');
+		return;
 	}
+	$('#offline').classList.add('hidden');
 	$('#login').classList.add('hidden');
 	$('#app').classList.remove('hidden');
 	if (kan('library')) await loadOwners().catch(() => {});

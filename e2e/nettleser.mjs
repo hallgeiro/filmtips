@@ -51,7 +51,7 @@ if (!process.env.FILMTIP_ADRESSE) {
 	fs.rmSync(DATA, { recursive: true, force: true })
 	const d1 = (...args) => execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--local', `--persist-to=${DATA}`, ...args], { stdio: 'pipe' })
 	d1('--file=schema.sql')
-	d1('--command', "INSERT INTO library (title, year, formats, owner) VALUES ('Testfilmen', 2000, 'DVD', 'Hallgeir')")
+	d1('--command', "INSERT INTO library (title, year, formats, owner) VALUES ('Testfilmen', 2000, 'DVD', 'Hallgeir'), ('Kveldens overraskelse', 1975, 'Blu-ray', 'Hallgeir')")
 	start('npx', ['wrangler', 'dev', `--port=${PORT}`, `--persist-to=${DATA}`, '--var', 'APP_PASSWORD:test-signeringsnokkel', '--var', `ADMIN_PASSWORD:${ADMIN}`, '--var', 'TMDB_API_KEY:test'])
 }
 await vent(async () => (await fetch(`${BASE}/api/login-info`)).ok, 'serveren starter', 90_000)
@@ -149,6 +149,75 @@ for (const [skjerm, width, height, mobile] of [['mobil', 390, 844, true], ['bred
 		await til(`document.querySelector('#lib-list').textContent.includes('Testfilmen') || !!document.querySelector('#lib-list [title*="Testfilmen"], #lib-list [alt*="Testfilmen"]')`, 'Testfilmen')
 	})
 }
+
+// ---------- Hovedløypene (punkt 410) ----------
+const skriv = (sel, tekst) => ev(`(() => { const el = document.querySelector('${sel}'); el.value = ${JSON.stringify(tekst)}; el.dispatchEvent(new Event('input', { bubbles: true })) })()`)
+const libTekst = `document.querySelector('#lib-list').innerHTML`
+
+await steg('søk i biblioteket viser bare filmene som passer', async () => {
+	await trykk('[data-tab="library"]')
+	await til(`${libTekst}.includes('Testfilmen') && ${libTekst}.includes('Kveldens overraskelse')`, 'begge filmene')
+	await skriv('#lib-q', 'overraskelse')
+	await til(`${libTekst}.includes('Kveldens overraskelse') && !${libTekst}.includes('Testfilmen')`, 'bare treffet står igjen')
+	await skriv('#lib-q', '')
+	await til(`${libTekst}.includes('Testfilmen')`, 'alle filmene tilbake')
+	ingenProblemer()
+})
+
+await steg('en ny liste kan lages og åpnes', async () => {
+	await trykk('[data-tab="lists"]')
+	await til(synlig('#list-new'), 'knappen Ny liste')
+	await trykk('#list-new')
+	await til(synlig('#list-create [name=title]'), 'skjemaet')
+	await ev(`(() => { const f = document.querySelector('#list-create form'); f.querySelector('[name=title]').value = 'Prøveliste fra testen'; f.requestSubmit() })()`)
+	await til(`document.querySelector('#tab-lists').textContent.includes('Prøveliste fra testen')`, 'listen vises')
+	await bilde('ny-liste')
+	ingenProblemer()
+})
+
+await steg('en filmkveld kan foreslås', async () => {
+	await trykk('[data-tab="nights"]')
+	await til(`${synlig('#night-new')} || ${synlig('#night-form')}`, 'Filmkveld')
+	if (!(await ev(synlig('#night-form')))) await trykk('#night-new')
+	await til(synlig('#night-title'), 'skjemaet')
+	await ev(`(() => { document.querySelector('#night-title').value = 'Prøvekveld'; document.querySelector('#night-date').value = '2030-01-05'; document.querySelector('#night-form').requestSubmit() })()`)
+	await til(`${synlig('#night-view')} && document.querySelector('#night-head').textContent.includes('Prøvekveld')`, 'kvelden åpnes')
+	await bilde('filmkveld')
+	ingenProblemer()
+})
+
+await steg('strekkodeleseren lastes fra appen selv, ikke fra et fremmed nettsted', async () => {
+	await trykk('[data-tab="library"]')
+	await til(synlig('#lib-add'), 'Legg til film')
+	await trykk('#lib-add')
+	await til(synlig('#add-scan'), 'vinduet Legg til')
+	await trykk('#add-scan')
+	await til(`typeof window.Html5Qrcode === 'function'`, 'skanneren er lastet')
+	assert.ok(await ev(`[...document.scripts].some((s) => s.src.endsWith('/vendor/html5-qrcode-2.3.8.min.js')) && ![...document.scripts].some((s) => !s.src.startsWith(location.origin) && s.src)`), 'bare skript fra appen')
+	await sov(500)
+	await trykk('#add-close')
+	problemer.length = 0 // uten kamera gir skanneren en feilmelding; den er ventet
+})
+
+await steg('appen er lagret på enheten og åpnes uten nett (service worker)', async () => {
+	await til(`navigator.serviceWorker.ready.then(() => !!navigator.serviceWorker.controller)`, 'service workeren styrer siden')
+	const lagret = await ev(`caches.open('filmtip-skall-v1').then((c) => c.keys()).then((k) => k.map((r) => new URL(r.url).pathname))`)
+	for (const fil of ['/', '/js/navigasjon.js', '/js/felles.js', '/tailwind.css', '/ikoner.svg', '/hjelp.html']) assert.ok(lagret.includes(fil), `${fil} er ikke lagret`)
+	assert.ok(!lagret.some((f) => f.startsWith('/api/')), 'ingenting fra /api/ skal lagres')
+	// Alle skript og stilark som forsiden peker på, skal være lagret
+	const trengs = await ev(`[...document.querySelectorAll('script[src], link[rel=stylesheet]')].map((e) => new URL(e.src || e.href).pathname).filter((p) => !p.startsWith('/vendor/'))`)
+	assert.deepEqual(trengs.filter((f) => !lagret.includes(f)), [], 'filer som mangler i lageret')
+	await send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
+	await send('Page.reload')
+	await til(`document.title === 'Filmtip' && ${synlig('#offline')}`, 'siden lastes fra lageret og sier at nettet mangler')
+	await sov(800)
+	await bilde('uten-nett')
+	await send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
+	await send('Page.reload')
+	await til(synlig('#app'), 'appen åpnes igjen med nett')
+	await sov(500)
+	problemer.length = 0 // kallene til /api/ feilet mens nettet var av; det er ventet
+})
 
 await steg('admin logger inn og ser «Feil i appen»', async () => {
 	await ev(`window.prompt = () => '${ADMIN}'`)
