@@ -259,3 +259,26 @@ html:not(.lys) .hover\:bg-emerald-500:hover { background-color: rgb(var(--aksent
 	#lists-dot, #nights-dot, #chat-dot { left: calc(50% + 12px); }
 }
 @media (prefers-reduced-motion: reduce) { nav[role='tablist'] .tab .ik { transition: none; } }
+
+/* ---------- Designrunde 2 (punkt 414, 2026-12-23, designforslag 3 og 7; likt i Samler) ---------- */
+/* Nr. 7: tre hjørneradier. Knapper, felt, kort og vinduer 12 px; valg, brikker og verktøy som piller (rounded-full);
+   plakater og cover rette. Små merker (format, TV, eier) beholder 3 px. */
+.rounded-lg, .rounded-md, .rounded-xl, .rounded-2xl { border-radius: 12px; }
+.rounded-t-2xl { border-top-left-radius: 12px; border-top-right-radius: 12px; }
+@media (min-width: 640px) { .sm\:rounded-2xl { border-radius: 12px; } }
+.rounded, .rounded-sm { border-radius: 3px; }
+.grid > .bokstav { border-radius: 12px; }
+/* Nr. 3: én segmentvelger for «velg én av få» (Mine lister / Referanselister, delene i Statistikk): grå skinne med
+   valgt del i hovedknappfargen, som Liste/Kort/Bilder i Samler */
+#lists-section, .st-subs { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgb(0 0 0 / .06); border: 0; }
+html:not(.lys) #lists-section, html:not(.lys) .st-subs { background: rgb(255 255 255 / .08); }
+#lists-section > button, .st-sub { flex: 1 0 auto; min-height: 38px; padding: 0 14px; border: 0; margin: 0; border-radius: 999px; font-size: 14px; font-weight: 600;
+	background: transparent !important; color: rgb(var(--tekst-dempet)) !important; display: inline-flex; align-items: center; justify-content: center; gap: .35rem; }
+#lists-section > button.bg-amber-400, .st-sub[aria-selected='true'] { background: rgb(var(--aksent-knapp)) !important; color: rgb(15 23 42) !important; }
+html.lys #lists-section > button.bg-amber-400, html.lys .st-sub[aria-selected='true'] { color: #fff !important; }
+.st-subs { margin-bottom: 12px; overflow-x: auto; scrollbar-width: none; }
+.st-subs::-webkit-scrollbar { display: none; }
+@media (pointer: coarse) { #lists-section > button, .st-sub { min-height: 38px; } }
+/* Nr. 3: brikker og verktøyknapper ser like ut overalt: kort-bunn med tynn kant og 14 px tekst (før med og uten kant, 12 og 14 px) */
+button.rounded-full.bg-slate-800, button.rounded-full.bg-slate-700, label.rounded-full.bg-slate-800 { box-shadow: inset 0 0 0 1px rgb(var(--kant)); }
+button.rounded-full.text-xs { font-size: 14px; line-height: 1.25rem; }

@@ -63,6 +63,15 @@ Hallgeir sa ja til alle de 15 designforslagene i `docs/designforslag.md` (22.12.
 - **Piler (nr. 12):** ▾/▴ er byttet til en tegnet pil (`.pil`, `.pil-opp`) i samme strektykkelse som Lucide-ikonene;
   ✕ og ✓ som knappeikoner er Lucide `x` og `check`. ✓ i korte bekreftelser («✓ Lagt til») står som før.
 
+## Designrunde 2 (23.12.2026, designforslag 3 og 7)
+
+- **Tre hjørneradier (nr. 7):** knapper, felt, kort og vinduer 12 px; valg, brikker og verktøy som piller; plakater og
+  cover rette. Små merker (format, TV, eier) beholder 3 px.
+- **Segmentvelger (nr. 3):** «velg én av få» ser likt ut overalt: grå skinne (6 % svart i lyst, 8 % hvit i mørkt), delene
+  som piller, valgt del i hovedknappfargen. Filmtip: Mine lister/Referanselister og delene i Statistikk. Samler:
+  Liste/Kort/Bilder, Cover/Liste, Mine lister/Referanselister, Alle/Annet/Samlet og fanene i skjemaene.
+- **Brikker (nr. 3):** uvalgte brikker har kort-bunn og tynn kant, og 14 px tekst, i begge appene.
+
 ## Ikoner
 
 - Ikonsettet er Lucide (ISC-lisens) i `public/ikoner.svg` i begge appene.
