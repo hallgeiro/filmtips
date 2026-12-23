@@ -648,7 +648,7 @@ function initTrailer(movie, mt) {
 				el.innerHTML = `<div class="relative w-full aspect-video bg-black">
 						<iframe src="https://www.youtube-nocookie.com/embed/${key}?autoplay=1&rel=0&playsinline=1" title="${esc(t.name)}" class="absolute inset-0 h-full w-full" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
 					</div>
-					<div class="mt-1 flex items-center gap-4"><button type="button" data-trailer-close class="text-sm text-amber-300 hover:underline">Lukk trailer ▴</button>${lenke}</div>`;
+					<div class="mt-1 flex items-center gap-4"><button type="button" data-trailer-close class="text-sm text-amber-300 hover:underline">Lukk trailer <span class="pil pil-opp" aria-hidden="true"></span></button>${lenke}</div>`;
 				el.querySelector('[data-trailer-close]').addEventListener('click', lite);
 			};
 			lite();
@@ -712,7 +712,7 @@ async function openMovie(movie) {
 				<div class="kar-vindu"><div id="modal-filmtip"></div><div id="modal-imdb"></div></div>
 				<div id="modal-tags"></div>
 				<div id="lib-badge"></div>
-				${movie.overview ? `<p id="overview" class="text-sm text-slate-300 mt-2" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden">${esc(movie.overview)}</p><button type="button" id="overview-more" class="hidden mt-1 text-sm text-amber-300 hover:underline">Mer ▾</button>` : ''}
+				${movie.overview ? `<p id="overview" class="text-sm text-slate-300 mt-2" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden">${esc(movie.overview)}</p><button type="button" id="overview-more" class="hidden mt-1 text-sm text-amber-300 hover:underline">Mer <span class="pil" aria-hidden="true"></span></button>` : ''}
 			</div>
 		</div>
 
@@ -776,7 +776,7 @@ async function openMovie(movie) {
 		more.addEventListener('click', () => {
 			const open = ov.style.webkitLineClamp !== 'unset';
 			ov.style.webkitLineClamp = open ? 'unset' : '10';
-			more.textContent = open ? 'Færre ▴' : 'Mer ▾';
+			more.innerHTML = open ? 'Færre <span class="pil pil-opp" aria-hidden="true"></span>' : 'Mer <span class="pil" aria-hidden="true"></span>';
 		});
 	}
 
@@ -817,7 +817,7 @@ async function openMovie(movie) {
 			const row = (label, names, role) => (names.length ? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">${label}</div><div class="min-w-0 text-slate-200">${names.map((n) => personSpan(n, role)).join(', ')}</div></div>` : '');
 			const actor = (p, hidden) => `<div${hidden ? ' data-more-cast class="hidden"' : ''}>${personSpan(p.name, 'actor')}${p.character ? ` <span class="text-slate-500">som ${esc(p.character)}</span>` : ''}</div>`;
 			const cast = cr.cast.length
-				? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">Skuespillere</div><div class="min-w-0 text-slate-200">${cr.cast.map((p, i) => actor(p, i >= 5)).join('')}${cr.cast.length > 5 ? '<button type="button" data-cast-more class="mt-1 text-sm text-amber-300 hover:underline">Mer ▾</button>' : ''}</div></div>`
+				? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">Skuespillere</div><div class="min-w-0 text-slate-200">${cr.cast.map((p, i) => actor(p, i >= 5)).join('')}${cr.cast.length > 5 ? '<button type="button" data-cast-more class="mt-1 text-sm text-amber-300 hover:underline">Mer <span class="pil" aria-hidden="true"></span></button>' : ''}</div></div>`
 				: '';
 			const html = [row('Regi', cr.directors, 'director'), row('Foto', cr.photo, 'photo'), row('Manus', cr.writers, 'writer'), cast].filter(Boolean).join('');
 			el.className = 'mt-4 space-y-2 text-sm';
@@ -826,7 +826,7 @@ async function openMovie(movie) {
 				const open = e.currentTarget.dataset.open !== '1';
 				el.querySelectorAll('[data-more-cast]').forEach((n) => n.classList.toggle('hidden', !open));
 				e.currentTarget.dataset.open = open ? '1' : '0';
-				e.currentTarget.textContent = open ? 'Færre ▴' : 'Mer ▾';
+				e.currentTarget.innerHTML = open ? 'Færre <span class="pil pil-opp" aria-hidden="true"></span>' : 'Mer <span class="pil" aria-hidden="true"></span>';
 			});
 		})
 		.catch(() => {

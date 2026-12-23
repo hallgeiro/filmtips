@@ -91,7 +91,7 @@ function renderSearchKinds() {
 	$('#search-kinds').innerHTML = [['movie', 'film', 'Filmer'], ['tv', 'tv', 'TV-serier']]
 		.map(([k, icon, label]) => {
 			const on = searchKinds.includes(k);
-			return `<button type="button" data-search-kind="${k}" aria-pressed="${on}" class="flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ${on ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-800 text-slate-200 hover:ring-2 hover:ring-amber-400'}">${on ? '✓' : ik(icon)} ${label}</button>`;
+			return `<button type="button" data-search-kind="${k}" aria-pressed="${on}" class="flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ${on ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-800 text-slate-200 hover:ring-2 hover:ring-amber-400'}">${on ? ik('check') : ik(icon)} ${label}</button>`;
 		})
 		.join('');
 	$('#q').placeholder = searchKinds.includes('tv')
@@ -237,7 +237,7 @@ function renderSearchFacets() {
 	const tags = searchFacet.tag && !searchTags.some((t) => t.name === searchFacet.tag) ? [...searchTags, { name: searchFacet.tag, n: 0 }] : searchTags;
 	const chip = (key, shown, title, options) => {
 		const on = !!searchFacet[key];
-		return `<label class="relative flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-sm focus-within:ring-2 focus-within:ring-amber-400 ${on ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-800 text-slate-200 hover:ring-2 hover:ring-amber-400'}" title="${title}">${on ? '✓ ' : ''}${esc(shown)}<select data-search-facet="${key}" class="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label="${title}">${options}</select></label>`;
+		return `<label class="relative flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-sm focus-within:ring-2 focus-within:ring-amber-400 ${on ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-800 text-slate-200 hover:ring-2 hover:ring-amber-400'}" title="${title}">${on ? ik('check') + ' ' : ''}${esc(shown)}<select data-search-facet="${key}" class="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label="${title}">${options}</select></label>`;
 	};
 	$('#search-facets').innerHTML =
 		genreButtonsHtml('search', genres, searchFacet.genres, searchFacet.genreOpen, searchFacet.hideGenres) +
@@ -330,7 +330,7 @@ function personCard(p, roles = null) {
 					<div class="text-sm font-semibold">${ROLE_ICON[p.role] || ROLE_ICON.director} ${esc(p.name)} <span class="font-normal text-slate-400">· ${ROLE_LABEL[p.role] || 'regissør'}</span></div>
 					${p.count ? `<div class="text-xs text-slate-300">${p.count} ${p.count === 1 ? 'film' : 'filmer'}${p.in_library ? ` · ${p.in_library_by ? ownerCounts(p.in_library_by) : `${p.in_library} i biblioteket`}` : ''}</div>` : ''}
 					<div class="truncate text-xs text-slate-400">${esc(p.known_for.join(', '))}</div>
-					${roles ? `<button data-roles-toggle class="mt-1 rounded-full bg-slate-700 px-2 py-0.5 text-xs text-slate-200 hover:text-amber-300"><span>Vis bidrag ▾</span> ${roles.map((r) => ROLE_ICON[r.role]).join(' ')}</button>` : ''}
+					${roles ? `<button data-roles-toggle class="mt-1 rounded-full bg-slate-700 px-2 py-0.5 text-xs text-slate-200 hover:text-amber-300"><span>Vis bidrag <span class="pil" aria-hidden="true"></span></span> ${roles.map((r) => ROLE_ICON[r.role]).join(' ')}</button>` : ''}
 				</div>
 				<div class="shrink-0 text-sm text-amber-300">Vis filmer →</div>
 			</${tag}>`;
@@ -348,7 +348,7 @@ function renderSearchPeople(people, target = '#search-people') {
 	// Punkt 338: bare de to første personene vises, resten med «Vis alle»; «Skjul» legger alle bort (huskes på enheten)
 	const hidden = peopleHidden();
 	const head = `<div class="flex items-center gap-3 text-sm"><span class="font-semibold text-amber-300">Personer <span class="font-normal text-slate-400">· ${groups.length}</span></span>
-			<button data-people-toggle class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-slate-200 ring-1 ring-slate-700 hover:ring-amber-400">${hidden ? 'Vis ▾' : 'Skjul ▴'}</button></div>`;
+			<button data-people-toggle class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-slate-200 ring-1 ring-slate-700 hover:ring-amber-400">${hidden ? 'Vis <span class="pil" aria-hidden="true"></span>' : 'Skjul <span class="pil pil-opp" aria-hidden="true"></span>'}</button></div>`;
 	const cards = groups.map((g, i) =>
 		`<div ${i >= PEOPLE_SHOWN ? 'data-people-extra class="hidden"' : ''}>${
 			g.single
@@ -365,7 +365,7 @@ function renderSearchPeople(people, target = '#search-people') {
 		(hidden
 			? ''
 			: `<div class="space-y-2">${cards.join('')}</div>` +
-				(extra > 0 ? `<button data-people-more class="w-full py-1 text-sm text-amber-300 hover:text-amber-200">Vis ${extra} ${extra === 1 ? 'person' : 'personer'} til ▾</button>` : ''));
+				(extra > 0 ? `<button data-people-more class="w-full py-1 text-sm text-amber-300 hover:text-amber-200">Vis ${extra} ${extra === 1 ? 'person' : 'personer'} til <span class="pil" aria-hidden="true"></span></button>` : ''));
 	$(target)._people = people;
 }
 // Personene i Søk, Bibliotek og Stream (punkt 338): to vises, resten med «Vis … til»; «Skjul» gjelder til man trykker «Vis»
@@ -392,7 +392,7 @@ for (const sel of ['#search-people', '#lib-people']) {
 		if (!t) return;
 		const box = t.closest('[data-person-group]').querySelector('[data-roles]');
 		const open = box.classList.toggle('hidden') === false;
-		t.firstElementChild.textContent = open ? 'Skjul bidrag ▴' : 'Vis bidrag ▾';
+		t.firstElementChild.innerHTML = open ? 'Skjul bidrag <span class="pil pil-opp" aria-hidden="true"></span>' : 'Vis bidrag <span class="pil" aria-hidden="true"></span>';
 	});
 	// Raden med «alle roller» er en <div>: Enter åpner personsiden som for de andre radene
 	$(sel).addEventListener('keydown', (e) => {

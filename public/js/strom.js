@@ -37,7 +37,7 @@ $('#stream-back').addEventListener('click', () => setTab('search'));
 function streamProviderBtn(p) {
 	const on = streamUi.sel.includes(p.id);
 	const logo = p.logo_path ? `<img src="${IMG}w92${esc(p.logo_path)}" alt="" loading="lazy" class="h-6 w-6 rounded" />` : '';
-	return `<button data-stream-provider="${p.id}" aria-pressed="${on}" class="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm ${on ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-800 text-slate-200 hover:ring-2 hover:ring-amber-400'}">${on ? '✓ ' : ''}${logo}${esc(p.name)}</button>`;
+	return `<button data-stream-provider="${p.id}" aria-pressed="${on}" class="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm ${on ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-800 text-slate-200 hover:ring-2 hover:ring-amber-400'}">${on ? ik('check') + ' ' : ''}${logo}${esc(p.name)}</button>`;
 }
 
 function renderStreamControls() {
@@ -59,7 +59,7 @@ function renderStreamControls() {
 	$('#stream-kinds').innerHTML = [['movie', 'film', 'Filmer'], ['tv', 'tv', 'TV-serier']]
 		.map(([k, icon, label]) => {
 			const on = streamUi.kinds.includes(k);
-			return `<button data-stream-kind="${k}" aria-pressed="${on}" class="flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ${on ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-800 text-slate-200 hover:ring-2 hover:ring-amber-400'}">${on ? '✓' : ik(icon)} ${label}</button>`;
+			return `<button data-stream-kind="${k}" aria-pressed="${on}" class="flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ${on ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-800 text-slate-200 hover:ring-2 hover:ring-amber-400'}">${on ? ik('check') : ik(icon)} ${label}</button>`;
 		})
 		.join('');
 	renderStreamPerson();
@@ -158,7 +158,7 @@ function renderStreamPeople() {
 	const extra = people.length - PEOPLE_SHOWN;
 	box.innerHTML =
 		`<div class="flex items-center gap-2 px-3 pt-2 text-xs text-slate-400"><span class="min-w-0 flex-1">${hidden ? `Personer · ${people.length}` : `Personer – trykk for å se titlene deres. Listen under viser titler med «${esc(q)}».`}</span>
-			<button data-stream-people-toggle class="shrink-0 rounded-full bg-slate-700 px-2.5 py-1 text-xs text-slate-200 hover:text-amber-300">${hidden ? 'Vis ▾' : 'Skjul ▴'}</button></div>` +
+			<button data-stream-people-toggle class="shrink-0 rounded-full bg-slate-700 px-2.5 py-1 text-xs text-slate-200 hover:text-amber-300">${hidden ? 'Vis <span class=\"pil\" aria-hidden=\"true\"></span>' : 'Skjul <span class="pil pil-opp" aria-hidden="true"></span>'}</button></div>` +
 		(hidden
 			? '<div class="h-2"></div>'
 			: (all ? people : people.slice(0, PEOPLE_SHOWN))
@@ -166,7 +166,7 @@ function renderStreamPeople() {
 						<span class="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-slate-700">${p.profile_path ? `<img src="${IMG}w92${esc(p.profile_path)}" alt="" class="h-full w-full object-cover" />` : ''}</span>
 						<span class="min-w-0"><b>${esc(p.name)}</b>${p.known_for?.length ? `<span class="block truncate text-xs text-slate-400">${esc(p.known_for.join(', '))}</span>` : ''}</span></button>`)
 					.join('') +
-				(!all && extra > 0 ? `<button data-stream-people-more class="w-full px-3 py-2 text-left text-sm text-amber-300 hover:bg-slate-700">Vis ${extra} ${extra === 1 ? 'person' : 'personer'} til ▾</button>` : ''));
+				(!all && extra > 0 ? `<button data-stream-people-more class="w-full px-3 py-2 text-left text-sm text-amber-300 hover:bg-slate-700">Vis ${extra} ${extra === 1 ? 'person' : 'personer'} til <span class="pil" aria-hidden="true"></span></button>` : ''));
 }
 
 // Enter eller Esc lukker personforslagene og søker med en gang

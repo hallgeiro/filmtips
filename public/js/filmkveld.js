@@ -52,9 +52,9 @@ function renderNightBanner() {
 		<div class="flex items-center gap-1 rounded-xl bg-amber-400/15 border border-amber-400/40 text-sm">
 			<button data-banner-open="${n.id}" title="${esc(full)}" class="flex min-h-[40px] min-w-0 flex-1 items-center gap-1.5 px-3 text-left">
 				${ik('clapperboard')}<b class="shrink-0">Filmkveld</b><span class="hidden truncate sm:inline">«${esc(n.title)}»</span><span class="shrink-0 text-slate-300">${nightWhen(n.date)}</span>
-				<span class="ml-auto shrink-0 font-semibold text-amber-300 whitespace-nowrap">${esc(ask)} →</span>
+				<span class="ml-auto min-w-0 truncate font-semibold text-amber-300">${esc(ask)}</span><span class="shrink-0 text-amber-300">${ik('chevron-right')}</span>
 			</button>
-			<button data-banner-hide="${n.id}" aria-label="Skjul varselet" title="Skjul" class="min-h-[40px] shrink-0 px-3 text-slate-400">✕</button>
+			<button data-banner-hide="${n.id}" aria-label="Skjul varselet" title="Skjul" class="knapp-ik shrink-0 text-slate-400">${ik('x')}</button>
 		</div>`;
 		})
 		.join('');

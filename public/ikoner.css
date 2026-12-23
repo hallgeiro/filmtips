@@ -225,3 +225,37 @@ body.velger .lib-item { cursor: pointer; }
 .film-knapp:hover { color: rgb(var(--tekst-hover)); }
 .film-knapp.film-knapp-fjern { color: rgb(var(--tekst-rod)); }
 
+
+/* ---------- Designrunde 1 (punkt 413, 2026-12-23, designforslag 2, 4, 5 og 12 i docs/designforslag.md; likt i Samler) ---------- */
+/* Nr. 12: pil tegnet som Lucide chevron i stedet for tegnet ▾/▴ (følger tekstfargen) */
+.pil { display: inline-block; width: .42em; height: .42em; margin: 0 .15em 0 .3em; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: translateY(-.18em) rotate(45deg); vertical-align: middle; }
+.pil-opp { transform: translateY(.08em) rotate(-135deg); }
+/* Nr. 4: hovedknappene (Legg til film, Ny liste, Lagre …) er gule i mørkt utseende, som Ny filmkveld og Samler (før grønne) */
+html:not(.lys) .bg-emerald-600, html:not(.lys) .bg-emerald-700, html:not(.lys) .bg-emerald-600\/80 { background-color: rgb(var(--aksent-knapp)); color: rgb(15 23 42); }
+html:not(.lys) .hover\:bg-emerald-500:hover { background-color: rgb(var(--aksent-knapp-hover)); }
+/* Nr. 2: trykkflater på minst 44 px på berøringsskjerm (Apple sin anbefaling). Brikker i rader er 36 px høye og får
+   4 px usynlig trykkflate over og under, så raden ikke blir høyere enn nødvendig. */
+@media (pointer: coarse) {
+	#search-kinds > button, #search-facets > button, #search-facets > label, #lists-filter > button, #stream-kinds > button { min-height: 36px; position: relative; }
+	#search-kinds > button::after, #search-facets > button::after, #lists-filter > button::after, #stream-kinds > button::after { content: ''; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }
+	#search-facets > label > select { top: -4px; bottom: -4px; height: auto; }
+	.fix-btn { min-width: 44px; min-height: 32px; }
+	.fix-btn::after { content: ''; position: absolute; inset: -6px; }
+	#lib-tools > *, #lists-section > button, #profile-menu > summary, .min-h-\[40px\], #lib-owner, #lib-filter-toggle, #lib-dice, #lib-velg, #lib-buy,
+	#night-new, #chat-send, #lists-q, #lists-sort, #lists-overview-view, #lists-feed, .st-btn, .st-select { min-height: 44px; }
+	#lib-tools > * { display: inline-flex; align-items: center; gap: .35rem; }
+	#profile-menu > summary { min-width: 44px; height: 44px; }
+	details > summary.rounded-full { display: flex; align-items: center; gap: .35rem; min-height: 44px; }
+	.st-sub { min-height: 44px; }
+	/* «Slik henter du filene …» i Lister: større trykkflate uten at linjen tar mer plass */
+	#tab-lists .text-xs > summary { padding-block: 14px; margin-block: -14px; }
+}
+/* Nr. 5: valgt fane nederst får en myk pille bak ikonet (som iOS 26 og Material 3), fanelinjen er halvgjennomsiktig glass */
+@media (max-width: 1023px), (pointer: coarse) {
+	nav[role='tablist'] { background: rgba(15, 23, 42, 0.88); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
+	html.lys nav[role='tablist'] { background: rgb(var(--flate-kort) / 0.88); }
+	nav[role='tablist'] .tab .ik { width: 56px; height: 30px; padding: 4px 17px; box-sizing: border-box; border-radius: 999px; transition: background-color .2s; }
+	nav[role='tablist'] .tab.bg-amber-400 .ik { background: rgb(var(--aksent-tekst) / 0.16); }
+	#lists-dot, #nights-dot, #chat-dot { left: calc(50% + 12px); }
+}
+@media (prefers-reduced-motion: reduce) { nav[role='tablist'] .tab .ik { transition: none; } }
