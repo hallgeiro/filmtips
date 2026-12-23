@@ -8,7 +8,7 @@ Sist oppdatert 2026-12-23 (natt). Formålet er at neste økt (som ikke husker de
 - Runde 1 (punkt 413): trykkflater på minst 44 px på berøringsskjerm, gule hovedknapper i mørkt, myk pille bak valgt fane og fanelinje i glass, tegnede piler og ikoner i stedet for ▾ ✕ ✓.
 - Runde 2 (punkt 414): tre hjørneradier, én segmentvelger og like brikker.
 
-**Runde 3 (2026-12-23 formiddag, punkt 416):** verktøylinjen i Bibliotek er bygget ferdig og testet i begge appene (første plakat 490 → 212 px på iPhone). Live 2026-12-23 (PR #390). **Runde 4 (punkt 417):** skriftskala, tomme sider, kortere tekster og terningen øverst, bygget og testet, venter på eierens ja.
+**Runde 3 (2026-12-23 formiddag, punkt 416):** verktøylinjen i Bibliotek er bygget ferdig og testet i begge appene (første plakat 490 → 212 px på iPhone). Live 2026-12-23 (PR #390). **Runde 4 (punkt 417):** skriftskala, tomme sider, kortere tekster og terningen øverst, live 2026-12-23 (PR #391). **Runde 5 (punkt 418):** store sidetitler og myke overganger, bygget og testet, venter på eierens ja. Da er alle 15 forslagene bygget.
 
 **Neste steg:** test og ta bilder av runde 3 i Filmtip, bygg det samme i Samler, vis eieren før og etter, og fortsett så med runde 4 (nr. 6, 8, 9, 10, 11, 15) og runde 5 (nr. 13, 14) i [designforslag.md](designforslag.md). Eieren har sagt ja til alle 15; vis bilder før og etter før hver runde legges ut.
 
