@@ -99,7 +99,30 @@ const ENDRING_4 = [
 	)`,
 ]
 
-export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4]
+// Punkt 423: katalog over utgivelser per label (Criterion fra Wikipedia, labelenes nettbutikker), se src/felles/labelkatalog.ts.
+// Felles for alle, bygges på nytt fra kildene og er ikke med i sikkerhetskopien. `tkey` = tittelen uten «The», aksenter og tegn.
+const ENDRING_5 = [
+	`CREATE TABLE IF NOT EXISTS label_releases (
+		id          INTEGER PRIMARY KEY AUTOINCREMENT,
+		source      TEXT    NOT NULL,
+		key         TEXT    NOT NULL,
+		label       TEXT    NOT NULL,
+		title       TEXT    NOT NULL,
+		tkey        TEXT    NOT NULL,
+		year        INTEGER,
+		director    TEXT,
+		catalog     TEXT,
+		box         TEXT,
+		format      TEXT,
+		url         TEXT,
+		image       TEXT,
+		seen_at     TEXT    NOT NULL DEFAULT (datetime('now')),
+		UNIQUE (source, key)
+	)`,
+	'CREATE INDEX IF NOT EXISTS idx_label_releases_tkey ON label_releases (tkey)',
+]
+
+export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4, ENDRING_5]
 
 // Én rad som sier hvilket nummer databasen er kommet til
 const VERSJONSTABELL = 'CREATE TABLE IF NOT EXISTS schema_version (id INTEGER PRIMARY KEY CHECK (id = 1), nr INTEGER NOT NULL)'

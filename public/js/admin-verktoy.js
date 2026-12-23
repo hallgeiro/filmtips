@@ -266,6 +266,22 @@ $('#fill-imdb').addEventListener('click', async () => {
 	}
 });
 
+/* ---------- Labelkatalogen (admin, punkt 423) ---------- */
+// Leses av seg selv en gang i uken i nattjobben. Knappen leser alle kildene nå.
+$('#fill-labels').addEventListener('click', async () => {
+	if (!confirm('Lese Criterion-listen på Wikipedia og labelenes nettbutikker nå? Det tar et halvt til ett minutt.')) return;
+	const status = $('#import-status');
+	status.textContent = 'Henter labelkatalogen…';
+	try {
+		const r = await api('/api/admin/labels/run', { method: 'POST', body: '{}' });
+		status.textContent = '';
+		alert('Labelkatalogen:\n' + Object.entries(r).map(([k, v]) => `${k}: ${v}`).join('\n'));
+	} catch (err) {
+		status.textContent = '';
+		alert('Stoppet: ' + err.message);
+	}
+});
+
 /* ---------- Fyll inn manglende opplysninger (admin) ---------- */
 // Titler med TMDB-treff som mangler år, regissør, spilletid eller plakat (f.eks. Plex-filer som fikk treff senere)
 $('#fill-missing').addEventListener('click', async () => {

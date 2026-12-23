@@ -2,6 +2,8 @@ import { Hono } from 'hono'
 import { libRowDenied, myLib } from '../felles/bibliotek'
 import type { Bindings, Ctx } from '../felles/typer'
 import { FORMATS } from './legg-til'
+import { isAdmin } from '../felles/tilgang'
+import { finnUtgivelser, oppdaterKatalog, type Treff } from '../felles/labelkatalog'
 import { fetchProduct, guessEdition, labelFor, type Product, SHOP_UA, storeLinkIn, storeUrl } from '../felles/butikk'
 export { parseShop } from '../felles/butikk'
 
@@ -729,6 +731,85 @@ app.delete('/api/library/edition-images/:eid/:name', async (c) => {
 	if (denied) return denied
 	await c.env.IMAGES?.delete(imgPrefix(row.id) + name)
 	return c.json({ ok: true, images: await listImages(c, row.id) })
+})
+
+// ---------- Utgaver fra labelkatalogen (punkt 423) ----------
+// Eieren 2026-12-23: utgivelser fra Criterion og de andre boutique-labelene som et valg når filmen ligger i biblioteket.
+
+const WIKI_KILDE = 'https://en.wikipedia.org/wiki/List_of_films_in_the_Criterion_Collection'
+
+async function katalogFor(c: Ctx, libId: number) {
+	const f = await c.env.DB.prepare(
+		`SELECT l.title, l.tmdb_title, l.source_title, l.year, l.tmdb_id, l.media_type,
+		        (SELECT t.title FROM title_en t WHERE t.kind = l.media_type AND t.tmdb_id = l.tmdb_id) AS en
+		 FROM library l WHERE l.id = ?`,
+	)
+		.bind(libId)
+		.first<{ title: string; tmdb_title: string | null; source_title: string | null; year: number; en: string | null }>()
+	if (!f) return null
+	return finnUtgivelser(c.env.DB, [f.title, f.tmdb_title, f.source_title, f.en], f.year || null)
+}
+
+// Det som allerede er en utgave av filmen: samme lenke i merknaden, eller samme label og katalognummer
+const harUtgave = (eds: Edition[], t: Treff) =>
+	eds.some((e) => (t.url && (e.note ?? '').includes(t.url)) || (!!t.catalog && e.catalog === t.catalog && (e.label ?? '') === t.label))
+
+app.get('/api/library/:id/label-releases', async (c) => {
+	const id = idOf(c.req.param('id'))
+	if (id <= 0) return c.json({ error: 'Ugyldig id' }, 400)
+	const treff = await katalogFor(c, id)
+	if (!treff) return c.json({ error: 'Fant ikke filmen i biblioteket' }, 404)
+	const eds = await editionsFor(c, id)
+	const n = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM label_releases`).first<number>('n')
+	return c.json({ releases: treff.map((t) => ({ ...t, have: harUtgave(eds, t) })), catalog_size: n ?? 0, formats: FORMATS })
+})
+
+// Legg utgivelsen inn som en utgave av filmen. Har den en butikklenke, hentes tekst og bilder som med «Hent fra lenke».
+app.post('/api/library/:id/label-releases/:rid', async (c) => {
+	const id = idOf(c.req.param('id'))
+	const denied = await libRowDenied(c, id)
+	if (denied) return denied
+	const rid = idOf(c.req.param('rid'))
+	const t = (await katalogFor(c, id))?.find((r) => r.id === rid)
+	if (!t) return c.json({ error: 'Fant ikke utgivelsen for denne filmen' }, 404)
+	const b = await c.req.json<{ format?: string }>().catch(() => null)
+	const e = cleanEdition({
+		format: b?.format || t.format,
+		label: t.label,
+		catalog: t.catalog,
+		edition: t.box,
+		years: t.year ? String(t.year) : null,
+		note: `Kilde: ${t.url ?? WIKI_KILDE}`,
+	})
+	if (!e) return c.json({ error: 'Velg et format' }, 400)
+	const eds = await editionsFor(c, id)
+	if (harUtgave(eds, t)) return c.json({ error: 'Utgaven ligger allerede under filmen' }, 400)
+	if (eds.length >= 30) return c.json({ error: 'Maks 30 utgaver per film' }, 400)
+	const r = await c.env.DB.prepare(
+		`INSERT INTO library_editions (library_id, format, label, edition, country, region, discs, color, released, barcode, specs, extras, note, description, catalog, cert, years, limited, added_date)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, date('now'))`,
+	)
+		.bind(id, e.format, e.label, e.edition, e.country, e.region, e.discs, e.color, e.released, e.barcode, e.specs, e.extras, e.note, e.description, e.catalog, e.cert, e.years, e.limited)
+		.run()
+	const eid = Number(r.meta.last_row_id)
+	await syncLibrary(c, id)
+	const errors: string[] = []
+	let res = { filled: 0, saved: 0 }
+	const u = t.url ? storeUrl(t.url) : null
+	if (u)
+		try {
+			const ed = (await c.env.DB.prepare(`SELECT ${COLS} FROM library_editions WHERE id = ?`).bind(eid).first<Edition>())!
+			res = await applyProduct(c, ed, await fetchProduct(u), { text: true, images: !!c.env.IMAGES })
+		} catch (err) {
+			errors.push((err as Error).message)
+		}
+	return c.json({ ok: true, id: eid, filled: res.filled, images: res.saved, errors, editions: await editionsFor(c, id) })
+})
+
+// Admin: les alle kildene i labelkatalogen nå (ellers en gang i uken i nattjobben kl. 07.29)
+app.post('/api/admin/labels/run', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	return c.json(await oppdaterKatalog(c.env, { alle: true }))
 })
 
 export default app
