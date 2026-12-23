@@ -1,4 +1,4 @@
-// Søk i Hjelp (punkt 424): viser bare temaene som inneholder ordene, og åpner «Mer om …» der treffet står.
+// Søk i Hjelp (punkt 425): viser bare temaene som inneholder ordene, og åpner «Mer om …» der treffet står.
 // Egen fil fordi sikkerhetsregelen (CSP) ikke tillater skript inne i hjelp.html. Samme kode i Samler.
 (() => {
 	const felt = document.getElementById('hjelp-sok');

@@ -273,7 +273,7 @@ await steg('en feil i appen gir melding og telles', async () => {
 	problemer.length = 0 // prøvefeilen var ventet
 })
 
-await steg('Hjelp er lett å finne: «Ny her?» og ? ved sidetittelen (punkt 424)', async () => {
+await steg('Hjelp er lett å finne: «Ny her?» og ? ved sidetittelen (punkt 425)', async () => {
 	await ev(`localStorage.removeItem('filmtip_hjelp_tips')`)
 	await send('Page.reload')
 	await til(synlig('#app'), 'appen')

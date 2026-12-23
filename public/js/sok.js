@@ -23,7 +23,7 @@ function setTab(tab) {
 	const tittel = stream ? 'Stream' : { search: 'Søk', library: 'Bibliotek', lists: 'Lister', nights: 'Filmkveld', stats: 'Statistikk', chat: 'Chat' }[tab] || '';
 	$('#side-tittel').textContent = tittel;
 	$('#topp-tittel').textContent = tittel;
-	// ? ved tittelen åpner delen av Hjelp som handler om siden (punkt 424)
+	// ? ved tittelen åpner delen av Hjelp som handler om siden (punkt 425)
 	const hjelp = stream ? 'stream' : { search: 'sok', library: 'bibliotek', lists: 'lister', nights: 'filmkveld', stats: 'statistikk', chat: 'chat' }[tab] || 'kom-i-gang';
 	$('#side-hjelp').href = `/hjelp.html#${hjelp}`;
 	$('#side-hjelp').setAttribute('aria-label', `Hjelp til ${tittel}`);
@@ -495,7 +495,7 @@ $('#results').addEventListener('click', (e) => {
 if ('IntersectionObserver' in window)
 	new IntersectionObserver(([e]) => document.body.classList.toggle('tittel-ute', !e.isIntersecting && e.boundingClientRect.top < 0)).observe($('#side-tittel'));
 
-// Første gang (punkt 424): «Ny her? Se hvordan Filmtip virker». Lukkes for godt med ✕ eller når Hjelp åpnes herfra.
+// Første gang (punkt 425): «Ny her? Se hvordan Filmtip virker». Lukkes for godt med ✕ eller når Hjelp åpnes herfra.
 {
 	const NOKKEL = 'filmtip_hjelp_tips';
 	let sett = true;
