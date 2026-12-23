@@ -172,6 +172,8 @@ async function refreshConfig() {
 	checkNights();
 	checkListInvites();
 	checkNotices(); // varsler om nytt (punkt 421), public/js/varsler.js
+	pushStart(); // varsler på telefonen (punkt 422), public/js/push.js
+	visFraAdresse(); // åpnet fra et varsel (?vis=…)
 	if (typeof chatStart === 'function') chatStart(); // chatten (punkt 187), public/chat.js
 }
 

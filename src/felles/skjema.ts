@@ -76,7 +76,30 @@ const ENDRING_3 = [
 	'CREATE INDEX IF NOT EXISTS idx_loans_library ON loans (library_id, returned_on)',
 ]
 
-export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3]
+// Endring 4 (2026-12-23, punkt 422): varsler på telefonen (push). Bare nye tabeller, ingen data endres.
+// push_subs: én rad per enhet som har slått på varsler (endepunktet hos push-tjenesten og nøklene fra nettleseren),
+// kinds = hva enheten vil ha varsel om. push_keys: appens eget nøkkelpar (VAPID), lages av Workeren første gang.
+const ENDRING_4 = [
+	`CREATE TABLE IF NOT EXISTS push_subs (
+		endpoint    TEXT    PRIMARY KEY,
+		username    TEXT    NOT NULL,
+		p256dh      TEXT    NOT NULL,
+		auth        TEXT    NOT NULL,
+		kinds       TEXT    NOT NULL DEFAULT 'rec,comment,night,notice',
+		created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+		last_ok_at  TEXT,
+		fails       INTEGER NOT NULL DEFAULT 0
+	)`,
+	'CREATE INDEX IF NOT EXISTS idx_push_subs_user ON push_subs (username)',
+	`CREATE TABLE IF NOT EXISTS push_keys (
+		id          INTEGER PRIMARY KEY CHECK (id = 1),
+		public_key  TEXT    NOT NULL,
+		private_jwk TEXT    NOT NULL,
+		created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+	)`,
+]
+
+export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4]
 
 // Én rad som sier hvilket nummer databasen er kommet til
 const VERSJONSTABELL = 'CREATE TABLE IF NOT EXISTS schema_version (id INTEGER PRIMARY KEY CHECK (id = 1), nr INTEGER NOT NULL)'

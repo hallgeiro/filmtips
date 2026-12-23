@@ -39,6 +39,7 @@ import kjopeonsker from './ruter/kjopeonsker'
 import utlan from './ruter/utlan'
 import feil from './ruter/feil'
 import varsler from './ruter/varsler'
+import push from './ruter/push'
 import { IMDB_CRON, nightlyImdb } from './felles/imdb'
 import { nightlyStream, STREAM_CRON } from './felles/strom-henting'
 import { nattligeVarsler, VARSEL_CRON } from './felles/varsler'
@@ -102,6 +103,7 @@ app.route('/', imdb)
 app.route('/', utgaver)
 app.route('/', kjopeonsker)
 app.route('/', varsler)
+app.route('/', push)
 app.route('/', utlan)
 app.route('/', feil)
 

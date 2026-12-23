@@ -60,6 +60,7 @@ async function openNotices() {
 		$('#modal-body').innerHTML = `
 			<h2 class="pr-10 text-xl font-bold">${ik('bell')} Varsler</h2>
 			<p class="mt-1 text-sm text-slate-400">Nye utgaver av filmer på Vil se og i kjøpeønskene dine, og nye filmer fra dem du følger. Sjekkes hver morgen.</p>
+			<div id="push-panel"></div>
 			${notices.length ? `<ul class="mt-3">${notices.map(noticeRow).join('')}</ul>` : `<p class="mt-4 rounded-xl border border-slate-700 p-4 text-sm text-slate-400">Ingen varsler ennå. Legg filmer på Vil se eller i kjøpeønskene, eller trykk «Følg» på en regissør.</p>`}
 			<h3 class="mt-6 text-base font-semibold">Du følger</h3>
 			${
@@ -75,6 +76,7 @@ async function openNotices() {
 							.join('')}</ul>`
 					: `<p class="mt-1 text-sm text-slate-400">Ingen ennå. Åpne en regissør (trykk på navnet i et filmvindu) og trykk «Følg».</p>`
 			}`;
+		renderPushPanel($('#push-panel')); // varsler på telefonen (punkt 422), public/js/push.js
 		if (notices.some((n) => !n.read_at)) {
 			await api('/api/notices/read', { method: 'POST', body: JSON.stringify({ all: true }) }).catch(() => {});
 			noticeUnread = 0;

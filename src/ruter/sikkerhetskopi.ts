@@ -25,7 +25,9 @@ export const BACKUP_TABLES = [
 // Tabeller som bevisst ikke er med: PIN-er og sperrer (se over), hurtiglagre som hentes på nytt fra TMDB og IMDb,
 // feiltellingen og databasens versjonsnummer. En ny tabell må inn i en av de to listene: test/sikkerhetskopi.test.ts
 // feiler ellers (punkt 404; stat_goals manglet i kopien fram til punkt 371).
-export const BACKUP_UTEN = ['user_pins', 'login_locks', 'film_info', 'imdb_ids', 'imdb_ratings', 'title_en', 'stream_titles', 'stream_progress', 'app_errors', 'schema_version', 'release_seen']
+export const BACKUP_UTEN = ['user_pins', 'login_locks', 'film_info', 'imdb_ids', 'imdb_ratings', 'title_en', 'stream_titles', 'stream_progress', 'app_errors', 'schema_version', 'release_seen',
+	// Push (punkt 422): appens private nøkkel skal ikke ligge i kopiene, og enhetene melder seg på igjen selv når appen åpnes
+	'push_subs', 'push_keys']
 export const BACKUP_PAGE = 20000 // store tabeller leses i bolker (etter rowid), så ingen enkelt spørring blir for stor
 export const BACKUP_KEEP = 30 // antall nattlige kopier som beholdes i R2
 

@@ -83,3 +83,45 @@ async function nettForst(req) {
 		return (await cache.match(req, { ignoreSearch: true })) || Response.error()
 	}
 }
+
+// ---------- Varsler på telefonen (punkt 422) ----------
+// Serveren sender { title, body, url, tag } kryptert (src/felles/webpush.ts); nettleseren dekrypterer før dette.
+// iPhone krever at hvert push viser et varsel, så det vises alltid ett, også om innholdet mangler.
+self.addEventListener('push', (e) => {
+	let d = {};
+	try {
+		d = e.data ? e.data.json() : {};
+	} catch {
+		d = { body: e.data ? e.data.text() : '' };
+	}
+	e.waitUntil(
+		Promise.all([
+			self.registration.showNotification(d.title || 'Filmtip', {
+				body: d.body || '',
+				icon: '/ikon/ikon-192.png',
+				badge: '/ikon/ikon-192.png',
+				tag: d.tag || undefined,
+				data: { url: typeof d.url === 'string' && d.url.startsWith('/') ? d.url : '/' },
+			}),
+			self.navigator.setAppBadge ? self.navigator.setAppBadge().catch(() => {}) : null,
+		]),
+	)
+})
+
+// Trykk på varselet: et åpent Filmtip-vindu får beskjed og kommer fram, ellers åpnes appen på adressen i varselet
+self.addEventListener('notificationclick', (e) => {
+	e.notification.close()
+	const url = e.notification.data?.url || '/'
+	e.waitUntil(
+		(async () => {
+			const vinduer = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+			const v = vinduer.find((c) => new URL(c.url).origin === location.origin)
+			if (v) {
+				await v.focus().catch(() => {})
+				v.postMessage({ type: 'push-klikk', url })
+				return
+			}
+			await self.clients.openWindow(url)
+		})(),
+	)
+})
