@@ -19,6 +19,10 @@ function setTab(tab) {
 		b.classList.toggle('text-slate-900', on);
 		b.classList.toggle('bg-slate-800', !on);
 	});
+	// Sidetittelen (designrunde 5, punkt 418): stor i siden, liten i topplinjen når den er rullet ut av syne
+	const tittel = stream ? 'Stream' : { search: 'Søk', library: 'Bibliotek', lists: 'Lister', nights: 'Filmkveld', stats: 'Statistikk', chat: 'Chat' }[tab] || '';
+	$('#side-tittel').textContent = tittel;
+	$('#topp-tittel').textContent = tittel;
 	$('#tab-search').classList.toggle('hidden', tab !== 'search' || stream);
 	$('#tab-stream').classList.toggle('hidden', !stream);
 	$('#tab-library').classList.toggle('hidden', tab !== 'library');
@@ -482,3 +486,7 @@ $('#results').addEventListener('click', (e) => {
 	const btn = e.target.closest('.movie');
 	if (btn) openMovie(JSON.parse(btn.dataset.movie));
 });
+
+// Liten sidetittel i topplinjen når den store er rullet ut av syne (designrunde 5, punkt 418)
+if ('IntersectionObserver' in window)
+	new IntersectionObserver(([e]) => document.body.classList.toggle('tittel-ute', !e.isIntersecting && e.boundingClientRect.top < 0)).observe($('#side-tittel'));

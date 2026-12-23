@@ -65,7 +65,7 @@
 	<!-- Hovedapp -->
 	<div id="app" class="hidden max-w-3xl mx-auto px-4 pb-16">
 		<header class="sticky top-0 z-10 bg-slate-900/95 backdrop-blur py-3 flex items-center gap-3">
-			<h1 class="text-xl font-bold shrink-0"><a id="home" href="/" title="Til start"><svg class="ik ik-logo" aria-hidden="true"><use href="/ikoner.svg#clapperboard"></use></svg> Filmtip</a></h1>
+			<h1 class="text-xl font-bold shrink-0"><a id="home" href="/" title="Til start"><svg class="ik ik-logo" aria-hidden="true"><use href="/ikoner.svg#clapperboard"></use></svg> Filmtip</a><span id="topp-tittel" class="topp-tittel" aria-hidden="true"></span></h1>
 			<!-- Terningen (punkt 372) i toppen når Bibliotek er åpent, som i Samler (designrunde 4, designforslag 15) -->
 			<button id="lib-dice" type="button" class="lib-terning knapp-ik" aria-label="Hva skal vi se? Trekk en tilfeldig film blant dem som vises" title="Hva skal vi se?"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#dices"></use></svg></button>
 			<!-- Profilmeny (punkt 351, designforslag F6): rund knapp med initialene; navn, admin, utseende, hjelp og utlogging inni.
@@ -116,6 +116,8 @@
 			<button data-tab="stats" class="tab flex-1 shrink-0 whitespace-nowrap rounded-lg py-2 px-3 text-xs sm:text-sm font-medium"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#chart-column"></use></svg><span>Statistikk</span></button>
 			<button data-tab="chat" class="tab flex-1 shrink-0 whitespace-nowrap rounded-lg py-2 px-3 text-xs sm:text-sm font-medium"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#message-circle"></use></svg><span>Chat</span><span id="chat-dot" class="hidden ml-1 text-rose-500" aria-label="Nye meldinger i chatten">●</span></button>
 		</nav>
+	<!-- Stor sidetittel som krymper inn i topplinjen ved rulling (designrunde 5, punkt 418, designforslag 13); teksten settes i setTab -->
+	<h2 id="side-tittel" class="side-tittel">Søk</h2>
 
 		<section id="tab-search">
 			<div class="flex gap-2">

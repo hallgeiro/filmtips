@@ -91,6 +91,13 @@ Hallgeir sa ja til alle de 15 designforslagene i `docs/designforslag.md` (22.12.
 - **Tekst:** kildetekstene (TMDB, Discogs) er én linje med lenke til «Om» i Hjelp; lange forklaringer bak «(i)».
 - **Terningen** («Hva skal vi se/høre?») står øverst ved profilknappen når Bibliotek er åpent, i begge appene.
 
+## Designrunde 5 (23.12.2026, designforslag 13 og 14)
+
+- **Sidetittel:** hovedsidene har en stor tittel (28 px, fet) øverst. Når den er rullet ut av syne, står den som liten
+  tittel ved logoen i topplinjen («Filmtip · Bibliotek», «Samler · Bibliotek»).
+- **Bevegelse:** en ny side tones inn (0,22 s), og filmvinduet i Filmtip glir opp nedenfra. Ingen bevegelse når
+  «Reduser bevegelse» er på i telefonen. Plakater og cover har grå bunn mens de lastes.
+
 ## Ikoner
 
 - Ikonsettet er Lucide (ISC-lisens) i `public/ikoner.svg` i begge appene.

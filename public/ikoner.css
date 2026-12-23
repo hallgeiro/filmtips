@@ -329,3 +329,20 @@ html.lys #lib-meny:has(.lib-knapp-av-pa.on) > summary { background: rgb(var(--ak
 .lib-terning:hover { background: rgb(var(--flate-hover)); }
 body:has(#tab-library:not(.hidden)):not(:has(#tab-library.kjop-pa)) .lib-terning { display: inline-flex; }
 body:has(#tab-library:not(.hidden)):not(:has(#tab-library.kjop-pa)) #profile-menu { margin-left: 0; }
+
+/* ---------- Designrunde 5 (punkt 418, 2026-12-23, designforslag 13 og 14): store sidetitler og myke overganger ---------- */
+.side-tittel { margin: 0 0 12px; font-size: 28px; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; color: rgb(var(--tekst-sterk)); }
+.topp-tittel { margin-left: .5rem; font-size: 16px; font-weight: 600; color: rgb(var(--tekst-dempet)); opacity: 0; transition: opacity .2s; }
+.topp-tittel:not(:empty)::before { content: '·'; margin-right: .5rem; }
+body.tittel-ute .topp-tittel { opacity: 1; }
+/* Grå plassholder bak plakater mens de lastes */
+img.object-cover { background-color: rgb(var(--flate-hover)); }
+@media (prefers-reduced-motion: no-preference) {
+	/* Fanene tones inn, og filmvinduet glir opp nedenfra */
+	#app section[id^="tab-"]:not(.hidden) { animation: ft-inn .22s ease-out; }
+	#modal:not(.hidden) > div { animation: ft-opp .28s cubic-bezier(.2, .8, .2, 1); }
+	#modal:not(.hidden) { animation: ft-toning .2s ease-out; }
+}
+@keyframes ft-inn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes ft-opp { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+@keyframes ft-toning { from { background-color: rgb(0 0 0 / 0); } }
