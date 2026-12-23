@@ -12,6 +12,7 @@ import { SHOP_UA, unHtml } from './butikk'
 import { peopleInRole, shownTitle, tmdb, asRole, type Role } from './tmdb'
 import type { Bindings, Ctx } from './typer'
 import { pushNyeVarsler, sisteVarselId } from './push'
+import { oppdaterKatalog } from './labelkatalog'
 
 export const VARSEL_CRON = '29 6 * * *' // 07.29 norsk vintertid; må være lik den fjerde cron-linjen i wrangler.jsonc
 
@@ -323,10 +324,12 @@ export async function nattligeVarsler(env: Bindings) {
 	const før = await sisteVarselId(env.DB)
 	const utgaver = await sjekkUtgaver(env)
 	const personer = await sjekkPersoner(env)
+	// Labelkatalogen (punkt 423): hver kilde leses på nytt når den er en uke gammel
+	const katalog = await oppdaterKatalog(env).catch((e) => ({ feil: (e as Error).message }))
 	// Varsler på telefonen (punkt 422): ett per bruker for det som kom i natt
 	const push = await pushNyeVarsler(env, før).catch((e) => (console.error('Push', (e as Error).message), 0))
 	// Leste varsler eldre enn et år ryddes bort
 	await env.DB.prepare(`DELETE FROM notices WHERE read_at IS NOT NULL AND created_at < datetime('now', '-365 days')`).run()
-	console.log('Varsler', JSON.stringify({ utgaver, personer, push }))
-	return { utgaver, personer, push }
+	console.log('Varsler', JSON.stringify({ utgaver, personer, push, katalog }))
+	return { utgaver, personer, push, katalog }
 }

@@ -27,7 +27,9 @@ export const BACKUP_TABLES = [
 // feiler ellers (punkt 404; stat_goals manglet i kopien fram til punkt 371).
 export const BACKUP_UTEN = ['user_pins', 'login_locks', 'film_info', 'imdb_ids', 'imdb_ratings', 'title_en', 'stream_titles', 'stream_progress', 'app_errors', 'schema_version', 'release_seen',
 	// Push (punkt 422): appens private nøkkel skal ikke ligge i kopiene, og enhetene melder seg på igjen selv når appen åpnes
-	'push_subs', 'push_keys']
+	'push_subs', 'push_keys',
+	// Labelkatalogen (punkt 423) bygges på nytt fra Wikipedia og butikkene
+	'label_releases']
 export const BACKUP_PAGE = 20000 // store tabeller leses i bolker (etter rowid), så ingen enkelt spørring blir for stor
 export const BACKUP_KEEP = 30 // antall nattlige kopier som beholdes i R2
 

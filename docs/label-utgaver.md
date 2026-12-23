@@ -1,0 +1,36 @@
+# Utgaver fra labels (punkt 423)
+
+Eieren 2026-12-23: «Kan vi ha utgivelser fra for eksempel criterion være et valg man kan ta når filmen er lagt i
+biblioteket. Dette krever nok en komplett liste over criterion utgivelser men det finnes som liste i letterboxd. Dette
+gjelder for alle såkalte butique labels.» Eieren valgte kilden «Wikipedia + labelenes butikker» på beslutningskort samme dag.
+
+## Slik virker det
+
+- Tabellen `label_releases` (D1-endring 5) er en felles katalog: label, tittel, år, regissør, katalognummer (spine),
+  box set, format, lenke og bilde. Den er ikke brukerdata og er ikke med i sikkerhetskopien (`BACKUP_UTEN`).
+- Nattjobben kl. 07.29 (`nattligeVarsler`) leser hver kilde på nytt når den er en uke gammel (`oppdaterKatalog` i
+  `src/felles/labelkatalog.ts`). Admin kan lese alt nå med **Hent labelkatalogen** (`POST /api/admin/labels/run`).
+  En kilde som feiler, beholder det den hadde; det som er borte hos kilden, tas bort.
+- Filmvinduet: **Fra label** under Utgaver (`GET /api/library/:id/label-releases`) finner utgivelsene på tittel
+  (norsk, engelsk, TMDB- og importtittel) og år (±1). Butikkene har ikke år, så der kreves minst seks tegn i tittelen.
+  Trykk på formatet du har (`POST /api/library/:id/label-releases/:rid`): utgaven lages med label, katalognummer,
+  box set-navn, år og «Kilde: …». Fra butikkene hentes også omtale, opplysninger og bilder (som «Hent fra lenke»).
+
+## Kildene og vilkårene (undersøkt 2026-12-23)
+
+| Kilde | Hva den gir | Vilkår | Brukes |
+|---|---|---|---|
+| Wikipedia, «List of films in the Criterion Collection» | Rundt 2 100 rader: enkeltfilmer med spine (#1–#1354), box set, regissørbokser og Eclipse, med år og regissør. Også utgåtte titler | CC BY-SA, lov å bruke med kreditering (står i panelet). Wikipedia begrenser mange kall fra samme adresse; vi leser én side i uken | Ja (Criterion) |
+| Labelenes nettbutikker (Shopify: Radiance, 88 Films, Vinegar Syndrome, Severin, Second Sight; WooCommerce: Eureka) | Hele katalogen i salg: tittel, format, katalognr. (SKU), lenke, bilde. Lest 2026-12-23: Eureka 539, Radiance 351 | Offentlige produktdata, samme som varslene (punkt 421) og «Hent fra lenke» bruker | Ja |
+| criterion.com | Den offisielle listen | Stopper automatiske besøk (Cloudflare-utfordring, 403) | Nei |
+| Letterboxd-lister | Brukerlagde lister | API bare etter søknad, og ikke til private prosjekter; automatisk henting frarådes. Eieren kan fortsatt importere en liste selv med Letterboxd-importen | Nei |
+| Blu-ray.com | Mest komplett, også utgåtte og nordiske utgaver | Ingen API, uklare vilkår for skraping (fysiske-utgaver.md) | Bare enkeltlenker du limer inn selv |
+| DVDBeaver (tips fra eieren 2026-12-23) | Anmeldelser og lister per label, også utgåtte utgaver | Ingen API eller åpen lisens; sidene er håndlagde anmeldelser. Ikke åpnet fra utviklingsmaskinen (ikke tillatt i nettverket der), så ikke vurdert i detalj | Ikke ennå |
+
+## Hva som mangler
+
+- Arrow har ingen åpen katalog (ingen JSON som Shopify); Arrow-utgaver legges fortsatt inn med butikklenke.
+- Butikkene viser bare det som er i salg nå. Utgåtte utgaver fra andre labels enn Criterion finnes bare hvis en
+  åpen liste dukker opp (Wikipedia har også «List of Masters of Cinema releases», ikke tatt med ennå).
+- Criterion-listen gir ikke format; du velger 4K UHD, Blu-ray eller DVD selv.
+- Samler: Discogs har allerede alle utgivelsene per label, så Samler trenger ikke en egen katalog.
