@@ -36,7 +36,7 @@
 /* Sju faner (punkt 192): på PC krymper fanene litt i stedet for å gå ut over kanten */
 @media (min-width: 1024px) and (pointer: fine) {
 	nav[role='tablist'] { gap: 0.35rem !important; }
-	nav[role='tablist'] .tab { flex-shrink: 1; min-width: 0; padding-left: 0.5rem !important; padding-right: 0.5rem !important; font-size: 13.5px !important; }
+	nav[role='tablist'] .tab { flex-shrink: 1; min-width: 0; padding-left: 0.5rem !important; padding-right: 0.5rem !important; font-size: 14px !important; }
 }
 
 /* Mobil og iPad: fanene som fast linje nederst, ikon over tekst. Den valgte fanen i aksentfargen.
@@ -117,17 +117,17 @@
 
 /* ---------- Som CLZ (2026-12-15): formatikoner med antall i formatraden, A–Z-overskrifter og uskarp plakat ---------- */
 /* Formatikoner: egne merker (ikke logoene), samme farger i lyst og mørkt utseende */
-.fmt-ikon { display: inline-flex; align-items: center; gap: 2px; height: 18px; padding: 0 5px; border-radius: 3px; font: 800 11px/1 system-ui, -apple-system, sans-serif; letter-spacing: .01em; white-space: nowrap; color: #fff; }
+.fmt-ikon { display: inline-flex; align-items: center; gap: 2px; height: 18px; padding: 0 5px; border-radius: 3px; font: 800 12px/1 system-ui, -apple-system, sans-serif; letter-spacing: .01em; white-space: nowrap; color: #fff; }
 .fmt-ikon .ik { width: 11px; height: 11px; }
-.fmt-ikon small { font-size: 7px; font-weight: 700; opacity: .9; margin-left: 1px; }
+.fmt-ikon small { font-size: 12px; font-weight: 700; opacity: .9; margin-left: 1px; }
 /* Alle formatene ser ut som 4K-merket: svart med hvit tekst og tynn lys kant (eieren 2026-12-17, punkt 394) */
 .fmt-4k, .fmt-bd, .fmt-dvd, .fmt-fil { background: #111; color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
 .fmt-annet { background: rgb(var(--flate-dempet)); color: rgb(var(--tekst)); }
 /* Antall bak hvert format i formatraden i Bibliotek */
 .fmt-antall { font-variant-numeric: tabular-nums; opacity: .8; }
-.fmt-knapp .fmt-ikon { height: 16px; font-size: 10px; }
+.fmt-knapp .fmt-ikon { height: 18px; font-size: 12px; }
 /* A–Z-overskrifter i Bibliotek når det er sortert på tittel */
-.bokstav { padding: 3px 12px; font-weight: 700; font-size: .9rem; background: rgb(var(--aksent-knapp)); color: rgb(15 23 42); scroll-margin-top: 70px; }
+.bokstav { padding: 3px 12px; font-weight: 700; font-size: 14px; background: rgb(var(--aksent-knapp)); color: rgb(15 23 42); scroll-margin-top: 70px; }
 html.lys .bokstav { background: rgb(var(--aksent-tekst)); color: #fff; }
 .grid > .bokstav { border-radius: 6px; margin-top: 4px; }
 /* Plakaten som uskarp bakgrunn bak toppen av filmvinduet; blekner ut nedover (som Samler PR 50) */
@@ -144,7 +144,7 @@ html.lys .bokstav { background: rgb(var(--aksent-tekst)); color: #fff; }
 .bs-bilde { flex: 0 0 100%; scroll-snap-align: start; padding: 0; border: 0; background: none; cursor: zoom-in; display: flex; align-items: center; justify-content: center; }
 .bs-bilde img { width: 100%; height: 100%; object-fit: contain; }
 .bs-bilde:first-child img { object-fit: cover; }
-.bs-tom { flex: 0 0 100%; display: flex; align-items: center; justify-content: center; padding: .5rem; text-align: center; font-size: .75rem; color: rgb(var(--tekst-svak)); }
+.bs-tom { flex: 0 0 100%; display: flex; align-items: center; justify-content: center; padding: .5rem; text-align: center; font-size: 12px; color: rgb(var(--tekst-svak)); }
 .bs-prikker { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px; margin-top: 4px; }
 .bs-prikker[hidden] { display: none; }
 .bs-prikk { width: 22px; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
@@ -158,7 +158,7 @@ html.lys .bokstav { background: rgb(var(--aksent-tekst)); color: #fff; }
 .bv-forrige { left: 0; }
 .bv-neste { right: 0; }
 .bv-pil:disabled { opacity: .25; cursor: default; }
-.bv-tekst { color: #fff; font-size: .9rem; opacity: .85; min-height: 1.2em; }
+.bv-tekst { color: #fff; font-size: 14px; opacity: .85; min-height: 1.2em; }
 .bv-lukk { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); right: 10px; z-index: 2; width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; cursor: pointer; display: grid; place-items: center; }
 .bv-lukk .ik { width: 24px; height: 24px; }
 .bv-lukk:hover { background: rgba(255, 255, 255, .28); }
@@ -170,7 +170,7 @@ html.lys .lib-knapp-av-pa.on { background: rgb(var(--aksent-tekst)); border-colo
 .velg-linje { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)); z-index: 15; width: min(100% - 1rem, 56rem);
 	padding: .6rem .75rem; border-radius: 14px; border: 1px solid rgb(var(--kant)); background: rgb(var(--flate-kort)); box-shadow: 0 8px 28px rgb(0 0 0 / .25); }
 @media (min-width: 640px) { .velg-linje { bottom: 1rem; } }
-.velg-knapp { min-height: 36px; padding: 0 .75rem; border-radius: 999px; border: 1px solid rgb(var(--kant)); font-size: .85rem; background: rgb(var(--flate-felt)); }
+.velg-knapp { min-height: 36px; padding: 0 .75rem; border-radius: 999px; border: 1px solid rgb(var(--kant)); font-size: 14px; background: rgb(var(--flate-felt)); }
 .velg-knapp:disabled { opacity: .4; }
 body.velger #lib-list { padding-bottom: 9rem; }
 body.velger .lib-item { cursor: pointer; }
@@ -180,12 +180,12 @@ body.velger .lib-item { cursor: pointer; }
 
 /* ---------- Overskrifter i Bibliotek (regissør, label, tiår, år, format) med antall og «Fold sammen», 2026-12-15 ---------- */
 .contents[hidden] { display: none !important; }
-.gruppe-hode { display: flex; align-items: center; gap: .5rem; width: 100%; padding: .4rem .75rem; text-align: left; font-size: .9rem; font-weight: 600;
+.gruppe-hode { display: flex; align-items: center; gap: .5rem; width: 100%; padding: .4rem .75rem; text-align: left; font-size: 14px; font-weight: 600;
 	background: rgb(var(--flate-bunn)); color: rgb(var(--aksent-tekst-lys)); border-bottom: 1px solid rgb(var(--kant)); cursor: pointer; }
 .gruppe-hode:hover { background: rgb(var(--flate-hover)); }
 .gruppe-pil .ik { width: 16px; height: 16px; transition: transform .15s; }
 .gruppe-hode[aria-expanded="true"] .gruppe-pil .ik { transform: rotate(90deg); }
-.gruppe-tall { flex: none; min-width: 2.2em; padding: 1px 8px; border-radius: 999px; background: rgb(var(--tekst-dempet)); color: rgb(var(--flate-kort)); font-size: .8rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.gruppe-tall { flex: none; min-width: 2.2em; padding: 1px 8px; border-radius: 999px; background: rgb(var(--tekst-dempet)); color: rgb(var(--flate-kort)); font-size: 12px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
 .gruppe-tall:empty { display: none; }
 
 /* Kjøpeønsker (punkt 378): i den visningen skjules filtrene og filmlisten i Bibliotek */
@@ -205,7 +205,7 @@ body.velger .lib-item { cursor: pointer; }
 #tab-library.kjop-pa #lib-view,
 #tab-library.kjop-pa #lib-sort,
 #tab-library.kjop-pa .lib-sort { display: none !important; }
-.prio { display: inline-block; border-radius: 9999px; padding: 0 0.45rem; font-size: 0.7rem; font-weight: 600; line-height: 1.25rem; }
+.prio { display: inline-block; border-radius: 9999px; padding: 0 0.45rem; font-size: 12px; font-weight: 600; line-height: 1.25rem; }
 .prio-1 { background: #b91c1c; color: #fff; }
 .prio-2 { background: #b45309; color: #fff; }
 .prio-3 { background: #475569; color: #fff; }
@@ -215,14 +215,14 @@ body.velger .lib-item { cursor: pointer; }
    IMDb beholder sin gule farge overalt (eieren 2026-12-17, punkt 397). */
 #modal-body .kar-vindu .kar-merke:not(.imdb-badge) b, #modal-body .owner-chip, html.lys #modal-body .owner-chip.owner-chip-mine { background: #111; color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
 /* Taggene som grå piller */
-.tagg-chip { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 10px; font-size: .75rem; background: rgb(var(--flate-dempet)); color: rgb(var(--tekst)); }
+.tagg-chip { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 10px; font-size: 12px; background: rgb(var(--flate-dempet)); color: rgb(var(--tekst)); }
 /* Handlingene (Legg til, Vil kjøpe, Del i chat, Fjern) som like knapper i to kolonner. Et åpent skjema tar hele bredden. */
 .film-handlinger { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .6rem; }
 .film-handlinger > div:empty { display: none; }
 .film-handlinger > div:has(> div, > form, > p) { grid-column: 1 / -1; }
 .film-handlinger > div:has(> div, > form, > p) > .film-knapp { width: calc(50% - .25rem); }
 .film-knapp { display: inline-flex; width: 100%; align-items: center; justify-content: center; gap: .35rem; min-height: 40px; padding: 0 .75rem; border-radius: 999px;
-	border: 1px solid rgb(var(--kant)); background: rgb(var(--flate-kort)); color: rgb(var(--tekst)); font-size: .875rem; white-space: nowrap; }
+	border: 1px solid rgb(var(--kant)); background: rgb(var(--flate-kort)); color: rgb(var(--tekst)); font-size: 14px; white-space: nowrap; }
 .film-knapp:hover { color: rgb(var(--tekst-hover)); }
 .film-knapp.film-knapp-fjern { color: rgb(var(--tekst-rod)); }
 
@@ -289,7 +289,7 @@ button.rounded-full.text-xs { font-size: 14px; line-height: 1.25rem; }
 .lib-hode { display: flex; align-items: center; gap: .5rem; margin-bottom: .5rem; }
 #lib-owner { flex: 0 1 auto; min-width: 0; margin-right: auto; min-height: 44px; padding: 0 1.5rem 0 0; border: 0; background-color: transparent !important; font-size: 1.25rem; font-weight: 700;
 	color: rgb(var(--tekst-sterk)); text-overflow: ellipsis; cursor: pointer; }
-.lib-hode-valg { flex: none; max-width: 9.5rem; min-height: 40px; padding: 0 .5rem; border-radius: 12px; border: 1px solid rgb(var(--kant)); background-color: rgb(var(--flate-kort)); font-size: .875rem; }
+.lib-hode-valg { flex: none; max-width: 9.5rem; min-height: 40px; padding: 0 .5rem; border-radius: 12px; border: 1px solid rgb(var(--kant)); background-color: rgb(var(--flate-kort)); font-size: 14px; }
 .lib-sort { position: relative; flex: none; display: inline-flex; align-items: center; }
 .lib-sort > .ik { display: none; }
 /* Sortering som ikonknapp på mobil, så hele biblioteksnavnet får plass; valget ligger usynlig over ikonet */
@@ -319,3 +319,13 @@ button.rounded-full.text-xs { font-size: 14px; line-height: 1.25rem; }
 /* Når «Velg flere» eller Kjøpeønsker er slått på, er ⋯-knappen farget, så man ser hvor man slår det av */
 #lib-meny:has(.lib-knapp-av-pa.on) > summary { background: rgb(var(--aksent-knapp)); border-color: rgb(var(--aksent-knapp)); color: rgb(15 23 42); }
 html.lys #lib-meny:has(.lib-knapp-av-pa.on) > summary { background: rgb(var(--aksent-tekst)); border-color: rgb(var(--aksent-tekst)); color: #fff; }
+
+/* ---------- Designrunde 4 (punkt 417, 2026-12-23, designforslag 6 og 8): skriftskala 12 · 14 · 16 · 20 · 28 px, minst 12 px ---------- */
+.text-\[10px\], .text-\[11px\] { font-size: 12px !important; }
+.kar-merke b { font-size: 12px !important; }
+/* Terningen i toppen (designforslag 15): bare når Bibliotek er åpent og Kjøpeønsker er av */
+.lib-terning { display: none; margin-left: auto; width: 44px; height: 44px; align-items: center; justify-content: center; border-radius: 12px; color: rgb(var(--tekst)); }
+.lib-terning .ik { width: 22px; height: 22px; }
+.lib-terning:hover { background: rgb(var(--flate-hover)); }
+body:has(#tab-library:not(.hidden)):not(:has(#tab-library.kjop-pa)) .lib-terning { display: inline-flex; }
+body:has(#tab-library:not(.hidden)):not(:has(#tab-library.kjop-pa)) #profile-menu { margin-left: 0; }
