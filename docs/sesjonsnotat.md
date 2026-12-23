@@ -8,7 +8,7 @@ Sist oppdatert 2026-12-23 (natt). Formålet er at neste økt (som ikke husker de
 - Runde 1 (punkt 413): trykkflater på minst 44 px på berøringsskjerm, gule hovedknapper i mørkt, myk pille bak valgt fane og fanelinje i glass, tegnede piler og ikoner i stedet for ▾ ✕ ✓.
 - Runde 2 (punkt 414): tre hjørneradier, én segmentvelger og like brikker.
 
-**Påbegynt, ikke lagt ut:** runde 3 (nr. 1, Bibliotek-verktøylinjen) på grenen `claude/designrunde3-1797984923` (bygger på runde 2). Biblioteksvelgeren er overskrift med sortering og visning til høyre, søk + Filter + ⋯-meny på én linje (terning, «Velg flere», Kjøpeønsker og verktøyene for eget bibliotek ligger i menyen; ⋯ blir farget når «Velg flere» eller Kjøpeønsker er på), og «Legg til film» er en rund knapp nede til høyre på mobil. **Ikke testet i det hele tatt, ingen bilder tatt, ingen pull request.** Samler har ikke fått runde 3 ennå.
+**Runde 3 (2026-12-23 formiddag, punkt 416):** verktøylinjen i Bibliotek er bygget ferdig og testet i begge appene (første plakat 490 → 212 px på iPhone). Venter på eierens ja etter bildene før og etter.
 
 **Neste steg:** test og ta bilder av runde 3 i Filmtip, bygg det samme i Samler, vis eieren før og etter, og fortsett så med runde 4 (nr. 6, 8, 9, 10, 11, 15) og runde 5 (nr. 13, 14) i [designforslag.md](designforslag.md). Eieren har sagt ja til alle 15; vis bilder før og etter før hver runde legges ut.
 

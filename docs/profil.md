@@ -72,6 +72,16 @@ Hallgeir sa ja til alle de 15 designforslagene i `docs/designforslag.md` (22.12.
   Liste/Kort/Bilder, Cover/Liste, Mine lister/Referanselister, Alle/Annet/Samlet og fanene i skjemaene.
 - **Brikker (nr. 3):** uvalgte brikker har kort-bunn og tynn kant, og 14 px tekst, i begge appene.
 
+## Designrunde 3 (23.12.2026, designforslag 1)
+
+- **Bibliotek-verktøylinjen, likt i begge appene:** biblioteksvelgeren er overskrift (fet, uten ramme) med sortering til
+  høyre (Filmtip også bilder/liste). På mobil er sorteringen en ikonknapp (`arrow-up-down`, 44 px) med valget usynlig over.
+  Søk, **Filter** (bare mobil; filtrene ligger bak) og **⋯** står på én linje. ⋯ har sjeldne valg (Filmtip: terning,
+  Velg flere, Kjøpeønsker, kryssjekk/fyll inn/last ned; Samler: Vedlikehold for andre enn administrator).
+- **Legg til** er en rund knapp (56 px, hovedknappfargen) nede til høyre på mobil, og den brede knappen på PC.
+- Samler: visningen (Liste, Kort, Bilder) står som ikon-segment ved antallet, og filtrene står på én rad på PC.
+  Ønskelisten og andres bibliotek har den gamle oppstillingen.
+
 ## Ikoner
 
 - Ikonsettet er Lucide (ISC-lisens) i `public/ikoner.svg` i begge appene.
