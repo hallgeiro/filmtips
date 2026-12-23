@@ -311,8 +311,11 @@ button.rounded-full.text-xs { font-size: 14px; line-height: 1.25rem; }
 .lib-meny-valg.hidden, #lib-tools.hidden { display: none; }
 /* «Legg til film» som rund knapp nede til høyre på mobil (som i mange apper); på PC står den som før */
 @media (max-width: 639px) {
+	/* Bare ikonet i knappen (teksten er skjult), så plusstegnet står midt i sirkelen også i Safari */
 	#lib-add.lib-add:not(.hidden) { position: fixed; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 14; width: 56px; height: 56px; margin: 0; padding: 0;
-		border-radius: 999px; font-size: 0; display: grid; place-items: center; box-shadow: 0 6px 20px rgb(0 0 0 / .25); }
+		border-radius: 999px; font-size: 0; line-height: 0; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 20px rgb(0 0 0 / .25); }
+	#lib-add.lib-add .lib-add-tekst { display: none; }
+	#lib-add.lib-add .ik { display: block; margin: 0; }
 	#lib-add.lib-add .ik { width: 26px; height: 26px; }
 	body:has(#tab-library:not(.hidden)) #to-top { bottom: 150px !important; }
 }
