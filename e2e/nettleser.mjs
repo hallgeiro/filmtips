@@ -144,6 +144,25 @@ for (const [skjerm, width, height, mobile] of [['mobil', 390, 844, true], ['bred
 		})
 	}
 
+	// Punkt 428: tastaturet dekket skrivefeltet i chatten på iPhone. Tastaturet etterlignes med et lavere vindu.
+	if (mobile)
+		await steg('mobil: chatten gir plass til tastaturet mens man skriver', async () => {
+			await trykk('[data-tab="chat"]')
+			await til(synlig('#chat-text'), 'skrivefeltet')
+			await ev(`document.querySelector('#chat-text').focus()`)
+			await send('Emulation.setDeviceMetricsOverride', { width, height: 420, deviceScaleFactor: 1, mobile })
+			await til(`document.body.classList.contains('chat-skriver') && !(${synlig('nav[role="tablist"]')}) && !(${synlig('#side-tittel')})`, 'fanelinjen og sidetittelen skjules')
+			await sov(600)
+			const m = await ev(`(() => { const vv = visualViewport; return { form: document.querySelector('#chat-form').getBoundingClientRect().bottom, synlig: vv.offsetTop + vv.height, liste: document.querySelector('#chat-list').getBoundingClientRect().height } })()`)
+			assert.ok(m.form <= m.synlig + 1, `skrivefeltet står bak tastaturet: ${JSON.stringify(m)}`)
+			assert.ok(m.liste >= 150, `meldingslisten er for lav: ${JSON.stringify(m)}`)
+			await bilde('mobil-chat-tastatur')
+			await ev(`document.querySelector('#chat-text').blur()`)
+			await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile })
+			await til(`!document.body.classList.contains('chat-skriver') && ${synlig('nav[role="tablist"]')}`, 'fanelinjen kommer tilbake')
+			ingenProblemer()
+		})
+
 	await steg(`${skjerm}: filmen i biblioteket vises`, async () => {
 		await trykk('[data-tab="library"]')
 		await til(`document.querySelector('#lib-list').textContent.includes('Testfilmen') || !!document.querySelector('#lib-list [title*="Testfilmen"], #lib-list [alt*="Testfilmen"]')`, 'Testfilmen')
