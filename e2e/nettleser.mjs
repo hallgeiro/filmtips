@@ -153,9 +153,15 @@ for (const [skjerm, width, height, mobile] of [['mobil', 390, 844, true], ['bred
 			await send('Emulation.setDeviceMetricsOverride', { width, height: 420, deviceScaleFactor: 1, mobile })
 			await til(`document.body.classList.contains('chat-skriver') && !(${synlig('nav[role="tablist"]')}) && !(${synlig('#side-tittel')})`, 'fanelinjen og sidetittelen skjules')
 			await sov(600)
-			const m = await ev(`(() => { const vv = visualViewport; return { form: document.querySelector('#chat-form').getBoundingClientRect().bottom, synlig: vv.offsetTop + vv.height, liste: document.querySelector('#chat-list').getBoundingClientRect().height } })()`)
-			assert.ok(m.form <= m.synlig + 1, `skrivefeltet står bak tastaturet: ${JSON.stringify(m)}`)
-			assert.ok(m.liste >= 150, `meldingslisten er for lav: ${JSON.stringify(m)}`)
+			// Punkt 429: på iPhone ruller iOS siden når tastaturet kommer. Chatten skal da ligge fast over det synlige området.
+			for (const rull of [0, 300]) {
+				await ev(`window.scrollTo(0, ${rull}); window.dispatchEvent(new Event('resize'))`)
+				await sov(600)
+				const m = await ev(`(() => { const vv = visualViewport, r = (s) => document.querySelector(s).getBoundingClientRect(); return { topp: r('#tab-chat').top, form: r('#chat-form').bottom, synligTopp: vv.offsetTop, synlig: vv.offsetTop + vv.height, liste: r('#chat-list').height } })()`)
+				assert.ok(m.form <= m.synlig + 1, `skrivefeltet står bak tastaturet: ${JSON.stringify(m)}`)
+				assert.ok(m.topp >= m.synligTopp - 1, `chatten starter over det synlige: ${JSON.stringify(m)}`)
+				assert.ok(m.liste >= 150, `meldingslisten er for lav: ${JSON.stringify(m)}`)
+			}
 			await bilde('mobil-chat-tastatur')
 			await ev(`document.querySelector('#chat-text').blur()`)
 			await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile })
