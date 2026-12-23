@@ -175,9 +175,13 @@ app.get('/api/library', async (c) => {
 	// Antallet telles bare for første side, og ikke når klienten ber om å slippe (count=0). Tellingen leser like mange rader som
 	// selve søket, så «Vis flere» og hurtigsøkene i Søk og Lister sparer halvparten. total = null betyr «uendret».
 	const wantCount = offset === 0 && c.req.query('count') !== '0'
+	// Utlån (punkt 420): bare eieren ser hvem en film er lånt ut til, så kolonnen fylles bare i ditt eget bibliotek
+	const me = await myLib(c)
+	const loanOwner = me && args[0] === me && c.req.query('all') !== '1' ? me : ''
 	const [rows, count] = await Promise.all([
 		c.env.DB.prepare(
-			`SELECT id, owner, title, year, director, genres, formats, runtime, added_date, tmdb_id, tmdb_title, poster_path, media_type, collection, match, episode, manual,${
+			`SELECT id, owner, title, year, director, genres, formats, runtime, added_date, tmdb_id, tmdb_title, poster_path, media_type, collection, match, episode, manual,
+		        (SELECT l.borrower FROM loans l WHERE l.library_id = library.id AND l.returned_on IS NULL AND l.owner = ? LIMIT 1) AS loan_to,${
 				c.req.query('box') === '1'
 					? ` (SELECT e.edition FROM library_editions e WHERE e.library_id = library.id AND e.id IN (SELECT edition_id FROM edition_films) ORDER BY e.id LIMIT 1) AS box_name,
 		        (SELECT json_object('id', e.id, 'format', e.format, 'label', e.label, 'discs', e.discs) FROM library_editions e WHERE e.library_id = library.id AND e.id IN (SELECT edition_id FROM edition_films) ORDER BY e.id LIMIT 1) AS box_info,
@@ -192,7 +196,7 @@ app.get('/api/library', async (c) => {
 		        (SELECT fi.countries FROM film_info fi WHERE fi.media_type = library.media_type AND fi.tmdb_id = library.tmdb_id) AS countries
 		 FROM library ${w} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
 		)
-			.bind(...args, ...orderArgs, limit, offset)
+			.bind(loanOwner, ...args, ...orderArgs, limit, offset)
 			.all(),
 		wantCount ? c.env.DB.prepare(`SELECT COUNT(*) AS n FROM library ${w}`).bind(...args).first<{ n: number }>() : Promise.resolve(null),
 	])

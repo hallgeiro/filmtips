@@ -466,6 +466,7 @@ function refreshLibBadge(movie, mt) {
 			const el = $('#lib-badge');
 			if (el) el.innerHTML = libBadge(results.map((r) => ownedTag(r.owner, r.formats)).join('|'), true); // formatikoner (2026-12-15)
 			initLibRemove(movie, mt, results.filter((r) => r.owner === myLibrary));
+			initLoanBox(movie, results.filter((r) => r.owner === myLibrary)); // utlån (punkt 420, public/js/utlan.js)
 			renderEditions(results); // utgavene (punkt 348, public/js/utgaver.js)
 		})
 		.catch(() => {});
@@ -720,6 +721,7 @@ async function openMovie(movie) {
 		<div class="film-handlinger">
 			<div id="lib-add-box"></div>
 			<div id="buy-box"></div>
+			<div id="loan-box"></div>
 			<div><button type="button" id="share-chat" class="film-knapp">${ik('message-circle')} Del i chat</button></div>
 			<div id="lib-remove-box"></div>
 		</div>

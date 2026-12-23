@@ -16,7 +16,25 @@ const ENDRING_1 = [
 	)`,
 ]
 
-export const ENDRINGER: string[][] = [ENDRING_1]
+/** Endring 2: utlån (punkt 420). Ny tabell, rører ingen andre data. returned_on er NULL så lenge filmen er ute. */
+const ENDRING_2 = [
+	`CREATE TABLE IF NOT EXISTS loans (
+		id          INTEGER PRIMARY KEY AUTOINCREMENT,
+		owner       TEXT    NOT NULL,
+		library_id  INTEGER NOT NULL,
+		edition_id  INTEGER,
+		borrower    TEXT    NOT NULL,
+		lent_on     TEXT    NOT NULL,
+		due_on      TEXT,
+		returned_on TEXT,
+		note        TEXT,
+		created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+	)`,
+	'CREATE INDEX IF NOT EXISTS idx_loans_owner ON loans (owner, returned_on)',
+	'CREATE INDEX IF NOT EXISTS idx_loans_library ON loans (library_id, returned_on)',
+]
+
+export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2]
 
 // Én rad som sier hvilket nummer databasen er kommet til
 const VERSJONSTABELL = 'CREATE TABLE IF NOT EXISTS schema_version (id INTEGER PRIMARY KEY CHECK (id = 1), nr INTEGER NOT NULL)'
