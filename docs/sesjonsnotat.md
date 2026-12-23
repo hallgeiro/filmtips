@@ -1,8 +1,24 @@
 # Sesjonsnotat
 
-Sist oppdatert 2026-12-22 (kveld). Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
+Sist oppdatert 2026-12-23 (natt). Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
-## Start her neste sesjon: Oppsummering 2026-12-22 kveld (punkt 404–411, PR #381–#384, gjennomgangen)
+## Start her neste sesjon: Oppsummering 2026-12-23 natt (punkt 412–414, PR #386–#388, nytt design)
+
+**Live:** designrunde 1 og 2 i begge appene (Filmtip PR #388 med #387, Samler PR #108 med #107), slått sammen 2026-12-23 kl. 01.17 etter at eieren så bildene før og etter og svarte «Ser bra ut». Sjekket at de nye stilfilene ligger på filmtip.fun og samler.fun. Ingen D1-endring. **Ikke bekreftet av eieren på telefonen.**
+- Runde 1 (punkt 413): trykkflater på minst 44 px på berøringsskjerm, gule hovedknapper i mørkt, myk pille bak valgt fane og fanelinje i glass, tegnede piler og ikoner i stedet for ▾ ✕ ✓.
+- Runde 2 (punkt 414): tre hjørneradier, én segmentvelger og like brikker.
+
+**Påbegynt, ikke lagt ut:** runde 3 (nr. 1, Bibliotek-verktøylinjen) på grenen `claude/designrunde3-1797984923` (bygger på runde 2). Biblioteksvelgeren er overskrift med sortering og visning til høyre, søk + Filter + ⋯-meny på én linje (terning, «Velg flere», Kjøpeønsker og verktøyene for eget bibliotek ligger i menyen; ⋯ blir farget når «Velg flere» eller Kjøpeønsker er på), og «Legg til film» er en rund knapp nede til høyre på mobil. **Ikke testet i det hele tatt, ingen bilder tatt, ingen pull request.** Samler har ikke fått runde 3 ennå.
+
+**Neste steg:** test og ta bilder av runde 3 i Filmtip, bygg det samme i Samler, vis eieren før og etter, og fortsett så med runde 4 (nr. 6, 8, 9, 10, 11, 15) og runde 5 (nr. 13, 14) i [designforslag.md](designforslag.md). Eieren har sagt ja til alle 15; vis bilder før og etter før hver runde legges ut.
+
+**Ikke testet:** ekte iPhone (alt er målt i Chromium med iPhone-mål), Hjelp-siden er ikke endret (runde 1 og 2 endrer bare utseendet, ikke hvordan noe brukes).
+
+**Venter på eieren:** se på det nye designet på telefonen (lukk appen helt først). Fra før: se i Admin at «Nattkopien mangler» ikke vises, sjekklisten for telefonen (<https://claude.ai/artifact/FoXU9UZ72rKmRr8UQhhMFi>), «Automatically delete head branches» i GitHub i begge repoene, oppdatering av Droplet-en for Samler når han har PC, og svar på om Samler skal få samme filmvindu (se filmvinduet, Utgaver-linjen og kjøpeønsker på mobil).
+
+**Lærdom:** en gren med samme navn kan finnes fra en gammel økt (`claude/design-runde1`); bruk et nytt navn i stedet for å skrive over. En pull request som bygger på en annen, slår sammen begge. Vitest kan få tidsavbrudd under full last; kjør da bare de to testene på nytt.
+
+## Oppsummering 2026-12-22 kveld (punkt 404–411, PR #381–#384, gjennomgangen)
 
 **Designgjennomgang (punkt 412, samme kveld, venter på eieren):** 15 forslag til et mer moderne og enhetlig utseende i begge appene står i [designforslag.md](designforslag.md), med målinger (første plakat 552 px ned på iPhone, 6–16 knappeutseender per side, trykkflater ned til 24 px, to farger på hovedknappen i mørkt). Eieren sa «Ja til alle dine forslag» (00.57); bygges i rundene i designforslag.md, med bilder før og etter før noe legges ut. Runde 1 (punkt 413) er bygget.
 
@@ -26,22 +42,6 @@ Eieren ba om en gjennomgang av Filmtip og Samler som for fiskeappen, og svarte �
 **I Samler samme kveld:** nr. 5, 9, 10 og 11 (lister kan gjenopprettes, `app.js` og `worker.js` er delt, nummererte databaseendringer, brukerkopiene bare i R2), se sesjonsnotatet der. **Nr. 13 og 14:** sjekklisten over, og eieren slår selv på automatisk sletting av grener (290 grener 2026-12-22).
 
 **Lærdom:** en endring i `scripts/sjekk-publisert.mjs` kjøres mot den live siden allerede på pull requesten, så en sjekk av noe nytt må komme i en egen pull request etter at det nye er publisert. Gjenopprettingsprøven fant en feil ingen test hadde sett (kjøpeønsker manglet i «Gjenopprett…»).
-
-## Oppsummering 2026-12-22 (punkt 399–403, PR #372–#379)
-
-**Live:**
-- Formatraden i andres bibliotek (punkt 399, PR #372), bekreftet av eieren 2026-12-21.
-- Sjekk etter publisering (400, PR #374), kortere notat (PR #375), feilfanger (401, PR #376; tabellen `app_errors` laget i D1 etter eierens ja).
-- Nettlesertester i «Tester» (402, PR #378).
-- Nummererte databaseendringer (403, PR #379, slått sammen etter eierens ja). Sjekket i D1: `schema_version.nr = 1`, 7378 filmer i biblioteket. «Publisert og svarer» grønn.
-
-**Ikke testet:** telefon, feilmeldingen i en ekte nettleser og visningen «Feil i appen» på skjerm (begge er dekket av nettlesertesten, ikke sett av eieren).
-
-**Venter på eieren:** ingenting som haster. Se gjerne på «Feil i appen» (admin) når det passer.
-
-**Neste steg:** ingen åpne pull requests i Filmtip etter denne. Nattlig databasekopi og hjelpeside for fiskeappen står i to do-listen der.
-
-**Lærdom:** `wrangler` finnes ikke lokalt i Claude sin økt; nettlesertesten kan prøves mot en falsk server med `FILMTIP_ADRESSE`. Databaseendringer skjer nå ved sammenslåing, så spør før.
 
 ## Hva prosjektet er
 
@@ -240,13 +240,13 @@ Ingen pull requests står åpne ved slutten av sjette økt 2026-12-12 (siste: PR
 
 ## Oppstartsprompt til neste økt
 
-Oppdatert 2026-12-22 (kveld). Kopier blokken under inn som første melding i en ny økt.
+Oppdatert 2026-12-23 (natt). Kopier blokken under inn som første melding i en ny økt.
 
 ```
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtip.fun (appen heter «Filmtip» for brukerne, punkt 214; gammel adresse https://filmtips.hallgeirolsen.com virker fortsatt).
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–411). Les «Oppsummering 2026-12-22» øverst i sesjonsnotatet. Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–415). Les «Start her neste sesjon» (2026-12-23) øverst i sesjonsnotatet og docs/designforslag.md (15 forslag, eieren har sagt ja til alle; runde 1 og 2 er live, runde 3 er påbegynt på grenen claude/designrunde3-1797984923). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
 2. Sjekk hvilke pull requests som står åpne (gh api repos/hallgeiro/filmtips/pulls).
 3. Følg «Start her neste sesjon» øverst i sesjonsnotatet først. Høyst to oppgaver (tråder) samtidig. Vis to-do-listen for Filmtip og Samler fra «Bestemt for neste økt» (strekkodeleseren står øverst, og gjelder begge appene) og spør hva som er viktigst. Feile TMDB-treff og TV-titlene retter jeg selv.
 
