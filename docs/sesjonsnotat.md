@@ -4,7 +4,7 @@ Sist oppdatert 2026-12-23 (ettermiddag). Formålet er at neste økt (som ikke hu
 
 ## Start her neste sesjon: Oppsummering 2026-12-23 kveld (punkt 425, ny bruksanvisning)
 
-**Ny bruksanvisning med skjermbilder (punkt 425, likt i Samler, egen tråd):** `public/hjelp.html` skrevet om med søk, ruter og ett kort per tema med nummererte steg og merkede iPhone-bilder (14 bilder i `public/hjelp/`, laget med `scripts/hjelpebilder/bilder.mjs` og oppdiktede filmer). **?** ved sidetittelen åpner riktig del, og «Ny her?» vises til den lukkes. Ingen D1-endring. Testet med Vitest, typecheck og nettlesertesten. **Venter på eieren:** se bildene (prosjektmappen `bruksanvisning/`) og si ja før sammenslåing. Bildene av filmvinduet tas på nytt når label-utgavene er ferdige. Ikke testet på ekte iPhone.
+**Ny bruksanvisning med skjermbilder (punkt 425, likt i Samler, egen tråd):** `public/hjelp.html` skrevet om med søk, ruter og ett kort per tema med nummererte steg og merkede iPhone-bilder (14 bilder i `public/hjelp/`, laget med `scripts/hjelpebilder/bilder.mjs` og oppdiktede filmer). **?** ved sidetittelen åpner riktig del, og «Ny her?» vises til den lukkes. Ingen D1-endring. Testet med Vitest, typecheck og nettlesertesten. **Live 2026-12-23** (PR #402, eieren sa ja). Oppfølging punkt 426: eget kort «Utgaver fra labels» med bilde (`fra-label.jpg`); Samler fikk bilder av albumvinduet og «Lån ut» (cd-samling PR #123). Ikke testet på ekte iPhone.
 
 ## Oppsummering 2026-12-23 ettermiddag (punkt 420, utlån)
 

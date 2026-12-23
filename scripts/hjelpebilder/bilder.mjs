@@ -200,6 +200,8 @@ await side.evaluate(() => fetch('/api/notices?count=1')) // lager tabellene for 
 d1sql(`INSERT INTO notices (username, kind, key, tmdb_id, title, year, poster_path, detail, url, created_at) VALUES
  ('Kari', 'utgave', 'demo1', 900012, 'Snøblind', 2017, '${plakatSti(FILMER[11])}', 'Ny utgave: 4K UHD fra Polar Film, kommer 15. januar', 'https://www.blu-ray.com', datetime('now', '-2 hours')),
  ('Kari', 'film', 'demo2', 900015, 'Vinterhavn', 2010, '${plakatSti(FILMER[14])}', 'Ny film fra Ingrid Holm, som du følger', NULL, datetime('now', '-1 day'))`)
+// Utgivelser fra (oppdiktede) labels av Fjordlys (tabellen lages av Workeren ved første forespørsel, derfor her), til bildet av «Fra label» under Utgaver
+d1(`--command=INSERT INTO label_releases (source, key, label, title, tkey, year, director, catalog, format, url, image) VALUES ('demo', 'fjordlys-1', 'Nordlys Classics', 'Fjordlys', 'fjordlys', 2019, 'Ingrid Holm', 'Spine #1201', NULL, NULL, NULL), ('demo', 'fjordlys-2', 'Fjordfilm Arkiv', 'Fjordlys (Limited Edition)', 'fjordlys', NULL, NULL, NULL, '4K UHD', 'https://example.com/fjordlys', 'https://image.tmdb.org/t/p/w342${plakatSti(FILMER[0])}')`)
 const lan = (b) => side.evaluate((b) => fetch('/api/library/loans', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.status), b)
 await lan({ library_id: 2, borrower: 'Per', lent_on: dag(30), due_on: dag(5) })
 await lan({ library_id: 8, borrower: 'Anne', lent_on: dag(3), due_on: dag(-25) })
@@ -228,6 +230,11 @@ await sov(2200)
 await ta('filmvindu', { merker: [['tekst:Mitt bibliotek', 1, 'v'], ['tekst:Vil kjøpe', 2, 'v'], ['tekst:Lån ut', 3, 'v'], ['tekst:Del i chat', 4, 'v']], fra: '#modal-body', til: 'tekst:Fjern', pad: 16 })
 await ta('karakter', { merker: [['tekst:Jeg har sett denne', 1], ['tekst:Vil se', 2, 'o'], ['tekst:Din karakter', 3], ['#ml-details summary', 4]], fra: 'tekst:Karakter', til: 'tekst:Opprett ny liste', pad: 14 })
 await ta('anbefal', { merker: [['#comment', 1], ['#rec-btn', 2]], fra: '#rec-title', til: '#rec-btn', pad: 14 })
+await side.evaluate(() => { const d = [...document.querySelectorAll('#modal-body details')].find((x) => x.querySelector('summary')?.innerText.includes('tgave')); if (d) d.open = true })
+await side.click('[data-ed-label]')
+await sov(1200)
+await ta('fra-label', { merker: [['[data-ed-label]', 1, 'o'], ['[data-lr]', 2, 'v']], fra: '[data-ed-label]', til: 'tekst:Criterion-listen', pad: 30 })
+await side.click('[data-lr-close]').catch(() => {})
 await side.click('[data-utlan-ny]')
 await sov(800)
 await ta('utlan', { merker: [['[name=borrower]', 1, 'o'], ['[name=due_on]', 2, 'o'], ['#modal-body form button[type=submit]', 3]], fra: 'tekst:Lån ut', til: '#modal-body form', pad: 14 })
