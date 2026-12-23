@@ -1,6 +1,7 @@
 import type { Bindings } from '../felles/typer'
 import { Hono } from 'hono'
 import { actAs, getIdentity, isAdmin } from '../felles/tilgang'
+import { pushIBakgrunn } from '../felles/push'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -25,9 +26,12 @@ app.post('/api/recommendations/:id/comments', async (c) => {
 	const body = String(b.body ?? '').trim()
 	if (!body) return c.json({ error: 'Skriv en kommentar først' }, 400)
 	if (body.length > MAX_COMMENT) return c.json({ error: `Kommentaren er for lang (maks ${MAX_COMMENT} tegn)` }, 400)
-	const exists = await c.env.DB.prepare(`SELECT 1 AS ok FROM recommendations WHERE id = ?`).bind(id).first()
-	if (!exists) return c.json({ error: 'Anbefalingen finnes ikke lenger' }, 404)
+	const rec = await c.env.DB.prepare(`SELECT username, title, tmdb_id FROM recommendations WHERE id = ?`).bind(id).first<{ username: string; title: string; tmdb_id: number }>()
+	if (!rec) return c.json({ error: 'Anbefalingen finnes ikke lenger' }, 404)
 	await c.env.DB.prepare(`INSERT INTO rec_comments (rec_id, username, body) VALUES (?, ?, ?)`).bind(id, who.user, body).run()
+	// Varsel på telefonen (punkt 422) til den som anbefalte, når noen andre kommenterer
+	if (rec.username !== who.user)
+		pushIBakgrunn(c, [rec.username], 'comment', { title: `${who.user} kommenterte ${rec.title}`, body: body.slice(0, 160), url: `/?vis=film&id=${rec.tmdb_id}`, tag: `kommentar-${id}` })
 	return c.json({ ok: true }, 201)
 })
 

@@ -206,6 +206,19 @@ await steg('en filmkveld kan foreslås', async () => {
 	ingenProblemer()
 })
 
+await steg('Varsler viser valget «Varsler på telefonen», og profilmenyen åpner det (punkt 422)', async () => {
+	await trykk('#notice-bell')
+	await til(`document.querySelector('#push-panel')?.textContent.includes('Varsler på telefonen')`, 'feltet for varsler på telefonen')
+	await til(`!!document.querySelector('#push-panel [data-push-on]')`, 'knappen «Slå på varsler her»')
+	await bilde('varsler-telefon')
+	await ev(`closeModal()`)
+	await ev(`document.querySelector('#profile-menu').open = true`)
+	await trykk('#profile-push')
+	await til(`document.querySelector('#push-panel')?.textContent.includes('Varsler på telefonen')`, 'åpnet fra profilmenyen')
+	await ev(`closeModal()`)
+	ingenProblemer()
+})
+
 await steg('strekkodeleseren lastes fra appen selv, ikke fra et fremmed nettsted', async () => {
 	await trykk('[data-tab="library"]')
 	await til(synlig('#lib-add'), 'Legg til film')

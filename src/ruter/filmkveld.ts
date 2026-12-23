@@ -4,6 +4,7 @@ import { ownedFormats } from '../felles/bibliotek'
 import { actAs, getIdentity, getUsers, isAdmin } from '../felles/tilgang'
 import { alleSperrer } from '../felles/omrader'
 import { POSTER_RE } from '../felles/tmdb'
+import { pushIBakgrunn } from '../felles/push'
 import type { Ctx } from '../felles/typer'
 
 const app = new Hono<{ Bindings: Bindings }>()
@@ -150,6 +151,10 @@ export async function createNight(c: Ctx, b: any, by: string | null) {
 		c.env.DB.prepare(`INSERT INTO movie_nights (title, date, note, created_by) VALUES (?, ?, ?, ?)`).bind(title, date, note || null, by),
 		...p.invited.map((u) => c.env.DB.prepare(`INSERT INTO night_invites (night_id, username) SELECT MAX(id), ? FROM movie_nights`).bind(u)),
 	])
+	// Varsel på telefonen (punkt 422) til dem som er invitert (alle som ser Filmkveld når listen er tom)
+	const til = (p.invited.length ? p.invited : await nightUsers(c)).filter((u) => u !== by)
+	const dag = new Date(`${date}T12:00:00Z`).toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+	pushIBakgrunn(c, til, 'night', { title: `Ny filmkveld: ${title}`, body: `${by ? `${by} inviterer · ` : ''}${dag}`, url: `/?vis=filmkveld&id=${res.meta.last_row_id}`, tag: `kveld-${res.meta.last_row_id}` })
 	return c.json({ ok: true, id: res.meta.last_row_id, invited: p.invited }, 201)
 }
 

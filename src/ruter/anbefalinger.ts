@@ -5,6 +5,8 @@ import { fillDirectors } from '../felles/filminfo'
 import { markSeen, validRating, yearOf } from '../felles/sett'
 import { getIdentity, getUsers, isAdmin } from '../felles/tilgang'
 import { POSTER_RE } from '../felles/tmdb'
+import { alleSperrer } from '../felles/omrader'
+import { pushIBakgrunn } from '../felles/push'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -45,6 +47,7 @@ app.post('/api/recommendations', async (c) => {
 	if (!validRating(rating)) return c.json({ error: 'Karakter må være 1–10, i halve steg' }, 400)
 	if (comment.length > 1000) return c.json({ error: 'Kommentaren er for lang (maks 1000 tegn)' }, 400)
 
+	const fantes = await c.env.DB.prepare(`SELECT 1 AS ok FROM recommendations WHERE tmdb_id = ? AND username = ?`).bind(tmdb_id, username).first()
 	await c.env.DB.prepare(
 		`INSERT INTO recommendations (tmdb_id, title, poster_path, username, rating, comment)
      VALUES (?, ?, ?, ?, ?, ?)
@@ -65,6 +68,18 @@ app.post('/api/recommendations', async (c) => {
 		.bind(tmdb_id, title, poster_path, username, rating)
 		.run()
 	await markSeen(c, { tmdb_id, media_type: 'movie', title, year: yearOf(b.year), poster_path, username })
+	// Varsel på telefonen (punkt 422) til alle andre som ser Lister, bare første gang filmen anbefales av denne brukeren
+	if (!fantes) {
+		const off = await alleSperrer(c)
+		const til = getUsers(c.env).filter((u) => u !== username && !off[u]?.includes('lists'))
+		const år = yearOf(b.year)
+		pushIBakgrunn(c, til, 'rec', {
+			title: `${username} anbefaler ${title}${år ? ` (${år})` : ''}`,
+			body: `${String(rating).replace('.', ',')}/10${comment ? ` · ${comment.slice(0, 120)}` : ''}`,
+			url: `/?vis=film&id=${tmdb_id}`,
+			tag: `rec-${tmdb_id}`,
+		})
+	}
 
 	return c.json({ ok: true }, 201)
 })
