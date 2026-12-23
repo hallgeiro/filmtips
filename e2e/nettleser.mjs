@@ -273,9 +273,26 @@ await steg('en feil i appen gir melding og telles', async () => {
 	problemer.length = 0 // prøvefeilen var ventet
 })
 
-await steg('hjelpesiden åpnes', async () => {
+await steg('Hjelp er lett å finne: «Ny her?» og ? ved sidetittelen (punkt 425)', async () => {
+	await ev(`localStorage.removeItem('filmtip_hjelp_tips')`)
+	await send('Page.reload')
+	await til(synlig('#app'), 'appen')
+	await til(synlig('#hjelp-tips'), '«Ny her?»')
+	await trykk('#hjelp-tips-lukk')
+	await til(`!(${synlig('#hjelp-tips')}) && localStorage.getItem('filmtip_hjelp_tips') === '1'`, '«Ny her?» lukkes for godt')
+	await trykk('[data-tab="lists"]')
+	await til(`document.querySelector('#side-hjelp').getAttribute('href') === '/hjelp.html#lister'`, '? peker på Lister i Hjelp')
+	ingenProblemer()
+})
+
+await steg('hjelpesiden åpnes, har bilder og søk, og alle ? peker på noe som finnes', async () => {
 	await send('Page.navigate', { url: `${BASE}/hjelp.html` })
 	await til(`document.body.innerText.length > 500`, 'hjelpeteksten')
+	for (const a of ['kom-i-gang', 'sok', 'stream', 'bibliotek', 'lister', 'filmkveld', 'statistikk', 'chat']) assert.ok(await ev(`!!document.getElementById('${a}')`), `#${a} mangler i hjelp.html`)
+	const bilder = await ev(`Promise.all([...document.querySelectorAll('img')].map((i) => fetch(i.src).then((r) => r.ok ? '' : i.src)))`)
+	assert.deepEqual(bilder.filter(Boolean), [], 'bilder som mangler')
+	await skriv('#hjelp-sok', 'utlån')
+	await til(`!document.getElementById('utlan').hidden && document.getElementById('chat').hidden`, 'søket viser bare treffene')
 	ingenProblemer()
 })
 
