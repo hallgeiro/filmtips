@@ -454,29 +454,95 @@ function groupHeading(m) {
 	lib.lastKey = key;
 	if (lib.sort === 'title')
 		return `<div class="bokstav ${lib.view === 'list' ? '' : 'col-span-full'}" id="bokstav-${key === '#' ? 'tall' : esc(key)}">${esc(key)}</div>`;
-	const n = lib.groupCounts?.get(key);
-	const folded = isFolded(key);
-	return `<button type="button" data-gruppe="${esc(key)}" aria-expanded="${!folded}" class="gruppe-hode ${lib.view === 'list' ? '' : 'col-span-full rounded-md mt-2'}">
+	return groupHeadHtml(key, lib.groupCounts?.get(key));
+}
+function groupHeadHtml(key, n) {
+	return `<button type="button" data-gruppe="${esc(key)}" aria-expanded="${!isFolded(key)}" class="gruppe-hode ${lib.view === 'list' ? '' : 'col-span-full rounded-md mt-2'}">
 		<span class="gruppe-pil">${ik('chevron-right')}</span><span class="min-w-0 flex-1 truncate">${esc(key)}</span><span class="gruppe-tall" data-gtall="${esc(key)}">${n != null ? n.toLocaleString('nb-NO') : ''}</span></button>`;
 }
 // Antallet per overskrift hentes én gang per søk/filter/sortering og fylles inn i overskriftene som står
+// Gir overskriftene i samme rekkefølge som listen: [{ name, raw, n }] (raw er nøkkelen fra serveren, null = «Ukjent …»).
 function loadGroupCounts() {
 	lib.groupCounts = null;
-	if (!GROUP_SORTS.includes(lib.sort)) return;
+	lib.groupList = null;
+	if (!GROUP_SORTS.includes(lib.sort)) return Promise.resolve(null);
 	const p = libParams();
 	p.set('by', lib.sort);
 	const key = p.toString();
 	lib.groupKey = key;
-	api('/api/library/groups?' + key)
+	return api('/api/library/groups?' + key)
 		.then(({ groups }) => {
-			if (lib.groupKey !== key) return;
-			lib.groupCounts = new Map(groups.map((g) => [groupName(lib.sort === 'year_desc' || lib.sort === 'year_asc' ? 'year' : lib.sort, g.key), g.n]));
+			if (lib.groupKey !== key) return null;
+			const kind = lib.sort === 'year_desc' || lib.sort === 'year_asc' ? 'year' : lib.sort;
+			lib.groupList = groups.map((g) => ({ name: groupName(kind, g.key), raw: g.key, n: g.n }));
+			lib.groupCounts = new Map(lib.groupList.map((g) => [g.name, g.n]));
 			for (const el of $('#lib-list').querySelectorAll('[data-gtall]')) {
 				const n = lib.groupCounts.get(el.dataset.gtall);
 				el.textContent = n != null ? n.toLocaleString('nb-NO') : '';
 			}
+			return lib.groupList;
 		})
-		.catch(() => {});
+		.catch(() => null);
+}
+
+// Alle overskrifter foldet sammen (punkt 430): før hentet «Vis flere» 60 filmer om gangen også inn i lukkede overskrifter,
+// så med 6718 filmer på tiår kom det bare ett nytt tiår per trykk. Nå vises alle overskriftene med antall med en gang, og
+// filmene under en overskrift hentes først når den åpnes (60 om gangen, med egen «Vis flere» under overskriften).
+const foldedMode = () =>
+	libFold.all && GROUP_SORTS.includes(lib.sort) && !(lib.view !== 'list' && (lib.sort === 'year_desc' || lib.sort === 'year_asc'));
+const libGroupLoad = new Map(); // navnet på overskriften → { raw, n, offset, busy }
+function renderFoldedHeads(groups) {
+	libGroupLoad.clear();
+	$('#lib-list').innerHTML = groups
+		.map((g) => {
+			libGroupLoad.set(g.name, { raw: g.raw, n: g.n, offset: 0, busy: false });
+			return groupHeadHtml(g.name, g.n) + `<div class="contents" data-g="${esc(g.name)}" hidden></div>`;
+		})
+		.join('');
+	for (const g of groups) if (!isFolded(g.name)) loadGroupFilms(g.name);
+}
+async function loadGroupFilms(name) {
+	const st = libGroupLoad.get(name);
+	if (!st || st.busy || (st.offset && st.offset >= st.n)) return;
+	const box = [...$('#lib-list').querySelectorAll('[data-g]')].find((el) => el.dataset.g === name);
+	if (!box) return;
+	st.busy = true;
+	const seq = libLoadSeq;
+	const more = box.querySelector('[data-gmore]');
+	if (more) more.textContent = 'Henter…';
+	else if (!st.offset) box.insertAdjacentHTML('beforeend', `<p data-gmore-wait class="col-span-full px-3 py-2 text-sm text-slate-400">Henter…</p>`);
+	try {
+		const params = libParams();
+		params.set('group_by', lib.sort);
+		if (st.raw == null) params.set('group_null', '1');
+		else params.set('group', String(st.raw));
+		params.set('limit', '60');
+		params.set('offset', String(st.offset));
+		params.set('count', '0');
+		const { results } = await api('/api/library?' + params);
+		if (seq !== libLoadSeq) return; // listen er tegnet på nytt
+		box.querySelector('[data-gmore-wait]')?.remove();
+		more?.remove();
+		st.offset += results.length;
+		for (const m of results) libRowsById.set(m.id, m);
+		const left = results.length ? st.n - st.offset : 0;
+		box.insertAdjacentHTML(
+			'beforeend',
+			results.map(libItemHtml).join('') +
+				(left > 0
+					? `<button type="button" data-gmore class="col-span-full w-full rounded-lg bg-slate-800 py-3 text-sm hover:bg-slate-700">Vis flere i ${esc(name)} (${left.toLocaleString('nb-NO')} til)</button>`
+					: ''),
+		);
+		velgTegn();
+	} catch (err) {
+		if (seq === libLoadSeq) {
+			box.querySelector('[data-gmore-wait]')?.remove();
+			if (more) more.textContent = err.message;
+			else box.insertAdjacentHTML('beforeend', `<p data-gmore-wait class="col-span-full px-3 py-2 text-sm text-red-400">${esc(err.message)}</p>`);
+		}
+	} finally {
+		st.busy = false;
+	}
 }
 // Vis/skjul filmene under en overskrift, og «Fold sammen alle» / «Åpne alle»
 function paintFolds() {
@@ -658,7 +724,23 @@ async function loadLibrary(reset) {
 	}
 	$('#lib-status').textContent = 'Henter…';
 	if (reset) loadFormatCounts();
-	if (reset) loadGroupCounts();
+	if (reset && foldedMode()) {
+		const groups = await loadGroupCounts();
+		if (seq !== libLoadSeq) return;
+		if (groups) {
+			lib.total = groups.reduce((a, g) => a + g.n, 0);
+			lib.offset = lib.total;
+			$('#lib-status').textContent = lib.total ? (lib.box ? `${lib.total} box set` : `${lib.total} filmer`) : 'Ingen filmer passer søket og filtrene.';
+			$('#lib-more').classList.add('hidden');
+			renderFoldedHeads(groups);
+			paintFolds();
+			return;
+		}
+	}
+	if (reset) {
+		libGroupLoad.clear();
+		loadGroupCounts();
+	}
 	if (reset && typeof kjop !== 'undefined' && kjop.on) kjopLast(); // kjøpeønskene for biblioteket som er valgt (punkt 378)
 	if (reset && typeof utlan !== 'undefined' && utlan.on) utlanLast(); // utlånene (punkt 420)
 	try {
@@ -751,7 +833,9 @@ $('#lib-more').addEventListener('click', () => loadLibrary(false));
 $('#lib-fold').addEventListener('click', () => {
 	libFold.all = !(libFold.all && !libFold.except.size);
 	libFold.except.clear();
-	paintFolds();
+	// Sammenfoldet: bare overskriftene; åpnet: hele listen 60 om gangen som før (punkt 430)
+	if (foldedMode() || libGroupLoad.size) loadLibrary(true);
+	else paintFolds();
 });
 // Bibliotek og Søk tegnes på nytt i toggleView()
 $('#lib-view').addEventListener('click', toggleView);
@@ -822,8 +906,12 @@ $('#lib-list').addEventListener('click', (e) => {
 		const k = gh.dataset.gruppe;
 		if (libFold.except.has(k)) libFold.except.delete(k);
 		else libFold.except.add(k);
-		return paintFolds();
+		paintFolds();
+		if (libGroupLoad.has(k) && !isFolded(k)) loadGroupFilms(k); // hentes først når overskriften åpnes (punkt 430)
+		return;
 	}
+	const gm = e.target.closest('[data-gmore]');
+	if (gm) return loadGroupFilms(gm.closest('[data-g]').dataset.g);
 	const dir = e.target.closest('[data-dir]');
 	if (dir) {
 		lib.director = dir.dataset.dir;

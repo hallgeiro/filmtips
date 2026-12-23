@@ -63,6 +63,20 @@ describe('overskrifter i Bibliotek', () => {
 		const r = await api('/api/library?owner=Roy&sort=format', { cookie: roy })
 		expect(r.data.results.map((m: any) => m.title)).toEqual(['Akira', 'Brazil', 'Cure', 'Dark'])
 	})
+	it('gir overskriftene i samme rekkefølge som listen (punkt 430)', async () => {
+		const keys = async (by: string) => (await api(`/api/library/groups?owner=Roy&by=${by}&sort=${by}`, { cookie: roy })).data.groups.map((x: any) => x.key)
+		expect(await keys('decade')).toEqual([1980, 1990, 2010])
+		expect(await keys('year_desc')).toEqual([...(await keys('year_asc'))].reverse())
+		expect(await keys('format')).toEqual([1, 2, 3, 4])
+	})
+	it('henter filmene under én overskrift (punkt 430)', async () => {
+		const titles = async (q: string) => (await api('/api/library?owner=Roy&sort=decade&' + q, { cookie: roy })).data
+		const d = await titles('group_by=decade&group=1980')
+		expect(d.total).toBe(2)
+		expect(d.results.every((m: any) => m.year >= 1980 && m.year < 1990)).toBe(true)
+		expect((await titles('group_by=format&group=1')).results.map((m: any) => m.title)).toEqual(['Akira'])
+		expect((await titles('group_by=label&group_null=1')).total).toBe(4)
+	})
 	it('avviser ukjent gruppering', async () => {
 		expect((await api('/api/library/groups?owner=Roy&by=tull', { cookie: roy })).status).toBe(400)
 	})

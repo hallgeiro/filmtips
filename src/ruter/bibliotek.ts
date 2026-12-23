@@ -165,6 +165,11 @@ async function libQuery(c: Context<{ Bindings: Bindings }>, folders = false) {
 	if (!folders && c.req.query('box') === '1')
 		where.push('(collection = 1 OR id IN (SELECT library_id FROM library_editions WHERE id IN (SELECT edition_id FROM edition_films)))')
 	if (!folders && c.req.query('review') === '1') where.push("((tmdb_id IS NULL AND episode IS NULL AND collection = 0) OR match = 'fuzzy')")
+	// Én overskrift (punkt 430): filmene under én overskrift, så Bibliotek kan hente dem først når en sammenfoldet overskrift
+	// åpnes. group_by er nøkkelen fra GROUP_KEYS, group verdien fra /api/library/groups; group_null=1 er «Ukjent …»/«Uten label».
+	const groupExpr = GROUP_KEYS[c.req.query('group_by') ?? '']
+	if (groupExpr && c.req.query('group_null') === '1') where.push(`(${groupExpr}) IS NULL`)
+	else if (groupExpr && c.req.query('group') !== undefined) (where.push(`CAST(${groupExpr} AS TEXT) = ?`), args.push(String(c.req.query('group'))))
 	const w = where.length ? 'WHERE ' + where.join(' AND ') : ''
 	return { w, args, orderBy, orderArgs, limit, offset }
 }
@@ -204,13 +209,17 @@ app.get('/api/library', async (c) => {
 })
 
 // Antall filmer per overskrift (?by=director|label|decade|year_desc|year_asc|format) med de samme filtrene som listen.
-// key er null for «Ukjent regissør», «Uten label» og «Ukjent år». Høyst 5000 grupper.
+// key er null for «Ukjent regissør», «Uten label» og «Ukjent år». Høyst 5000 grupper. Overskriftene kommer i samme rekkefølge
+// som i listen (sorteringen i ?sort=), så Bibliotek kan vise alle sammenfoldede overskrifter uten å hente filmene (punkt 430).
 app.get('/api/library/groups', async (c) => {
 	const expr = GROUP_KEYS[c.req.query('by') ?? '']
 	if (!expr) return c.json({ error: 'Ukjent gruppering' }, 400)
-	const { w, args } = await libQuery(c)
-	const { results } = await c.env.DB.prepare(`SELECT ${expr} AS key, COUNT(*) AS n FROM library ${w} GROUP BY key LIMIT 5000`)
-		.bind(...args)
+	const { w, args, orderBy, orderArgs } = await libQuery(c)
+	const { results } = await c.env.DB.prepare(
+		`SELECT key, COUNT(*) AS n FROM (SELECT ${expr} AS key, ROW_NUMBER() OVER (ORDER BY ${orderBy}) AS rn FROM library ${w})
+		 GROUP BY key ORDER BY MIN(rn) LIMIT 5000`,
+	)
+		.bind(...orderArgs, ...args)
 		.all<{ key: string | number | null; n: number }>()
 	return c.json({ groups: results })
 })
