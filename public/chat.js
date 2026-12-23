@@ -265,17 +265,29 @@ const chatScrollBottom = () => {
 // visualViewport brukes bare mens man skriver (mindre når tastaturet er oppe). iOS gir ofte
 // mellomverdier mens tastaturet glir eller appen hentes fram igjen, så fitChat() måler på nytt
 // litt senere, og etter hver ny melding, slik at en feil høyde aldri blir stående.
+// Punkt 428: Etter designrundene (stor sidetittel, høyere fanelinje) ble det for lite plass over
+// tastaturet på iPhone, listen stoppet på minstehøyden og skrivefeltet havnet bak tastaturet.
+// Mens man skriver på mobil (body.chat-skriver) skjules derfor sidetittelen, hvem som er inne og
+// fanelinjen, minstehøyden er lavere, og siden rulles til skrivefeltet står rett over tastaturet.
+const chatTyping = () => document.activeElement === $('#chat-text') && !!window.visualViewport;
 function sizeChat() {
 	if (!chatOpen()) return;
 	const box = $('#chat-list');
+	const typing = chatTyping();
+	document.body.classList.toggle('chat-skriver', typing);
 	const nav = document.querySelector('nav[role="tablist"]');
-	const navH = getComputedStyle(nav).position === 'fixed' ? nav.offsetHeight : 0;
-	const below = $('#chat-bottom').offsetHeight + navH + 12;
+	const navFast = getComputedStyle(nav).position === 'fixed' && getComputedStyle(nav).display !== 'none';
+	const navH = navFast ? nav.offsetHeight : 0;
+	const below = $('#chat-bottom').offsetHeight + navH + (typing ? 6 : 12);
 	const vv = window.visualViewport;
-	const typing = vv && document.activeElement === $('#chat-text');
 	const viewBottom = typing ? vv.offsetTop + vv.height : window.innerHeight || document.documentElement.clientHeight;
-	const h = Math.max(160, Math.round(viewBottom - box.getBoundingClientRect().top - below));
+	const h = Math.max(typing ? 72 : 160, Math.round(viewBottom - box.getBoundingClientRect().top - below));
 	if (box.style.height !== `${h}px`) box.style.height = `${h}px`;
+	if (typing) {
+		// Står skrivefeltet likevel under kanten av det synlige (bak tastaturet), rull siden opp så mye.
+		const over = $('#chat-form').getBoundingClientRect().bottom - (vv.offsetTop + vv.height) + 4;
+		if (over > 1) window.scrollBy(0, Math.ceil(over));
+	}
 }
 // Mål nå, i neste bilde og etter at iOS er ferdig med animasjonen. Står man nederst, blir man der.
 let chatFitTimer = 0;
@@ -301,13 +313,25 @@ document.addEventListener('visibilitychange', () => document.visibilityState ===
 window.visualViewport?.addEventListener('resize', () => fitChat());
 window.visualViewport?.addEventListener('scroll', () => fitChat(false));
 $('#chat-text').addEventListener('focus', () => fitChat());
-$('#chat-text').addEventListener('blur', () => fitChat());
+// Litt ventetid før fanelinjen kommer tilbake, så et trykk på Send (som gir fokus tilbake) ikke får siden til å hoppe
+$('#chat-text').addEventListener('blur', () =>
+	setTimeout(() => {
+		if (chatTyping()) return;
+		document.body.classList.remove('chat-skriver');
+		fitChat();
+	}, 150),
+);
+// Trykk på Send skal ikke ta fokus fra skrivefeltet (da ville tastaturet gå ned og opp igjen)
+$('#chat-send').addEventListener('mousedown', (e) => e.preventDefault());
 
 // Kalles fra setTab() i public/js/sok.js
 function chatTab(tab) {
 	const on = tab === 'chat';
 	document.querySelector('#app > footer, #app footer')?.classList.toggle('hidden', on);
-	if (!on) return renderChatDot();
+	if (!on) {
+		document.body.classList.remove('chat-skriver');
+		return renderChatDot();
+	}
 	if (chat.user && !chat.ws) chatConnect();
 	requestAnimationFrame(() => {
 		sizeChat();
