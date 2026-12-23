@@ -2,6 +2,22 @@
 
 Flyttet uendret fra [../sesjonsnotat.md](../sesjonsnotat.md) 2026-12-22. Lenker i teksten er skrevet ut fra `docs/`.
 
+## Oppsummering 2026-12-22 (punkt 399–403, PR #372–#379)
+
+**Live:**
+- Formatraden i andres bibliotek (punkt 399, PR #372), bekreftet av eieren 2026-12-21.
+- Sjekk etter publisering (400, PR #374), kortere notat (PR #375), feilfanger (401, PR #376; tabellen `app_errors` laget i D1 etter eierens ja).
+- Nettlesertester i «Tester» (402, PR #378).
+- Nummererte databaseendringer (403, PR #379, slått sammen etter eierens ja). Sjekket i D1: `schema_version.nr = 1`, 7378 filmer i biblioteket. «Publisert og svarer» grønn.
+
+**Ikke testet:** telefon, feilmeldingen i en ekte nettleser og visningen «Feil i appen» på skjerm (begge er dekket av nettlesertesten, ikke sett av eieren).
+
+**Venter på eieren:** ingenting som haster. Se gjerne på «Feil i appen» (admin) når det passer.
+
+**Neste steg:** ingen åpne pull requests i Filmtip etter denne. Nattlig databasekopi og hjelpeside for fiskeappen står i to do-listen der.
+
+**Lærdom:** `wrangler` finnes ikke lokalt i Claude sin økt; nettlesertesten kan prøves mot en falsk server med `FILMTIP_ADRESSE`. Databaseendringer skjer nå ved sammenslåing, så spør før.
+
 ## Start her neste sesjon: Oppsummering 2026-12-17 (punkt 393–398, PR #359–#368)
 
 Eieren avsluttet for dagen 2026-12-17. Les dette først, så «Oppsummering 2026-12-15 kveld» lenger ned.

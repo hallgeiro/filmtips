@@ -12,7 +12,7 @@ som er synlig. **Ikke sett:** ekte iPhone/Safari, live-data, filmvinduet i Filmt
 Samler. Bilder: prosjektmappen `designgjennomgang-2026-12-22/`. Størrelse: liten = under en time, middels = noen
 timer, stor = en hel økt.
 
-**Hallgeir 22.12.2026 kl. 00.57: «Ja til alle dine forslag», i den rekkefølgen Claude synes er best.** Bygges i rundene under «Anbefalt rekkefølge». **Runde 1 (nr. 2, 4, 5, 12) og runde 2 (nr. 3, 7) bygget 23.12.2026** (se `docs/profil.md`).
+**Hallgeir 22.12.2026 kl. 00.57: «Ja til alle dine forslag», i den rekkefølgen Claude synes er best.** Bygges i rundene under «Anbefalt rekkefølge». **Runde 1 (nr. 2, 4, 5, 12) og runde 2 (nr. 3, 7) bygget og live 23.12.2026** (Filmtip PR #388, Samler PR #108). **Runde 3 (nr. 1) påbegynt i Filmtip** på grenen `claude/designrunde3-1797984923`, ikke testet; ikke startet i Samler (se `docs/profil.md`).
 
 ## De fem som merkes mest på iPhone
 
