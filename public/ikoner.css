@@ -377,3 +377,11 @@ img.object-cover { background-color: rgb(var(--flate-hover)); }
 html.lys .utlant-tekst { color: #9a3412; }
 .utlant-over { color: #f87171; font-weight: 600; }
 html.lys .utlant-over { color: #b91c1c; }
+
+/* Hjelp (punkt 423): ? ved den store sidetittelen, som åpner riktig del av Hjelp */
+.side-tittel-rad { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; }
+.side-tittel-rad .side-tittel { margin: 0; }
+.side-hjelp { display: inline-flex; width: 40px; height: 40px; align-items: center; justify-content: center; border-radius: 9999px; color: rgb(var(--tekst-dempet)); }
+.side-hjelp .ik { width: 22px; height: 22px; }
+.side-hjelp:hover { background: rgb(var(--flate-hover)); color: rgb(var(--tekst-sterk)); }
+#hjelp-tips.hidden { display: none; }

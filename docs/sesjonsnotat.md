@@ -2,7 +2,11 @@
 
 Sist oppdatert 2026-12-23 (ettermiddag). Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
-## Start her neste sesjon: Oppsummering 2026-12-23 ettermiddag (punkt 420, utlån)
+## Start her neste sesjon: Oppsummering 2026-12-23 kveld (punkt 423, ny bruksanvisning)
+
+**Ny bruksanvisning med skjermbilder (punkt 423, likt i Samler, egen tråd):** `public/hjelp.html` skrevet om med søk, ruter og ett kort per tema med nummererte steg og merkede iPhone-bilder (14 bilder i `public/hjelp/`, laget med `scripts/hjelpebilder/bilder.mjs` og oppdiktede filmer). **?** ved sidetittelen åpner riktig del, og «Ny her?» vises til den lukkes. Ingen D1-endring. Testet med Vitest, typecheck og nettlesertesten. **Venter på eieren:** se bildene (prosjektmappen `bruksanvisning/`) og si ja før sammenslåing. Bildene av filmvinduet tas på nytt når label-utgavene er ferdige. Ikke testet på ekte iPhone.
+
+## Oppsummering 2026-12-23 ettermiddag (punkt 420, utlån)
 
 **Varsler på telefonen (punkt 422, likt i Samler, egen tråd 2026-12-23):** push også når appen er lukket, ved ny anbefaling, kommentar på anbefalingen din, ny filmkveld du er invitert til og nytt under bjellen. Slås på per enhet øverst i Varsler (bjellen) eller i profilmenyen; valg per type og prøvevarsel. Web Push med WebCrypto uten npm-pakker (`src/felles/webpush.ts`), nøkkelparet lages av Workeren og ligger i D1, så **ingen nye hemmeligheter i Cloudflare**. **D1-endring 4: nye tabeller `push_subs` og `push_keys`** (rører ingen andre data, ikke i sikkerhetskopien). Eieren sa ja; **live 2026-12-23 kl. 15.15 (PR #398)**, «Workers Builds» og «Publisert og svarer» grønne. **Eieren bekreftet på telefonen 2026-12-23 kl. 15.18: «Varsler virker fint».** Testet med `test/push.test.ts` (krypteringen dekryptert som en telefon gjør, også sjekket mot `http_ece`), alle servertester og nettlesertesten. Ikke testet herfra mot ekte push-tjenester (Apple og Google kan ikke nås), men virker for eieren på telefonen. På iPhone må appen ligge på Hjem-skjermen (iOS 16.4+). Første prøve for eieren: legg Filmtip på Hjem-skjermen, åpne bjellen, «Slå på varsler her», «Send et prøvevarsel».
 
@@ -13,24 +17,6 @@ Sist oppdatert 2026-12-23 (ettermiddag). Formålet er at neste økt (som ikke hu
 **Eieren sjekket 2026-12-23** at «Nattkopien mangler» ikke vises i Admin (punktet er strøket).
 
 **Neste steg:** eieren prøver utlån på telefonen (lukk appen helt først).
-
-## Oppsummering 2026-12-23 natt (punkt 412–414, PR #386–#388, nytt design)
-
-**Live:** designrunde 1 og 2 i begge appene (Filmtip PR #388 med #387, Samler PR #108 med #107), slått sammen 2026-12-23 kl. 01.17 etter at eieren så bildene før og etter og svarte «Ser bra ut». Sjekket at de nye stilfilene ligger på filmtip.fun og samler.fun. Ingen D1-endring. **Ikke bekreftet av eieren på telefonen.**
-- Runde 1 (punkt 413): trykkflater på minst 44 px på berøringsskjerm, gule hovedknapper i mørkt, myk pille bak valgt fane og fanelinje i glass, tegnede piler og ikoner i stedet for ▾ ✕ ✓.
-- Runde 2 (punkt 414): tre hjørneradier, én segmentvelger og like brikker.
-
-**Runde 3 (2026-12-23 formiddag, punkt 416):** verktøylinjen i Bibliotek er bygget ferdig og testet i begge appene (første plakat 490 → 212 px på iPhone). Live 2026-12-23 (PR #390). **Runde 4 (punkt 417):** skriftskala, tomme sider, kortere tekster og terningen øverst, live 2026-12-23 (PR #391). **Runde 5 (punkt 418):** store sidetitler og myke overganger, live 2026-12-23 (PR #392). Da er alle 15 forslagene bygget.
-
-**Neste steg:** test og ta bilder av runde 3 i Filmtip, bygg det samme i Samler, vis eieren før og etter, og fortsett så med runde 4 (nr. 6, 8, 9, 10, 11, 15) og runde 5 (nr. 13, 14) i [designforslag.md](designforslag.md). Eieren har sagt ja til alle 15; vis bilder før og etter før hver runde legges ut.
-
-**Varsel om nytt (punkt 421, 2026-12-23 ettermiddag, egen tråd):** bjelle øverst, nattjobb kl. 07.29 som ser etter nye utgaver (Blu-ray.com, Eureka, Shopify-butikkene) av filmer på «Vil se» og i kjøpeønskene, og «Følg» på personsidene for nye filmer. D1-endring 2 (nye tabeller `follows`, `notices`, `release_seen`), eieren sa ja 2026-12-23. **Live 2026-12-23 kl. 14.40 (PR #395)**, «Workers Builds» og «Publisert og svarer» grønne. Ikke bekreftet av eieren. Første nattjobb kjører 2026-12-24 kl. 07.29; admin kan kjøre den nå med `POST /api/admin/notices/run`. Ikke prøvd mot Radiance og de andre Shopify-butikkene (ikke nådd fra utviklingsmaskinen). Utlån bygges samtidig i en annen tråd med egen D1-endring: den som slås sammen sist, flytter sin endring til neste nummer. `notices` er hendelseslisten push-varsler skal bygge på.
-
-**Ikke testet:** ekte iPhone (alt er målt i Chromium med iPhone-mål), Hjelp-siden er ikke endret (runde 1 og 2 endrer bare utseendet, ikke hvordan noe brukes).
-
-**Venter på eieren:** se på det nye designet på telefonen (lukk appen helt først). Fra før: sjekklisten for telefonen (<https://claude.ai/artifact/FoXU9UZ72rKmRr8UQhhMFi>), «Automatically delete head branches» i GitHub i begge repoene, oppdatering av Droplet-en for Samler når han har PC, og svar på om Samler skal få samme filmvindu (se filmvinduet, Utgaver-linjen og kjøpeønsker på mobil).
-
-**Lærdom:** en gren med samme navn kan finnes fra en gammel økt (`claude/design-runde1`); bruk et nytt navn i stedet for å skrive over. En pull request som bygger på en annen, slår sammen begge. Vitest kan få tidsavbrudd under full last; kjør da bare de to testene på nytt.
 
 ## Hva prosjektet er
 
