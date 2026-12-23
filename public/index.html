@@ -192,20 +192,12 @@
 		</section>
 
 		<section id="tab-library" class="hidden">
-			<!-- Egne biblioteker: velg hvem sitt bibliotek som vises (styrer også 📀-merkene i resten av appen) -->
-			<select id="lib-owner" class="mb-3 w-full rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm font-semibold" title="Velg bibliotek"></select>
-			<!-- Verktøy for ditt eget bibliotek (punkt 165; lå før i admin-raden og virket bare på Hallgeirs) -->
-			<div id="lib-tools" class="hidden mb-3 flex flex-wrap gap-2 text-sm">
-				<button id="rematch" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Søk på nytt etter treff for titler uten treff og usikre treff i ditt bibliotek"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#refresh-cw"></use></svg> Kryssjekk treff</button>
-				<button id="fill-missing" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Fyll inn år, regissør, spilletid og plakat fra TMDB der det mangler i ditt bibliotek"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#pencil"></use></svg> Fyll inn manglende</button>
-				<a id="lib-export" href="/api/library/export" download class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Last ned ditt bibliotek som CSV (åpnes i Excel)"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#download"></use></svg> Last ned mitt bibliotek</a>
-			</div>
-			<button id="lib-add" class="hidden mb-3 w-full rounded-lg bg-emerald-600 py-3 text-sm font-semibold hover:bg-emerald-500"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#plus"></use></svg> Legg til film (strekkode eller tittel)</button>
-			<div class="flex gap-2">
-				<input id="lib-q" type="search" placeholder="Tittel, regissør, skuespiller eller IMDb-kode…" autocomplete="off"
-					class="flex-1 min-w-0 rounded-lg bg-slate-800 border border-slate-700 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-amber-400" />
-				<button id="lib-view" type="button" class="rounded-lg bg-slate-800 border border-slate-700 px-3 text-lg" title="Bytt mellom bildegalleri og liste"></button>
-				<select id="lib-sort" class="rounded-lg bg-slate-800 border border-slate-700 px-2 text-sm" title="Sorter">
+			<!-- Bibliotek-verktøylinje (designrunde 3, punkt 415, designforslag 1): biblioteksvelgeren som overskrift med sortering
+			     og visning til høyre; søk, Filter og ⋯-menyen på én linje; «Legg til film» som rund knapp nede til høyre på mobil.
+			     Egne biblioteker: velg hvem sitt bibliotek som vises (styrer også 📀-merkene i resten av appen) -->
+			<div class="lib-hode">
+				<select id="lib-owner" title="Velg bibliotek"></select>
+				<select id="lib-sort" class="lib-hode-valg" title="Sorter">
 					<option value="title">Tittel A–Å</option>
 					<option value="year_desc">År (nyest)</option>
 					<option value="year_asc">År (eldst)</option>
@@ -217,15 +209,29 @@
 					<option value="added_asc">Lagt til (eldst)</option>
 					<option value="runtime_desc">Spilletid (lengst)</option>
 				</select>
+				<button id="lib-view" type="button" class="lib-hode-ikon" title="Bytt mellom bildegalleri og liste"></button>
 			</div>
-			<!-- Filterpanel på mobil (punkt 352, designforslag F4): filtrene ligger bak «Filter ▾» under 640 px, alltid synlige på bredere skjerm -->
-			<!-- Terning (punkt 372, fra Samler): tilfeldig film blant treffene -->
-			<div class="mt-2 flex flex-wrap gap-2"><button id="lib-filter-toggle" type="button" aria-expanded="false" aria-controls="lib-filters" class="sm:hidden inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-3 min-h-[40px] text-sm text-slate-200"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#sliders-horizontal"></use></svg> <span>Filter</span></button>
-				<button id="lib-dice" type="button" class="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-3 min-h-[40px] text-sm text-slate-200" title="Trekk en tilfeldig film blant dem som vises"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#dices"></use></svg> <span>Hva skal vi se?</span></button>
-				<!-- «Velg flere» og samlet redigering (eieren eller admin, 2026-12-15), se public/js/bibliotek-velg.js -->
-				<button id="lib-velg" type="button" aria-pressed="false" class="hidden lib-knapp-av-pa inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-3 min-h-[40px] text-sm text-slate-200"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#check"></use></svg> Velg flere</button>
-				<!-- Kjøpeønsker (punkt 378), se public/js/kjopeonsker.js -->
-				<button id="lib-buy" type="button" aria-pressed="false" class="lib-knapp-av-pa inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-3 min-h-[40px] text-sm text-slate-200"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#shopping-cart"></use></svg> Kjøpeønsker</button></div>
+			<button id="lib-add" class="hidden lib-add mb-3 w-full rounded-lg bg-emerald-600 py-3 text-sm font-semibold hover:bg-emerald-500"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#plus"></use></svg> Legg til film (strekkode eller tittel)</button>
+			<div class="lib-verktoy">
+				<input id="lib-q" type="search" placeholder="Tittel, regissør, skuespiller eller IMDb-kode…" autocomplete="off"
+					class="flex-1 min-w-0 rounded-lg bg-slate-800 border border-slate-700 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+				<!-- Filterpanel på mobil (punkt 352, designforslag F4): filtrene ligger bak «Filter» under 640 px, alltid synlige på bredere skjerm -->
+				<button id="lib-filter-toggle" type="button" aria-expanded="false" aria-controls="lib-filters" class="sm:hidden inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-3 min-h-[40px] text-sm text-slate-200"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#sliders-horizontal"></use></svg> <span>Filter</span></button>
+				<!-- ⋯-menyen: terningen (punkt 372), «Velg flere», Kjøpeønsker (punkt 378) og verktøyene for ditt eget bibliotek (punkt 165) -->
+				<details id="lib-meny" class="relative shrink-0">
+					<summary class="lib-hode-ikon list-none cursor-pointer" aria-label="Flere valg" title="Flere valg"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#ellipsis"></use></svg></summary>
+					<div class="lib-meny-liste absolute right-0 top-full z-20 mt-1 flex flex-col whitespace-nowrap rounded-xl bg-slate-800 p-1 text-sm shadow-lg ring-1 ring-slate-700">
+						<button id="lib-dice" type="button" class="lib-meny-valg" title="Trekk en tilfeldig film blant dem som vises"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#dices"></use></svg> <span>Hva skal vi se?</span></button>
+						<button id="lib-velg" type="button" aria-pressed="false" class="lib-meny-valg hidden lib-knapp-av-pa"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#check"></use></svg> Velg flere</button>
+						<button id="lib-buy" type="button" aria-pressed="false" class="lib-meny-valg lib-knapp-av-pa"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#shopping-cart"></use></svg> Kjøpeønsker</button>
+						<div id="lib-tools" class="hidden flex flex-col border-t border-slate-700 mt-1 pt-1">
+						<button id="rematch" class="lib-meny-valg" title="Søk på nytt etter treff for titler uten treff og usikre treff i ditt bibliotek"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#refresh-cw"></use></svg> Kryssjekk treff</button>
+						<button id="fill-missing" class="lib-meny-valg" title="Fyll inn år, regissør, spilletid og plakat fra TMDB der det mangler i ditt bibliotek"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#pencil"></use></svg> Fyll inn manglende</button>
+						<a id="lib-export" href="/api/library/export" download class="lib-meny-valg" title="Last ned ditt bibliotek som CSV (åpnes i Excel)"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#download"></use></svg> Last ned mitt bibliotek</a>
+						</div>
+					</div>
+				</details>
+			</div>
 			<div id="lib-filters" class="hidden sm:block">
 			<div id="lib-formats" class="flex flex-wrap gap-2 mt-3"></div>
 			<select id="lib-decades" class="hidden mt-2 rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-sm" title="Tiår"></select>

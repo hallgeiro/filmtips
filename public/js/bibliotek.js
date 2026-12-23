@@ -834,3 +834,11 @@ $('#lib-list').addEventListener('click', (e) => {
 	const b = e.target.closest('.lib-item[data-movie]');
 	if (b) openMovie(JSON.parse(b.dataset.movie));
 });
+
+// ⋯-menyen i Bibliotek (designrunde 3, punkt 415): lukkes når et valg er trykket, og når man trykker utenfor
+$('#lib-meny').addEventListener('click', (e) => {
+	if (e.target.closest('.lib-meny-valg')) $('#lib-meny').open = false;
+});
+document.addEventListener('click', (e) => {
+	if ($('#lib-meny').open && !e.target.closest('#lib-meny')) $('#lib-meny').open = false;
+});
