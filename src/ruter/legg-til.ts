@@ -7,6 +7,7 @@ import type { Match } from '../felles/matching'
 import { IMDB_RE, searchTmdb, tmdb } from '../felles/tmdb'
 import type { Hit } from '../felles/tmdb'
 import { removeEditionFormat } from './utgaver'
+import { SHOP_UA } from '../felles/butikk'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -23,39 +24,119 @@ export function cleanProductTitle(t: string): string {
 		.trim()
 }
 
-// Admin: slå opp strekkode. Sjekker eget bibliotek først, deretter UPCitemdb (gratis: 100/dag), og foreslår TMDB-treff (film og TV).
+// Formatet produktnavnet antyder («Heat (4K Ultra HD + Blu-ray)» → 4K UHD), eller null
+export function formatFromTitle(t: string | null | undefined): string | null {
+	if (!t) return null
+	if (/\b(4k|uhd|ultra hd)\b/i.test(t)) return '4K UHD'
+	if (/blu-?ray/i.test(t)) return 'Blu-ray'
+	if (/\bdvd\b/i.test(t)) return 'DVD'
+	return null
+}
+
+// Samme strekkode skrevet som UPC-A (12 siffer) og EAN-13 (13 siffer med 0 foran)
+export function barcodeVariants(code: string): string[] {
+	const v = new Set([code])
+	if (code.length === 12) v.add('0' + code)
+	if (code.length === 13 && code.startsWith('0')) v.add(code.slice(1))
+	return [...v]
+}
+
+type Known = { tmdb_id: number; media_type: string; title: string; year: number | null; poster_path: string | null; format: string | null }
+
+// En film med samme strekkode i noens bibliotek (på filmen eller en utgave). Gir bare filmen, ikke hvem som har den.
+async function knownBarcode(c: Ctx, codes: string[]): Promise<Known | null> {
+	const q = codes.map(() => '?').join(',')
+	return await c.env.DB.prepare(
+		`SELECT l.tmdb_id, l.media_type, COALESCE(NULLIF(l.tmdb_title, ''), l.title) AS title, l.year, l.poster_path,
+			(SELECT e.format FROM library_editions e WHERE e.library_id = l.id AND e.barcode IN (${q}) LIMIT 1) AS format
+		 FROM library l
+		 WHERE l.tmdb_id IS NOT NULL AND (l.barcode IN (${q}) OR l.id IN (SELECT library_id FROM library_editions WHERE barcode IN (${q})))
+		 ORDER BY l.id LIMIT 1`,
+	)
+		.bind(...codes, ...codes, ...codes)
+		.first<Known>()
+}
+
+// Produktnavn fra de gratis oppslagstjenestene, i rekkefølge: UPCitemdb (100/dag), så Open Products Facts (åpen
+// dugnadsdatabase, ODbL). Gir navnet fra den første som kjenner koden, og en merknad hvis noen var opptatt eller nede.
+async function productTitle(code: string): Promise<{ title: string | null; source: string | null; busy: boolean }> {
+	let busy = false
+	const cf = { cacheTtlByStatus: { '200-299': 2592000, '404': 86400, '400-599': 0 } }
+	try {
+		const res = await fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`, { headers: { accept: 'application/json' }, cf })
+		if (res.status === 429) busy = true
+		else if (res.ok) {
+			const t = (await res.json<any>())?.items?.[0]?.title
+			if (typeof t === 'string' && t.trim()) return { title: t.trim(), source: 'UPCitemdb', busy }
+		}
+	} catch {
+		busy = true
+	}
+	try {
+		const res = await fetch(`https://world.openproductsfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_en,product_name_no,generic_name`, {
+			headers: { accept: 'application/json', 'user-agent': SHOP_UA },
+			cf,
+		})
+		if (res.ok) {
+			const p = (await res.json<any>())?.product
+			const t = [p?.product_name_no, p?.product_name, p?.product_name_en, p?.generic_name].find((x) => typeof x === 'string' && x.trim())
+			if (t) return { title: t.trim(), source: 'Open Products Facts', busy }
+		} else if (res.status !== 404) busy = true
+	} catch {
+		busy = true
+	}
+	return { title: null, source: null, busy }
+}
+
+// Admin: slå opp strekkode (punkt 427). Rekkefølge: eget bibliotek, andres bibliotek (filmen, ikke hvem), de gratis
+// oppslagstjenestene, og TMDB-treff på produktnavnet (film og TV). Ellers søker eieren på tittel.
 app.get('/api/admin/barcode/:code', async (c) => {
 	const owner = await myLib(c)
 	if (!owner) return c.json({ error: 'Logg inn med navn og PIN for å endre biblioteket ditt' }, 403)
 	const code = c.req.param('code').replace(/\D/g, '')
 	if (code.length < 8 || code.length > 14) return c.json({ error: 'Ugyldig strekkode' }, 400)
+	const codes = barcodeVariants(code)
+	const q = codes.map(() => '?').join(',')
 
-	const own = await c.env.DB.prepare(`SELECT id, title, year, formats, tmdb_id, poster_path FROM library WHERE barcode = ? AND owner = ?`).bind(code, owner).first()
+	const own = await c.env.DB.prepare(
+		`SELECT id, title, year, formats, tmdb_id, poster_path FROM library
+		 WHERE owner = ? AND (barcode IN (${q}) OR id IN (SELECT library_id FROM library_editions WHERE barcode IN (${q}))) LIMIT 1`,
+	)
+		.bind(owner, ...codes, ...codes)
+		.first()
 	if (own) return c.json({ code, own, product_title: null, results: [] })
 
-	let productTitle: string | null = null
-	let note: string | null = null
-	try {
-		const res = await fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`, {
-			headers: { accept: 'application/json' },
-			cf: { cacheTtlByStatus: { '200-299': 2592000, '400-599': 0 } },
-		})
-		if (res.status === 429) note = 'Oppslagstjenesten er opptatt eller dagskvoten (100) er brukt opp. Søk på tittel i stedet.'
-		else if (res.ok) productTitle = ((await res.json<any>())?.items?.[0]?.title as string | undefined) ?? null
-		if (!productTitle && !note) note = 'Strekkoden finnes ikke i oppslagstjenesten. Søk på tittel i stedet.'
-	} catch {
-		note = 'Kunne ikke nå oppslagstjenesten. Søk på tittel i stedet.'
+	const known = await knownBarcode(c, codes)
+	if (known) {
+		const hit = { id: known.tmdb_id, media_type: known.media_type === 'tv' ? 'tv' : 'movie', title: known.title, year: known.year ? String(known.year) : null, poster_path: known.poster_path }
+		return c.json({ code, own: null, known: hit, product_title: null, format_guess: known.format && FORMATS.includes(known.format) ? known.format : null, results: [hit] })
 	}
 
+	const p = await productTitle(code)
+	let note: string | null = null
+	if (!p.title)
+		note = p.busy
+			? 'Oppslagstjenestene er opptatte eller dagskvoten er brukt opp. Søk på tittel i stedet.'
+			: 'Strekkoden finnes ikke i oppslagstjenestene. Søk på tittel i stedet; strekkoden lagres på filmen, så neste skanning treffer.'
 	let results: Hit[] = []
-	if (productTitle) {
+	if (p.title) {
 		try {
-			results = (await searchTmdb(c, cleanProductTitle(productTitle), 'multi')).slice(0, 8)
+			results = (await searchTmdb(c, cleanProductTitle(p.title), 'multi')).slice(0, 8)
 		} catch {
 			note = 'TMDB-søket feilet.'
 		}
 	}
-	return c.json({ code, own: null, product_title: productTitle, clean_title: productTitle ? cleanProductTitle(productTitle) : null, results, note })
+	return c.json({
+		code,
+		own: null,
+		known: null,
+		product_title: p.title,
+		source: p.source,
+		clean_title: p.title ? cleanProductTitle(p.title) : null,
+		format_guess: formatFromTitle(p.title),
+		results,
+		note,
+	})
 })
 
 // Admin: legg til én film eller serie (valgt i TMDB) i biblioteket med ett eller flere formater

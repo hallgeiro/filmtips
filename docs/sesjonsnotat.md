@@ -4,6 +4,8 @@ Sist oppdatert 2026-12-23 (ettermiddag). Formålet er at neste økt (som ikke hu
 
 ## Start her neste sesjon: Oppsummering 2026-12-23 kveld (punkt 425, ny bruksanvisning)
 
+**Strekkodeleseren som i Samler (punkt 427, egen tråd 2026-12-23):** «Skann strekkode» i Legg til film bruker nå samme leser som Samler (bedre på iPhone, fokus og zoom, råd etter 8 sekunder, feillesinger forkastes). Oppslaget prøver først alle bibliotekene i Filmtip, så UPCitemdb og Open Products Facts, og formatet velges fra produktnavnet. Ingen D1-endring. Testet med Vitest, nettlesertesten og falskt kamerabilde i Chromium. **Ikke testet på telefon eller med ekte plater.** Steg 2 (strekkoder i labelkatalogen) er en D1-endring og venter på eierens ja.
+
 **Ny bruksanvisning med skjermbilder (punkt 425, likt i Samler, egen tråd):** `public/hjelp.html` skrevet om med søk, ruter og ett kort per tema med nummererte steg og merkede iPhone-bilder (14 bilder i `public/hjelp/`, laget med `scripts/hjelpebilder/bilder.mjs` og oppdiktede filmer). **?** ved sidetittelen åpner riktig del, og «Ny her?» vises til den lukkes. Ingen D1-endring. Testet med Vitest, typecheck og nettlesertesten. **Live 2026-12-23** (PR #402, eieren sa ja). Oppfølging punkt 426: eget kort «Utgaver fra labels» med bilde (`fra-label.jpg`); Samler fikk bilder av albumvinduet og «Lån ut» (cd-samling PR #123). Ikke testet på ekte iPhone.
 
 ## Oppsummering 2026-12-23 ettermiddag (punkt 420, utlån)
@@ -115,7 +117,7 @@ Behold de to nyeste oppsummeringene her, og flytt eldre uendret til arkivet (nye
 **Senere (avslått eller utsatt av Hallgeir 2026-12-15, ta ikke opp igjen uten at han spør):** felles liste, «Hørt»-logg og «Hør på»-lenker (Samler), faste sjangre og tagger, statistikk og tilgang per bruker i Samler, «Å rette»-kø i Samler, visning Liste/Kort/Bilder (F-F), bokstavliste til høyre (F-G), duplikatfinner (F-E) og «se endringer siden en kopi» (F-H).
 
 
-0. **Strekkodeleseren finner svært sjelden filmen (eieren 2026-12-14). **Les [fysiske-utgaver.md](fysiske-utgaver.md) først (punkt 342):** UPCitemdb er svak på nordiske strekkoder; anbefalt løsning står der. På vent (eieren 2026-12-15: vanskelig å teste der han var); spør før du starter.** Gjelder også Samler (samler.fun); punktet står i `docs/todo.md` i `hallgeiro/cd-samling`, og løsningen bør deles. Gjelder «Legg til film (strekkode eller tittel)» i Bibliotek (`/api/admin/barcode/:code` i `src/ruter/legg-til.ts`). Start med å finne ut om feilen er i lesingen av koden (kamera) eller i oppslaget av koden.
+0. **Strekkodeleseren (punkt 427, 2026-12-23):** steg 1 er bygget: Samler-leseren (ZXing/BarcodeDetector), oppslag i alle bibliotekene, Open Products Facts etter UPCitemdb og format fra produktnavnet. Ikke testet på telefon. **Steg 2, venter:** strekkoder i labelkatalogen (`label_releases` har ingen kolonne for det, så det er en D1-endring; spør først). Se [fysiske-utgaver.md](fysiske-utgaver.md).
 0c. ~~Fargepalett i natur- og jordfarger~~ **Gjort 2026-12-15 (punkt 359):** Hallgeir så fortsatt rosa på Mac og valgte «Mose» blant fire dempede forslag (`designforslag/jordfarger2-*.png`). Lyst utseende er mosegrønt (#4a5a3a) på #f2f1ec i begge appene; mørkt er uendret.
 0d. **Ideer fra CLZ Movies (eieren 2026-12-15, skjermbilder i chatten, «Ja» til å legge dem inn):**
    - **Bokssett og farge/svart-hvitt:** bygget i punkt 354, slått sammen (PR #314, punkt 355).

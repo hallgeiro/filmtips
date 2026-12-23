@@ -51,6 +51,11 @@ brukermasse. Det er grunnen til at nye utgivelser «allerede er på plass»: noe
 3. **Den svake lenken er UPCitemdb for nordiske strekkoder.** Det er det første som bør prøves når
    strekkodeleseren tas opp igjen (punkt 0 i «Bestemt for neste økt»).
 
+## Bygget (punkt 427, 2026-12-23)
+
+Steg 1 under er bygget uten EAN-Search (betalt): eget og andres bibliotek først, UPCitemdb, så Open Products Facts,
+så tittelsøk. Leseren er byttet til den fra Samler. Neste mulige steg er strekkoder i labelkatalogen (D1-endring).
+
 ## Anbefaling
 
 - **Steg 1 (gratis):** Ved ukjent strekkode i UPCitemdb, prøv flere gratis kilder etter hverandre

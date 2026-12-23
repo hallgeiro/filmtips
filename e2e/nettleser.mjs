@@ -225,8 +225,11 @@ await steg('strekkodeleseren lastes fra appen selv, ikke fra et fremmed nettsted
 	await trykk('#lib-add')
 	await til(synlig('#add-scan'), 'vinduet Legg til')
 	await trykk('#add-scan')
-	await til(`typeof window.Html5Qrcode === 'function'`, 'skanneren er lastet')
-	assert.ok(await ev(`[...document.scripts].some((s) => s.src.endsWith('/vendor/html5-qrcode-2.3.8.min.js')) && ![...document.scripts].some((s) => !s.src.startsWith(location.origin) && s.src)`), 'bare skript fra appen')
+	// Uten kamera i testnettleseren stopper leseren med en feilmelding; ZXing lastes bare der BarcodeDetector mangler.
+	// Her sjekkes at ZXing-fila ligger i appen, og at ingen skript kommer fra fremmede nettsteder.
+	await til(`!document.querySelector('#add-error').classList.contains('hidden') || !!window.ZXing`, 'leseren svarte')
+	assert.equal(await ev(`fetch('/vendor/zxing-0.21.3.min.js').then((r) => r.status)`), 200, 'ZXing ligger i appen')
+	assert.ok(await ev(`![...document.scripts].some((s) => !s.src.startsWith(location.origin) && s.src)`), 'bare skript fra appen')
 	await sov(500)
 	await trykk('#add-close')
 	problemer.length = 0 // uten kamera gir skanneren en feilmelding; den er ventet

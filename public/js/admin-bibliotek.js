@@ -2,59 +2,215 @@
 // Del av appen (punkt 210): vanlige skriptfiler som lastes i rekkefølge fra index.html og deler globale navn.
 
 /* ---------- Legg til film med strekkode (admin) ---------- */
-let scanner = null;
+// Leseren er den samme som i Samler (punkt 427, cd-samling PR #99): BarcodeDetector der nettleseren har den
+// (Chrome/Android), ellers ZXing (iPhone/Safari) med TRY_HARDER via decodeWithState, bare utsnittet i rammen,
+// annenhver gang med en annen binarisering, kamera i 1920×1080 med kontinuerlig fokus og litt zoom, og
+// kontroll av siste siffer slik at feillesinger forkastes. Før punkt 427 ble html5-qrcode brukt.
+let scanStop = null;
 let addSel = null;
 let addFormats = new Set();
 let addTimer;
-
-function loadScript(src) {
-	return new Promise((resolve, reject) => {
-		const el = document.createElement('script');
-		el.src = src;
-		el.onload = resolve;
-		el.onerror = () => reject(new Error('Kunne ikke laste skanneren. Skriv inn strekkoden manuelt.'));
-		document.head.appendChild(el);
-	});
-}
+let addFormatGuess = null; // formatet produktnavnet antyder («Blu-ray», «4K»), forhåndsvalgt når en film velges
 
 function addError(msg) {
 	$('#add-error').textContent = msg || '';
 	$('#add-error').classList.toggle('hidden', !msg);
 }
 
-async function stopScan() {
-	if (scanner) {
-		try {
-			await scanner.stop();
-			scanner.clear();
-		} catch {}
-		scanner = null;
+// Kontrollsiffer for EAN-8, UPC-A (12) og EAN-13
+function validEan(input) {
+	const code = String(input || '').replace(/\D/g, '');
+	if (![8, 12, 13].includes(code.length)) return false;
+	const digits = code.split('').map(Number);
+	const check = digits.pop();
+	let sum = 0;
+	digits.reverse().forEach((n, i) => (sum += n * (i % 2 === 0 ? 3 : 1)));
+	return (10 - (sum % 10)) % 10 === check;
+}
+
+// UPC-E (8 siffer, på noen amerikanske utgivelser) utvidet til UPC-A (12 siffer), som oppslagstjenestene bruker
+function expandUpcE(input) {
+	const c = String(input || '').replace(/\D/g, '');
+	if (c.length !== 8 || !/^[01]/.test(c)) return '';
+	const [ns, d1, d2, d3, d4, d5, d6, chk] = c;
+	let body;
+	if ('012'.includes(d6)) body = `${d1}${d2}${d6}0000${d3}${d4}${d5}`;
+	else if (d6 === '3') body = `${d1}${d2}${d3}00000${d4}${d5}`;
+	else if (d6 === '4') body = `${d1}${d2}${d3}${d4}00000${d5}`;
+	else body = `${d1}${d2}${d3}${d4}${d5}0000${d6}`;
+	const a = `${ns}${body}${chk}`;
+	return validEan(a) ? a : '';
+}
+
+// Det kameraet leste, som gyldig EAN/UPC-A, eller '' (feillesing)
+function scannedCode(raw, upce = false) {
+	const c = String(raw || '').replace(/\D/g, '');
+	if (upce) return expandUpcE(c);
+	return validEan(c) ? c : '';
+}
+
+// Utsnittet av videobildet som ligger i rammen (med litt luft rundt). Videoen vises med object-fit: cover.
+function frameCrop(vw, vh, bw, bh) {
+	if (!vw || !vh) return null;
+	if (!bw || !bh) {
+		bw = vw;
+		bh = vh;
 	}
+	const s = Math.max(bw / vw, bh / vh);
+	const visW = bw / s;
+	const visH = bh / s;
+	const x = (vw - visW) / 2 + visW * 0.04;
+	const y = (vh - visH) / 2 + visH * 0.14;
+	return { x: Math.round(x), y: Math.round(y), w: Math.round(visW * 0.92), h: Math.round(visH * 0.72) };
+}
+
+let zxingPromise = null;
+function loadZXing() {
+	if (window.ZXing) return Promise.resolve(true);
+	if (!zxingPromise) {
+		zxingPromise = new Promise((resolve) => {
+			const el = document.createElement('script');
+			el.src = '/vendor/zxing-0.21.3.min.js';
+			el.onload = () => resolve(!!window.ZXing);
+			el.onerror = () => {
+				zxingPromise = null;
+				resolve(false);
+			};
+			document.head.appendChild(el);
+		});
+	}
+	return zxingPromise;
+}
+
+async function makeDetector() {
+	if ('BarcodeDetector' in window) {
+		try {
+			const supported = await window.BarcodeDetector.getSupportedFormats();
+			const formats = ['ean_13', 'ean_8', 'upc_a', 'upc_e'].filter((f) => supported.includes(f));
+			if (formats.length) {
+				const d = new window.BarcodeDetector({ formats });
+				return async (video) => {
+					const r = await d.detect(video);
+					return r[0] ? scannedCode(r[0].rawValue, r[0].format === 'upc_e') : '';
+				};
+			}
+		} catch {} // prøv ZXing
+	}
+	if (!(await loadZXing())) return null;
+	const Z = window.ZXing;
+	const hints = new Map();
+	hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E]);
+	hints.set(Z.DecodeHintType.TRY_HARDER, true);
+	const reader = new Z.MultiFormatReader();
+	reader.setHints(hints);
+	const canvas = document.createElement('canvas');
+	const ctx = canvas.getContext('2d', { willReadFrequently: true });
+	let n = 0;
+	return async (video) => {
+		const c = frameCrop(video.videoWidth, video.videoHeight, video.clientWidth, video.clientHeight);
+		if (!c || c.w < 10 || c.h < 10) return '';
+		canvas.width = c.w;
+		canvas.height = c.h;
+		ctx.drawImage(video, c.x, c.y, c.w, c.h, 0, 0, c.w, c.h);
+		const Bin = n++ % 2 ? Z.GlobalHistogramBinarizer : Z.HybridBinarizer;
+		try {
+			const res = reader.decodeWithState(new Z.BinaryBitmap(new Bin(new Z.HTMLCanvasElementLuminanceSource(canvas))));
+			return scannedCode(res.getText(), res.getBarcodeFormat() === Z.BarcodeFormat.UPC_E);
+		} catch {
+			return '';
+		} finally {
+			reader.reset();
+		}
+	};
+}
+
+// Fokus og litt zoom når telefonen støtter det: da kan strekkoden holdes 15–20 cm unna, der kameraet klarer å fokusere
+async function tuneCamera(stream) {
+	const track = stream && stream.getVideoTracks()[0];
+	if (!track || !track.getCapabilities) return;
+	let cap = {};
+	try {
+		cap = track.getCapabilities() || {};
+	} catch {
+		return;
+	}
+	const adv = {};
+	if (Array.isArray(cap.focusMode) && cap.focusMode.includes('continuous')) adv.focusMode = 'continuous';
+	if (cap.zoom && cap.zoom.max >= 1.5) adv.zoom = Math.max(cap.zoom.min || 1, Math.min(cap.zoom.max, 1.8));
+	if (Object.keys(adv).length) {
+		try {
+			await track.applyConstraints({ advanced: [adv] });
+		} catch {}
+	}
+}
+
+async function stopScan() {
+	if (scanStop) scanStop();
+	scanStop = null;
 	$('#scan-box').classList.add('hidden');
+	$('#scan-hint').textContent = '';
 }
 
 async function startScan() {
 	addError('');
+	await stopScan();
+	if (!navigator.mediaDevices?.getUserMedia) return addError('Kameraet er ikke tilgjengelig her. Skriv inn strekkoden manuelt.');
+	const video = $('#scan-video');
+	const hint = $('#scan-hint');
+	let stream = null;
+	let stopped = false;
+	let timer = null;
+	scanStop = () => {
+		stopped = true;
+		clearTimeout(timer);
+		if (stream) stream.getTracks().forEach((t) => t.stop());
+		stream = null;
+		video.srcObject = null;
+	};
+	$('#scan-box').classList.remove('hidden');
+	hint.textContent = 'Starter kamera …';
 	try {
-		if (!window.Html5Qrcode) await loadScript('/vendor/html5-qrcode-2.3.8.min.js');
-		$('#scan-box').classList.remove('hidden');
-		const F = window.Html5QrcodeSupportedFormats;
-		scanner = new window.Html5Qrcode('scan-reader', { formatsToSupport: [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E], verbose: false });
-		await scanner.start(
-			{ facingMode: 'environment' },
-			{ fps: 10, qrbox: { width: 280, height: 120 } },
-			(text) => {
-				if (!/^\d{8,14}$/.test(text)) return;
-				stopScan();
-				$('#add-code').value = text;
-				lookupBarcode(text);
-			},
-			() => {},
-		);
+		stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
 	} catch (err) {
 		await stopScan();
-		addError(err.message?.includes('Permission') ? 'Kameratilgang ble avslått. Skriv inn strekkoden manuelt.' : 'Kunne ikke starte kameraet: ' + (err.message || err));
+		return addError(/Permission|NotAllowed/i.test(String(err?.name || err?.message)) ? 'Kameratilgang ble avslått. Skriv inn strekkoden manuelt.' : 'Kunne ikke starte kameraet: ' + (err?.message || err));
 	}
+	if (stopped) return stream.getTracks().forEach((t) => t.stop());
+	video.srcObject = stream;
+	try {
+		await video.play();
+	} catch {}
+	await tuneCamera(stream);
+	const detect = await makeDetector();
+	if (stopped) return;
+	if (!detect) {
+		await stopScan();
+		return addError('Skanneren er ikke tilgjengelig i denne nettleseren. Skriv inn strekkoden manuelt.');
+	}
+	hint.textContent = 'Hold strekkoden inne i rammen, ca. 15–20 cm unna.';
+	const startet = Date.now();
+	let hjulpet = false;
+	const tick = async () => {
+		if (stopped) return;
+		let code = '';
+		try {
+			code = await detect(video);
+		} catch {}
+		if (stopped) return;
+		if (code) {
+			if (navigator.vibrate) navigator.vibrate(60);
+			await stopScan();
+			$('#add-code').value = code;
+			lookupBarcode(code);
+			return;
+		}
+		if (!hjulpet && Date.now() - startet > 8000) {
+			hjulpet = true; // hjelp etter 8 sekunder uten treff
+			hint.textContent = 'Finner ikke strekkoden ennå. Hold den rett og stille, flytt litt lenger unna, og unngå gjenskinn fra lampen. Eller skriv inn sifrene under.';
+		}
+		timer = setTimeout(tick, 200);
+	};
+	tick();
 }
 
 function resetAddPick() {
@@ -91,6 +247,7 @@ async function lookupBarcode(code) {
 	code = String(code).replace(/\D/g, '');
 	addError('');
 	resetAddPick();
+	addFormatGuess = null;
 	$('#add-results').innerHTML = '';
 	if (code.length < 8 || code.length > 14) return addError('Strekkoden må være 8–14 siffer.');
 	$('#add-status').textContent = 'Slår opp…';
@@ -100,8 +257,12 @@ async function lookupBarcode(code) {
 			$('#add-status').textContent = `Allerede i biblioteket: ${r.own.title}${r.own.year ? ` (${r.own.year})` : ''} – ${r.own.formats.split('|').join(' · ')}. Søk på tittel for å legge til et annet format.`;
 			return;
 		}
-		if (r.product_title) {
-			$('#add-status').textContent = `Strekkoden gir: «${r.product_title}». Velg riktig film:`;
+		addFormatGuess = r.format_guess || null;
+		if (r.known) {
+			$('#add-status').textContent = `Strekkoden er kjent fra et bibliotek i Filmtip: ${r.known.title}${r.known.year ? ` (${r.known.year})` : ''}. Trykk på filmen for å legge den til:`;
+			renderAddResults(r.results);
+		} else if (r.product_title) {
+			$('#add-status').textContent = `Strekkoden gir: «${r.product_title}»${r.source ? ` (fra ${r.source})` : ''}. Velg riktig film:`;
 			$('#add-q').value = r.clean_title || '';
 			renderAddResults(r.results);
 			if (!r.results.length) $('#add-status').textContent += ' (ingen treff i TMDB, prøv å søke selv)';
@@ -119,6 +280,7 @@ async function searchAdd() {
 	const q = $('#add-q').value.trim();
 	if (q.length < 2) return;
 	$('#add-status').textContent = 'Søker…';
+	if (!$('#add-code').value.trim()) addFormatGuess = null;
 	try {
 		const { results } = await api('/api/search?type=multi&q=' + encodeURIComponent(q));
 		$('#add-status').textContent = results.length ? 'Velg riktig film:' : 'Ingen treff.';
@@ -159,7 +321,7 @@ $('#add-results').addEventListener('click', (e) => {
 	const b = e.target.closest('.add-pick');
 	if (!b) return;
 	addSel = JSON.parse(b.dataset.add);
-	addFormats = new Set(lib.format === 'Digital' ? ['Digital'] : []); // forhåndsvalgt når bare Fil er valgt
+	addFormats = new Set(addFormatGuess ? [addFormatGuess] : lib.format === 'Digital' ? ['Digital'] : []); // formatet fra strekkoden, eller Fil når bare Fil er valgt
 	$('#add-picked').textContent = `${addSel.title}${addSel.year ? ` (${addSel.year})` : ''}`;
 	renderAddFormats();
 	$('#add-pick').classList.remove('hidden');
@@ -182,6 +344,7 @@ $('#add-save').addEventListener('click', async () => {
 		});
 		$('#add-status').textContent = `✓ ${r.existed ? 'Oppdatert' : 'Lagt til'}: ${r.title}${r.year ? ` (${r.year})` : ''} – ${r.formats.split('|').join(' · ')}. Klar for neste film.`;
 		$('#add-code').value = '';
+		addFormatGuess = null;
 		$('#add-q').value = '';
 		$('#add-results').innerHTML = '';
 		resetAddPick();
