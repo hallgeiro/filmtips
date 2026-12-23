@@ -162,7 +162,7 @@ function renderStats() {
 	root.innerHTML = `
 		<div class="st-top">
 			<div class="st-menu">
-				<button type="button" class="st-btn" data-st-menu aria-expanded="${stMenuOpen}" aria-haspopup="true"><span class="st-dim">Personer:</span><b>${esc(label || 'ingen')}</b> ▾</button>
+				<button type="button" class="st-btn" data-st-menu aria-expanded="${stMenuOpen}" aria-haspopup="true"><span class="st-dim">Personer:</span><b>${esc(label || 'ingen')}</b> <span class="pil" aria-hidden="true"></span></button>
 				${
 					stMenuOpen
 						? `<div class="st-pop" role="group" aria-label="Velg personer">${users
@@ -563,7 +563,7 @@ function stDiscover(people) {
 				const open = stDisc.open[sv.id];
 				const logo = sv.logo_path ? `<img class="st-poster" style="border-radius:8px;height:32px;width:32px" src="https://image.tmdb.org/t/p/w92${esc(sv.logo_path)}" alt="" loading="lazy">` : `<span class="st-poster"></span>`;
 				const by = Object.entries(sv.by).map(([u, n]) => `${esc(u)} ${stNum(n)}`).join(', ');
-				return `<div class="st-li" style="cursor:pointer" data-st-svc="${sv.id}">${logo}<span class="st-grow"><b>${esc(sv.name)}</b>${people.length > 1 ? `<br><span class="st-subtitle">${by}</span>` : ''}</span><b>${stNum(sv.films.length)} filmer</b> ${open ? '▴' : '▾'}</div>${
+				return `<div class="st-li" style="cursor:pointer" data-st-svc="${sv.id}">${logo}<span class="st-grow"><b>${esc(sv.name)}</b>${people.length > 1 ? `<br><span class="st-subtitle">${by}</span>` : ''}</span><b>${stNum(sv.films.length)} filmer</b> <span class="pil${open ? ' pil-opp' : ''}" aria-hidden="true"></span></div>${
 					open ? `<div class="st-list" style="margin:0 0 8px 40px">${sv.films.map((f) => `<div class="st-li">${stPoster(f.poster_path)}<span class="st-grow">${stFilm(f)}${f.year ? ` <span class="st-subtitle">${esc(f.year)}</span>` : ''}</span></div>`).join('')}</div>` : ''
 				}`;
 			})

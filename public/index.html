@@ -286,7 +286,7 @@
 							<button id="list-new" class="flex-1 rounded-lg bg-emerald-600 py-3 text-sm font-semibold hover:bg-emerald-500"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#plus"></use></svg> Ny liste</button>
 							<!-- Import for alle: Letterboxd (public/js/letterboxd.js) og IMDb (public/js/imdb.js, punkt 234) i samme meny -->
 							<details id="lb-menu" class="foot-menu relative flex-1">
-								<summary class="cursor-pointer list-none rounded-lg border border-slate-700 py-3 text-center text-sm text-slate-300 hover:text-white"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#upload"></use></svg> Importer ▾</summary>
+								<summary class="cursor-pointer list-none rounded-lg border border-slate-700 py-3 text-center text-sm text-slate-300 hover:text-white"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#upload"></use></svg> Importer <span class="pil" aria-hidden="true"></span></summary>
 								<div class="absolute right-0 top-full z-20 mt-1 flex min-w-full flex-col whitespace-nowrap rounded-xl bg-slate-800 p-1 text-sm shadow-lg ring-1 ring-slate-700">
 									<p class="px-3 pb-1 pt-1 text-xs font-semibold text-slate-400">Letterboxd</p>
 									<button id="list-import-lb" class="rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-slate-700"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#list"></use></svg> Én liste… <span class="text-xs text-slate-400">(lists/…csv)</span></button>
@@ -431,14 +431,14 @@
 				<a id="help-link" href="/hjelp.html" class="hidden rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#circle-help"></use></svg> Hjelp</a>
 				<!-- Admin: sikkerhetskopi og import som menyer her nede, i stedet for i admin-raden øverst -->
 				<details id="backup-menu" class="foot-menu admin-only hidden relative">
-					<summary class="cursor-pointer list-none rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#save"></use></svg> Sikkerhetskopi ▾</summary>
+					<summary class="cursor-pointer list-none rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#save"></use></svg> Sikkerhetskopi <span class="pil" aria-hidden="true"></span></summary>
 					<div class="absolute bottom-full left-0 z-20 mb-1 flex min-w-full flex-col whitespace-nowrap rounded-xl bg-slate-800 p-1 text-sm shadow-lg ring-1 ring-slate-700">
 						<button id="backup" class="rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-slate-700"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#download"></use></svg> Last ned</button>
 						<button id="restore" class="rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-slate-700"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#rotate-ccw"></use></svg> Gjenopprett…</button>
 					</div>
 				</details>
 				<details id="import-menu" class="foot-menu lib-owner-only hidden relative">
-					<summary class="cursor-pointer list-none rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#upload"></use></svg> Importer ▾</summary>
+					<summary class="cursor-pointer list-none rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#upload"></use></svg> Importer <span class="pil" aria-hidden="true"></span></summary>
 					<div class="absolute bottom-full left-0 z-20 mb-1 flex min-w-full flex-col whitespace-nowrap rounded-xl bg-slate-800 p-1 text-sm shadow-lg ring-1 ring-slate-700">
 						<button id="import-clz" class="rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-slate-700">CLZ-CSV…</button>
 						<button id="import-plex" class="rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-slate-700">Plex-XML…</button>

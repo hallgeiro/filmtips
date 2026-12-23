@@ -217,7 +217,7 @@ function renderChatFilm() {
 		? `<div class="mb-2 flex items-center gap-3 rounded-lg bg-slate-800 p-2 text-sm">
 			<span class="block w-8 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(f.poster_path, f.title, 'w92')}</span>
 			<span class="min-w-0 flex-1">Del <b>${esc(f.title)}</b>${f.year ? ` (${esc(f.year)})` : ''}</span>
-			<button type="button" id="chat-film-x" class="px-2 text-slate-400 hover:text-white" aria-label="Ikke del filmen">✕</button>
+			<button type="button" id="chat-film-x" class="px-2 text-slate-400 hover:text-white" aria-label="Ikke del filmen"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#x"></use></svg></button>
 		</div>`
 		: '';
 }

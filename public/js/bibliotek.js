@@ -287,7 +287,7 @@ function renderFormatChips() {
 	// Avkrysning (eieren 2026-12-15): formatene kan kombineres (f.eks. 4K UHD + Blu-ray), og Box set, TV og Å sjekke
 	// kan legges til. «Alle» fjerner alle valgene. Valgte knapper får ✓.
 	const chip = (f, label, on) =>
-		`<button data-f="${esc(f)}" role="checkbox" aria-checked="${on}" class="fmt-knapp inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs ${on ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300'}" title="${esc(f.startsWith('__') ? '' : f ? fmtLabel(f) : 'Alle')}">${f && on ? '<span class="fmt-hake" aria-hidden="true">✓</span>' : ''}${label}${f === '__review' ? '' : n(f)}</button>`;
+		`<button data-f="${esc(f)}" role="checkbox" aria-checked="${on}" class="fmt-knapp inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs ${on ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300'}" title="${esc(f.startsWith('__') ? '' : f ? fmtLabel(f) : 'Alle')}">${f && on ? '<span class="fmt-hake" aria-hidden="true">' + ik('check') + '</span>' : ''}${label}${f === '__review' ? '' : n(f)}</button>`;
 	const valgt = libFormats();
 	const ingen = !valgt.length && !lib.review && !lib.tv && !lib.box;
 	$('#lib-formats').innerHTML =
@@ -387,7 +387,7 @@ function libFilterCount() {
 function renderFilterToggle() {
 	const n = libFilterCount();
 	const open = !$('#lib-filters').classList.contains('hidden');
-	$('#lib-filter-toggle').querySelector('span').textContent = `Filter${n ? ` (${n})` : ''} ${open ? '▴' : '▾'}`;
+	$('#lib-filter-toggle').querySelector('span').innerHTML = `Filter${n ? ` (${n})` : ''} <span class="pil${open ? ' pil-opp' : ''}" aria-hidden="true"></span>`;
 	$('#lib-filter-toggle').classList.toggle('ring-2', n > 0);
 	$('#lib-filter-toggle').classList.toggle('ring-amber-400', n > 0);
 	$('#lib-filter-toggle').setAttribute('aria-expanded', String(open));
@@ -399,7 +399,7 @@ $('#lib-filter-toggle').addEventListener('click', () => {
 
 function renderDirChip() {
 	const label = lib.person ? `${(ROLE_LABEL[lib.person.role] || '').replace(/^./, (ch) => ch.toUpperCase())}: ${lib.person.name}` : lib.director ? `Regissør: ${lib.director}` : '';
-	$('#lib-dir').innerHTML = label ? `<button id="lib-dir-clear" class="rounded-full bg-amber-400 text-slate-900 text-xs px-3 py-1">${esc(label)} ✕</button>` : '';
+	$('#lib-dir').innerHTML = label ? `<button id="lib-dir-clear" class="rounded-full bg-amber-400 text-slate-900 text-xs px-3 py-1">${esc(label)} ${ik('x')}</button>` : '';
 	// Personkortene fra søket skjules mens en person er valgt, og kommer tilbake når filteret fjernes (✕)
 	$('#lib-people').classList.toggle('hidden', !!label);
 }

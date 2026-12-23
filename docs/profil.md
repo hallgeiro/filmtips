@@ -51,6 +51,27 @@ for mye ut flere steder i appen». Valgt skisse A («én stil for alt»), og Sam
 - **Ikke lysegrønt:** grønne knapper er svarte hovedknapper (gule i mørkt i Samler), grønne merker er grå. Grønt bare i
   små bekreftelser («✓ Lagt til»).
 
+## Designrunde 1 (23.12.2026, designforslag 2, 4, 5 og 12)
+
+Hallgeir sa ja til alle de 15 designforslagene i `docs/designforslag.md` (22.12.2026). Runde 1, likt i begge appene:
+
+- **Trykkflater (nr. 2):** på berøringsskjerm er alle knapper, valg og felt minst 44 px høye. Brikker i rader (Søk-valgene,
+  filterbrikkene i Lister) er 36 px synlig med 4 px usynlig trykkflate over og under.
+- **Hovedknapp i mørkt (nr. 4):** alltid gul med mørk tekst; valgt visning (Liste/Kort/Bilder, Cover/Liste) i samme farge.
+- **Fanelinjen nederst (nr. 5):** valgt fane har en myk pille bak ikonet (aksentfargen, 16 % dekkevne), og linjen er
+  halvgjennomsiktig glass (88 %, uskarphet 20 px). På PC er fanene like brede over hele bredden i begge appene.
+- **Piler (nr. 12):** ▾/▴ er byttet til en tegnet pil (`.pil`, `.pil-opp`) i samme strektykkelse som Lucide-ikonene;
+  ✕ og ✓ som knappeikoner er Lucide `x` og `check`. ✓ i korte bekreftelser («✓ Lagt til») står som før.
+
+## Designrunde 2 (23.12.2026, designforslag 3 og 7)
+
+- **Tre hjørneradier (nr. 7):** knapper, felt, kort og vinduer 12 px; valg, brikker og verktøy som piller; plakater og
+  cover rette. Små merker (format, TV, eier) beholder 3 px.
+- **Segmentvelger (nr. 3):** «velg én av få» ser likt ut overalt: grå skinne (6 % svart i lyst, 8 % hvit i mørkt), delene
+  som piller, valgt del i hovedknappfargen. Filmtip: Mine lister/Referanselister og delene i Statistikk. Samler:
+  Liste/Kort/Bilder, Cover/Liste, Mine lister/Referanselister, Alle/Annet/Samlet og fanene i skjemaene.
+- **Brikker (nr. 3):** uvalgte brikker har kort-bunn og tynn kant, og 14 px tekst, i begge appene.
+
 ## Ikoner
 
 - Ikonsettet er Lucide (ISC-lisens) i `public/ikoner.svg` i begge appene.

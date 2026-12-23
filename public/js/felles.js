@@ -119,7 +119,7 @@ function genreButtonsHtml(key, list, sel, open, hide = []) {
 	const shown = [names.length ? short(names) : '', hidden.length ? `uten ${short(hidden)}` : ''].filter(Boolean).join(', ');
 	const title = [names.length ? `Bare: ${names.join(', ')}` : '', hidden.length ? `Skjul: ${hidden.join(', ')}` : ''].filter(Boolean).join('. ');
 	const cls = on ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-800 text-slate-200 hover:ring-2 hover:ring-amber-400';
-	return `<button type="button" data-genre-btn="${key}" aria-expanded="${!!open}" title="${esc(title || 'Velg sjangrene du vil se')}" class="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-sm ${cls}">${on ? `✓ ${esc(shown)}` : 'Sjanger'} <span aria-hidden="true">${open ? '▴' : '▾'}</span></button>`;
+	return `<button type="button" data-genre-btn="${key}" aria-expanded="${!!open}" title="${esc(title || 'Velg sjangrene du vil se')}" class="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-sm ${cls}">${on ? `${ik('check')} ${esc(shown)}` : 'Sjanger'} <span class="pil${open ? ' pil-opp' : ''}" aria-hidden="true"></span></button>`;
 }
 function genrePanelHtml(key, list, sel, open, hide = []) {
 	if (!open) return '';

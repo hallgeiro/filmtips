@@ -75,7 +75,7 @@ async function openChipEditor(box, o) {
 					${list
 						.map((g) => {
 							const on = chosen.includes(g);
-							return `<button type="button" data-chip="${esc(g)}" aria-pressed="${on}" class="rounded-full px-3 py-1 text-sm ${on ? 'bg-amber-400 text-slate-900 font-semibold' : 'border border-slate-700 text-slate-200 hover:ring-2 hover:ring-amber-400'}">${on ? '✓ ' : ''}${esc(o.label(g))}</button>`;
+							return `<button type="button" data-chip="${esc(g)}" aria-pressed="${on}" class="rounded-full px-3 py-1 text-sm ${on ? 'bg-amber-400 text-slate-900 font-semibold' : 'border border-slate-700 text-slate-200 hover:ring-2 hover:ring-amber-400'}">${on ? ik('check') + ' ' : ''}${esc(o.label(g))}</button>`;
 						})
 						.join('')}
 				</div>

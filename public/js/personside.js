@@ -127,7 +127,7 @@ function dirStreamHtml() {
 		<button data-dir-stream-toggle aria-expanded="${dirStream.open}" class="flex min-h-[44px] w-full items-center gap-2 px-3 py-2 text-left text-sm font-semibold">
 			${ik('tv')} Strømmes nå <span class="font-normal text-slate-400">(${items.length})</span>
 			${dirStream.open ? '' : `<span class="flex min-w-0 gap-1 overflow-hidden">${serviceLogos}</span>`}
-			<span class="ml-auto text-slate-400">${dirStream.open ? '▴' : '▾'}</span>
+			<span class="ml-auto text-slate-400"><span class="pil${dirStream.open ? ' pil-opp' : ''}" aria-hidden="true"></span></span>
 		</button>
 		${dirStream.open ? `<div class="flex flex-wrap gap-1.5 px-3 pb-3">${shown.map(chip).join('')}${items.length > shown.length ? `<button data-dir-stream-all class="rounded-full px-3 py-1 text-xs text-amber-300">Vis alle ${items.length}</button>` : ''}</div>` : ''}
 	</div>`;

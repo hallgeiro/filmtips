@@ -4,7 +4,7 @@ Sist oppdatert 2026-12-22 (kveld). Formålet er at neste økt (som ikke husker d
 
 ## Start her neste sesjon: Oppsummering 2026-12-22 kveld (punkt 404–411, PR #381–#384, gjennomgangen)
 
-**Designgjennomgang (punkt 412, samme kveld, venter på eieren):** 15 forslag til et mer moderne og enhetlig utseende i begge appene står i [designforslag.md](designforslag.md), med målinger (første plakat 552 px ned på iPhone, 6–16 knappeutseender per side, trykkflater ned til 24 px, to farger på hovedknappen i mørkt). **Ikke bygg noe før eieren har valgt numre;** vis bilder før og etter før noe legges ut.
+**Designgjennomgang (punkt 412, samme kveld, venter på eieren):** 15 forslag til et mer moderne og enhetlig utseende i begge appene står i [designforslag.md](designforslag.md), med målinger (første plakat 552 px ned på iPhone, 6–16 knappeutseender per side, trykkflater ned til 24 px, to farger på hovedknappen i mørkt). Eieren sa «Ja til alle dine forslag» (00.57); bygges i rundene i designforslag.md, med bilder før og etter før noe legges ut. Runde 1 (punkt 413) er bygget.
 
 Eieren ba om en gjennomgang av Filmtip og Samler som for fiskeappen, og svarte «Gjør alle 14 i rekkefølge». Listen står i Claude-dokumentet «Gjennomgang av Filmtip og Samler: hva bør forbedres» (2026-12-22). Gjort i Filmtip så langt:
 
