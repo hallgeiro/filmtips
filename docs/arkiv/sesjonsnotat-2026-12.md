@@ -1,6 +1,31 @@
 # Sesjonsnotat, arkiv desember 2026
 
-Flyttet uendret fra [../sesjonsnotat.md](../sesjonsnotat.md) 2026-12-22. Lenker i teksten er skrevet ut fra `docs/`.
+Flyttet uendret fra [../sesjonsnotat.md](../sesjonsnotat.md) 2026-12-22 og 2026-12-23. Lenker i teksten er skrevet ut fra `docs/`.
+
+## Oppsummering 2026-12-22 kveld (punkt 404–411, PR #381–#384, gjennomgangen)
+
+**Designgjennomgang (punkt 412, samme kveld, venter på eieren):** 15 forslag til et mer moderne og enhetlig utseende i begge appene står i [designforslag.md](designforslag.md), med målinger (første plakat 552 px ned på iPhone, 6–16 knappeutseender per side, trykkflater ned til 24 px, to farger på hovedknappen i mørkt). Eieren sa «Ja til alle dine forslag» (00.57); bygges i rundene i designforslag.md, med bilder før og etter før noe legges ut. Runde 1 (punkt 413) er bygget.
+
+Eieren ba om en gjennomgang av Filmtip og Samler som for fiskeappen, og svarte «Gjør alle 14 i rekkefølge». Listen står i Claude-dokumentet «Gjennomgang av Filmtip og Samler: hva bør forbedres» (2026-12-22). Gjort i Filmtip så langt:
+
+- **Nr. 1 (punkt 404):** test som feiler når en ny tabell verken er med i sikkerhetskopien eller står i `BACKUP_UTEN`.
+- **Nr. 2 (405):** rødt merke i admin-linjen når nattkopien mangler eller er over 36 timer gammel.
+- **Nr. 3 (406):** kopien er målt til ca. 25 MB og bygges nå bolk for bolk. **Sjekk 2026-12-23 at nattkopien kom** (Admin: merket skal ikke vises).
+- **Nr. 4 (407):** strekkodeleseren ligger i `public/vendor/`, unpkg er ute av CSP. Ikke prøvd med kamera.
+- **Nr. 6 (408):** gjenopprettingsprøve mot prøvedatabase i full størrelse (`npm run prove:gjenoppretting`), grønn. Fant at kjøpeønsker ikke kunne velges i «Gjenopprett…»; rettet.
+- **Nr. 7 (409):** service worker (`public/sw.js`): appen lagres på enheten og starter fra lagret kopi når nettet er tregt; uten nett vises «Får ikke kontakt med Filmtip». **Ikke prøvd på iPhone.** Virker først andre gang appen åpnes etter publisering.
+- **Nr. 8 (410):** fem nye nettlesersteg (24 i alt).
+- **Nr. 12 (411):** motsigelsene i dette notatet er rettet (regelen om sammenslåing fra 2026-12-15, admin-cookien gjelder 7 dager), Plex- og Letterboxd-oppskriftene ligger i [plex.md](plex.md) og [letterboxd.md](letterboxd.md), og sjekken etter publisering ser nå også etter `/sw.js`.
+
+**Live:** nr. 1–4 (PR #381), nr. 6 (#382), nr. 7 og 8 (#383), nr. 12 (#384), alle med grønn «Tester», «Workers Builds» og «Publisert og svarer». Ingen D1-endring. **Ikke bekreftet av eieren.**
+
+**Ikke testet:** telefon (service workeren på iPhone, «Ny versjon», strekkodeleseren med kamera), det røde merket live, og en ekte nattkopi etter omskrivingen (første kommer natt til 2026-12-23).
+
+**Venter på eieren:** se i Admin 2026-12-23 at merket «Nattkopien mangler» ikke vises. Slå på «Automatically delete head branches» i GitHub. Sjekklisten for telefonen er Claude-dokumentet «Sjekkliste for telefonen: Filmtip og Samler» (<https://claude.ai/artifact/FoXU9UZ72rKmRr8UQhhMFi>).
+
+**I Samler samme kveld:** nr. 5, 9, 10 og 11 (lister kan gjenopprettes, `app.js` og `worker.js` er delt, nummererte databaseendringer, brukerkopiene bare i R2), se sesjonsnotatet der. **Nr. 13 og 14:** sjekklisten over, og eieren slår selv på automatisk sletting av grener (290 grener 2026-12-22).
+
+**Lærdom:** en endring i `scripts/sjekk-publisert.mjs` kjøres mot den live siden allerede på pull requesten, så en sjekk av noe nytt må komme i en egen pull request etter at det nye er publisert. Gjenopprettingsprøven fant en feil ingen test hadde sett (kjøpeønsker manglet i «Gjenopprett…»).
 
 ## Oppsummering 2026-12-22 (punkt 399–403, PR #372–#379)
 

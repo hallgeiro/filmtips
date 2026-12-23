@@ -17,6 +17,8 @@ export const BACKUP_TABLES = [
 	'buy_wishes',
 	// Varsler og personer man følger (punkt 421)
 	'follows', 'notices',
+	// Utlån (punkt 420)
+	'loans',
 	// Medvirkende (punkt 159): stor (over 100 000 rader), men uten den må alt hentes fra TMDB på nytt etter en gjenoppretting
 	'library_people',
 ]

@@ -205,6 +205,23 @@ body.velger .lib-item { cursor: pointer; }
 #tab-library.kjop-pa #lib-view,
 #tab-library.kjop-pa #lib-sort,
 #tab-library.kjop-pa .lib-sort { display: none !important; }
+/* Utlån (punkt 420): listen «Utlånt» skjuler resten av Bibliotek, som Kjøpeønsker */
+#tab-library.utlan-pa #lib-filters,
+#tab-library.utlan-pa #lib-dir,
+#tab-library.utlan-pa #lib-people,
+#tab-library.utlan-pa #lib-status,
+#tab-library.utlan-pa #lib-fold,
+#tab-library.utlan-pa #lib-list,
+#tab-library.utlan-pa #lib-more,
+#tab-library.utlan-pa #lib-velg,
+#tab-library.utlan-pa #lib-dice,
+#tab-library.utlan-pa #lib-filter-toggle,
+#tab-library.utlan-pa #lib-tools,
+#tab-library.utlan-pa #lib-add,
+#tab-library.utlan-pa #lib-q,
+#tab-library.utlan-pa #lib-view,
+#tab-library.utlan-pa #lib-sort,
+#tab-library.utlan-pa .lib-sort { display: none !important; }
 .prio { display: inline-block; border-radius: 9999px; padding: 0 0.45rem; font-size: 12px; font-weight: 600; line-height: 1.25rem; }
 .prio-1 { background: #b91c1c; color: #fff; }
 .prio-2 { background: #b45309; color: #fff; }
@@ -242,7 +259,7 @@ html:not(.lys) .hover\:bg-emerald-500:hover { background-color: rgb(var(--aksent
 	#search-facets > label > select { top: -4px; bottom: -4px; height: auto; }
 	.fix-btn { min-width: 44px; min-height: 32px; }
 	.fix-btn::after { content: ''; position: absolute; inset: -6px; }
-	#lib-tools > *, #lists-section > button, #profile-menu > summary, .min-h-\[40px\], #lib-owner, #lib-filter-toggle, #lib-dice, #lib-velg, #lib-buy,
+	#lib-tools > *, #lists-section > button, #profile-menu > summary, .min-h-\[40px\], #lib-owner, #lib-filter-toggle, #lib-dice, #lib-velg, #lib-buy, #lib-loans,
 	#night-new, #chat-send, #lists-q, #lists-sort, #lists-overview-view, #lists-feed, .st-btn, .st-select { min-height: 44px; }
 	#lib-tools > * { display: inline-flex; align-items: center; gap: .35rem; }
 	#profile-menu > summary { min-width: 44px; height: 44px; }
@@ -330,8 +347,8 @@ html.lys #lib-meny:has(.lib-knapp-av-pa.on) > summary { background: rgb(var(--ak
 .lib-terning { display: none; margin-left: auto; width: 44px; height: 44px; align-items: center; justify-content: center; border-radius: 12px; color: rgb(var(--tekst)); }
 .lib-terning .ik { width: 22px; height: 22px; }
 .lib-terning:hover { background: rgb(var(--flate-hover)); }
-body:has(#tab-library:not(.hidden)):not(:has(#tab-library.kjop-pa)) .lib-terning { display: inline-flex; }
-body:has(#tab-library:not(.hidden)):not(:has(#tab-library.kjop-pa)) #profile-menu { margin-left: 0; }
+body:has(#tab-library:not(.hidden)):not(:has(#tab-library.kjop-pa)):not(:has(#tab-library.utlan-pa)) .lib-terning { display: inline-flex; }
+body:has(#tab-library:not(.hidden)):not(:has(#tab-library.kjop-pa)):not(:has(#tab-library.utlan-pa)) #profile-menu { margin-left: 0; }
 
 /* ---------- Designrunde 5 (punkt 418, 2026-12-23, designforslag 13 og 14): store sidetitler og myke overganger ---------- */
 .side-tittel { margin: 0 0 12px; font-size: 28px; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; color: rgb(var(--tekst-sterk)); }
@@ -354,3 +371,9 @@ img.object-cover { background-color: rgb(var(--flate-hover)); }
 .varsel-antall { position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9999px; background: #e11d48; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
 .varsel-antall.hidden { display: none; }
 .varsel-ny { box-shadow: inset 3px 0 0 #fbbf24; padding-left: 10px; }
+/* Utlån (punkt 420): merke på plakaten og linjen under tittelen */
+.utlant-merke { position: absolute; top: 0.25rem; left: 0.25rem; border-radius: 9999px; background: #7c2d12; color: #fff; padding: 0 0.5rem; font-size: 12px; font-weight: 600; line-height: 1.25rem; }
+.utlant-tekst { color: #fdba74; }
+html.lys .utlant-tekst { color: #9a3412; }
+.utlant-over { color: #f87171; font-weight: 600; }
+html.lys .utlant-over { color: #b91c1c; }

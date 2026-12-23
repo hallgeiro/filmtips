@@ -536,6 +536,9 @@ function libItemHtml(m) {
 	const notes = boxName
 		? `<div class="text-xs text-sky-400">Box set · ${esc(m.box_n)} ${m.box_n === 1 ? 'film' : 'filmer'}</div>`
 		: `${m.match === 'fuzzy' ? '<div class="text-xs text-amber-400">usikker match</div>' : ''}${m.tmdb_id ? '' : m.episode ? '<div class="text-xs text-slate-500">episode hos TMDB</div>' : m.collection ? '<div class="text-xs text-sky-400">Box set</div>' : '<div class="text-xs text-slate-500">ikke funnet i TMDB</div>'}`;
+	// Utlån (punkt 420): «Lånt ut til …» under tittelen og et merke på plakaten; loan_to fylles bare i ditt eget bibliotek
+	const loanNote = m.loan_to ? `<div class="text-xs utlant-tekst">Lånt ut til ${esc(m.loan_to)}</div>` : '';
+	const loanTag = m.loan_to ? `<span class="utlant-merke" title="Lånt ut til ${esc(m.loan_to)}">Utlånt</span>` : '';
 	const meta = [m.year || '', m.media_type === 'tv' ? 'TV' : '', m.runtime ? `${esc(m.runtime)} min` : '', esc(m.formats.split('|').map(fmtLabel).join(' · '))].filter(Boolean).join(' · ');
 	const fix = canFixLib()
 		? `<button data-fix='${esc(JSON.stringify({ id: m.id, title: m.title, shown: m.tmdb_title || m.title, year: m.year, director: m.director, poster_path: m.poster_path }))}' class="fix-btn absolute ${list ? 'top-1/2 -translate-y-1/2 right-2' : 'top-2 right-2'} rounded bg-slate-900/90 text-xs px-2 py-1 hover:bg-amber-400 hover:text-slate-900">Rett</button>`
@@ -572,7 +575,7 @@ function libItemHtml(m) {
 			right: m.added_date ? `Lagt til: ${esc(fmtAddedDate(m.added_date))}` : '',
 			info: libInfoText(m),
 			directors: m.director,
-			notes,
+			notes: notes + loanNote,
 			trail: canFixLib() ? `<div class="flex items-center pr-2">${fix.replace('absolute top-1/2 -translate-y-1/2 right-2', 'relative')}</div>` : '',
 			dim: !m.tmdb_id && !m.episode,
 		});
@@ -586,11 +589,11 @@ function libItemHtml(m) {
 			<div class="relative">
 			<button ${movieAttr}
 				class="lib-item flex h-full w-full flex-col justify-start text-left bg-slate-800 plakatkort overflow-hidden ${hover}">
-				<div class="relative aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, title)}${yearTag}</div>
+				<div class="relative aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, title)}${yearTag}${loanTag}</div>
 				<div class="p-2">
 					${gridTitle(title, m.avg_rating)}
 					<div class="text-xs text-slate-400">${meta}</div>
-					${dirTag}${genreLine(m.genres)}${notes}
+					${dirTag}${genreLine(m.genres)}${notes}${loanNote}
 				</div>
 			</button>
 			${fix}
@@ -626,6 +629,7 @@ async function loadLibrary(reset) {
 	const seq = ++libLoadSeq;
 	$('#lib-add').classList.toggle('hidden', !canEditLib());
 	$('#lib-tools').classList.toggle('hidden', !canEditLib()); // kryssjekk og fyll inn gjelder ditt eget bibliotek
+	if (typeof utlanVis === 'function') utlanVis(); // «Utlånt» gjelder bare ditt eget bibliotek (punkt 420)
 	if (reset) loadOwners().catch(() => {}); // oppdaterer antallene i menyen
 	if (reset) {
 		lib.offset = 0;
@@ -656,6 +660,7 @@ async function loadLibrary(reset) {
 	if (reset) loadFormatCounts();
 	if (reset) loadGroupCounts();
 	if (reset && typeof kjop !== 'undefined' && kjop.on) kjopLast(); // kjøpeønskene for biblioteket som er valgt (punkt 378)
+	if (reset && typeof utlan !== 'undefined' && utlan.on) utlanLast(); // utlånene (punkt 420)
 	try {
 		const params = libParams();
 		params.set('limit', '60');

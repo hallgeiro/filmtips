@@ -164,6 +164,26 @@ await steg('søk i biblioteket viser bare filmene som passer', async () => {
 	ingenProblemer()
 })
 
+await steg('en film kan lånes ut, får merket «Utlånt», står i listen og kommer tilbake (punkt 420)', async () => {
+	await trykk('[data-tab="library"]')
+	await til(`${libTekst}.includes('Testfilmen')`, 'Testfilmen')
+	const svar = await ev(`fetch('/api/library/loans', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ library_id: 1, borrower: 'Ola', lent_on: '2026-12-01', due_on: '2026-12-10' }) }).then((r) => r.status)`)
+	assert.equal(svar, 200)
+	await ev('loadLibrary(true)')
+	await til(`${libTekst}.includes('Lånt ut til Ola') && !!document.querySelector('#lib-list .utlant-merke')`, 'merket i Bibliotek')
+	await ev(`document.querySelector('#lib-meny').open = true`)
+	await til(synlig('#lib-loans'), 'valget Utlånt')
+	await trykk('#lib-loans')
+	await til(`document.querySelector('#loan-list').textContent.includes('Testfilmen') && document.querySelector('#loan-list').textContent.includes('Over fristen')`, 'listen over utlån')
+	assert.ok(!(await ev(synlig('#lib-list'))), 'resten av Bibliotek er skjult')
+	await bilde('utlant-liste')
+	await trykk('#loan-list [data-utlan-tilbake]')
+	await til(`document.querySelector('#loan-list').textContent.includes('Ingenting er lånt ut')`, 'tom liste')
+	await trykk('#lib-loans')
+	await til(`${libTekst}.includes('Testfilmen') && !${libTekst}.includes('Lånt ut til')`, 'merket er borte')
+	ingenProblemer()
+})
+
 await steg('en ny liste kan lages og åpnes', async () => {
 	await trykk('[data-tab="lists"]')
 	await til(synlig('#list-new'), 'knappen Ny liste')

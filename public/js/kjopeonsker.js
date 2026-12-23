@@ -195,6 +195,7 @@ function kjopTegnListe() {
 
 $('#lib-buy').addEventListener('click', () => {
 	kjop.on = !kjop.on;
+	if (kjop.on && typeof utlan !== 'undefined' && utlan.on) (utlan.on = false), utlanTegnKnapp(); // utlån (punkt 420)
 	if (kjop.on && typeof velg !== 'undefined' && velg.on) velgAv();
 	kjopTegnKnapp();
 	if (!kjop.on) loadLibrary(true);
