@@ -386,8 +386,12 @@ html.lys .utlant-over { color: #b91c1c; }
 .side-hjelp:hover { background: rgb(var(--flate-hover)); color: rgb(var(--tekst-sterk)); }
 #hjelp-tips.hidden { display: none; }
 
-/* Mens man skriver i chatten på mobil (punkt 428): bare meldingene og skrivefeltet, så tastaturet ikke dekker noe.
-   Klassen settes av sizeChat() i public/chat.js og tas bort når skrivefeltet mister fokus. */
+/* Mens man skriver i chatten på mobil (punkt 428, punkt 429): chatten som fast lag over nøyaktig det synlige området
+   over tastaturet. Klassen og variablene settes av sizeChat() i public/chat.js og tas bort når skrivefeltet mister fokus. */
 @media (max-width: 1023px), (pointer: coarse) {
-	body.chat-skriver nav[role='tablist'], body.chat-skriver .side-tittel-rad, body.chat-skriver #chat-topp, body.chat-skriver #hjelp-tips { display: none !important; }
+	body.chat-skriver nav[role='tablist'], body.chat-skriver .side-tittel-rad, body.chat-skriver #chat-topp, body.chat-skriver #hjelp-tips, body.chat-skriver #to-top { display: none !important; }
+	body.chat-skriver #tab-chat { position: fixed; z-index: 30; left: 0; right: 0; top: var(--chat-topp, 0px); height: var(--chat-hoyde, 100%);
+		max-width: 48rem; margin: 0 auto; padding: 8px 16px 6px; display: flex; flex-direction: column; background: rgb(var(--flate-bunn)); animation: none; }
+	body.chat-skriver #chat-list { flex: 1 1 auto; min-height: 0; height: auto !important; margin-top: 0; }
+	body.chat-skriver #chat-bottom { flex: none; }
 }

@@ -4,7 +4,7 @@ Sist oppdatert 2026-12-23 (ettermiddag). Formålet er at neste økt (som ikke hu
 
 ## Start her neste sesjon: Oppsummering 2026-12-23 kveld (punkt 425, ny bruksanvisning)
 
-**Tastaturet dekket chatten (punkt 428, egen tråd 2026-12-23):** mens man skriver i chatten på mobil skjules fanelinjen, sidetittelen og «Ny her?», så skrivefeltet står over tastaturet. Årsaken var at designrundene i dag tok mer plass enn meldingslisten tålte. Ingen D1-endring. Testet i Chromium med lavere vindu som tastatur; **ikke testet på ekte iPhone.** Eieren prøver: lukk appen helt, åpne Chat, trykk i skrivefeltet og skriv et par meldinger.
+**Tastaturet dekket chatten (punkt 428 og 429, egen tråd 2026-12-23):** første rettelse (PR #406) holdt ikke på eierens iPhone. Nå legges chatten som et fast lag over det synlige området over tastaturet mens man skriver (fanelinjen, sidetittelen, «Ny her?» og «Til toppen» skjult). Ingen D1-endring. Testet i Chromium med lavere vindu og rullet side; **ikke testet på ekte iPhone.** Eieren prøver: lukk appen helt, åpne Chat, trykk i skrivefeltet og skriv.
 
 **Strekkodeleseren som i Samler (punkt 427, egen tråd 2026-12-23):** «Skann strekkode» i Legg til film bruker nå samme leser som Samler (bedre på iPhone, fokus og zoom, råd etter 8 sekunder, feillesinger forkastes). Oppslaget prøver først alle bibliotekene i Filmtip, så UPCitemdb og Open Products Facts, og formatet velges fra produktnavnet. Ingen D1-endring. Testet med Vitest, nettlesertesten og falskt kamerabilde i Chromium. **Ikke testet på telefon eller med ekte plater.** Steg 2 (strekkoder i labelkatalogen) er en D1-endring og venter på eierens ja.
 
