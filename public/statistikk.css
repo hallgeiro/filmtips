@@ -67,26 +67,26 @@ html.lys #tab-stats {
 }
 .st-head .st-chev { transition: transform 0.15s; flex: none; }
 .st-head[aria-expanded='true'] .st-chev { transform: rotate(90deg); }
-.st-title { font-size: 15px; font-weight: 700; }
+.st-title { font-size: 16px; font-weight: 700; }
 .st-subtitle { font-size: 12px; color: var(--st-muted); }
 .st-body { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px; }
 .st-note { font-size: 12px; color: var(--st-muted); margin: 0; }
 .st-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .st-tile { border: 1px solid var(--st-line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
 .st-tile-label { font-size: 12px; color: var(--st-muted); }
-.st-tile-row { display: flex; align-items: baseline; gap: 6px; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.st-tile-row .st-ini { font-size: 11px; font-weight: 700; min-width: 30px; }
+.st-tile-row { display: flex; align-items: baseline; gap: 6px; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.st-tile-row .st-ini { font-size: 12px; font-weight: 700; min-width: 30px; }
 .st-hrow { display: grid; grid-template-columns: minmax(90px, 140px) minmax(0, 1fr); gap: 10px; align-items: center; }
-.st-hlabel { font-size: 13px; }
+.st-hlabel { font-size: 14px; }
 .st-hbars { display: flex; flex-direction: column; gap: 2px; }
 .st-hbar { display: flex; align-items: center; gap: 6px; }
 .st-hbar > div { height: 9px; border-radius: 0 4px 4px 0; min-width: 2px; }
-.st-hbar span { font-size: 11px; color: var(--st-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.st-hbar span { font-size: 12px; color: var(--st-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .st-vchart { display: flex; align-items: flex-end; gap: 4px; height: 130px; }
 .st-vcol { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; }
 .st-vbars { display: flex; gap: 1px; align-items: flex-end; height: 110px; width: 100%; justify-content: center; }
 .st-vbars > div { flex: 1; max-width: 14px; border-radius: 3px 3px 0 0; min-height: 1px; }
-.st-vlabel { font-size: 10px; color: var(--st-muted); white-space: nowrap; }
+.st-vlabel { font-size: 12px; color: var(--st-muted); white-space: nowrap; }
 .st-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--st-muted); }
 .st-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .st-cal-wrap { overflow-x: auto; padding-bottom: 4px; }
@@ -115,10 +115,18 @@ html.lys .st-year-bg { background: rgba(24, 24, 27, 0.45); }
 .st-year { width: 100%; max-width: 420px; background: #fbbf24; color: #0f172a; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
 html.lys .st-year { background: #18181b; color: #ffffff; }
 .st-year-big { font-size: 42px; font-weight: 800; line-height: 1.05; }
-.st-year-k { font-size: 13px; opacity: 0.75; }
+.st-year-k { font-size: 14px; opacity: 0.75; }
 .st-year-v { font-size: 16px; font-weight: 600; }
 .st-year hr { border: 0; border-top: 1px solid currentColor; opacity: 0.2; margin: 4px 0; }
 .st-year .st-film { font-weight: 600; }
 .st-year .st-btn { background: transparent; color: inherit; border-color: currentColor; opacity: 0.6; }
 .st-year .st-btn-on { opacity: 1; border-width: 2px; }
 .st-x { margin-left: auto; width: 40px; height: 40px; border: 0; background: transparent; color: inherit; font-size: 24px; line-height: 1; }
+
+/* Designrunde 4 (punkt 417): tom side med oppfordring, og forklaringen bak (i) */
+.st-tom { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 16px; text-align: center; border-radius: 12px; background: var(--st-card); }
+.st-tom-ik .ik { width: 32px; height: 32px; opacity: .6; }
+.st-tom-tittel { font-size: 16px; font-weight: 700; margin: 0; }
+.st-info { margin-top: 8px; }
+.st-info > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; list-style: none; font-size: 14px; color: var(--st-muted); }
+.st-info > summary::-webkit-details-marker { display: none; }

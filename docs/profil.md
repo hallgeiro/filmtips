@@ -82,6 +82,15 @@ Hallgeir sa ja til alle de 15 designforslagene i `docs/designforslag.md` (22.12.
 - Samler: visningen (Liste, Kort, Bilder) står som ikon-segment ved antallet, og filtrene står på én rad på PC.
   Ønskelisten og andres bibliotek har den gamle oppstillingen.
 
+## Designrunde 4 (23.12.2026, designforslag 6, 8, 9, 10 og 15)
+
+- **Skriftskala:** 12 · 14 · 16 · 20 · 28 px i begge appene, ingen tekst under 12 px (også formatmerker og grafetiketter).
+  Samler har px i stedet for rem; felt og menyer er 16 px (iPhone zoomer da ikke inn).
+- **Tomme sider:** en kort oppfordring med knapp i stedet for nuller (Filmtip Statistikk; Samler Statistikk for pris og
+  verdi, og Lister).
+- **Tekst:** kildetekstene (TMDB, Discogs) er én linje med lenke til «Om» i Hjelp; lange forklaringer bak «(i)».
+- **Terningen** («Hva skal vi se/høre?») står øverst ved profilknappen når Bibliotek er åpent, i begge appene.
+
 ## Ikoner
 
 - Ikonsettet er Lucide (ISC-lisens) i `public/ikoner.svg` i begge appene.

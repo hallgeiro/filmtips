@@ -208,12 +208,20 @@ function stOverview(people, per) {
 		['Beste rekke', (u) => `${stNum(u.streak_best)} d`],
 		['På Vil se nå', (u) => stNum(u.watchlist.count)],
 	];
+	// Tom side (designrunde 4, designforslag 9): ingen sette filmer ennå gir en oppfordring i stedet for ti ruter med 0
+	if (people.every((u) => !u.films && !u.viewings && !u.watchlist.count)) {
+		const alle = stState.period === 'all';
+		return `<div class="st-tom"><span class="st-tom-ik">${ik('chart-column')}</span><p class="st-tom-tittel">${alle ? 'Ingen sette filmer ennå' : `Ingen sette filmer i perioden (${esc(per)})`}</p>
+			<p class="st-note">${alle ? '' : 'Velg «Alle år» for å se alt. '}Statistikken fylles når du markerer filmer som sett i filmvinduet, eller henter det du har sett fra Letterboxd eller IMDb.</p>
+			<button type="button" class="st-btn st-btn-on" data-st-goto="lists">${ik('upload')} Importer under Lister</button></div>` + (alle ? '' : stGoals(people)); // målet for året kan settes selv om perioden er tom
+	}
 	return (
 		stCard(
 			'kpi',
 			'Nøkkeltall',
 			per,
-			`${stTiles(tiles, people)}<p class="st-note">${stMarkedNote(people)} ${stCoverage(people)}</p>`,
+			// Forklaringen bak (i) i stedet for et avsnitt under rutene (designforslag 10)
+			`${stTiles(tiles, people)}<details class="st-info"><summary>${ik('info')} Slik telles det</summary><p class="st-note">${stMarkedNote(people)} ${stCoverage(people)}</p></details>`,
 		) +
 		stGoals(people) +
 		stMilestones(people) +
@@ -760,6 +768,7 @@ document.addEventListener('click', (e) => {
 		renderStats();
 		return openMovie(JSON.parse(film.dataset.stMovie));
 	}
+	if (t.closest('[data-st-goto]')) return setTab(t.closest('[data-st-goto]').dataset.stGoto);
 	if (t.closest('[data-st-menu]')) return ((stMenuOpen = !stMenuOpen), renderStats());
 	if (t.closest('[data-st-goalsave]')) {
 		const y = stData?.users?.[0]?.goal?.year || ST_THIS_YEAR;

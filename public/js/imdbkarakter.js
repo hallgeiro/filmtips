@@ -15,7 +15,7 @@ let imdbTimer = null;
 (() => {
 	const css = document.createElement('style');
 	css.textContent = `.kar-merke{display:inline-grid;grid-template-columns:3rem 1.75rem;column-gap:.3rem;align-items:center;white-space:nowrap;font-size:.8rem;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
-	.kar-merke b{display:block;border-radius:3px;padding:.2rem 0;text-align:center;font-weight:800;font-size:.65rem;letter-spacing:-.01em;color:#000}
+	.kar-merke b{display:block;border-radius:3px;padding:.2rem 0;text-align:center;font-weight:800;font-size:12px;letter-spacing:-.01em;color:#000}
 	.kar-merke i{font-style:normal;text-align:right}
 	.imdb-badge b{background:#f5c518}
 	.ft-badge b{background:#fb923c}
