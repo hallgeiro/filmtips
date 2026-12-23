@@ -50,7 +50,7 @@ async function renderEditions(rows) {
 					${many ? `<div class="text-xs uppercase tracking-wide text-slate-400 mt-2">${esc(row.owner)}</div>` : ''}
 					${ask && ask.row === row ? `<div data-ed-ask class="rounded-lg border border-slate-700 bg-slate-800 p-3 text-sm"><div class="font-semibold">Er filmen del av et box set?</div><div class="mt-2 flex flex-wrap gap-2"><button type="button" data-ed-box="${row.id}" class="min-h-[40px] rounded-full bg-emerald-600 px-3 font-semibold text-white">${ik('plus')} Ja, legg i box set</button><button type="button" data-ed-ask-no class="min-h-[40px] px-3 text-slate-400 underline">Nei</button></div></div>` : ''}
 					${editions.map((e) => editionCard(e, own(row), row.id)).join('')}
-					${own(row) ? `<div class="flex flex-wrap gap-2"><button type="button" data-ed-new="${row.id}" class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('plus')} Legg til utgave</button><button type="button" data-ed-box="${row.id}" class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('plus')} Legg i box set</button></div>` : ''}
+					${own(row) ? `<div class="flex flex-wrap gap-2"><button type="button" data-ed-new="${row.id}" class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('plus')} Legg til utgave</button><button type="button" data-ed-box="${row.id}" class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('plus')} Legg i box set</button><button type="button" data-ed-label="${row.id}" class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('disc-3')} Fra label</button></div>` : ''}
 					<div data-ed-form-for="${row.id}"></div>`,
 					)
 					.join('')}
@@ -74,6 +74,8 @@ async function renderEditions(rows) {
 			box.querySelector('[data-ed-ask]')?.remove();
 			return showBoxPanel(box, Number(boxBtn.dataset.edBox), rows);
 		}
+		const labelBtn = ev.target.closest('[data-ed-label]');
+		if (labelBtn) return showLabelPanel(box, Number(labelBtn.dataset.edLabel), rows);
 		if (ev.target.closest('[data-ed-ask-no]')) return box.querySelector('[data-ed-ask]')?.remove();
 		// «Hent fra lenke» på en utgave (punkt 382)
 		if (shopLinkClick(ev, box, () => ((box.dataset.open = '1'), editionsChanged(rows)))) return;
@@ -420,6 +422,68 @@ async function showBoxPanel(box, libId, rows) {
 		}
 	};
 	slot.querySelector('input')?.focus();
+}
+
+// «Fra label» (punkt 423): utgivelsene av filmen hos Criterion (fra Wikipedia) og labelenes nettbutikker. Trykk på
+// formatet du har, så blir det en utgave med label, katalognummer og kilde; fra butikkene hentes også tekst og bilder.
+async function showLabelPanel(box, libId, rows) {
+	const slot = box.querySelector(`[data-ed-form-for="${libId}"]`);
+	if (!slot) return;
+	slot.innerHTML = '<p class="text-sm text-slate-400">Ser etter utgivelser…</p>';
+	let d;
+	try {
+		d = await api(`/api/library/${libId}/label-releases`);
+	} catch (err) {
+		slot.innerHTML = `<p class="text-sm text-red-400">${esc(err.message)}</p>`;
+		return;
+	}
+	const fmts = ['4K UHD', 'Blu-ray', 'DVD'];
+	const line = (r) => {
+		const info = [r.catalog, r.box ? `i ${r.box}` : '', r.year, r.director].filter(Boolean).map((x) => esc(String(x))).join(' · ');
+		const btns = r.have
+			? `<span class="text-xs text-slate-400">${ik('check')} Ligger under filmen</span>`
+			: (r.format ? [r.format] : fmts).map((f) => `<button type="button" data-lr="${r.id}" data-lr-fmt="${esc(f)}" class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-200 hover:text-white">${ik('plus')} ${esc(f)}</button>`).join('');
+		return `<div class="rounded-lg border border-slate-700 bg-slate-900 p-2 flex gap-3">
+			${r.image ? `<img src="${esc(r.image)}" alt="" loading="lazy" class="h-16 w-12 shrink-0 rounded-sm object-cover">` : ''}
+			<div class="min-w-0 flex-1"><div class="text-sm font-semibold">${esc(r.label)}</div>
+				<div class="text-xs text-slate-400">${esc(r.title)}${info ? ` · ${info}` : ''}</div>
+				${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener" class="text-xs text-slate-400 underline">Se hos labelen</a>` : ''}
+				<div class="mt-2 flex flex-wrap items-center gap-2">${btns}</div></div></div>`;
+	};
+	const tom = d.catalog_size
+		? '<p class="text-sm text-slate-400">Fant ingen utgivelser av filmen i katalogen. Har du en butikklenke, bruk «Hent fra lenke» på en utgave eller «Importer ▾ → Utgave fra butikklenke».</p>'
+		: '<p class="text-sm text-slate-400">Labelkatalogen er ikke hentet ennå. Den fylles i nattjobben, eller av admin med «Hent labelkatalogen».</p>';
+	slot.innerHTML = `
+		<div class="rounded-lg border border-slate-700 bg-slate-800 p-3 space-y-2">
+			<div class="flex items-center"><div class="font-semibold text-sm">Utgivelser fra labels</div><button type="button" data-lr-close class="ml-auto text-slate-400 underline min-h-[40px]">Lukk</button></div>
+			${d.releases.length ? `<p class="text-xs text-slate-400">Trykk på formatet du har.</p>${d.releases.map(line).join('')}` : tom}
+			<p data-lr-msg class="text-sm hidden"></p>
+			<p class="text-[11px] text-slate-500">Criterion-listen er fra Wikipedia (CC BY-SA), de andre fra labelenes egne nettbutikker.</p>
+		</div>`;
+	slot.onclick = async (ev) => {
+		ev.stopPropagation();
+		if (ev.target.closest('[data-lr-close]')) return (slot.innerHTML = '');
+		const b = ev.target.closest('[data-lr]');
+		if (!b) return;
+		const msg = slot.querySelector('[data-lr-msg]');
+		b.disabled = true;
+		msg.className = 'text-sm text-slate-400';
+		msg.textContent = 'Legger inn utgaven…';
+		try {
+			const r = await api(`/api/library/${libId}/label-releases/${b.dataset.lr}`, { method: 'POST', body: JSON.stringify({ format: b.dataset.lrFmt }) });
+			box.dataset.open = '1';
+			if (r.errors?.length) {
+				msg.className = 'text-sm text-amber-300';
+				msg.textContent = `Utgaven er lagt inn, men tekst eller bilder kunne ikke hentes (${r.errors[0]}).`;
+				return setTimeout(() => editionsChanged(rows), 2500);
+			}
+			editionsChanged(rows);
+		} catch (err) {
+			b.disabled = false;
+			msg.className = 'text-sm text-red-400';
+			msg.textContent = err.message;
+		}
+	};
 }
 
 // Bilder av utgaven (punkt 358): forside, bakside og andre. Trykk på et bilde for å se det stort.
