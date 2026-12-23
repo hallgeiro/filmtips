@@ -395,3 +395,6 @@ html.lys .utlant-over { color: #b91c1c; }
 	body.chat-skriver #chat-list { flex: 1 1 auto; min-height: 0; height: auto !important; margin-top: 0; }
 	body.chat-skriver #chat-bottom { flex: none; }
 }
+
+/* Punkt 430: pilene i nedtrekksmenyene (f.eks. ⌃⌄ ved «Mitt bibliotek») tegnes av iOS og var nesten svarte i mørkt utseende */
+html:not(.lys) select { color-scheme: dark; }

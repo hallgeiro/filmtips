@@ -4,6 +4,8 @@ Sist oppdatert 2026-12-23 (ettermiddag). Formålet er at neste økt (som ikke hu
 
 ## Start her neste sesjon: Oppsummering 2026-12-23 kveld (punkt 425, ny bruksanvisning)
 
+**Sammenfoldede tiår raske i Bibliotek (punkt 430, egen tråd 2026-12-23):** med **Fold sammen alle** vises nå alle overskriftene (tiår, regissør, label, format, år i liste) med antall med en gang, og filmene hentes først når en overskrift åpnes. Før måtte eieren trykke «Vis flere» mange ganger for hvert nytt tiår. Pilene ved «Mitt bibliotek» er også lyse i mørkt utseende. Ingen D1-endring. Testet med Vitest og i Chromium på iPhone-bredde; **ikke testet på ekte iPhone**.
+
 **Tastaturet dekket chatten (punkt 428 og 429, egen tråd 2026-12-23):** første rettelse (PR #406) holdt ikke på eierens iPhone. Nå legges chatten som et fast lag over det synlige området over tastaturet mens man skriver (fanelinjen, sidetittelen, «Ny her?» og «Til toppen» skjult). Ingen D1-endring. Live 2026-12-23 kl. 18.32 (PR #407). **Eieren bekreftet på iPhone 2026-12-23 kl. 18.43: «Chat virker fint nå».**
 
 **Strekkodeleseren som i Samler (punkt 427, egen tråd 2026-12-23):** «Skann strekkode» i Legg til film bruker nå samme leser som Samler (bedre på iPhone, fokus og zoom, råd etter 8 sekunder, feillesinger forkastes). Oppslaget prøver først alle bibliotekene i Filmtip, så UPCitemdb og Open Products Facts, og formatet velges fra produktnavnet. Ingen D1-endring. Testet med Vitest, nettlesertesten og falskt kamerabilde i Chromium. **Ikke testet på telefon eller med ekte plater.** Steg 2 (strekkoder i labelkatalogen) er en D1-endring og venter på eierens ja.
