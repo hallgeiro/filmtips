@@ -12,7 +12,7 @@ som er synlig. **Ikke sett:** ekte iPhone/Safari, live-data, filmvinduet i Filmt
 Samler. Bilder: prosjektmappen `designgjennomgang-2026-12-22/`. Størrelse: liten = under en time, middels = noen
 timer, stor = en hel økt.
 
-**Hallgeir 22.12.2026 kl. 00.57: «Ja til alle dine forslag», i den rekkefølgen Claude synes er best.** Bygges i rundene under «Anbefalt rekkefølge». **Runde 1 (nr. 2, 4, 5, 12) og runde 2 (nr. 3, 7) bygget og live 23.12.2026** (Filmtip PR #388, Samler PR #108). **Runde 3 (nr. 1, og nr. 11 for Bibliotek i Samler) bygget 23.12.2026** (Filmtip første plakat 490 → 212 px, Samler første cover 542 → 326 px for admin; bilder `runde3-bibliotek-for-etter.png`), live samme dag. **Runde 4 (nr. 6, 8, 9, 10, 15) live 23.12.2026** (bilder `runde4-for-etter.png`). **Runde 5 (nr. 13, 14) bygget 23.12.2026** (bilder `runde5-for-etter.png`); da er alle 15 bygget (se `docs/profil.md`).
+**Hallgeir 22.12.2026 kl. 00.57: «Ja til alle dine forslag», i den rekkefølgen Claude synes er best.** Bygges i rundene under «Anbefalt rekkefølge». **Runde 1 (nr. 2, 4, 5, 12) og runde 2 (nr. 3, 7) bygget og live 23.12.2026** (Filmtip PR #388, Samler PR #108). **Runde 3 (nr. 1, og nr. 11 for Bibliotek i Samler) bygget 23.12.2026** (Filmtip første plakat 490 → 212 px, Samler første cover 542 → 326 px for admin; bilder `runde3-bibliotek-for-etter.png`), live samme dag. **Runde 4 (nr. 6, 8, 9, 10, 15) live 23.12.2026** (bilder `runde4-for-etter.png`). **Runde 5 (nr. 13, 14) live 23.12.2026** (bilder `runde5-for-etter.png`); alle 15 er bygget og live (Filmtip PR #387–#392, Samler PR #107–#112) (se `docs/profil.md`).
 
 ## De fem som merkes mest på iPhone
 
