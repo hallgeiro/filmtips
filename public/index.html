@@ -197,7 +197,7 @@
 			     Egne biblioteker: velg hvem sitt bibliotek som vises (styrer også 📀-merkene i resten av appen) -->
 			<div class="lib-hode">
 				<select id="lib-owner" title="Velg bibliotek"></select>
-				<select id="lib-sort" class="lib-hode-valg" title="Sorter">
+				<label class="lib-sort" title="Sorter"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#arrow-up-down"></use></svg><select id="lib-sort" class="lib-hode-valg" aria-label="Sorter">
 					<option value="title">Tittel A–Å</option>
 					<option value="year_desc">År (nyest)</option>
 					<option value="year_asc">År (eldst)</option>
@@ -208,7 +208,7 @@
 					<option value="added_desc">Lagt til (nyest)</option>
 					<option value="added_asc">Lagt til (eldst)</option>
 					<option value="runtime_desc">Spilletid (lengst)</option>
-				</select>
+				</select></label>
 				<button id="lib-view" type="button" class="lib-hode-ikon" title="Bytt mellom bildegalleri og liste"></button>
 			</div>
 			<button id="lib-add" class="hidden lib-add mb-3 w-full rounded-lg bg-emerald-600 py-3 text-sm font-semibold hover:bg-emerald-500"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#plus"></use></svg> Legg til film (strekkode eller tittel)</button>

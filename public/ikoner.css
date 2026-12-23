@@ -203,7 +203,8 @@ body.velger .lib-item { cursor: pointer; }
 #tab-library.kjop-pa #lib-add,
 #tab-library.kjop-pa #lib-q,
 #tab-library.kjop-pa #lib-view,
-#tab-library.kjop-pa #lib-sort { display: none !important; }
+#tab-library.kjop-pa #lib-sort,
+#tab-library.kjop-pa .lib-sort { display: none !important; }
 .prio { display: inline-block; border-radius: 9999px; padding: 0 0.45rem; font-size: 0.7rem; font-weight: 600; line-height: 1.25rem; }
 .prio-1 { background: #b91c1c; color: #fff; }
 .prio-2 { background: #b45309; color: #fff; }
@@ -286,16 +287,24 @@ button.rounded-full.text-xs { font-size: 14px; line-height: 1.25rem; }
 /* ---------- Designrunde 3 (punkt 415, 2026-12-23, designforslag 1): Bibliotek med innholdet høyere opp ---------- */
 /* Biblioteksvelgeren som overskrift, med sortering og visning til høyre */
 .lib-hode { display: flex; align-items: center; gap: .5rem; margin-bottom: .5rem; }
-#lib-owner { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 1.5rem 0 0; border: 0; background-color: transparent !important; font-size: 1.25rem; font-weight: 700;
+#lib-owner { flex: 0 1 auto; min-width: 0; margin-right: auto; min-height: 44px; padding: 0 1.5rem 0 0; border: 0; background-color: transparent !important; font-size: 1.25rem; font-weight: 700;
 	color: rgb(var(--tekst-sterk)); text-overflow: ellipsis; cursor: pointer; }
 .lib-hode-valg { flex: none; max-width: 9.5rem; min-height: 40px; padding: 0 .5rem; border-radius: 12px; border: 1px solid rgb(var(--kant)); background-color: rgb(var(--flate-kort)); font-size: .875rem; }
+.lib-sort { position: relative; flex: none; display: inline-flex; align-items: center; }
+.lib-sort > .ik { display: none; }
+/* Sortering som ikonknapp på mobil, så hele biblioteksnavnet får plass; valget ligger usynlig over ikonet */
+@media (max-width: 639px) {
+	.lib-sort { justify-content: center; width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgb(var(--kant)); background: rgb(var(--flate-kort)); color: rgb(var(--tekst)); }
+	.lib-sort > .ik { display: block; }
+	.lib-sort > select { position: absolute; inset: 0; width: 100%; max-width: none; opacity: 0; }
+}
 .lib-hode-ikon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgb(var(--kant));
 	background: rgb(var(--flate-kort)); color: rgb(var(--tekst)); font-size: 1.125rem; }
 .lib-hode-ikon::-webkit-details-marker { display: none; }
 /* Søk, Filter og ⋯ på én linje */
 .lib-verktoy { display: flex; align-items: center; gap: .5rem; }
 .lib-verktoy #lib-q { min-height: 44px; padding-top: 0; padding-bottom: 0; }
-#lib-filter-toggle { flex: none; min-height: 44px; }
+#lib-filter-toggle { flex: none; min-height: 44px; border-radius: 12px; }
 .lib-meny-liste { min-width: 15rem; }
 .lib-meny-valg { display: flex; align-items: center; gap: .5rem; min-height: 44px; padding: 0 .75rem; border-radius: 10px; text-align: left; color: rgb(var(--tekst)); }
 .lib-meny-valg:hover { background: rgb(var(--flate-hover)); }
