@@ -4,7 +4,7 @@ Sist oppdatert 2026-12-23 (ettermiddag). Formålet er at neste økt (som ikke hu
 
 ## Start her neste sesjon: Oppsummering 2026-12-23 kveld (punkt 425, ny bruksanvisning)
 
-**Sammenfoldede tiår raske i Bibliotek (punkt 430, egen tråd 2026-12-23):** med **Fold sammen alle** vises nå alle overskriftene (tiår, regissør, label, format, år i liste) med antall med en gang, og filmene hentes først når en overskrift åpnes. Før måtte eieren trykke «Vis flere» mange ganger for hvert nytt tiår. Pilene ved «Mitt bibliotek» er også lyse i mørkt utseende. Ingen D1-endring. Testet med Vitest og i Chromium på iPhone-bredde; **ikke testet på ekte iPhone**.
+**Sammenfoldede tiår raske i Bibliotek (punkt 430, egen tråd 2026-12-23):** med **Fold sammen alle** vises nå alle overskriftene (tiår, regissør, label, format, år i liste) med antall med en gang, og filmene hentes først når en overskrift åpnes. Før måtte eieren trykke «Vis flere» mange ganger for hvert nytt tiår. Pilene ved «Mitt bibliotek» er også lyse i mørkt utseende. Ingen D1-endring. Live 2026-12-23 (PR #409). **Eieren bekreftet 2026-12-23 kl. 19.23: «Sammenfoldede tiår er bra nå».**
 
 **Tastaturet dekket chatten (punkt 428 og 429, egen tråd 2026-12-23):** første rettelse (PR #406) holdt ikke på eierens iPhone. Nå legges chatten som et fast lag over det synlige området over tastaturet mens man skriver (fanelinjen, sidetittelen, «Ny her?» og «Til toppen» skjult). Ingen D1-endring. Live 2026-12-23 kl. 18.32 (PR #407). **Eieren bekreftet på iPhone 2026-12-23 kl. 18.43: «Chat virker fint nå».**
 
