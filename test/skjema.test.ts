@@ -4,7 +4,7 @@ import { ENDRINGER, oppgraderSkjema } from '../src/felles/skjema'
 import { api, DB, lagSkjema } from './hjelp'
 
 // Fingeravtrykket til hver publiserte endring. Ny endring: legg til en linje. Endre aldri en som står her.
-const PUBLISERT = ['4fb1dc30f1f31cd5', 'c2a28a562662feff']
+const PUBLISERT = ['4fb1dc30f1f31cd5', 'f03406ab19b0e6f5', 'c2a28a562662feff']
 
 async function avtrykk(sql: string[]): Promise<string> {
 	const tekst = sql.map((s) => s.replace(/\s+/g, ' ').trim()).join(';')

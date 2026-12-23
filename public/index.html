@@ -70,7 +70,9 @@
 			<button id="lib-dice" type="button" class="lib-terning knapp-ik" aria-label="Hva skal vi se? Trekk en tilfeldig film blant dem som vises" title="Hva skal vi se?"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#dices"></use></svg></button>
 			<!-- Profilmeny (punkt 351, designforslag F6): rund knapp med initialene; navn, admin, utseende, hjelp og utlogging inni.
 			     Samme i Samler. Elementene beholder id-ene sine, så logikken i innlogging.js og sok.js er uendret. -->
-			<details id="profile-menu" class="foot-menu relative ml-auto">
+			<!-- Varsler om nytt (punkt 421): bjellen med antall nye, se public/js/varsler.js -->
+			<button id="notice-bell" type="button" class="hidden knapp-ik varsel-bjelle relative ml-auto" aria-label="Varsler" title="Varsler"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#bell"></use></svg><span id="notice-count" class="varsel-antall hidden"></span></button>
+			<details id="profile-menu" class="foot-menu relative">
 				<summary class="flex h-10 min-w-[2.5rem] cursor-pointer list-none items-center justify-center rounded-full bg-amber-400 px-2 text-sm font-bold text-slate-900" aria-label="Profil og innstillinger" title="Profil og innstillinger"><span id="profile-initials">?</span></summary>
 				<div class="absolute right-0 top-full z-30 mt-2 flex w-64 flex-col gap-1 rounded-xl bg-slate-800 p-2 text-sm shadow-lg ring-1 ring-slate-700">
 					<label for="user" class="px-2 pt-1 text-xs text-slate-400">Logget inn som</label>
@@ -659,6 +661,7 @@
 	<script src="/js/sjangre.js"></script>
 	<script src="/js/filmkveld.js"></script>
 	<script src="/js/personside.js"></script>
+	<script src="/js/varsler.js"></script>
 	<script src="/js/navigasjon.js"></script>
 	<script src="/statistikk.js"></script>
 	<script src="/chat.js"></script>

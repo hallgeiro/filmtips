@@ -16,8 +16,50 @@ const ENDRING_1 = [
 	)`,
 ]
 
-/** Endring 2: utlån (punkt 420). Ny tabell, rører ingen andre data. returned_on er NULL så lenge filmen er ute. */
+/**
+ * Endring 2: varsler om nytt (punkt 421). Bare nye tabeller.
+ * - follows: personer (regissører m.fl.) en bruker følger, i én rolle
+ * - notices: varslene, én rad per hendelse og bruker (også grunnlaget for varsler på telefonen)
+ * - release_seen: varer og filmer nattjobben har sett, så de ikke varsles to ganger (hurtiglager, ikke i sikkerhetskopien)
+ */
 const ENDRING_2 = [
+	`CREATE TABLE IF NOT EXISTS follows (
+		username     TEXT    NOT NULL,
+		person_id    INTEGER NOT NULL,
+		name         TEXT    NOT NULL,
+		profile_path TEXT,
+		role         TEXT    NOT NULL DEFAULT 'director',
+		added_at     TEXT    NOT NULL DEFAULT (datetime('now')),
+		checked_at   TEXT,
+		PRIMARY KEY (username, person_id)
+	)`,
+	`CREATE TABLE IF NOT EXISTS notices (
+		id          INTEGER PRIMARY KEY AUTOINCREMENT,
+		username    TEXT    NOT NULL,
+		kind        TEXT    NOT NULL,
+		key         TEXT    NOT NULL,
+		media_type  TEXT    NOT NULL DEFAULT 'movie',
+		tmdb_id     INTEGER,
+		title       TEXT    NOT NULL,
+		year        INTEGER,
+		poster_path TEXT,
+		detail      TEXT,
+		url         TEXT,
+		created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+		read_at     TEXT,
+		UNIQUE (username, key)
+	)`,
+	`CREATE INDEX IF NOT EXISTS idx_notices_user ON notices (username, read_at)`,
+	`CREATE TABLE IF NOT EXISTS release_seen (
+		source  TEXT NOT NULL,
+		key     TEXT NOT NULL,
+		seen_at TEXT NOT NULL DEFAULT (datetime('now')),
+		PRIMARY KEY (source, key)
+	)`,
+]
+
+/** Endring 3: utlån (punkt 420). Ny tabell, rører ingen andre data. returned_on er NULL så lenge filmen er ute. */
+const ENDRING_3 = [
 	`CREATE TABLE IF NOT EXISTS loans (
 		id          INTEGER PRIMARY KEY AUTOINCREMENT,
 		owner       TEXT    NOT NULL,
@@ -34,7 +76,7 @@ const ENDRING_2 = [
 	'CREATE INDEX IF NOT EXISTS idx_loans_library ON loans (library_id, returned_on)',
 ]
 
-export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2]
+export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3]
 
 // Én rad som sier hvilket nummer databasen er kommet til
 const VERSJONSTABELL = 'CREATE TABLE IF NOT EXISTS schema_version (id INTEGER PRIMARY KEY CHECK (id = 1), nr INTEGER NOT NULL)'

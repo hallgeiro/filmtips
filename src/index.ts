@@ -38,8 +38,10 @@ import utgaver from './ruter/utgaver'
 import kjopeonsker from './ruter/kjopeonsker'
 import utlan from './ruter/utlan'
 import feil from './ruter/feil'
+import varsler from './ruter/varsler'
 import { IMDB_CRON, nightlyImdb } from './felles/imdb'
 import { nightlyStream, STREAM_CRON } from './felles/strom-henting'
+import { nattligeVarsler, VARSEL_CRON } from './felles/varsler'
 
 export { ChatRoom }
 
@@ -99,6 +101,7 @@ app.route('/', tagger)
 app.route('/', imdb)
 app.route('/', utgaver)
 app.route('/', kjopeonsker)
+app.route('/', varsler)
 app.route('/', utlan)
 app.route('/', feil)
 
@@ -106,8 +109,8 @@ app.notFound((c) => (c.req.path.startsWith('/api/') ? c.json({ error: 'Ikke funn
 
 export default {
 	fetch: app.fetch,
-	// Tre nattjobber (wrangler.jsonc): sikkerhetskopi 17 2 * * *, IMDb-karakterer 41 4 * * * (punkt 295) og
-	// strømmekatalogene hver time 53 0-5 * * * (punkt 393)
+	// Fire nattjobber (wrangler.jsonc): sikkerhetskopi 17 2 * * *, IMDb-karakterer 41 4 * * * (punkt 295),
+	// strømmekatalogene hver time 53 0-5 * * * (punkt 393) og varsler om nytt 29 6 * * * (punkt 421)
 	scheduled: (event: ScheduledEvent, env: Bindings, ctx: ExecutionContext) =>
 		ctx.waitUntil(
 			skjemaKlart(env.DB).then(() =>
@@ -115,7 +118,9 @@ export default {
 					? nightlyImdb(env)
 					: event.cron === STREAM_CRON
 						? nightlyStream(env).then((r) => console.log('Stream-natt', r), (e) => console.error('Stream-natt', e))
-						: nightlyBackup(env),
+						: event.cron === VARSEL_CRON
+							? nattligeVarsler(env).catch((e) => console.error('Varsler', e))
+							: nightlyBackup(env),
 			),
 		),
 }

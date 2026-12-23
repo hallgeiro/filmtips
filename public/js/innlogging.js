@@ -171,6 +171,7 @@ async function refreshConfig() {
 	applyAccess();
 	checkNights();
 	checkListInvites();
+	checkNotices(); // varsler om nytt (punkt 421), public/js/varsler.js
 	if (typeof chatStart === 'function') chatStart(); // chatten (punkt 187), public/chat.js
 }
 

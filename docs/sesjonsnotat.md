@@ -4,9 +4,9 @@ Sist oppdatert 2026-12-23 (ettermiddag). Formålet er at neste økt (som ikke hu
 
 ## Start her neste sesjon: Oppsummering 2026-12-23 ettermiddag (punkt 420, utlån)
 
-**Utlån (punkt 420, likt i Samler):** «Lån ut» i filmvinduet (hvem, dato, tilbake innen, merknad, utgave), merket «Utlånt» og «Lånt ut til …» i Bibliotek, og «Utlånt» i ⋯-menyen med det som er ute, eldste først, og «Over fristen». Eieren så skissen og svarte «Ja, bygg som skissert» med den nye tabellen. **D1-endring 2: ny tabell `loans`** (kjøres av Workeren etter publisering, rører ingen andre data). Testet med `test/utlan.test.ts`, alle servertester og nettlesertesten (nytt steg), og sett i Chromium på iPhone-bredde. **Ikke testet på ekte iPhone.** Bare eieren ser sine utlån.
+**Utlån (punkt 420, likt i Samler):** «Lån ut» i filmvinduet (hvem, dato, tilbake innen, merknad, utgave), merket «Utlånt» og «Lånt ut til …» i Bibliotek, og «Utlånt» i ⋯-menyen med det som er ute, eldste først, og «Over fristen». Eieren så skissen og svarte «Ja, bygg som skissert» med den nye tabellen. **D1-endring 3: ny tabell `loans`** (endring 2 er varslene, punkt 421) (kjøres av Workeren etter publisering, rører ingen andre data). Testet med `test/utlan.test.ts`, alle servertester og nettlesertesten (nytt steg), og sett i Chromium på iPhone-bredde. **Ikke testet på ekte iPhone.** Bare eieren ser sine utlån.
 
-**Samtidig:** tråden «varsel om nytt» (punkt 421) legger også en D1-endring i `ENDRINGER`. Den som slås sammen sist, henter `main` og flytter sin endring til neste nummer med nytt fingeravtrykk i `test/skjema.test.ts`.
+**Samtidig:** varsel om nytt (punkt 421, PR #395) ble slått sammen først med endring 2; utlån ble derfor endring 3.
 
 **Eieren sjekket 2026-12-23** at «Nattkopien mangler» ikke vises i Admin (punktet er strøket).
 
@@ -21,6 +21,8 @@ Sist oppdatert 2026-12-23 (ettermiddag). Formålet er at neste økt (som ikke hu
 **Runde 3 (2026-12-23 formiddag, punkt 416):** verktøylinjen i Bibliotek er bygget ferdig og testet i begge appene (første plakat 490 → 212 px på iPhone). Live 2026-12-23 (PR #390). **Runde 4 (punkt 417):** skriftskala, tomme sider, kortere tekster og terningen øverst, live 2026-12-23 (PR #391). **Runde 5 (punkt 418):** store sidetitler og myke overganger, live 2026-12-23 (PR #392). Da er alle 15 forslagene bygget.
 
 **Neste steg:** test og ta bilder av runde 3 i Filmtip, bygg det samme i Samler, vis eieren før og etter, og fortsett så med runde 4 (nr. 6, 8, 9, 10, 11, 15) og runde 5 (nr. 13, 14) i [designforslag.md](designforslag.md). Eieren har sagt ja til alle 15; vis bilder før og etter før hver runde legges ut.
+
+**Varsel om nytt (punkt 421, 2026-12-23 ettermiddag, egen tråd):** bjelle øverst, nattjobb kl. 07.29 som ser etter nye utgaver (Blu-ray.com, Eureka, Shopify-butikkene) av filmer på «Vil se» og i kjøpeønskene, og «Følg» på personsidene for nye filmer. Trenger D1-endring (nye tabeller `follows`, `notices`, `release_seen`), så pull requesten slås ikke sammen før eieren har sagt ja. Utlån bygges samtidig i en annen tråd med egen D1-endring: den som slås sammen sist, flytter sin endring til neste nummer. `notices` er hendelseslisten push-varsler skal bygge på.
 
 **Ikke testet:** ekte iPhone (alt er målt i Chromium med iPhone-mål), Hjelp-siden er ikke endret (runde 1 og 2 endrer bare utseendet, ikke hvordan noe brukes).
 

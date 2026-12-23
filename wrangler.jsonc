@@ -57,8 +57,10 @@
 	// Endres den andre, må IMDB_CRON i src/felles/imdb.ts endres likt.
 	// Strømmekatalogene fornyes hver time kl. 01:53–06:53 norsk vintertid (00:53–05:53 UTC, punkt 393).
 	// Endres den tredje, må STREAM_CRON i src/felles/strom-henting.ts endres likt.
+	// Varsler om nye utgaver og filmer kl. 07:29 norsk vintertid (06:29 UTC, punkt 420). Endres den fjerde, må VARSEL_CRON
+	// i src/felles/varsler.ts endres likt.
 	"triggers": {
-		"crons": ["17 2 * * *", "41 4 * * *", "53 0-5 * * *"]
+		"crons": ["17 2 * * *", "41 4 * * *", "53 0-5 * * *", "29 6 * * *"]
 	},
 
 	// Navnene i nedtrekkslisten (kommaseparert). Endre til familie og venner.
