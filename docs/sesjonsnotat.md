@@ -12,6 +12,8 @@ Sist oppdatert 2026-12-23 (natt). Formålet er at neste økt (som ikke husker de
 
 **Neste steg:** test og ta bilder av runde 3 i Filmtip, bygg det samme i Samler, vis eieren før og etter, og fortsett så med runde 4 (nr. 6, 8, 9, 10, 11, 15) og runde 5 (nr. 13, 14) i [designforslag.md](designforslag.md). Eieren har sagt ja til alle 15; vis bilder før og etter før hver runde legges ut.
 
+**Varsel om nytt (punkt 421, 2026-12-23 ettermiddag, egen tråd):** bjelle øverst, nattjobb kl. 07.29 som ser etter nye utgaver (Blu-ray.com, Eureka, Shopify-butikkene) av filmer på «Vil se» og i kjøpeønskene, og «Følg» på personsidene for nye filmer. Trenger D1-endring (nye tabeller `follows`, `notices`, `release_seen`), så pull requesten slås ikke sammen før eieren har sagt ja. Utlån bygges samtidig i en annen tråd med egen D1-endring: den som slås sammen sist, flytter sin endring til neste nummer. `notices` er hendelseslisten push-varsler skal bygge på.
+
 **Ikke testet:** ekte iPhone (alt er målt i Chromium med iPhone-mål), Hjelp-siden er ikke endret (runde 1 og 2 endrer bare utseendet, ikke hvordan noe brukes).
 
 **Venter på eieren:** se på det nye designet på telefonen (lukk appen helt først). Fra før: se i Admin at «Nattkopien mangler» ikke vises, sjekklisten for telefonen (<https://claude.ai/artifact/FoXU9UZ72rKmRr8UQhhMFi>), «Automatically delete head branches» i GitHub i begge repoene, oppdatering av Droplet-en for Samler når han har PC, og svar på om Samler skal få samme filmvindu (se filmvinduet, Utgaver-linjen og kjøpeønsker på mobil).

@@ -38,6 +38,7 @@ function renderDirector() {
 				<h2 class="text-xl font-bold leading-tight">${esc(person.name)}</h2>
 				<div class="text-sm text-slate-400">${(ROLE_LABEL[label] || 'regissør').replace(/^./, (ch) => ch.toUpperCase())} · ${films.length} ${films.length === 1 ? 'film' : 'filmer'}${inLib ? ` · ${ownerCounts(Object.fromEntries(libOwnersHere.map((o) => [o, libBy[o].length])))}` : ''}</div>
 				${person.born ? `<div class="text-xs text-slate-500">Født ${esc(person.born)}${person.place ? `, ${esc(person.place)}` : ''}</div>` : ''}
+				<div id="dir-follow"></div>
 			</div>
 		</div>
 		${roleChips}
@@ -102,6 +103,7 @@ function renderDirector() {
 				})
 				.join('')}
 		</div>`;
+	loadFollowButton(); // «Følg» (punkt 421, varsler.js)
 }
 
 // «Strømmes nå» (punkt 243): personens filmer og TV-serier som ligger i en lagret Stream-katalog, med tjenestens logo.
