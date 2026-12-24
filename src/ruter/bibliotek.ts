@@ -36,8 +36,9 @@ export const LIB_SORTS: Record<string, string> = {
 	year_asc: '(year = 0), year ASC, title COLLATE NOCASE',
 	director: "(director_sort IS NULL OR director_sort = ''), director_sort COLLATE NOCASE, year, title COLLATE NOCASE",
 	// «Lagt til» (CLZ-ideene 2026-12-15): datoene står både som «2024-06-10» og «Jan 24, 2024» (CLZ), så de gjøres om til ÅÅÅÅ-MM-DD
-	added_desc: `(added_date IS NULL OR added_date = ''), ${ADDED_ISO} DESC, title COLLATE NOCASE`,
-	added_asc: `(added_date IS NULL OR added_date = ''), ${ADDED_ISO} ASC, title COLLATE NOCASE`,
+	// Uten dato (f.eks. hele Odd Haralds bibliotek, 2026-12-24) eller samme dato: rekkefølgen filmene kom inn i (id), så nyest og eldst ikke blir like
+	added_desc: `(added_date IS NULL OR added_date = ''), ${ADDED_ISO} DESC, id DESC`,
+	added_asc: `(added_date IS NULL OR added_date = ''), ${ADDED_ISO} ASC, id ASC`,
 	runtime_desc: '(runtime IS NULL OR runtime = 0), runtime DESC, title COLLATE NOCASE',
 	label: `(${FIRST_LABEL} IS NULL), ${FIRST_LABEL} COLLATE NOCASE, title COLLATE NOCASE`,
 	decade: '(year = 0), year ASC, title COLLATE NOCASE',
