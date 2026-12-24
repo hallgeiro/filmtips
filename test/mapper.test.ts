@@ -38,6 +38,12 @@ describe('sortering på «Lagt til»', () => {
 		const r = await api('/api/library?owner=Roy&sort=added_asc', { cookie: roy })
 		expect(r.data.results.map((m: any) => m.title)).toEqual(['Cure', 'Akira', 'Brazil', 'Dark'])
 	})
+	it('uten dato: rekkefølgen filmene kom inn i, begge veier (Odd Haralds bibliotek 2026-12-24)', async () => {
+		await DB.batch(['Zulu', 'Alien', 'Memento'].map((t) => DB.prepare(`INSERT INTO library (title, year, formats, owner, media_type) VALUES (?, 2000, 'DVD', 'Eirik', 'movie')`).bind(t)))
+		const s = async (sort: string) => (await api(`/api/library?owner=Eirik&sort=${sort}`, { cookie: roy })).data.results.map((m: any) => m.title)
+		expect(await s('added_desc')).toEqual(['Memento', 'Alien', 'Zulu'])
+		expect(await s('added_asc')).toEqual(['Zulu', 'Alien', 'Memento'])
+	})
 	it('radene har label, antall utgaver og språk med', async () => {
 		const r = await api('/api/library?owner=Roy', { cookie: roy })
 		expect(r.data.results[0]).toHaveProperty('n_editions')
