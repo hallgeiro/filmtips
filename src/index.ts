@@ -34,7 +34,7 @@ import sikkerhetskopi, { nightlyBackup } from './ruter/sikkerhetskopi'
 import sjangre from './ruter/sjangre'
 import tagger from './ruter/tagger'
 import imdb from './ruter/imdb'
-import utgaver from './ruter/utgaver'
+import utgaver, { nattButikk } from './ruter/utgaver'
 import kjopeonsker from './ruter/kjopeonsker'
 import utlan from './ruter/utlan'
 import feil from './ruter/feil'
@@ -112,7 +112,8 @@ app.notFound((c) => (c.req.path.startsWith('/api/') ? c.json({ error: 'Ikke funn
 export default {
 	fetch: app.fetch,
 	// Fire nattjobber (wrangler.jsonc): sikkerhetskopi 17 2 * * *, IMDb-karakterer 41 4 * * * (punkt 295),
-	// strømmekatalogene hver time 53 0-5 * * * (punkt 393) og varsler om nytt 29 6 * * * (punkt 421)
+	// strømmekatalogene hver time 53 0-5 * * * (punkt 393) og varsler om nytt 29 6 * * * (punkt 421). Etter sikkerhetskopien
+	// hentes opplysninger fra butikkene for nye utgaver (punkt 433).
 	scheduled: (event: ScheduledEvent, env: Bindings, ctx: ExecutionContext) =>
 		ctx.waitUntil(
 			skjemaKlart(env.DB).then(() =>
@@ -122,7 +123,10 @@ export default {
 						? nightlyStream(env).then((r) => console.log('Stream-natt', r), (e) => console.error('Stream-natt', e))
 						: event.cron === VARSEL_CRON
 							? nattligeVarsler(env).catch((e) => console.error('Varsler', e))
-							: nightlyBackup(env),
+							: nightlyBackup(env).finally(() =>
+									// Tekst og bilder fra butikkene for nye utgaver med butikklenke (punkt 433)
+									nattButikk(env).then((r) => console.log('Butikk-natt', r), (e) => console.error('Butikk-natt', e)),
+								),
 			),
 		),
 }

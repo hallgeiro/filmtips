@@ -3,7 +3,7 @@ import { fellesLabel } from '../felles/labelnavn'
 import { myLib, viewLib } from '../felles/bibliotek'
 import type { Bindings, Ctx } from '../felles/typer'
 import { addToLibrary, FORMATS } from './legg-til'
-import { editionsFor, syncLibrary } from './utgaver'
+import { materialize, syncLibrary } from './utgaver'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -130,19 +130,14 @@ app.post('/api/library/buy/:id/bought', async (c) => {
 		.bind(w.tmdb_id, w.media_type, own.owner)
 		.first<{ id: number; formats: string }>()
 	const hadFormat = !!before && before.formats.split('|').includes(w.format)
-	if (before) await editionsFor(c, before.id) // gamle formater blir utgaver først, så kjøpet ikke slås sammen med dem
+	// Den gamle utgaven blir en egen rad først, så kjøpet ikke slås sammen med den (punkt 433: utgaver uten opplysninger er
+	// ellers bare formatet i raden). Har filmen formatet fra før, er kjøpet uansett en ny plate ved siden av den gamle.
+	if (before) await materialize(c, before.id, { onlyIfInfo: !hadFormat })
 	const r = await addToLibrary(c, own.owner, w.tmdb_id, w.media_type, [w.format], '', { title: w.title, year: w.year, poster_path: w.poster_path })
 	if ('error' in r) return c.json({ error: r.error }, r.status)
-	// editionsFor gjør nye formater i raden til utgaver; den nye utgaven uten label får feltene fra ønsket
-	const eds = await editionsFor(c, r.id)
-	const fresh = hadFormat ? null : eds.find((e) => e.library_id === r.id && e.format === w.format && !e.label && !e.edition)
-	if (fresh) {
-		await c.env.DB.prepare(`UPDATE library_editions SET label = ?, edition = ?, added_date = date('now') WHERE id = ?`).bind(w.label, w.edition, fresh.id).run()
-	} else {
-		await c.env.DB.prepare(`INSERT INTO library_editions (library_id, format, label, edition, added_date) VALUES (?, ?, ?, ?, date('now'))`)
-			.bind(r.id, w.format, w.label, w.edition)
-			.run()
-	}
+	await c.env.DB.prepare(`INSERT INTO library_editions (library_id, format, label, edition, added_date) VALUES (?, ?, ?, ?, date('now'))`)
+		.bind(r.id, w.format, w.label, w.edition)
+		.run()
 	await syncLibrary(c, r.id)
 	await c.env.DB.prepare(`DELETE FROM buy_wishes WHERE id = ?`).bind(w.id).run()
 	return c.json({ ok: true, library_id: r.id, title: r.title, existed: r.existed })

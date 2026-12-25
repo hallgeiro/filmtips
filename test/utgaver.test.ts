@@ -73,7 +73,11 @@ describe('utgaver', () => {
 	it('farge/svart-hvitt lagres bare med kjente verdier', async () => {
 		await DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Nadja', 1994, '4K UHD', 'Roy', 5, 'movie')`).run()
 		const id = (await DB.prepare(`SELECT id FROM library WHERE tmdb_id = 5`).first<number>('id'))!
-		const [e] = (await api(`/api/library/${id}/editions`, { cookie: roy })).data.editions
+		const [v] = (await api(`/api/library/${id}/editions`, { cookie: roy })).data.editions
+		expect(v).toMatchObject({ id: 0, virtual: true, format: '4K UHD' }) // punkt 433: ingen rad før den endres
+		const m = await api(`/api/library/${id}/editions/materialize`, { cookie: roy, body: { format: v.format } })
+		expect(m.status).toBe(200)
+		const e = { ...v, id: m.data.id }
 		const r = await api(`/api/library/editions/${e.id}`, { method: 'PUT', cookie: roy, body: { ...e, color: 'Svart-hvitt', discs: 1 } })
 		expect(r.data.editions[0]).toMatchObject({ color: 'Svart-hvitt', discs: 1 })
 		const x = await api(`/api/library/editions/${e.id}`, { method: 'PUT', cookie: roy, body: { ...e, color: 'Lilla' } })
@@ -157,12 +161,13 @@ describe('box set som eget valg (punkt 356)', () => {
 
 	it('ta en film ut av box set', async () => {
 		const eid = (await api(`/api/library/${insect}/editions`, { cookie: roy })).data.editions[0].id
-		expect((await api(`/api/library/editions/${eid}/leave`, { cookie: roy, body: { library_id: insect } })).status).toBe(400)
 		const r = await api(`/api/library/editions/${eid}/leave`, { cookie: roy, body: { library_id: pigs } })
 		expect(r.status).toBe(200)
 		expect(r.data.editions.map((e: any) => [e.format, e.films])).toEqual([['Blu-ray', undefined]]) // vanlig utgave igjen
 		const head = (await api(`/api/library/${insect}/editions`, { cookie: roy })).data.editions
 		expect(head[0].films.map((f: any) => f.title)).toEqual(['The Insect Woman 2']) // fortsatt et box set
+		// Den eneste filmen kan ikke tas ut; slett heller box setet
+		expect((await api(`/api/library/editions/${eid}/leave`, { cookie: roy, body: { library_id: insect } })).status).toBe(400)
 	})
 })
 

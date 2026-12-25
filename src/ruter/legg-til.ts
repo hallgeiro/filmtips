@@ -182,7 +182,7 @@ app.post('/api/admin/library/add', async (c) => {
 	const r = await addToLibrary(c, owner, Number(b?.tmdb_id), b?.media_type === 'tv' ? 'tv' : 'movie', b?.formats ?? [], String(b?.barcode ?? ''))
 	if ('error' in r) return c.json({ error: r.error }, r.status)
 	const { id, ...out } = r
-	return c.json({ ok: true, ...out })
+	return c.json({ ok: true, ...out, library_id: id }) // library_id: til box set-velgeren (punkt 433)
 })
 
 export type AddResult = { id: number; title: string; year: number; formats: string; existed: boolean } | { error: string; status: 400 | 404 }

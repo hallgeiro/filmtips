@@ -149,11 +149,12 @@ $('#velg-linje').addEventListener('click', async (e) => {
 		// Har filmen én utgave, får den labelen. Har den flere, får bare utgavene uten label den.
 		return velgKjor(`Setter label «${label}»`, async (r) => {
 			const { editions } = await api(`/api/library/${r.id}/editions`);
-			const mål = editions.filter((ed) => !gjort.has(ed.id) && (editions.length === 1 || !ed.label) && ed.label !== label);
+			const mål = editions.filter((ed) => (!ed.id || !gjort.has(ed.id)) && (editions.length === 1 || !ed.label) && ed.label !== label);
 			if (!mål.length) return false;
 			for (const ed of mål) {
-				gjort.add(ed.id);
-				await api(`/api/library/editions/${ed.id}`, { method: 'PUT', body: JSON.stringify({ ...ed, label }) });
+				const id = await utgaveId(ed); // virtuell utgave (punkt 433) blir en rad først
+				gjort.add(id);
+				await api(`/api/library/editions/${id}`, { method: 'PUT', body: JSON.stringify({ ...ed, id, label }) });
 			}
 		});
 	}
