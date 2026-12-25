@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { fellesLabel } from '../felles/labelnavn'
 import { myLib, viewLib } from '../felles/bibliotek'
 import type { Bindings, Ctx } from '../felles/typer'
 import { addToLibrary, FORMATS } from './legg-til'
@@ -41,7 +42,7 @@ function cleanWish(b: any) {
 	const price = Math.round(Number(String(b?.max_price ?? '').replace(/[^\d.,]/g, '').replace(',', '.')))
 	return {
 		format,
-		label: txt('label', 100),
+		label: fellesLabel(txt('label', 100)),
 		edition: txt('edition', 150),
 		priority: pr >= 1 && pr <= 3 ? pr : 2,
 		max_price: price > 0 && price < 1_000_000 ? price : null,

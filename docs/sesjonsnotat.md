@@ -1,8 +1,10 @@
 # Sesjonsnotat
 
-Sist oppdatert 2026-12-23 (ettermiddag). Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
+Sist oppdatert 2026-12-25. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
 ## Start her neste sesjon: Oppsummering 2026-12-23 kveld (punkt 425, ny bruksanvisning)
+
+**Like labels slått sammen (punkt 432, egen tråd 2026-12-25):** Criterion, Criterion Collection og The Criterion Collection er nå én label «Criterion», og likt for Warner, Universal, Arrow, Radiance m.fl. (24 grupper pluss de usikre eieren sa ja til). Lista står i `src/felles/labelnavn.ts`; nye labels gjøres om når de lagres. **D1-endring 6** skriver om eksisterende labels (bare UPDATE). Kopi av de gamle verdiene i prosjektmappen (`filmtips/labels/for-endring-6.sql`). Samler endres ikke. Ikke prøvd live ennå. Ny variant dukker opp: legg den i `LABEL_GRUPPER` og en ny D1-endring for gamle rader.
 
 **«Lagt til» nyest/eldst (punkt 431, egen tråd 2026-12-24):** i Odd Haralds bibliotek ga begge samme rekkefølge fordi ingen av filmene hans har dato for «Lagt til». Nå avgjør rekkefølgen filmene kom inn i biblioteket når datoen mangler eller er lik. Ingen D1-endring.
 

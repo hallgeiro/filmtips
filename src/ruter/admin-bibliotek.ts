@@ -1,4 +1,5 @@
 import { applyGenreEdits } from '../felles/sjangre'
+import { fellesLabel } from '../felles/labelnavn'
 import type { Bindings } from '../felles/typer'
 import { Hono } from 'hono'
 import { episodeCredits, fillEpisodePeople, fillMissing, fillPeople, fillSearchKeys, libRowDenied, myLib, parseEpisode, peopleSoon, tmdbDetails } from '../felles/bibliotek'
@@ -26,7 +27,7 @@ app.post('/api/admin/library/import', async (c) => {
 			genres: String(i?.genres ?? '').slice(0, 200) || null,
 			runtime: Math.trunc(Number(i?.runtime)) || null,
 			director: String(i?.director ?? '').slice(0, 200) || null,
-			distributor: String(i?.distributor ?? '').slice(0, 200) || null,
+			distributor: fellesLabel(String(i?.distributor ?? '').slice(0, 200)),
 			added_date: String(i?.added_date ?? '').slice(0, 30) || null,
 		}))
 		.filter((i) => i.title && i.formats)

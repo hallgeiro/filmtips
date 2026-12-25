@@ -23,7 +23,7 @@ describe('utgaver', () => {
 		const r = await api(`/api/library/${libId}/editions`, { cookie: daniel })
 		expect(r.status).toBe(200)
 		expect(r.data.editions).toHaveLength(1)
-		expect(r.data.editions[0]).toMatchObject({ format: '4K UHD|Blu-ray', label: 'Studio Canal', barcode: '5055201851231' })
+		expect(r.data.editions[0]).toMatchObject({ format: '4K UHD|Blu-ray', label: 'StudioCanal', barcode: '5055201851231' })
 		// Andre gang lages ingen ny
 		expect((await api(`/api/library/${libId}/editions`, { cookie: daniel })).data.editions).toHaveLength(1)
 	})
@@ -36,7 +36,7 @@ describe('utgaver', () => {
 		expect(r.status).toBe(200)
 		expect(r.data.editions).toHaveLength(2)
 		expect(r.data.editions[1]).toMatchObject({ format: '4K UHD|Blu-ray', label: 'Criterion', discs: 2, released: '2021', extras: 'Intervju med Lynch\nTrailer' })
-		expect(await libRow()).toEqual({ formats: '4K UHD|Blu-ray', distributor: 'Studio Canal / Criterion' })
+		expect(await libRow()).toEqual({ formats: '4K UHD|Blu-ray', distributor: 'StudioCanal / Criterion' })
 	})
 
 	it('andre kan ikke endre utgavene', async () => {
@@ -107,7 +107,7 @@ describe('box set (punkt 354)', () => {
 		// Filmen box set står under, mister også sin tomme Blu-ray-utgave
 		expect((await api(`/api/library/${ids[0]}/editions`, { cookie: roy })).data.editions.map((e: any) => e.id)).toEqual([ny.data.id])
 		const lib = await DB.prepare(`SELECT formats, distributor FROM library WHERE id = ?`).bind(ids[2]).first()
-		expect(lib).toEqual({ formats: '4K UHD|Blu-ray', distributor: 'Radiance' })
+		expect(lib).toEqual({ formats: '4K UHD|Blu-ray', distributor: 'Radiance Films' })
 	})
 
 	it('bare filmer fra samme bibliotek, og bare eieren', async () => {
@@ -142,7 +142,7 @@ describe('box set som eget valg (punkt 356)', () => {
 		expect(ny.status).toBe(200)
 		// Den tomme automatiske Blu-ray-utgaven er erstattet av box set
 		expect(ny.data.editions).toHaveLength(1)
-		expect(ny.data.editions[0]).toMatchObject({ edition: 'Radical Japan 2', label: 'Radiance' })
+		expect(ny.data.editions[0]).toMatchObject({ edition: 'Radical Japan 2', label: 'Radiance Films' })
 		expect(ny.data.editions[0].films.map((f: any) => f.title)).toEqual(['The Insect Woman 2'])
 
 		const liste = await api('/api/library/boxsets?owner=Roy', { cookie: roy })
@@ -359,7 +359,7 @@ describe('utgave fra butikklenke (punkt 381)', () => {
 		expect((await api('/api/library/shop-preview', { method: 'POST', cookie: roy, body: { url: 'http://example.com/x' } })).status).toBe(400)
 		expect((await api('/api/library/shop-preview', { method: 'POST', cookie: roy, body: { url: 'https://www.criterion.com/films/1' } })).data.error).toMatch(/stopper automatisk/)
 		const p = (await api('/api/library/shop-preview', { method: 'POST', cookie: roy, body: { url: arrow } })).data
-		expect(p).toMatchObject({ title: 'The Omega Man Limited Edition 4K UHD', label: 'Arrow Films', format: '4K UHD', edition: 'Limited Edition (4K UHD)' })
+		expect(p).toMatchObject({ title: 'The Omega Man Limited Edition 4K UHD', label: 'Arrow', format: '4K UHD', edition: 'Limited Edition (4K UHD)' })
 		expect(p.info).toMatchObject({ description: 'THE LAST MAN ON EARTH\nGod film.', extras: 'Brand new 4K restoration\nTheatrical trailers', cert: '12', years: '1971', discs: '1', region: 'Free', barcode: '5027035031507' })
 		expect(p.images).toEqual(['https://static.thcdn.com/productimg/original/18186113-1.jpg', 'https://static.thcdn.com/productimg/original/18186113-2.jpg'])
 		// Daniel kan ikke legge utgaver på Roys filmer
@@ -367,7 +367,7 @@ describe('utgave fra butikklenke (punkt 381)', () => {
 		const a = await api('/api/library/shop-add', { method: 'POST', cookie: roy, body: { url: arrow, library_ids: [await id(601)], format: '4K UHD', label: 'Arrow Films', edition: p.edition } })
 		expect(a.data).toMatchObject({ boxset: false, filled: 1, images: 2 })
 		const ed = (await api(`/api/library/${await id(601)}/editions`, { cookie: roy })).data.editions.find((e: any) => e.id === a.data.id)
-		expect(ed).toMatchObject({ format: '4K UHD', label: 'Arrow Films', cert: '12', years: '1971', discs: 1, barcode: '5027035031507', note: `Kilde: ${arrow}` })
+		expect(ed).toMatchObject({ format: '4K UHD', label: 'Arrow', cert: '12', years: '1971', discs: 1, barcode: '5027035031507', note: `Kilde: ${arrow}` })
 		// Hent fra lenke på en utgave som finnes (punkt 382): egen omtale beholdes, tomme felt og bilder fylles inn
 		const egen = await api(`/api/library/${await id(601)}/editions`, { method: 'POST', cookie: roy, body: { format: 'Blu-ray', label: 'Criterion', description: 'Egen tekst', note: 'Kjøpt 2020' } })
 		expect((await api(`/api/library/editions/${egen.data.id}/shop`, { method: 'POST', cookie: daniel, body: { url: arrow } })).status).toBe(403)
