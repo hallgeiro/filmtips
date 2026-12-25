@@ -35,6 +35,7 @@ import sjangre from './ruter/sjangre'
 import tagger from './ruter/tagger'
 import imdb from './ruter/imdb'
 import utgaver, { nattButikk } from './ruter/utgaver'
+import { nattOpprydding } from './felles/opprydding'
 import kjopeonsker from './ruter/kjopeonsker'
 import utlan from './ruter/utlan'
 import feil from './ruter/feil'
@@ -125,7 +126,11 @@ export default {
 							? nattligeVarsler(env).catch((e) => console.error('Varsler', e))
 							: nightlyBackup(env).finally(() =>
 									// Tekst og bilder fra butikkene for nye utgaver med butikklenke (punkt 433)
-									nattButikk(env).then((r) => console.log('Butikk-natt', r), (e) => console.error('Butikk-natt', e)),
+									nattButikk(env)
+										.then((r) => console.log('Butikk-natt', r), (e) => console.error('Butikk-natt', e))
+										// Opprydding i utgavene (punkt 434): tomme rader og fire gamle CLZ-box set
+										.then(() => nattOpprydding(env))
+										.then((r) => console.log('Opprydding', r), (e) => console.error('Opprydding', e)),
 								),
 			),
 		),
