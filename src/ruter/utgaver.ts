@@ -3,6 +3,7 @@ import { libRowDenied, myLib } from '../felles/bibliotek'
 import type { Bindings, Ctx } from '../felles/typer'
 import { FORMATS } from './legg-til'
 import { isAdmin } from '../felles/tilgang'
+import { fellesLabel } from '../felles/labelnavn'
 import { finnUtgivelser, oppdaterKatalog, type Treff } from '../felles/labelkatalog'
 import { fetchProduct, guessEdition, labelFor, type Product, SHOP_UA, storeLinkIn, storeUrl } from '../felles/butikk'
 export { parseShop } from '../felles/butikk'
@@ -59,7 +60,7 @@ export function cleanEdition(b: any): Omit<Edition, 'id' | 'library_id' | 'added
 	const color = String(b?.color ?? '').trim()
 	return {
 		format,
-		label: txt('label'),
+		label: fellesLabel(txt('label')),
 		edition: txt('edition'),
 		country: txt('country'),
 		region: txt('region'),
@@ -138,7 +139,7 @@ export async function editionsFor(c: Ctx, libId: number): Promise<Edition[]> {
 				c.env.DB.prepare(`INSERT INTO library_editions (library_id, format, label, barcode, added_date) VALUES (?, ?, ?, ?, ?)`).bind(
 					libId,
 					g.sort().join('|'),
-					first ? lib.distributor || null : null,
+					first ? fellesLabel(lib.distributor) : null,
 					first ? lib.barcode || null : null,
 					first ? lib.added_date || null : null,
 				),
@@ -164,7 +165,7 @@ export async function syncLibrary(c: Ctx, libId: number) {
 	).results
 	if (!rows.length) return
 	const formats = [...new Set(rows.flatMap((r) => r.format.split('|')).filter(Boolean))].sort().join('|')
-	const labels = [...new Set(rows.map((r) => r.label?.trim()).filter(Boolean))].join(' / ')
+	const labels = fellesLabel(rows.map((r) => r.label ?? '').join(' / '))
 	await c.env.DB.prepare(`UPDATE library SET formats = ?, distributor = ? WHERE id = ?`).bind(formats, labels || null, libId).run()
 }
 // Alle filmene i et box set (filmen det står under og de koblede)
@@ -618,7 +619,7 @@ app.post('/api/library/shop-preview', async (c) => {
 	if (!u) return c.json({ error: 'Lim inn en produktlenke som begynner med https://' }, 400)
 	try {
 		const p = await fetchProduct(u)
-		return c.json({ ok: true, url: u.toString(), title: p.title, label: p.label ?? labelFor(u), ...guessEdition(p.title, false), ...(p.format ? { format: p.format, edition: p.edition } : {}), info: p.info, images: p.images.slice(0, 6) })
+		return c.json({ ok: true, url: u.toString(), title: p.title, label: fellesLabel(p.label ?? labelFor(u)), ...guessEdition(p.title, false), ...(p.format ? { format: p.format, edition: p.edition } : {}), info: p.info, images: p.images.slice(0, 6) })
 	} catch (err) {
 		return c.json({ error: `Kunne ikke hente siden: ${(err as Error).message}` }, 502)
 	}
@@ -752,7 +753,7 @@ async function katalogFor(c: Ctx, libId: number) {
 
 // Det som allerede er en utgave av filmen: samme lenke i merknaden, eller samme label og katalognummer
 const harUtgave = (eds: Edition[], t: Treff) =>
-	eds.some((e) => (t.url && (e.note ?? '').includes(t.url)) || (!!t.catalog && e.catalog === t.catalog && (e.label ?? '') === t.label))
+	eds.some((e) => (t.url && (e.note ?? '').includes(t.url)) || (!!t.catalog && e.catalog === t.catalog && (e.label ?? '') === fellesLabel(t.label)))
 
 app.get('/api/library/:id/label-releases', async (c) => {
 	const id = idOf(c.req.param('id'))

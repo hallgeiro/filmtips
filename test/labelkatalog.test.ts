@@ -161,7 +161,7 @@ describe('katalogen og «Fra label»', () => {
 		expect((await api(`/api/library/${libId}/label-releases/${crit.id}`, { cookie: roy, body: {} })).data.error).toBe('Velg et format')
 		const add = await api(`/api/library/${libId}/label-releases/${crit.id}`, { cookie: roy, body: { format: '4K UHD' } })
 		expect(add.status).toBe(200)
-		expect(add.data.editions.at(-1)).toMatchObject({ format: '4K UHD', label: 'The Criterion Collection', catalog: 'Spine #1350', years: '1980', note: 'Kilde: https://en.wikipedia.org/wiki/List_of_films_in_the_Criterion_Collection' })
+		expect(add.data.editions.at(-1)).toMatchObject({ format: '4K UHD', label: 'Criterion', catalog: 'Spine #1350', years: '1980', note: 'Kilde: https://en.wikipedia.org/wiki/List_of_films_in_the_Criterion_Collection' })
 		const igjen = await api(`/api/library/${libId}/label-releases`, { cookie: roy })
 		expect(igjen.data.releases.find((x: any) => x.id === crit.id).have).toBe(true)
 		expect((await api(`/api/library/${libId}/label-releases/${crit.id}`, { cookie: roy, body: { format: '4K UHD' } })).data.error).toBe('Utgaven ligger allerede under filmen')
