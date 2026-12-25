@@ -40,6 +40,7 @@ export type Edition = {
 	added_date: string | null
 	images?: EditionImage[] // bilder i R2 (punkt 358)
 	films?: BoxFilm[] // box set (punkt 354): filmen utgaven står under først, så de andre i rekkefølge
+	virtual?: boolean // punkt 433: utgave som bare finnes som formatet i `library` (id 0, ingen rad i library_editions)
 }
 
 const COLS = 'id, library_id, format, label, edition, country, region, discs, color, released, barcode, specs, extras, note, description, catalog, cert, years, limited, added_date'
@@ -119,61 +120,102 @@ async function attachFilms(c: Ctx, eds: Edition[]) {
 	}
 }
 
-// Utgavene til en bibliotekrad: egne og box set den er med i. Formater i `library.formats` som ingen utgave har (gamle
-// rader, «Legg til i mitt bibliotek», CLZ-import), blir en ny utgave med utgiveren og strekkoden fra raden.
-export async function editionsFor(c: Ctx, libId: number): Promise<Edition[]> {
+// Utgavene til en bibliotekrad: egne og box set den er med i, og formatene i `library.formats` som ingen utgave har.
+// Fra punkt 433 (eieren 2026-12-25, forslag 3: «ingen tomme utgaver») lages de ikke lenger som rader når filmen vises:
+// de kommer med som «virtuelle» utgaver (id 0, virtual: true). Første gang (ingen utgaver) er det én med alle formatene,
+// utgiveren og strekkoden fra raden; senere én per format uten utgave. En virtuell utgave blir en rad først når den
+// endres, får bilde e.l. (POST /api/library/:id/editions/materialize), eller når en ny utgave ellers ville slukt den.
+async function libAndEditions(c: Ctx, libId: number) {
 	const lib = await c.env.DB.prepare(`SELECT formats, distributor, barcode, added_date FROM library WHERE id = ?`)
 		.bind(libId)
 		.first<{ formats: string; distributor: string | null; barcode: string | null; added_date: string | null }>()
-	if (!lib) return []
-	let own = await ownList(c, libId)
+	if (!lib) return null
+	const own = await ownList(c, libId)
 	const linked = await linkedList(c, libId)
 	const have = new Set([...own, ...linked].flatMap((r) => r.format.split('|')))
 	const missing = String(lib.formats ?? '').split('|').filter((f) => f && !have.has(f))
-	if (missing.length) {
-		// Første gang: én utgave med alle formatene (CLZ har ofte «4K UHD|Blu-ray» for én kombipakke). Senere: én per nytt format.
-		const first = !own.length && !linked.length
-		const groups = first ? [missing] : missing.map((f) => [f])
-		await c.env.DB.batch(
-			groups.map((g) =>
-				c.env.DB.prepare(`INSERT INTO library_editions (library_id, format, label, barcode, added_date) VALUES (?, ?, ?, ?, ?)`).bind(
-					libId,
-					g.sort().join('|'),
-					first ? fellesLabel(lib.distributor) : null,
-					first ? lib.barcode || null : null,
-					first ? lib.added_date || null : null,
-				),
-			),
-		)
-		own = await ownList(c, libId)
-	}
-	const all = [...own, ...linked]
-	await attachFilms(c, all)
-	await attachImages(c, all)
-	return all
+	const first = !own.length && !linked.length
+	const groups = !missing.length ? [] : first ? [missing.sort()] : missing.map((f) => [f])
+	const virtual: Edition[] = groups.map((g) => ({
+		id: 0,
+		library_id: libId,
+		format: g.join('|'),
+		label: first ? fellesLabel(lib.distributor) : null,
+		edition: null,
+		country: null,
+		region: null,
+		discs: null,
+		color: null,
+		released: null,
+		barcode: first ? lib.barcode || null : null,
+		specs: null,
+		extras: null,
+		note: null,
+		description: null,
+		catalog: null,
+		cert: null,
+		years: null,
+		limited: null,
+		added_date: first ? lib.added_date || null : null,
+		virtual: true,
+	}))
+	return { lib, own, linked, virtual }
 }
 
-// Sammendraget i `library`: alle formatene og utgiverne fra utgavene, også box set filmen er med i
-export async function syncLibrary(c: Ctx, libId: number) {
+export async function editionsFor(c: Ctx, libId: number): Promise<Edition[]> {
+	const d = await libAndEditions(c, libId)
+	if (!d) return []
+	const real = [...d.own, ...d.linked]
+	await attachFilms(c, real)
+	await attachImages(c, real)
+	return [...d.own, ...d.virtual, ...d.linked]
+}
+
+// De virtuelle utgavene blir rader (slik appen gjorde før punkt 433). `onlyIfInfo`: bare når filmen ikke har noen utgave
+// ennå og den virtuelle har utgiver eller strekkode, så en ny utgave (f.eks. Criterion) ikke sluker StudioCanal-utgaven.
+// En virtuell utgave uten opplysninger er derimot som regel den samme platen, og blir ikke en ekstra rad.
+// `format`: bare den virtuelle utgaven med akkurat disse formatene. Gir id-en til den nye raden (den siste).
+export async function materialize(c: Ctx, libId: number, opt: { onlyIfInfo?: boolean; format?: string } = {}): Promise<number | null> {
+	const d = await libAndEditions(c, libId)
+	if (!d?.virtual.length) return null
+	if (opt.onlyIfInfo && (d.own.length || d.linked.length || !(d.virtual[0].label || d.virtual[0].barcode))) return null
+	const todo = opt.format ? d.virtual.filter((v) => v.format === opt.format) : d.virtual
+	let id: number | null = null
+	for (const v of todo) {
+		const r = await c.env.DB.prepare(`INSERT INTO library_editions (library_id, format, label, barcode, added_date) VALUES (?, ?, ?, ?, ?)`)
+			.bind(libId, v.format, v.label, v.barcode, v.added_date)
+			.run()
+		id = Number(r.meta.last_row_id)
+	}
+	return id
+}
+
+// Sammendraget i `library`: formatene er formatene som var der (minus `drop`, det denne endringen tok bort) pluss alle
+// formatene i utgavene, også box set filmen er med i. Formater uten utgave (virtuelle) blir derfor stående. Utgiverne
+// kommer fra utgavene; uten utgaver beholdes utgiveren i raden. `drop`: formater en endret eller slettet utgave hadde.
+export async function syncLibrary(c: Ctx, libId: number, drop: string[] = []) {
+	const lib = await c.env.DB.prepare(`SELECT formats, distributor FROM library WHERE id = ?`).bind(libId).first<{ formats: string; distributor: string | null }>()
+	if (!lib) return
 	const rows = (
 		await c.env.DB.prepare(
 			`SELECT format, label FROM library_editions WHERE library_id = ?1
-			 UNION ALL SELECT e.format, e.label FROM edition_films f JOIN library_editions e ON e.id = f.edition_id WHERE f.library_id = ?1`,
+			 UNION ALL SELECT e.format, e.label FROM edition_films f JOIN library_editions e ON e.id = f.edition_id WHERE f.library_id = ?1 AND e.library_id <> ?1`,
 		)
 			.bind(libId)
 			.all<{ format: string; label: string | null }>()
 	).results
-	if (!rows.length) return
-	const formats = [...new Set(rows.flatMap((r) => r.format.split('|')).filter(Boolean))].sort().join('|')
-	const labels = fellesLabel(rows.map((r) => r.label ?? '').join(' / '))
-	await c.env.DB.prepare(`UPDATE library SET formats = ?, distributor = ? WHERE id = ?`).bind(formats, labels || null, libId).run()
+	const kept = String(lib.formats ?? '').split('|').filter((f) => f && !drop.includes(f))
+	const formats = [...new Set([...kept, ...rows.flatMap((r) => r.format.split('|'))].filter(Boolean))].sort().join('|')
+	if (!formats) return // filmen skal aldri stå uten format (DELETE sjekker det først)
+	const labels = rows.length ? fellesLabel(rows.map((r) => r.label ?? '').join(' / ')) || null : lib.distributor
+	await c.env.DB.prepare(`UPDATE library SET formats = ?, distributor = ? WHERE id = ?`).bind(formats, labels, libId).run()
 }
 // Alle filmene i et box set (filmen det står under og de koblede)
 async function boxMembers(c: Ctx, eid: number): Promise<number[]> {
 	return (await c.env.DB.prepare(`SELECT library_id FROM edition_films WHERE edition_id = ? ORDER BY ord`).bind(eid).all<{ library_id: number }>()).results.map((r) => r.library_id)
 }
-async function syncAll(c: Ctx, ids: number[]) {
-	for (const id of new Set(ids)) await syncLibrary(c, id)
+async function syncAll(c: Ctx, ids: number[], drop: string[] = []) {
+	for (const id of new Set(ids)) await syncLibrary(c, id, drop)
 }
 
 const idOf = (v: string) => Math.trunc(Number(v)) || 0
@@ -194,7 +236,7 @@ app.post('/api/library/:id/editions', async (c) => {
 	if (denied) return denied
 	const e = cleanEdition(await c.req.json().catch(() => null))
 	if (!e) return c.json({ error: 'Velg et format' }, 400)
-	await editionsFor(c, id) // gamle formater blir utgaver først, så den nye ikke slukes av sammendraget
+	await materialize(c, id, { onlyIfInfo: true }) // StudioCanal-utgaven blir en rad først, så den ikke slukes av den nye
 	const n = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM library_editions WHERE library_id = ?`).bind(id).first<number>('n')
 	if ((n ?? 0) >= 30) return c.json({ error: 'Maks 30 utgaver per film' }, 400)
 	const r = await c.env.DB.prepare(
@@ -209,8 +251,23 @@ app.post('/api/library/:id/editions', async (c) => {
 
 async function editionRow(c: Ctx, eid: number) {
 	if (eid <= 0) return null
-	return c.env.DB.prepare(`SELECT id, library_id FROM library_editions WHERE id = ?`).bind(eid).first<{ id: number; library_id: number }>()
+	return c.env.DB.prepare(`SELECT id, library_id, format FROM library_editions WHERE id = ?`).bind(eid).first<{ id: number; library_id: number; format: string }>()
 }
+
+// En virtuell utgave blir en rad (punkt 433), så den kan endres, få bilder, lånes ut med navn osv. Body: { format }.
+// Gir id-en; finnes det allerede en egen utgave med akkurat de formatene (f.eks. laget i en annen fane), gis den.
+app.post('/api/library/:id/editions/materialize', async (c) => {
+	const id = idOf(c.req.param('id'))
+	const denied = await libRowDenied(c, id)
+	if (denied) return denied
+	const b = await c.req.json<{ format?: string }>().catch(() => null)
+	const format = [...new Set(String(b?.format ?? '').split('|').filter((f) => FORMATS.includes(f)))].sort().join('|')
+	if (!format) return c.json({ error: 'Velg et format' }, 400)
+	const made = await materialize(c, id, { format })
+	const eid = made ?? (await c.env.DB.prepare(`SELECT id FROM library_editions WHERE library_id = ? AND format = ? ORDER BY id LIMIT 1`).bind(id, format).first<number>('id'))
+	if (!eid) return c.json({ error: 'Fant ikke utgaven' }, 404)
+	return c.json({ ok: true, id: eid })
+})
 
 // Endre en utgave
 app.put('/api/library/editions/:eid', async (c) => {
@@ -225,7 +282,9 @@ app.put('/api/library/editions/:eid', async (c) => {
 	)
 		.bind(e.format, e.label, e.edition, e.country, e.region, e.discs, e.color, e.released, e.barcode, e.specs, e.extras, e.note, e.description, e.catalog, e.cert, e.years, e.limited, row.id)
 		.run()
-	await syncAll(c, [row.library_id, ...(await boxMembers(c, row.id))])
+	// Formater utgaven ikke har lenger, tas ut av filmene (hvis ingen annen utgave har dem); virtuelle formater blir stående
+	const drop = row.format.split('|').filter((f) => !e.format.split('|').includes(f))
+	await syncAll(c, [row.library_id, ...(await boxMembers(c, row.id))], drop)
 	return c.json({ ok: true, editions: await editionsFor(c, row.library_id) })
 })
 
@@ -278,16 +337,42 @@ async function setBoxFilms(c: Ctx, row: { id: number; library_id: number }, ids:
 // Box set (punkt 354): filmene i utgaven i tillegg til filmen den står under, i rekkefølge. Bare filmer fra samme
 // bibliotek. Tomme utgaver som appen laget av seg selv for de nye filmene (bare format/utgiver/strekkode), slettes, så
 // filmen ikke står med samme plate to ganger.
+// all: true (box set-vinduet, punkt 433): listen er alle filmene. Er filmen box setet står under tatt ut, flyttes box setet
+// til den første filmen i listen.
 app.put('/api/library/editions/:eid/films', async (c) => {
-	const row = await editionRow(c, idOf(c.req.param('eid')))
+	let row = await editionRow(c, idOf(c.req.param('eid')))
 	if (!row) return c.json({ error: 'Fant ikke utgaven' }, 404)
 	const denied = await libRowDenied(c, row.library_id)
 	if (denied) return denied
-	const b = await c.req.json<{ library_ids?: unknown[] }>().catch(() => null)
-	const err = await setBoxFilms(c, row, Array.isArray(b?.library_ids) ? b!.library_ids : [])
+	const b = await c.req.json<{ library_ids?: unknown[]; all?: boolean }>().catch(() => null)
+	const ids = [...new Set((Array.isArray(b?.library_ids) ? b!.library_ids : []).map((x) => Math.trunc(Number(x))).filter((x) => x > 0))]
+	if (b?.all) {
+		if (!ids.length) return c.json({ error: 'Et box set må ha minst én film. Slett box setet i stedet.' }, 400)
+		if (!ids.includes(row.library_id)) {
+			const moved = await moveBox(c, row, ids[0])
+			if (typeof moved === 'string') return c.json({ error: moved }, 400)
+			row = moved
+		}
+	}
+	const err = await setBoxFilms(c, row, ids)
 	if (err) return c.json({ error: err }, 400)
 	return c.json({ ok: true, editions: await editionsFor(c, row.library_id) })
 })
+
+// Flytt box setet til en annen film i samme bibliotek (punkt 433): når filmen det står under tas ut av box setet eller
+// fjernes fra biblioteket, i stedet for at box setet forsvinner. Bildene følger med (de ligger under utgavens id).
+// `check`: sjekk at filmen er i samme bibliotek (ikke når filmen box setet står under allerede er slettet; da er de andre
+// filmene i box setet fra samme bibliotek fra før).
+async function moveBox(c: Ctx, row: { id: number; library_id: number; format: string }, to: number, check = true) {
+	const same = !check || (await c.env.DB.prepare(`SELECT 1 FROM library a JOIN library b ON a.owner = b.owner WHERE a.id = ? AND b.id = ?`).bind(row.library_id, to).first())
+	if (!same) return 'Bare filmer fra samme bibliotek kan være i box set'
+	await c.env.DB.batch([
+		c.env.DB.prepare(`UPDATE library_editions SET library_id = ? WHERE id = ?`).bind(to, row.id),
+		c.env.DB.prepare(`DELETE FROM edition_films WHERE edition_id = ? AND library_id = ?`).bind(row.id, row.library_id),
+	])
+	await syncLibrary(c, row.library_id)
+	return { ...row, library_id: to }
+}
 
 // ---------- Box set som eget valg (punkt 356) ----------
 // Eieren 2026-12-15: «Box set løsningen var litt vanskelig, kan vi ha det som eget valg på legg til?» Fra filmvinduet:
@@ -332,7 +417,6 @@ app.post('/api/library/:id/boxset', async (c) => {
 	const e = cleanEdition(body)
 	if (!e) return c.json({ error: 'Velg et format' }, 400)
 	if (!e.edition) return c.json({ error: 'Skriv navnet på box set' }, 400)
-	await editionsFor(c, id)
 	const r = await c.env.DB.prepare(
 		`INSERT INTO library_editions (library_id, format, label, edition, country, region, discs, color, released, barcode, specs, extras, note, description, catalog, cert, years, limited, added_date)
 		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, date('now'))`,
@@ -340,7 +424,7 @@ app.post('/api/library/:id/boxset', async (c) => {
 		.bind(id, e.format, e.label, e.edition, e.country, e.region, e.discs, e.color, e.released, e.barcode, e.specs, e.extras, e.note, e.description, e.catalog, e.cert, e.years, e.limited)
 		.run()
 	const eid = Number(r.meta.last_row_id)
-	await setBoxFilms(c, { id: eid, library_id: id }, [])
+	await setBoxFilms(c, { id: eid, library_id: id }, Array.isArray(body?.library_ids) ? body.library_ids : [])
 	return c.json({ ok: true, id: eid, editions: await editionsFor(c, id) })
 })
 
@@ -361,15 +445,21 @@ app.post('/api/library/editions/:eid/join', async (c) => {
 	return c.json({ ok: true, editions: await editionsFor(c, libId) })
 })
 
-// Ta filmen ut av box set (ikke filmen box set står under; slett heller box set)
+// Ta filmen ut av box set. Står box setet under filmen, flyttes det til en av de andre filmene (punkt 433).
 app.post('/api/library/editions/:eid/leave', async (c) => {
-	const row = await editionRow(c, idOf(c.req.param('eid')))
+	let row = await editionRow(c, idOf(c.req.param('eid')))
 	if (!row) return c.json({ error: 'Fant ikke box set' }, 404)
 	const denied = await libRowDenied(c, row.library_id)
 	if (denied) return denied
 	const libId = Math.trunc(Number((await c.req.json<any>().catch(() => null))?.library_id)) || 0
-	if (libId === row.library_id) return c.json({ error: 'Box set står under denne filmen. Rediger eller slett box set i stedet.' }, 400)
-	const err = await setBoxFilms(c, row, (await boxMembers(c, row.id)).filter((id) => id !== libId))
+	const rest = (await boxMembers(c, row.id)).filter((id) => id !== libId)
+	if (libId === row.library_id) {
+		if (!rest.length) return c.json({ error: 'Filmen er den eneste i box setet. Slett box setet i stedet.' }, 400)
+		const moved = await moveBox(c, row, rest[0])
+		if (typeof moved === 'string') return c.json({ error: moved }, 400)
+		row = moved
+	}
+	const err = await setBoxFilms(c, row, rest)
 	if (err) return c.json({ error: err }, 400)
 	return c.json({ ok: true, editions: await editionsFor(c, libId) })
 })
@@ -381,16 +471,22 @@ app.delete('/api/library/editions/:eid', async (c) => {
 	if (!row) return c.json({ error: 'Fant ikke utgaven' }, 404)
 	const denied = await libRowDenied(c, row.library_id)
 	if (denied) return denied
-	const n = (await ownList(c, row.library_id)).length + (await linkedList(c, row.library_id)).length
 	const members = await boxMembers(c, row.id)
-	// Et box set kan alltid slettes: filmene får en vanlig utgave fra formatene i biblioteket igjen
-	if (n <= 1 && !members.length) return c.json({ error: 'Dette er den eneste utgaven. Bruk «Fjern fra biblioteket» for å fjerne filmen.' }, 400)
+	// Et box set kan alltid slettes: filmene beholder formatene og får en vanlig (virtuell) utgave igjen. En vanlig utgave tar
+	// formatene sine ut av filmen, men ikke hvis filmen da står uten format.
+	const drop = members.length ? [] : row.format.split('|')
+	if (!members.length) {
+		const lib = await c.env.DB.prepare(`SELECT formats FROM library WHERE id = ?`).bind(row.library_id).first<string>('formats')
+		const others = [...(await ownList(c, row.library_id)).filter((e) => e.id !== row.id), ...(await linkedList(c, row.library_id))].flatMap((e) => e.format.split('|'))
+		const left = [...String(lib ?? '').split('|').filter((f) => f && !drop.includes(f)), ...others]
+		if (!left.length) return c.json({ error: 'Dette er den eneste utgaven. Bruk «Fjern fra biblioteket» for å fjerne filmen.' }, 400)
+	}
 	await c.env.DB.batch([
 		c.env.DB.prepare(`DELETE FROM edition_films WHERE edition_id = ?`).bind(row.id),
 		c.env.DB.prepare(`DELETE FROM library_editions WHERE id = ?`).bind(row.id),
 	])
 	await deleteImages(c, row.id)
-	await syncAll(c, [row.library_id, ...members])
+	await syncAll(c, [row.library_id, ...members], drop)
 	return c.json({ ok: true, editions: await editionsFor(c, row.library_id) })
 })
 
@@ -399,16 +495,24 @@ app.delete('/api/library/editions/:eid', async (c) => {
 export async function removeEditionFormat(c: Ctx, libId: number, format: string | null) {
 	try {
 		if (!format) {
-			const own = (await c.env.DB.prepare(`SELECT id FROM library_editions WHERE library_id = ?`).bind(libId).all<{ id: number }>()).results
-			for (const e of own) await deleteImages(c, e.id)
-			// Box set filmen står i, mister filmen; box set som står under filmen, forsvinner med den (punkt 354)
+			const own = (await c.env.DB.prepare(`SELECT id, library_id, format FROM library_editions WHERE library_id = ?`).bind(libId).all<{ id: number; library_id: number; format: string }>()).results
+			// Box set filmen står i, mister filmen. Et box set som står under filmen, flyttes til en av de andre filmene
+			// (punkt 433); er filmen den eneste, forsvinner det med den (punkt 354).
+			for (const e of own) {
+				const rest = (await boxMembers(c, e.id)).filter((id) => id !== libId)
+				if (rest.length) await moveBox(c, e, rest[0], false)
+				else await deleteImages(c, e.id)
+			}
 			await c.env.DB.batch([
 				c.env.DB.prepare(`DELETE FROM edition_films WHERE library_id = ?1 OR edition_id IN (SELECT id FROM library_editions WHERE library_id = ?1)`).bind(libId),
 				c.env.DB.prepare(`DELETE FROM library_editions WHERE library_id = ?`).bind(libId),
 			])
 			return
 		}
-		const rows = (await c.env.DB.prepare(`SELECT id, format FROM library_editions WHERE library_id = ?`).bind(libId).all<{ id: number; format: string }>()).results
+		// Box set røres ikke når ett format fjernes fra én av filmene
+		const rows = (
+			await c.env.DB.prepare(`SELECT id, format FROM library_editions WHERE library_id = ? AND id NOT IN (SELECT edition_id FROM edition_films)`).bind(libId).all<{ id: number; format: string }>()
+		).results
 		const stmts = rows
 			.filter((r) => r.format.split('|').includes(format))
 			.map((r) => {
@@ -685,7 +789,7 @@ app.post('/api/library/shop-add', async (c) => {
 	} catch (err) {
 		return c.json({ error: `Kunne ikke hente siden: ${(err as Error).message}` }, 502)
 	}
-	await editionsFor(c, ids[0])
+	if (!box) await materialize(c, ids[0], { onlyIfInfo: true })
 	const r = await c.env.DB.prepare(
 		`INSERT INTO library_editions (library_id, format, label, edition, country, region, discs, color, released, barcode, specs, extras, note, description, catalog, cert, years, limited, added_date)
 		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, date('now'))`,
@@ -783,7 +887,8 @@ app.post('/api/library/:id/label-releases/:rid', async (c) => {
 		note: `Kilde: ${t.url ?? WIKI_KILDE}`,
 	})
 	if (!e) return c.json({ error: 'Velg et format' }, 400)
-	const eds = await editionsFor(c, id)
+	await materialize(c, id, { onlyIfInfo: true })
+	const eds = (await editionsFor(c, id)).filter((x) => !x.virtual)
 	if (harUtgave(eds, t)) return c.json({ error: 'Utgaven ligger allerede under filmen' }, 400)
 	if (eds.length >= 30) return c.json({ error: 'Maks 30 utgaver per film' }, 400)
 	const r = await c.env.DB.prepare(
@@ -806,6 +911,85 @@ app.post('/api/library/:id/label-releases/:rid', async (c) => {
 		}
 	return c.json({ ok: true, id: eid, filled: res.filled, images: res.saved, errors, editions: await editionsFor(c, id) })
 })
+
+// ---------- Gamle box set fra CLZ blir ekte box set (punkt 433, forslag 4) ----------
+// CLZ-importen la noen box set inn som én «film» uten TMDB-treff (library.collection = 1), f.eks. «Before Trilogy». Her blir
+// raden et box set med filmene i biblioteket: format, label, strekkode og «Lagt til» følger med, et eget cover blir forsiden,
+// og den gamle raden fjernes. Body: { library_ids } i rekkefølge (minst én film fra samme bibliotek).
+export const boxName = (t: string) =>
+	t.replace(/\s*\((?:the\s+)?box ?set\)\s*$/i, '').replace(/\s*[:\-–]\s*criterion box ?set\s*$/i, '').trim() || t
+
+export async function convertCollection(c: Ctx, rowId: number, idsIn: unknown[]): Promise<{ id: number } | { error: string }> {
+	const row = await c.env.DB.prepare(`SELECT id, owner, title, formats, distributor, barcode, added_date, collection FROM library WHERE id = ?`)
+		.bind(rowId)
+		.first<{ id: number; owner: string; title: string; formats: string; distributor: string | null; barcode: string | null; added_date: string | null; collection: number }>()
+	if (!row || !row.collection) return { error: 'Fant ikke box setet' }
+	const ids = [...new Set(idsIn.map((x) => Math.trunc(Number(x))).filter((x) => x > 0 && x !== row.id))]
+	if (!ids.length) return { error: 'Velg minst én film' }
+	if (await c.env.DB.prepare(`SELECT 1 FROM loans WHERE library_id = ? AND returned_on IS NULL`).bind(row.id).first().catch(() => null))
+		return { error: 'Box setet er lånt ut. Registrer det som levert først.' }
+	const e = cleanEdition({ format: row.formats || 'Blu-ray', label: row.distributor, edition: boxName(row.title), barcode: row.barcode })
+	if (!e) return { error: 'Box setet har ikke noe format' }
+	const ok = (await c.env.DB.prepare(`SELECT id FROM library WHERE owner = ? AND id IN (SELECT value FROM json_each(?))`).bind(row.owner, JSON.stringify(ids)).all<{ id: number }>()).results
+	if (ok.length !== ids.length) return { error: 'Bare filmer fra samme bibliotek kan være i box set' }
+	const r = await c.env.DB.prepare(`INSERT INTO library_editions (library_id, format, label, edition, barcode, added_date) VALUES (?, ?, ?, ?, ?, ?)`)
+		.bind(ids[0], e.format, e.label, e.edition, e.barcode, row.added_date)
+		.run()
+	const eid = Number(r.meta.last_row_id)
+	const err = await setBoxFilms(c, { id: eid, library_id: ids[0] }, ids)
+	if (err) {
+		await c.env.DB.prepare(`DELETE FROM library_editions WHERE id = ?`).bind(eid).run()
+		return { error: err }
+	}
+	// Eget cover (Admin → «Bilde») blir forsiden til box setet
+	const cover = await c.env.DB.prepare(`SELECT mime, data FROM covers WHERE library_id = ?`).bind(row.id).first<{ mime: string; data: string }>()
+	if (cover && c.env.IMAGES && IMG_TYPES[cover.mime]) {
+		const bin = Uint8Array.from(atob(cover.data), (ch) => ch.charCodeAt(0))
+		await c.env.IMAGES.put(`${imgPrefix(eid)}front-${Date.now()}.${IMG_TYPES[cover.mime]}`, bin, { httpMetadata: { contentType: cover.mime } })
+	}
+	await c.env.DB.batch([
+		c.env.DB.prepare(`DELETE FROM library WHERE id = ?`).bind(row.id),
+		c.env.DB.prepare(`DELETE FROM covers WHERE library_id = ?`).bind(row.id),
+		c.env.DB.prepare(`DELETE FROM loans WHERE library_id = ?`).bind(row.id),
+	])
+	return { id: eid }
+}
+
+app.post('/api/library/:id/to-boxset', async (c) => {
+	const id = idOf(c.req.param('id'))
+	const denied = await libRowDenied(c, id)
+	if (denied) return denied
+	const b = await c.req.json<{ library_ids?: unknown[] }>().catch(() => null)
+	const r = await convertCollection(c, id, Array.isArray(b?.library_ids) ? b!.library_ids : [])
+	if ('error' in r) return c.json(r, 400)
+	return c.json({ ok: true, id: r.id })
+})
+
+// ---------- Opplysninger fra butikkene i nattjobben (punkt 433, forslag 5) ----------
+// Før måtte eieren trykke «Hent fra butikkene» og la siden stå åpen. Nå henter nattjobben (etter sikkerhetskopien) tekst og
+// bilder for utgaver med butikklenke som ikke er prøvd ennå (description er tom), noen om gangen. En side som ikke kan leses,
+// merkes som prøvd («–»), slik som før.
+export async function nattButikk(env: Bindings, max = 40, budsjettMs = 240_000) {
+	const c = { env } as unknown as Ctx
+	const start = Date.now()
+	const { results } = await env.DB.prepare(`SELECT ${COLS} FROM library_editions WHERE description IS NULL AND note LIKE '%https://%' ORDER BY id`).all<Edition>()
+	let done = 0
+	const errors: string[] = []
+	for (const e of results) {
+		if (done >= max || Date.now() - start > budsjettMs) break
+		const link = storeLinkIn(e.note)
+		if (!link) continue
+		done++
+		try {
+			const have = [...new Set((await listImages(c, e.id)).map((i) => i.kind))]
+			await applyProduct(c, e, await fetchProduct(link), { text: true, images: !!env.IMAGES && !have.length, have })
+		} catch (err) {
+			await env.DB.prepare(`UPDATE library_editions SET description = COALESCE(description, '–') WHERE id = ?`).bind(e.id).run()
+			errors.push(`${e.id}: ${(err as Error).message}`)
+		}
+	}
+	return { editions: done, errors }
+}
 
 // Admin: les alle kildene i labelkatalogen nå (ellers en gang i uken i nattjobben kl. 07.29)
 app.post('/api/admin/labels/run', async (c) => {

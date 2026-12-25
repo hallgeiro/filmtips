@@ -107,3 +107,19 @@ med blyanten under Utgaver i en av filmene. En egen tabell for box set uten anke
 
 Nye kolonner i `library_editions` (kjørt i D1 2026-12-15 etter eierens ja): `description`, `catalog`, `cert`, `years`, `limited`.
 Box set-vinduet viser omtale, faktaboks og ekstramateriale som liste, og har «Rediger box set» for eieren.
+
+## Forenklet (punkt 433, 2026-12-25)
+
+Eieren ba om fem forslag til forenkling og svarte «Gjør alt»:
+
+1. **Én knapp** «＋ Legg til utgave» med valgene Fra label, Fra butikklenke, Skriv selv og Box set du har.
+2. **Ett skjema** for utgaver og box set (`utgaveSkjema` i `public/js/utgaver.js`), med de vanligste feltene øverst og resten
+   under «Flere detaljer». Butikklenken er et eget felt; en ny lenke henter tekst og bilder ved lagring.
+3. **Ingen tomme utgaver:** formater uten utgave vises som virtuelle utgaver (`id: 0, virtual: true`) og blir rader først når
+   de trengs (`POST /api/library/:id/editions/materialize`). `syncLibrary` beholder formater uten utgave. De gamle tomme radene
+   ryddes i egen pull request (punkt 434).
+4. **Box set:** alt endres i box set-vinduet, også filmene. Box setet flyttes til en annen film når filmen det står under tas
+   ut eller fjernes. Gamle CLZ-box set (`collection = 1`) gjøres om med `POST /api/library/:id/to-boxset`. En egen
+   box set-tabell er vurdert og ikke laget: ankeret er usynlig for brukeren nå, og tabellen ville kreve flytting av R2-bilder,
+   utlån og mange spørringer.
+5. **Henting om natten:** `nattButikk` etter sikkerhetskopien; knappene «Hent fra butikkene» er borte.

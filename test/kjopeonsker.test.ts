@@ -49,9 +49,12 @@ describe('kjøpeønsker', () => {
 		const lib = await DB.prepare(`SELECT formats, distributor FROM library WHERE id = ?`).bind(r.data.library_id).first<any>()
 		expect(lib).toMatchObject({ formats: '4K UHD|DVD', distributor: 'Criterion' })
 		const eds = (await DB.prepare(`SELECT format, label, edition FROM library_editions WHERE library_id = ? ORDER BY id`).bind(r.data.library_id).all<any>()).results
-		expect(eds).toEqual([
-			{ format: 'DVD', label: null, edition: null },
-			{ format: '4K UHD', label: 'Criterion', edition: 'Director’s Cut' },
+		// Punkt 433: den gamle DVD-en uten opplysninger blir ikke en egen rad, men vises som en virtuell utgave
+		expect(eds).toEqual([{ format: '4K UHD', label: 'Criterion', edition: 'Director’s Cut' }])
+		const vist = (await api(`/api/library/${r.data.library_id}/editions`, { cookie: roy })).data.editions
+		expect(vist.map((e: any) => [e.format, e.label, !!e.virtual])).toEqual([
+			['4K UHD', 'Criterion', false],
+			['DVD', null, true],
 		])
 		expect((await api('/api/library/buy?tmdb_id=949', { cookie: roy })).data.wishes).toHaveLength(0)
 	})

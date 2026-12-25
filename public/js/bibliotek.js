@@ -586,8 +586,10 @@ function libItemHtml(m) {
 		? `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: shown, year: m.year || null, poster_path: m.poster_path }))}'`
 		: m.episode
 			? `data-episode='${esc(JSON.stringify({ id: m.id, episode: m.episode, title: m.title, year: m.year || null, poster_path: m.poster_path, director: m.director, formats: m.formats, runtime: m.runtime }))}'`
-			: 'aria-disabled="true"'); // ikke «disabled»: filmen må kunne velges i «Velg flere»
-	const hover = m.tmdb_id || m.episode ? 'hover:ring-2 hover:ring-amber-400' : 'opacity-70';
+			: m.collection
+				? `data-clzbox='${esc(JSON.stringify({ id: m.id, owner: m.owner, title: m.title, formats: m.formats, distributor: m.distributor, poster_path: m.poster_path }))}'` // gammelt CLZ-box set (punkt 433)
+				: 'aria-disabled="true"'); // ikke «disabled»: filmen må kunne velges i «Velg flere»
+	const hover = m.tmdb_id || m.episode || m.collection ? 'hover:ring-2 hover:ring-amber-400' : 'opacity-70';
 	// Box set-filteret (punkt 362): et box set fra Utgaver vises med navnet sitt, ikke som filmen det står under
 	const boxName = lib.box && m.box_name ? m.box_name : '';
 	const title = boxName || shown;
@@ -922,6 +924,8 @@ $('#lib-list').addEventListener('click', (e) => {
 	}
 	const bx = e.target.closest('.lib-item[data-boxset]');
 	if (bx) return openBoxSet(Number(bx.dataset.boxset)); // punkt 370
+	const clz = e.target.closest('.lib-item[data-clzbox]');
+	if (clz) return openClzBox(JSON.parse(clz.dataset.clzbox)); // gammelt CLZ-box set: velg filmene (punkt 433)
 	const ep = e.target.closest('.lib-item[data-episode]');
 	if (ep) return openEpisode(JSON.parse(ep.dataset.episode));
 	const b = e.target.closest('.lib-item[data-movie]');

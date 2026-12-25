@@ -566,7 +566,6 @@ function initLibAdd(movie, mt) {
 					renderSearchResults();
 				}
 				if (!$('#tab-library').classList.contains('hidden')) loadLibrary(true);
-				if (!r.existed) edAskBox = `${mt}:${movie.id}`; // spør om box set i Utgaver (punkt 356, public/js/utgaver.js)
 				return draw(`<p class="text-sm text-emerald-300 mt-2">✓ ${r.existed ? 'Oppdatert' : 'Lagt til'} i ${canEditLib() ? 'biblioteket' : 'ditt bibliotek'}: ${esc(r.formats.split('|').map(fmtLabel).join(' · '))}</p>`);
 			} catch (err) {
 				$('#lib-add-error').textContent = err.message;
@@ -677,19 +676,24 @@ function setFilmImages(lists) {
 	opp.innerHTML = mine.length
 		? `<details class="film-bilde-meny mt-1"><summary class="cursor-pointer select-none text-center text-xs text-slate-400 hover:text-white">${ik('camera')} Bilde</summary>
 			<div class="mt-1 flex flex-col gap-1">
-				${mine.length > 1 ? `<select data-film-ed class="w-full rounded bg-slate-800 border border-slate-700 px-1 py-1 text-xs" aria-label="Utgave">${mine.map((e) => `<option value="${e.id}">${esc([edFmt(e.format), e.label, e.edition].filter(Boolean).join(' · '))}</option>`).join('')}</select>` : ''}
-				${[['front', 'Forside'], ['back', 'Bakside'], ['other', 'Annet']].map(([k, l]) => `<button type="button" data-film-img="${k}" data-ed="${mine[0].id}" class="rounded-full border border-slate-700 px-2 py-1 text-xs text-slate-300 hover:text-white">${l}</button>`).join('')}
+				${mine.length > 1 ? `<select data-film-ed class="w-full rounded bg-slate-800 border border-slate-700 px-1 py-1 text-xs" aria-label="Utgave">${mine.map((e, i) => `<option value="${i}">${esc([edFmt(e.format), e.label, e.edition].filter(Boolean).join(' · '))}</option>`).join('')}</select>` : ''}
+				${[['front', 'Forside'], ['back', 'Bakside'], ['other', 'Annet']].map(([k, l]) => `<button type="button" data-film-img="${k}" class="rounded-full border border-slate-700 px-2 py-1 text-xs text-slate-300 hover:text-white">${l}</button>`).join('')}
 			</div></details>`
 		: '';
 	opp.onclick = (ev) => {
 		const b = ev.target.closest('[data-film-img]');
 		if (!b) return;
-		const eid = Number(opp.querySelector('[data-film-ed]')?.value || b.dataset.ed);
-		lastOppUtgaveBilde(eid, b.dataset.filmImg, b, () => {
-			const box = document.getElementById('editions');
-			if (box) box.dataset.open = '1';
-			refreshLibBadge(currentModalMovie, currentModalMovie.media_type === 'tv' ? 'tv' : 'movie');
-		});
+		// Valget er nummeret i listen; en virtuell utgave (punkt 433) får en rad først (utgaveId i utgaver.js)
+		const ed = mine[Number(opp.querySelector('[data-film-ed]')?.value || 0)];
+		utgaveId(ed)
+			.then((eid) =>
+				lastOppUtgaveBilde(eid, b.dataset.filmImg, b, () => {
+					const box = document.getElementById('editions');
+					if (box) box.dataset.open = '1';
+					refreshLibBadge(currentModalMovie, currentModalMovie.media_type === 'tv' ? 'tv' : 'movie');
+				}),
+			)
+			.catch((err) => (b.textContent = err.message));
 	};
 }
 
