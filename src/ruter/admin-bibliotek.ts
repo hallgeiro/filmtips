@@ -55,9 +55,14 @@ app.post('/api/admin/library/import', async (c) => {
 		}))
 		.filter((i) => i.title && i.formats)
 
-	// Hopp over filmer som allerede er matchet (sparer TMDB-oppslag ved ny import)
-	const { results: done } = await c.env.DB.prepare(`SELECT COALESCE(source_title, title) AS title, year FROM library WHERE owner = ? AND tmdb_id IS NOT NULL`).bind(owner).all<{ title: string; year: number }>()
-	const matched = new Set(done.map((r) => `${r.title}\u0000${r.year}`))
+	// Radene fra forrige import, hentet i ett oppslag for hele bunken (punkt 438: importen ble tregere med punkt 435,
+	// fordi hver film fikk flere oppslag etter hverandre). Filmer som allerede er matchet, slås ikke opp hos TMDB på nytt.
+	const { results: old } = await c.env.DB.prepare(
+		`SELECT id, COALESCE(source_title, title) AS t, year, manual, tmdb_id FROM library WHERE owner = ? AND COALESCE(source_title, title) IN (SELECT value FROM json_each(?)) ORDER BY id`,
+	)
+		.bind(owner, JSON.stringify([...new Set(items.map((i) => i.title))]))
+		.all<{ id: number; t: string; year: number; manual: number; tmdb_id: number | null }>()
+	const matched = new Set(old.filter((r) => r.tmdb_id != null).map((r) => `${r.t}\u0000${r.year}`))
 
 	const matches = await Promise.all(
 		items.map(async (i) => {
@@ -67,62 +72,75 @@ app.post('/api/admin/library/import', async (c) => {
 		}),
 	)
 
-	// Finn raden fra forrige import på importtittelen (`source_title`), så titler som er rettet for hånd ikke gir dobbeltrader.
-	// Rader merket `manual` (rettet for hånd) får bare nye formater og det som mangler; tittel, år og regissør beholdes.
-	// Utgiveren beholdes når filmen har utgaver (den kommer da fra utgavene, punkt 348), og når CLZ ikke har noen.
-	const ulik: { id: number; title: string; year: number; clz: string; app: string }[] = []
-	let detaljer = 0
+	// Finn raden fra forrige import på importtittelen (`source_title`), så titler som er rettet for hånd ikke gir dobbeltrader:
+	// samme år først, ellers en rad rettet for hånd (`manual`). Rader merket `manual` får bare nye formater og det som mangler;
+	// tittel, år og regissør beholdes. Utgiveren beholdes når filmen har utgaver (den kommer da fra utgavene, punkt 348), og
+	// når CLZ ikke har noen. Alle endringene for bunken går i én batch.
+	const stmts: D1PreparedStatement[] = []
+	const detIdx: number[] = [] // plassen til hver utgave-oppdatering i batchen (for å telle `detaljer`)
+	const ids: number[] = []
+	const insIdx = new Map<number, number>() // film → plassen til INSERT-en i batchen (for id-en til den nye raden)
 	for (const [k, i] of items.entries()) {
 		const m = matches[k] ?? { tmdb_id: null, tmdb_title: null, poster_path: null, media_type: 'movie' as const, match: 'none' as const }
-		const row = await c.env.DB.prepare(
-			`SELECT id FROM library WHERE COALESCE(source_title, title) = ? AND (year = ? OR manual = 1) AND owner = ? ORDER BY (year = ?) DESC, manual DESC LIMIT 1`,
-		)
-			.bind(i.title, i.year, owner, i.year)
-			.first<{ id: number }>()
-		let id = row?.id ?? 0
+		const cand = old.filter((r) => r.t === i.title && (r.year === i.year || r.manual === 1))
+		const row = cand.find((r) => r.year === i.year && r.manual === 1) ?? cand.find((r) => r.year === i.year) ?? cand.find((r) => r.manual === 1)
 		if (row) {
-			await c.env.DB.prepare(
-				`UPDATE library SET formats = ?, genres = COALESCE(?, genres), runtime = COALESCE(runtime, ?), added_date = ?,
-				   distributor = CASE WHEN EXISTS (SELECT 1 FROM library_editions WHERE library_id = library.id) OR EXISTS (SELECT 1 FROM edition_films WHERE library_id = library.id) THEN distributor ELSE COALESCE(?, distributor) END,
-				   director = CASE WHEN manual = 1 AND director IS NOT NULL AND director <> '' THEN director ELSE ? END,
-				   director_sort = CASE WHEN manual = 1 AND director IS NOT NULL AND director <> '' THEN director_sort ELSE ? END,
-				   tmdb_id = COALESCE(tmdb_id, ?), tmdb_title = COALESCE(tmdb_title, ?), poster_path = COALESCE(poster_path, ?),
-				   media_type = CASE WHEN tmdb_id IS NULL THEN ? ELSE media_type END, match = CASE WHEN tmdb_id IS NULL THEN ? ELSE match END,
-				   barcode = COALESCE(NULLIF(barcode, ''), ?), original_title = COALESCE(NULLIF(original_title, ''), ?)
-				 WHERE id = ?`,
+			ids.push(row.id)
+			stmts.push(
+				c.env.DB.prepare(
+					`UPDATE library SET formats = ?, genres = COALESCE(?, genres), runtime = COALESCE(runtime, ?), added_date = ?,
+					   distributor = CASE WHEN EXISTS (SELECT 1 FROM library_editions WHERE library_id = library.id) OR EXISTS (SELECT 1 FROM edition_films WHERE library_id = library.id) THEN distributor ELSE COALESCE(?, distributor) END,
+					   director = CASE WHEN manual = 1 AND director IS NOT NULL AND director <> '' THEN director ELSE ? END,
+					   director_sort = CASE WHEN manual = 1 AND director IS NOT NULL AND director <> '' THEN director_sort ELSE ? END,
+					   tmdb_id = COALESCE(tmdb_id, ?), tmdb_title = COALESCE(tmdb_title, ?), poster_path = COALESCE(poster_path, ?),
+					   media_type = CASE WHEN tmdb_id IS NULL THEN ? ELSE media_type END, match = CASE WHEN tmdb_id IS NULL THEN ? ELSE match END,
+					   barcode = COALESCE(NULLIF(barcode, ''), ?), original_title = COALESCE(NULLIF(original_title, ''), ?)
+					 WHERE id = ?`,
+				).bind(i.formats, i.genres, i.runtime, i.added_date, i.distributor, i.director, directorSortKey(i.director), m.tmdb_id, m.tmdb_title, m.poster_path, m.media_type, m.match, i.details.barcode, i.original_title, row.id),
 			)
-				.bind(i.formats, i.genres, i.runtime, i.added_date, i.distributor, i.director, directorSortKey(i.director), m.tmdb_id, m.tmdb_title, m.poster_path, m.media_type, m.match, i.details.barcode, i.original_title, row.id)
-				.run()
+			// Utgavedetaljer (punkt 435, forslag 6): bare når filmen har akkurat én egen utgave som ikke er et box set.
+			// En ny rad har ingen utgaver, så dette gjelder bare rader som finnes.
+			const d = i.details
+			if (d.edition || d.discs || d.released || d.extras || d.barcode) {
+				detIdx.push(stmts.length)
+				stmts.push(
+					c.env.DB.prepare(
+						`UPDATE library_editions SET edition = COALESCE(edition, ?1), discs = COALESCE(discs, ?2), released = COALESCE(released, ?3),
+						   extras = COALESCE(extras, ?4), barcode = COALESCE(NULLIF(barcode, ''), ?5)
+						 WHERE library_id = ?6 AND id NOT IN (SELECT edition_id FROM edition_films)
+						   AND (SELECT COUNT(*) FROM library_editions e WHERE e.library_id = ?6 AND e.id NOT IN (SELECT edition_id FROM edition_films)) = 1
+						   AND ((edition IS NULL AND ?1 IS NOT NULL) OR (discs IS NULL AND ?2 IS NOT NULL) OR (released IS NULL AND ?3 IS NOT NULL)
+						     OR (extras IS NULL AND ?4 IS NOT NULL) OR (COALESCE(barcode, '') = '' AND ?5 IS NOT NULL))`,
+					).bind(d.edition, d.discs, d.released, d.extras, d.barcode, row.id),
+				)
+			}
 		} else {
-			const r = await c.env.DB.prepare(
-				`INSERT INTO library (title, source_title, year, formats, genres, runtime, director, director_sort, distributor, added_date, tmdb_id, tmdb_title, poster_path, media_type, match, owner, barcode, original_title)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			ids.push(0)
+			insIdx.set(k, stmts.length)
+			stmts.push(
+				c.env.DB.prepare(
+					`INSERT INTO library (title, source_title, year, formats, genres, runtime, director, director_sort, distributor, added_date, tmdb_id, tmdb_title, poster_path, media_type, match, owner, barcode, original_title)
+					 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				).bind(i.title, i.title, i.year, i.formats, i.genres, i.runtime, i.director, directorSortKey(i.director), i.distributor, i.added_date, m.tmdb_id, m.tmdb_title, m.poster_path, m.media_type, m.match, owner, i.details.barcode, i.original_title),
 			)
-				.bind(i.title, i.title, i.year, i.formats, i.genres, i.runtime, i.director, directorSortKey(i.director), i.distributor, i.added_date, m.tmdb_id, m.tmdb_title, m.poster_path, m.media_type, m.match, owner, i.details.barcode, i.original_title)
-				.run()
-			id = Number(r.meta.last_row_id)
 		}
-		// Utgavedetaljer (punkt 435, forslag 6): bare når filmen har akkurat én egen utgave som ikke er et box set
-		const d = i.details
-		if (id && (d.edition || d.discs || d.released || d.extras || d.barcode)) {
-			const r = await c.env.DB.prepare(
-				`UPDATE library_editions SET edition = COALESCE(edition, ?1), discs = COALESCE(discs, ?2), released = COALESCE(released, ?3),
-				   extras = COALESCE(extras, ?4), barcode = COALESCE(NULLIF(barcode, ''), ?5)
-				 WHERE library_id = ?6 AND id NOT IN (SELECT edition_id FROM edition_films)
-				   AND (SELECT COUNT(*) FROM library_editions e WHERE e.library_id = ?6 AND e.id NOT IN (SELECT edition_id FROM edition_films)) = 1
-				   AND ((edition IS NULL AND ?1 IS NOT NULL) OR (discs IS NULL AND ?2 IS NOT NULL) OR (released IS NULL AND ?3 IS NOT NULL)
-				     OR (extras IS NULL AND ?4 IS NOT NULL) OR (COALESCE(barcode, '') = '' AND ?5 IS NOT NULL))`,
-			)
-				.bind(d.edition, d.discs, d.released, d.extras, d.barcode, id)
-				.run()
-			detaljer += r.meta.changes ?? 0
-		}
-		// Ulik IMDb-id i CLZ og Filmtip (punkt 435, forslag 2)
-		if (id && i.imdb) {
-			const app = await c.env.DB.prepare(`SELECT i.imdb_id FROM library l JOIN imdb_ids i ON i.tmdb_id = l.tmdb_id AND i.media_type = l.media_type WHERE l.id = ? AND i.imdb_id <> ''`)
-				.bind(id)
-				.first<string>('imdb_id')
-			if (app && app !== i.imdb) ulik.push({ id, title: i.title, year: i.year, clz: i.imdb, app })
+	}
+	const res = stmts.length ? await c.env.DB.batch(stmts) : []
+	const detaljer = detIdx.reduce((n, j) => n + (res[j]?.meta.changes ?? 0), 0)
+	for (const [k, j] of insIdx) ids[k] = Number(res[j]?.meta.last_row_id) || 0
+
+	// Ulik IMDb-id i CLZ og Filmtip (punkt 435, forslag 2), i ett oppslag
+	const ulik: { id: number; title: string; year: number; clz: string; app: string }[] = []
+	const withImdb = items.map((i, k) => ({ i, id: ids[k] })).filter((x) => x.id && x.i.imdb)
+	if (withImdb.length) {
+		const { results: app } = await c.env.DB.prepare(
+			`SELECT l.id, i.imdb_id FROM library l JOIN imdb_ids i ON i.tmdb_id = l.tmdb_id AND i.media_type = l.media_type WHERE l.id IN (SELECT value FROM json_each(?)) AND i.imdb_id <> ''`,
+		)
+			.bind(JSON.stringify(withImdb.map((x) => x.id)))
+			.all<{ id: number; imdb_id: string }>()
+		for (const { i, id } of withImdb) {
+			const a = app.find((r) => r.id === id)?.imdb_id
+			if (a && a !== i.imdb) ulik.push({ id, title: i.title, year: i.year, clz: i.imdb, app: a })
 		}
 	}
 
