@@ -263,7 +263,21 @@ const ENDRING_7 = [
 	 )`,
 ]
 
-export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4, ENDRING_5, ENDRING_6, ENDRING_7]
+// Endring 8 (punkt 441, eieren 2026-12-27: «Slå sammen i tagger etter samme regler som vi slo sammen labels tidligere»,
+// og valgte «Radiance og Fun City» på kortet). Labelene er nå tagger (src/felles/alletagger.ts), så de gamle taggene med
+// et annet navn på samme label gis labelens felles navn: «Radiance» (268 filmer) → «Radiance Films» og «Fun City» (3) →
+// «Fun City Editions». De andre taggene som er labels, hadde riktig navn. Bare film_tags; ingen regler i genre_rules
+// brukte navnene. OR IGNORE og DELETE etterpå tar seg av en film som allerede har begge.
+const ENDRING_8 = [
+	`UPDATE OR IGNORE film_tags SET tag = 'Radiance Films' WHERE tag = 'Radiance'`,
+	`DELETE FROM film_tags WHERE tag = 'Radiance'`,
+	`UPDATE OR IGNORE film_tags SET tag = 'Fun City Editions' WHERE tag = 'Fun City'`,
+	`DELETE FROM film_tags WHERE tag = 'Fun City'`,
+	`UPDATE genre_rules SET tag = 'Radiance Films' WHERE tag = 'Radiance'`,
+	`UPDATE genre_rules SET tag = 'Fun City Editions' WHERE tag = 'Fun City'`,
+]
+
+export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4, ENDRING_5, ENDRING_6, ENDRING_7, ENDRING_8]
 
 // Én rad som sier hvilket nummer databasen er kommet til
 const VERSJONSTABELL = 'CREATE TABLE IF NOT EXISTS schema_version (id INTEGER PRIMARY KEY CHECK (id = 1), nr INTEGER NOT NULL)'

@@ -183,7 +183,7 @@ function openTagEditor(movie, mt) {
 	if (!el) return;
 	openChipEditor($('#tag-editor'), {
 		title: 'Tagger',
-		note: 'Gjelder for alle',
+		note: 'Gjelder for alle · labelene (Criterion, Arrow …) er tagger av seg selv',
 		loading: 'Henter tagger…',
 		all: async () => (allTagsCache ??= (await api('/api/tags')).tags),
 		chosen: JSON.parse(el.dataset.tags || '[]'),

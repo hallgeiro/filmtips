@@ -33,6 +33,8 @@ export const LABEL_GRUPPER: Record<string, string[]> = {
 	'Eureka Entertainment': ['Eureka', 'Eureka Video'],
 	'Second Sight Films': ['Second Sight'],
 	'Warner Archive': ['Warner Archive Collection'],
+	// Punkt 441 (eieren 2026-12-27): taggen «Fun City» er samme label
+	'Fun City Editions': ['Fun City'],
 }
 
 const nokkel = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim()
@@ -51,7 +53,7 @@ export function fellesLabel(s: string | null | undefined): string | null {
 
 // Labels som ikke har varianter over, men som er kjente utgivere. Brukes når labelen hentes fra friere CLZ-felt
 // (Title Extension og Tags, punkt 435), der det også står ting som «Film Noir» eller «Randolph Scott Collection».
-const ANDRE_LABELS = ['88 Films', 'Flicker Alley', 'Scream Factory', 'Shout! Factory', 'Vinegar Syndrome', 'Severin', 'Severin Films', 'Masters of Cinema', 'Imprint', 'Umbrella', 'Blue Underground', 'Mondo Macabro', 'Cult Epics', 'Synapse', 'Twilight Time', 'Film Movement', 'Cohen Media', 'Network', 'Third Window', 'Fun City Editions', 'Deaf Crocodile', 'Cinematographe', 'Transmission Video Collection', 'Norske Filmklassikere', 'Filmjuwelen']
+const ANDRE_LABELS = ['88 Films', 'Flicker Alley', 'Scream Factory', 'Shout! Factory', 'Vinegar Syndrome', 'Severin', 'Severin Films', 'Masters of Cinema', 'Imprint', 'Umbrella', 'Blue Underground', 'Mondo Macabro', 'Cult Epics', 'Synapse', 'Twilight Time', 'Film Movement', 'Cohen Media', 'Network', 'Third Window', 'Deaf Crocodile', 'Cinematographe', 'Transmission Video Collection', 'Norske Filmklassikere', 'Filmjuwelen']
 const ANDRE = new Map(ANDRE_LABELS.map((n) => [nokkel(n), n]))
 
 /** Felles navn hvis teksten er en kjent label, ellers null («Film Noir», «Randolph Scott Collection»). */

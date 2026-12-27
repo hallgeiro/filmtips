@@ -8,6 +8,7 @@ import { asRole, plainQuery, credits, DEPT_ROLE, IMDB_RE, peopleInRole, provider
 import type { Hit, PersonHit, Role } from '../felles/tmdb'
 import type { Ctx } from '../felles/typer'
 import { groupOfId, idsOf, knownGroups, onlyFits, parseLabels } from '../felles/sjangergrupper'
+import { ALLE_TAGGER } from '../felles/alletagger'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -96,7 +97,7 @@ async function withGenresAndTags<T extends Hit>(c: Ctx, hits: T[]): Promise<(Omi
 	const tags = new Map<string, string[]>()
 	const ids = [...new Set(hits.map((h) => h.id))]
 	if (ids.length) {
-		const { results } = await c.env.DB.prepare(`SELECT media_type, tmdb_id, tag FROM film_tags WHERE tmdb_id IN (SELECT value FROM json_each(?)) ORDER BY tag`)
+		const { results } = await c.env.DB.prepare(`SELECT media_type, tmdb_id, tag FROM ${ALLE_TAGGER} WHERE tmdb_id IN (SELECT value FROM json_each(?)) ORDER BY tag`)
 			.bind(JSON.stringify(ids))
 			.all<{ media_type: string; tmdb_id: number; tag: string }>()
 			.catch(() => ({ results: [] as { media_type: string; tmdb_id: number; tag: string }[] }))
@@ -138,7 +139,7 @@ async function scopedSearch(c: Ctx, q: string, kinds: ('movie' | 'tv')[], genres
 		const { results } = await c.env.DB.prepare(
 			`SELECT t.media_type, t.tmdb_id, MAX(l.title) AS title, MAX(l.tmdb_title) AS tmdb_title, MAX(l.year) AS year, MAX(l.poster_path) AS poster_path,
 			        MAX(l.genres) AS lgenres, MAX(fi.genres) AS fgenres
-			 FROM film_tags t
+			 FROM ${ALLE_TAGGER} t
 			 LEFT JOIN library l ON l.media_type = t.media_type AND l.tmdb_id = t.tmdb_id
 			 LEFT JOIN film_info fi ON fi.media_type = t.media_type AND fi.tmdb_id = t.tmdb_id
 			 WHERE t.tag = ? AND t.media_type IN (SELECT value FROM json_each(?))

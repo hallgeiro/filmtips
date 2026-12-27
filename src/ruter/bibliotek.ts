@@ -9,6 +9,7 @@ import { groupLabels, namesOf } from '../felles/sjangergrupper'
 const genreWhere = (col: string, label: string) => ({ sql: `(${namesOf(label).map(() => `(' | ' || ${col} || ' | ') LIKE ?`).join(' OR ')})`, args: namesOf(label).map((n) => `% | ${n} | %`) })
 import { asRole, IMDB_RE, plainQuery, searchTmdb } from '../felles/tmdb'
 import type { Hit } from '../felles/tmdb'
+import { ALLE_TAGGER, harTagg, taggerKolonne } from '../felles/alletagger'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -120,9 +121,9 @@ async function libQuery(c: Context<{ Bindings: Bindings }>, folders = false) {
 		where.push(g.sql)
 		args.push(...g.args)
 	}
-	// Tagg (punkt 254): filmer med taggen i film_tags
+	// Tagg (punkt 254): filmer med taggen i film_tags eller labelen (punkt 441)
 	const tag = (c.req.query('tag') ?? '').trim()
-	if (tag) (where.push('EXISTS (SELECT 1 FROM film_tags t WHERE t.media_type = library.media_type AND t.tmdb_id = library.tmdb_id AND t.tag = ?)'), args.push(tag))
+	if (tag) (where.push(harTagg('library.media_type', 'library.tmdb_id')), args.push(tag))
 	// Originalspråk (punkt 219): ISO 639-1 fra film_info («Hent filminfo»)
 	const lang = (c.req.query('lang') ?? '').trim()
 	if (/^[a-z]{2,3}$/.test(lang))
@@ -195,7 +196,7 @@ app.get('/api/library', async (c) => {
 					: ''
 			}
 		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = library.tmdb_id AND r.media_type = library.media_type) AS avg_rating,
-		        (SELECT group_concat(t.tag, '|') FROM film_tags t WHERE t.media_type = library.media_type AND t.tmdb_id = library.tmdb_id) AS tags,
+		        ${taggerKolonne('library.media_type', 'library.tmdb_id')} AS tags,
 		        distributor,
 		        (SELECT COUNT(*) FROM library_editions e WHERE e.library_id = library.id) AS n_editions,
 		        (SELECT fi.language FROM film_info fi WHERE fi.media_type = library.media_type AND fi.tmdb_id = library.tmdb_id) AS language,
@@ -276,7 +277,7 @@ app.get('/api/library/facets', async (c) => {
 			args.push(...g.args)
 		}
 		if (tag && skip !== 'tag')
-			(where.push('EXISTS (SELECT 1 FROM film_tags ft WHERE ft.media_type = library.media_type AND ft.tmdb_id = library.tmdb_id AND ft.tag = ?)'), args.push(tag))
+			(where.push(harTagg('library.media_type', 'library.tmdb_id')), args.push(tag))
 		if (/^[a-z]{2,3}$/.test(lang) && skip !== 'lang')
 			(where.push('EXISTS (SELECT 1 FROM film_info fl WHERE fl.media_type = library.media_type AND fl.tmdb_id = library.tmdb_id AND fl.language = ?)'), args.push(lang))
 		return { sql: where.map((w) => ' AND ' + w).join(''), args }
@@ -306,7 +307,7 @@ app.get('/api/library/facets', async (c) => {
 			.all<{ name: string; n: number }>(),
 		// Tagger (punkt 254)
 		c.env.DB.prepare(
-			`SELECT t.tag AS name, COUNT(DISTINCT library.id) AS n FROM library JOIN film_tags t ON t.media_type = library.media_type AND t.tmdb_id = library.tmdb_id
+			`SELECT t.tag AS name, COUNT(DISTINCT library.id) AS n FROM library JOIN ${ALLE_TAGGER} t ON t.media_type = library.media_type AND t.tmdb_id = library.tmdb_id
 			 WHERE owner = ? AND ${kind}${forTag.sql} GROUP BY t.tag ORDER BY n DESC, name`,
 		)
 			.bind(owner, ...forTag.args)

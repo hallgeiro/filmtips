@@ -1,6 +1,7 @@
 import { genreEdit, genreRules, stripGenres } from './sjangre'
 import { tmdb } from './tmdb'
 import type { Ctx } from './typer'
+import { taggerKolonne } from './alletagger'
 
 // ---------- Regissør, spilletid og sjangre ----------
 // Regissør(er), spilletid og sjangre til listevisninger: fra biblioteket når filmen finnes der, ellers fra tabellen `film_info`
@@ -28,7 +29,7 @@ export const filmInfoCols = (a: string) => `COALESCE((SELECT MAX(l.runtime) FROM
 		        COALESCE((SELECT MAX(l.director) FROM library l WHERE l.tmdb_id = ${a}.tmdb_id AND l.media_type = ${a}.media_type AND l.director <> ''), NULLIF(fi.director, '')) AS director,
 		        COALESCE((SELECT MAX(l.genres) FROM library l WHERE l.tmdb_id = ${a}.tmdb_id AND l.media_type = ${a}.media_type AND l.genres <> ''), NULLIF(fi.genres, '')) AS genres,
 		        NULLIF(fi.language, '') AS language, fi.seasons AS seasons, fi.episodes AS episodes,
-		        (SELECT group_concat(t.tag, '|') FROM film_tags t WHERE t.media_type = ${a}.media_type AND t.tmdb_id = ${a}.tmdb_id) AS tags,
+		        ${taggerKolonne(`${a}.media_type`, `${a}.tmdb_id`)} AS tags,
 		        (SELECT ir.rating FROM imdb_ids ii JOIN imdb_ratings ir ON ir.imdb_id = ii.imdb_id WHERE ii.media_type = ${a}.media_type AND ii.tmdb_id = ${a}.tmdb_id) AS imdb_rating,
 		        fi.fetched_at AS info_at,`
 export const filmInfoJoin = (a: string) => `LEFT JOIN film_info fi ON fi.media_type = ${a}.media_type AND fi.tmdb_id = ${a}.tmdb_id`
