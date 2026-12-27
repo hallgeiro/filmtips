@@ -48,3 +48,29 @@ describe('tomme utgaver ryddes (punkt 434)', () => {
 		expect(await ryddTommeUtgaver(env as any)).toBe(0) // ingenting mer andre gang
 	})
 })
+
+describe('CLZ-samlinger gjøres om (punkt 437)', () => {
+	const hall = async (t: string, collection = 0) =>
+		(await DB.prepare(`INSERT INTO library (title, year, formats, owner, media_type, collection) VALUES (?, 2000, 'Blu-ray', 'Hallgeir', 'movie', ?) RETURNING id`)
+			.bind(t, collection)
+			.first<number>('id'))!
+	it('lager box set når alle filmene finnes', async () => {
+		const { gjorOm } = await import('../src/felles/opprydding')
+		const box = await hall('Samling', 1)
+		const a = await hall('En')
+		const b = await hall('To')
+		expect(await gjorOm({ env } as any, box, [a, b])).toBe(true)
+		expect(await DB.prepare(`SELECT COUNT(*) AS n FROM library WHERE id = ?`).bind(box).first<number>('n')).toBe(0)
+		expect(await DB.prepare(`SELECT COUNT(*) AS n FROM edition_films WHERE library_id IN (?, ?)`).bind(a, b).first<number>('n')).toBe(2)
+		expect(await gjorOm({ env } as any, box, [a, b])).toBe(false) // allerede gjort
+	})
+	it('venter med hele settet når en film ikke finnes hos TMDB', async () => {
+		const { gjorOm } = await import('../src/felles/opprydding')
+		const box = await hall('Samling 2', 1)
+		const a = await hall('Tre')
+		const før = await DB.prepare(`SELECT COUNT(*) AS n FROM library`).first<number>('n')
+		expect(await gjorOm({ env } as any, box, [a, { t: 'Finnes ikke', y: 1999 }])).toBe(false)
+		expect(await DB.prepare(`SELECT COUNT(*) AS n FROM library`).first<number>('n')).toBe(før)
+		expect(await DB.prepare(`SELECT collection FROM library WHERE id = ?`).bind(box).first<number>('collection')).toBe(1)
+	})
+})
