@@ -21,6 +21,7 @@ export const STORES: Record<string, string> = {
 	'vinegarsyndrome.com': 'Vinegar Syndrome',
 	'severinfilms.com': 'Severin Films',
 	'powerhouse-films.co.uk': 'Indicator',
+	'powerhousefilms.co.uk': 'Indicator',
 	'secondsightfilms.co.uk': 'Second Sight',
 	'viavision.com.au': 'Imprint',
 	'bfi.org.uk': 'BFI',

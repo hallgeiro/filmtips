@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { libRowDenied, myLib } from '../felles/bibliotek'
 import type { Bindings, Ctx } from '../felles/typer'
+import { labelLenker } from '../felles/labelbutikk'
 import { FORMATS } from './legg-til'
 import { isAdmin } from '../felles/tilgang'
 import { fellesLabel } from '../felles/labelnavn'
@@ -972,6 +973,8 @@ app.post('/api/library/:id/to-boxset', async (c) => {
 export async function nattButikk(env: Bindings, max = 40, budsjettMs = 240_000) {
 	const c = { env } as unknown as Ctx
 	const start = Date.now()
+	// Labelens egen nettside går foran blu-ray.com (punkt 440): legg inn lenker for utgaver som ikke er hentet ennå
+	const labeler = await labelLenker(env).catch((e) => (console.error('Labelbutikk', e), {}))
 	const { results } = await env.DB.prepare(`SELECT ${COLS} FROM library_editions WHERE description IS NULL AND note LIKE '%https://%' ORDER BY id`).all<Edition>()
 	let done = 0
 	const errors: string[] = []
@@ -988,7 +991,7 @@ export async function nattButikk(env: Bindings, max = 40, budsjettMs = 240_000) 
 			errors.push(`${e.id}: ${(err as Error).message}`)
 		}
 	}
-	return { editions: done, errors }
+	return { editions: done, errors, labeler }
 }
 
 // Admin: les alle kildene i labelkatalogen nå (ellers en gang i uken i nattjobben kl. 07.29)
