@@ -19,6 +19,8 @@ export const BACKUP_TABLES = [
 	'follows', 'notices',
 	// Utlån (punkt 420)
 	'loans',
+	// Box set-forslag (punkt 435): felles liste fra CLZ-importene og svarene per bibliotek
+	'boxset_katalog', 'boxset_svar',
 	// Medvirkende (punkt 159): stor (over 100 000 rader), men uten den må alt hentes fra TMDB på nytt etter en gjenoppretting
 	'library_people',
 ]
