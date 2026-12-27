@@ -8,6 +8,9 @@
 //    Finnes ikke raden lenger (allerede gjort om, eller slettet), skjer ingenting.
 import type { Bindings, Ctx } from './typer'
 import { convertCollection } from '../ruter/utgaver'
+import { addToLibrary } from '../ruter/legg-til'
+import { matchTitle } from './matching'
+import { tmdb } from './tmdb'
 
 const TOMME = `SELECT s.id FROM library_editions s JOIN library l ON l.id = s.library_id
 	WHERE s.edition IS NULL AND s.country IS NULL AND s.region IS NULL AND s.discs IS NULL AND s.color IS NULL AND s.released IS NULL
@@ -48,16 +51,139 @@ export const KJENTE_BOXSET: [number, number[]][] = [
 	[2648, [2405, 1968, 2086]], // Mission: Impossible 1–3
 ]
 
+// Punkt 437: de andre CLZ-samlingene. Filmene står i settets rekkefølge: tall er library.id for filmer som finnes, et objekt
+// er en film som mangler og legges i biblioteket med box setets format. `id` er TMDB-id (sjekkes mot året), ellers søkes
+// tittel og år hos TMDB, og bare et eksakt treff godtas. Finnes ikke alle filmene, venter hele settet til neste natt
+// (feilen står i loggen), så ingenting blir halvveis. Innholdet er sjekket mot utgiverne 2026-12-27.
+export type BoxFilm = number | { t: string; y: number; id?: number }
+export const FLERE_BOXSET: [number, BoxFilm[]][] = [
+	[2193, [2784, 2745, 2469]], // Buster Keaton: 3 Films (Eureka 2017): Sherlock Jr., The General, Steamboat Bill, Jr.
+	// Jim Jarmusch: The Complete Collection (Arthaus 2014, 12 filmer)
+	[1700, [2501, 2616, 2115, 2337, 2070, 2318, 1854, 2136, 2083, 2267, 2574, 2611]],
+	[2339, [2654, 2160, 2264, 2669, 1744, 2473]], // The Almodóvar Collection (StudioCanal 2016, seks filmer)
+	// The Werner Herzog Collection (BFI 2014, 18 filmer)
+	[
+		1720,
+		[
+			{ t: 'The Unprecedented Defence of the Fortress Deutschkreuz', y: 1967 },
+			{ t: 'Last Words', y: 1968 },
+			{ t: 'Precautions Against Fanatics', y: 1969 },
+			{ t: 'Handicapped Future', y: 1971 },
+			1843, // Fata Morgana
+			2198, // Land of Silence and Darkness
+			2563, // Aguirre
+			{ t: 'The Great Ecstasy of Woodcarver Steiner', y: 1974 },
+			1990, // Kaspar Hauser
+			1681, // Heart of Glass
+			{ t: 'How Much Wood Would a Woodchuck Chuck', y: 1976 },
+			2710, // Stroszek
+			2508, // Nosferatu
+			1722, // Woyzeck
+			{ t: "Huie's Sermon", y: 1981 },
+			{ t: "God's Angry Man", y: 1981 },
+			2186, // Fitzcarraldo
+			2528, // Cobra Verde
+		],
+	],
+	[1718, [6726, { t: 'The Lord of the Rings: The Two Towers', y: 2002, id: 121 }, 6722]],
+	[
+		2283,
+		[
+			{ t: "Harry Potter and the Philosopher's Stone", y: 2001, id: 671 },
+			{ t: 'Harry Potter and the Chamber of Secrets', y: 2002, id: 672 },
+			{ t: 'Harry Potter and the Prisoner of Azkaban', y: 2004, id: 673 },
+			{ t: 'Harry Potter and the Goblet of Fire', y: 2005, id: 674 },
+			{ t: 'Harry Potter and the Order of the Phoenix', y: 2007, id: 675 },
+			{ t: 'Harry Potter and the Half-Blood Prince', y: 2009, id: 767 },
+			2584, // Deathly Hallows: Part 1
+			{ t: 'Harry Potter and the Deathly Hallows: Part 2', y: 2011, id: 12445 },
+		],
+	],
+	[
+		2365,
+		[
+			{ t: 'Ice Age', y: 2002, id: 425 },
+			{ t: 'Ice Age: The Meltdown', y: 2006, id: 950 },
+			{ t: 'Ice Age: Dawn of the Dinosaurs', y: 2009, id: 8355 },
+		],
+	],
+	[
+		2482,
+		[
+			{ t: 'Cold Prey', y: 2006 },
+			{ t: 'Cold Prey II', y: 2008 },
+			{ t: 'Cold Prey III', y: 2010 },
+		],
+	],
+	[
+		2030,
+		[
+			{ t: 'Samurai I: Musashi Miyamoto', y: 1954 },
+			{ t: 'Samurai II: Duel at Ichijoji Temple', y: 1955 },
+			{ t: 'Samurai III: Duel at Ganryu Island', y: 1956 },
+		],
+	],
+	[
+		2063,
+		[
+			{ t: 'Female Prisoner #701: Scorpion', y: 1972 },
+			{ t: 'Female Prisoner Scorpion: Jailhouse 41', y: 1972 },
+			{ t: 'Female Prisoner Scorpion: Beast Stable', y: 1973 },
+			{ t: "Female Prisoner Scorpion: #701's Grudge Song", y: 1973 },
+		],
+	],
+]
+
+// TMDB-id for en film som mangler, eller null når den ikke kan bekreftes
+export async function finnTmdb(c: Ctx, f: { t: string; y: number; id?: number }): Promise<number | null> {
+	if (f.id) {
+		try {
+			const m = await tmdb(c, `/movie/${f.id}`, { language: 'en-US' })
+			const y = Number(String(m.release_date ?? '').slice(0, 4)) || 0
+			return Math.abs(y - f.y) <= 1 ? f.id : null
+		} catch {
+			return null
+		}
+	}
+	const m = await matchTitle(c, f.t, f.y, false, true)
+	return m.match === 'exact' && m.tmdb_id ? m.tmdb_id : null
+}
+
+export async function gjorOm(c: Ctx, row: number, films: BoxFilm[]): Promise<boolean> {
+	const r0 = await c.env.DB.prepare(`SELECT formats FROM library WHERE id = ? AND collection = 1 AND owner = 'Hallgeir'`).bind(row).first<{ formats: string }>()
+	if (!r0) return false // allerede gjort om, eller slettet
+	const tmdbIds = new Map<number, number>()
+	for (const [i, f] of films.entries()) {
+		if (typeof f === 'number') continue
+		const id = await finnTmdb(c, f)
+		if (!id) {
+			console.error('Box set', row, 'fant ikke', f.t, f.y)
+			return false
+		}
+		tmdbIds.set(i, id)
+	}
+	const fmt = (r0.formats || 'Blu-ray').split('|')[0]
+	const ids: number[] = []
+	for (const [i, f] of films.entries()) {
+		if (typeof f === 'number') ids.push(f)
+		else {
+			const a = await addToLibrary(c, 'Hallgeir', tmdbIds.get(i)!, 'movie', [fmt])
+			if ('error' in a) {
+				console.error('Box set', row, f.t, a.error)
+				return false
+			}
+			ids.push(a.id)
+		}
+	}
+	const r = await convertCollection(c, row, ids)
+	if ('error' in r) console.error('Box set', row, r.error)
+	return 'id' in r
+}
+
 export async function gjorOmKjenteBoxSet(env: Bindings): Promise<number> {
 	const c = { env } as unknown as Ctx
 	let n = 0
-	for (const [row, films] of KJENTE_BOXSET) {
-		const finnes = await env.DB.prepare(`SELECT 1 FROM library WHERE id = ? AND collection = 1 AND owner = 'Hallgeir'`).bind(row).first()
-		if (!finnes) continue
-		const r = await convertCollection(c, row, films)
-		if ('id' in r) n++
-		else console.error('Box set', row, r.error)
-	}
+	for (const [row, films] of [...KJENTE_BOXSET, ...FLERE_BOXSET]) if (await gjorOm(c, row, films)) n++
 	return n
 }
 
