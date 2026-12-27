@@ -427,7 +427,7 @@ $('#clz-file').addEventListener('change', async (e) => {
 	try {
 		const { items, sets } = groupClz(parseCSV((await file.text()).replace(/^﻿/, '')));
 		if (!confirm(`Importere ${items.length} filmer fra ${file.name}? Dette tar noen minutter. Ikke lukk siden underveis.`)) return;
-		const tot = { exact: 0, fuzzy: 0, none: 0, skipped: 0, detaljer: 0 };
+		const tot = { exact: 0, fuzzy: 0, none: 0, skipped: 0, detaljer: 0, merged: 0, skipped_box: 0 };
 		const ulik = [];
 		for (let i = 0; i < items.length; i += 8) {
 			status.textContent = `Importerer ${Math.min(i + 8, items.length)} / ${items.length}…`;
@@ -452,6 +452,8 @@ $('#clz-file').addEventListener('change', async (e) => {
 		alert(
 			`Ferdig: ${items.length} filmer.\nMatchet: ${tot.exact}\nUsikre treff: ${tot.fuzzy}\nIkke funnet i TMDB: ${tot.none}\nAllerede matchet (hoppet over): ${tot.skipped}` +
 				(tot.detaljer ? `\nUtgaver med nye detaljer: ${tot.detaljer}` : '') +
+				(tot.merged ? `\nFunnet med annen tittel (format lagt til): ${tot.merged}` : '') +
+				(tot.skipped_box ? `\nBox set som finnes fra før (hoppet over): ${tot.skipped_box}` : '') +
 				(forslag.length ? `\n\nFant ${forslag.length} box set i filen som ikke er lagt inn. De vises nå, så du kan velge.` : '') +
 				(ulik.length ? `\n\n${ulik.length} filmer har ulik IMDb-id i CLZ og Filmtip. Listen vises nå.` : ''),
 		);

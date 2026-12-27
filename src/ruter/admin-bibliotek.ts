@@ -8,6 +8,7 @@ import { filmInfoFor, infoCache } from '../felles/filminfo'
 import { directorSortKey, imdbIdOf, imdbMatch, isCollection, matchTitle, verifiedMatch, wikidataMatch } from '../felles/matching'
 import type { Match, RematchRow } from '../felles/matching'
 import { isAdmin } from '../felles/tilgang'
+import { sammeNavn } from './boxset-forslag'
 import { WRITER_JOBS } from '../felles/tmdb'
 
 const app = new Hono<{ Bindings: Bindings }>()
@@ -76,6 +77,28 @@ app.post('/api/admin/library/import', async (c) => {
 	// samme år først, ellers en rad rettet for hånd (`manual`). Rader merket `manual` får bare nye formater og det som mangler;
 	// tittel, år og regissør beholdes. Utgiveren beholdes når filmen har utgaver (den kommer da fra utgavene, punkt 348), og
 	// når CLZ ikke har noen. Alle endringene for bunken går i én batch.
+	// Punkt 439 (eieren 2026-12-27, etter importen av den nye eksporten): en film CLZ har fått annen tittel eller annet år
+	// enn importtittelen i appen («Dial M For Murder» mot «Dial M for Murder», «The Road Warrior» mot «Mad Max 2»), ble en
+	// ny rad selv om filmen fantes. Uten rad på importtittelen brukes nå raden med samme TMDB-id, og formatene legges til.
+	// Gamle CLZ-box set som er gjort om til ekte box set (samme navn), lages ikke på nytt som film.
+	const tmdbKeys = items
+		.map((i, k) => (matches[k]?.tmdb_id ? `${matches[k]!.media_type}:${matches[k]!.tmdb_id}` : ''))
+		.filter(Boolean)
+	const { results: sameTmdb } = tmdbKeys.length
+		? await c.env.DB.prepare(
+				`SELECT id, tmdb_id, media_type, formats FROM library WHERE owner = ? AND collection = 0 AND (media_type || ':' || tmdb_id) IN (SELECT value FROM json_each(?)) ORDER BY id`,
+			)
+				.bind(owner, JSON.stringify([...new Set(tmdbKeys)]))
+				.all<{ id: number; tmdb_id: number; media_type: string; formats: string }>()
+		: { results: [] as { id: number; tmdb_id: number; media_type: string; formats: string }[] }
+	const boxNames = (
+		await c.env.DB.prepare(`SELECT edition FROM library_editions WHERE edition IS NOT NULL AND id IN (SELECT edition_id FROM edition_films) AND library_id IN (SELECT id FROM library WHERE owner = ?)`)
+			.bind(owner)
+			.all<{ edition: string }>()
+	).results.map((r) => r.edition)
+	let merged = 0
+	let skippedBox = 0
+
 	const stmts: D1PreparedStatement[] = []
 	const detIdx: number[] = [] // plassen til hver utgave-oppdatering i batchen (for å telle `detaljer`)
 	const ids: number[] = []
@@ -114,6 +137,23 @@ app.post('/api/admin/library/import', async (c) => {
 					).bind(d.edition, d.discs, d.released, d.extras, d.barcode, row.id),
 				)
 			}
+		} else if (m.tmdb_id && sameTmdb.some((r) => r.tmdb_id === m.tmdb_id && r.media_type === m.media_type)) {
+			const r = sameTmdb.find((r) => r.tmdb_id === m.tmdb_id && r.media_type === m.media_type)!
+			const formats = [...new Set([...r.formats.split('|'), ...i.formats.split('|')].filter(Boolean))].sort().join('|')
+			r.formats = formats
+			ids.push(r.id)
+			merged++
+			stmts.push(
+				c.env.DB.prepare(
+					`UPDATE library SET formats = ?, genres = COALESCE(genres, ?), runtime = COALESCE(runtime, ?),
+					   distributor = CASE WHEN EXISTS (SELECT 1 FROM library_editions WHERE library_id = library.id) OR EXISTS (SELECT 1 FROM edition_films WHERE library_id = library.id) THEN distributor ELSE COALESCE(NULLIF(distributor, ''), ?) END,
+					   barcode = COALESCE(NULLIF(barcode, ''), ?), original_title = COALESCE(NULLIF(original_title, ''), ?)
+					 WHERE id = ?`,
+				).bind(formats, i.genres, i.runtime, i.distributor, i.details.barcode, i.original_title, r.id),
+			)
+		} else if (!m.tmdb_id && boxNames.some((n) => sammeNavn(n, i.title))) {
+			ids.push(0)
+			skippedBox++
 		} else {
 			ids.push(0)
 			insIdx.set(k, stmts.length)
@@ -152,6 +192,8 @@ app.post('/api/admin/library/import', async (c) => {
 		fuzzy: count('fuzzy'),
 		none: count('none'),
 		skipped: matches.filter((m) => m === null).length,
+		merged, // la til formater i en film som fantes med annen tittel (punkt 439)
+		skipped_box: skippedBox, // gammelt CLZ-box set som finnes som ekte box set
 		detaljer,
 		ulik,
 	})

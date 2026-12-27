@@ -1,6 +1,6 @@
 // CLZ-eksporten med flere felt (punkt 435): strekkode, label fra tre felt, originaltittel, utgavedetaljer, ulik IMDb-id
 // og forslag til box set (fra CLZ-filen og fra andre biblioteker).
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { clzLabel } from '../src/felles/labelnavn'
 import { clzDetaljer } from '../src/ruter/admin-bibliotek'
 import { finnesFra, navnKey, sammeNavn } from '../src/ruter/boxset-forslag'
@@ -152,5 +152,43 @@ describe('box set-forslag', () => {
 	it('krever innlogging', async () => {
 		expect([401, 403]).toContain((await api('/api/library/boxset-forslag/clz', { body: { sets: [] } })).status)
 		expect((await api('/api/library/boxset-forslag')).status).not.toBe(500)
+	})
+})
+
+describe('importen kjenner igjen filmer med annen tittel (punkt 439)', () => {
+	let admin = ''
+	let dial = 0
+	beforeAll(async () => {
+		await lagSkjema()
+		admin = await loggInnAdmin()
+		dial = await film('Hallgeir', 'Dial M for Murder', 1954, 521)
+		const head = await film('Hallgeir', 'Before Sunrise', 1995, 76)
+		const e = await DB.prepare(`INSERT INTO library_editions (library_id, format, edition) VALUES (?, 'Blu-ray', 'Before Trilogy') RETURNING id`).bind(head).first<number>('id')
+		await DB.prepare(`INSERT INTO edition_films (edition_id, library_id, ord) VALUES (?, ?, 0)`).bind(e, head).run()
+		// Falsk TMDB: IMDb-id-en tt0046912 er film 521; alt annet gir ingen treff
+		const real = globalThis.fetch
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+			const url = new URL(typeof input === 'string' ? input : input.url)
+			if (url.hostname !== 'api.themoviedb.org') return real(input, init)
+			const body = url.pathname === '/3/find/tt0046912' ? { movie_results: [{ id: 521, title: 'Dial M for Murder', release_date: '1954-05-29', poster_path: null }], tv_results: [] } : { results: [], movie_results: [], tv_results: [] }
+			return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } })
+		})
+	})
+	afterEach(() => vi.restoreAllMocks())
+
+	it('legger formatet til i filmen som finnes, og lager ikke gamle box set som film', async () => {
+		const r = await api('/api/admin/library/import', {
+			cookie: admin,
+			body: {
+				items: [
+					{ title: 'Dial M For Murder', year: 1954, formats: '4K UHD', imdb: 'tt0046912', barcode: '123' },
+					{ title: 'Before Trilogy: Before Sunrise / Before Sunset / Before Midnight', year: 0, formats: 'Blu-ray' },
+				],
+			},
+		})
+		expect(r.status).toBe(200)
+		expect(r.data).toMatchObject({ merged: 1, skipped_box: 1 })
+		expect(await DB.prepare(`SELECT COUNT(*) AS n FROM library WHERE owner = 'Hallgeir' AND (title LIKE 'Dial M%' OR title LIKE 'Before Trilogy%')`).first<number>('n')).toBe(1)
+		expect(await DB.prepare(`SELECT formats, barcode, title FROM library WHERE id = ?`).bind(dial).first()).toEqual({ formats: '4K UHD|Blu-ray', barcode: '123', title: 'Dial M for Murder' })
 	})
 })
