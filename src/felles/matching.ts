@@ -1,5 +1,5 @@
 import { yearOf } from './sett'
-import { tmdb } from './tmdb'
+import { shownTitle, tmdb } from './tmdb'
 import type { Ctx } from './typer'
 
 export const norm = (s: string) =>
@@ -25,6 +25,27 @@ export const SEASON_RE =
 	/^(.+?)\s*[:\-–]\s*(?:the\s+)?(?:complete\s+)?(?:(?:series|collection|seasons?)\b|(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|\d+(?:st|nd|rd|th))\s+season\b).*$/i
 export const EDITION_RE =
 	/\s*[-–:(\[]?\s*(?:the\s+)?(?:extended|unrated|uncut|theatrical|final cut|restored|remastered|director'?s?\s+cut|directors'?\s+cut|black and white|special edition|collector'?s edition|criterion collection|limited edition|ultimate edition|anniversary edition|international (?:cut|version)|redux)\b[^)\]]*[)\]]?\s*$/i
+
+// Treff på IMDb-id hos TMDB (punkt 435: CLZ-eksporten har IMDb-lenke for nesten alle filmer, og IMDb-importen punkt 234).
+// `tv`: foretrekk TV-serien når både film og serie har samme IMDb-id. `null` når TMDB ikke kjenner id-en.
+export async function imdbMatch(c: Ctx, imdb: string, tv = false): Promise<(Match & { year: string | null }) | null> {
+	if (!/^tt\d{6,10}$/.test(imdb)) return null
+	const f = await tmdb(c, `/find/${imdb}`, { external_source: 'imdb_id', language: 'en-US' }, 86400).catch(() => null)
+	const movie = f?.movie_results?.[0]
+	const show = f?.tv_results?.[0]
+	const pick = tv ? (show ? { r: show, t: 'tv' as const } : movie ? { r: movie, t: 'movie' as const } : null) : movie ? { r: movie, t: 'movie' as const } : show ? { r: show, t: 'tv' as const } : null
+	if (!pick) return null
+	return {
+		tmdb_id: pick.r.id,
+		tmdb_title: shownTitle(pick.r, pick.t) || null,
+		poster_path: pick.r.poster_path ?? null,
+		media_type: pick.t,
+		match: 'exact',
+		year: String((pick.t === 'tv' ? pick.r.first_air_date : pick.r.release_date) ?? '').slice(0, 4) || null,
+	}
+}
+// IMDb-id fra en lenke eller kode ('' når det ikke er noen)
+export const imdbIdOf = (v: unknown) => (String(v ?? '').match(/tt\d{6,10}/i)?.[0] ?? '').toLowerCase()
 
 // Tittelvarianter til oppslag: uten utgave-tillegg, uten ': Season 4', og undertittel
 export function titleVariants(title: string): { variants: string[]; series: boolean } {

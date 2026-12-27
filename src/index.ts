@@ -28,6 +28,7 @@ import importRuter from './ruter/import'
 import vilse from './ruter/vilse'
 import filmkveld from './ruter/filmkveld'
 import bibliotek from './ruter/bibliotek'
+import boxsetForslag from './ruter/boxset-forslag'
 import adminBibliotek from './ruter/admin-bibliotek'
 import leggTil from './ruter/legg-til'
 import sikkerhetskopi, { nightlyBackup } from './ruter/sikkerhetskopi'
@@ -94,6 +95,7 @@ app.route('/', lister)
 app.route('/', importRuter)
 app.route('/', vilse)
 app.route('/', filmkveld)
+app.route('/', boxsetForslag) // før bibliotek, så «boxset-forslag» ikke tas for en id
 app.route('/', bibliotek)
 app.route('/', adminBibliotek)
 app.route('/', leggTil)

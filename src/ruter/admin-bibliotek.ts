@@ -1,11 +1,11 @@
 import { applyGenreEdits } from '../felles/sjangre'
-import { fellesLabel } from '../felles/labelnavn'
+import { clzLabel, fellesLabel } from '../felles/labelnavn'
 import type { Bindings } from '../felles/typer'
 import { Hono } from 'hono'
 import { episodeCredits, fillEpisodePeople, fillMissing, fillPeople, fillSearchKeys, libRowDenied, myLib, parseEpisode, peopleSoon, tmdbDetails } from '../felles/bibliotek'
 import type { TmdbDetails } from '../felles/bibliotek'
 import { filmInfoFor, infoCache } from '../felles/filminfo'
-import { directorSortKey, isCollection, matchTitle, verifiedMatch, wikidataMatch } from '../felles/matching'
+import { directorSortKey, imdbIdOf, imdbMatch, isCollection, matchTitle, verifiedMatch, wikidataMatch } from '../felles/matching'
 import type { Match, RematchRow } from '../felles/matching'
 import { isAdmin } from '../felles/tilgang'
 import { WRITER_JOBS } from '../felles/tmdb'
@@ -13,6 +13,25 @@ import { WRITER_JOBS } from '../felles/tmdb'
 const app = new Hono<{ Bindings: Bindings }>()
 
 // Admin: importer en bunke (maks 8) filmer fra CLZ. Kan kjøres på nytt uten å lage duplikater.
+// Punkt 435 (CLZ-eksporten med flere felt, eieren 2026-12-27: «Ta alle forslagene dine»): strekkode, IMDb-id, label fra
+// Distributor/Title Extension/Tags, originaltittel og utgavedetaljer. Strekkoden og originaltittelen fyller bare tomme felt;
+// IMDb-id-en brukes til TMDB-treffet før tittelen; utgavedetaljene skrives bare i en egen utgave som finnes fra før (aldri
+// nye, tomme utgaver), og bare i tomme felt. Svaret har `ulik`: filmer der CLZ og Filmtip har ulik IMDb-id.
+const BORT_UTGAVE = /^(single disc|\d+\s*discs?|blu-?ray( disc)?( edition)?|dvd( edition)?|4k( uhd)?( edition)?|standard( edition)?|the criterion collection|criterion collection)$/i
+const EMBALLASJE: Record<string, string> = { steelbook: 'SteelBook', 'steelbook™': 'SteelBook', mediabook: 'Mediabook', digipak: 'Digipak' }
+export function clzDetaljer(i: any) {
+	const t = (v: unknown, n: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
+	let edition: string | null = t(i?.edition, 150)
+	if (BORT_UTGAVE.test(edition)) edition = ''
+	const pack = EMBALLASJE[t(i?.packaging, 40).toLowerCase()] ?? ''
+	edition = [edition, pack].filter(Boolean).join(' · ') || null
+	const discs = Math.trunc(Number(i?.discs))
+	const year = t(i?.released, 30).match(/\b(19|20)\d{2}\b/)?.[0] ?? null
+	const extras = String(i?.extras ?? '').split('|').map((x) => x.trim()).filter(Boolean).join('\n').slice(0, 6000) || null
+	const barcode = t(i?.barcode, 20).replace(/\D/g, '') || null
+	return { edition, discs: discs > 1 && discs < 100 ? discs : null, released: year, extras, barcode }
+}
+
 app.post('/api/admin/library/import', async (c) => {
 	const owner = await myLib(c)
 	if (!owner) return c.json({ error: 'Logg inn med navn og PIN for å endre biblioteket ditt' }, 403)
@@ -27,8 +46,12 @@ app.post('/api/admin/library/import', async (c) => {
 			genres: String(i?.genres ?? '').slice(0, 200) || null,
 			runtime: Math.trunc(Number(i?.runtime)) || null,
 			director: String(i?.director ?? '').slice(0, 200) || null,
-			distributor: fellesLabel(String(i?.distributor ?? '').slice(0, 200)),
+			distributor: clzLabel(i?.distributor, i?.title_ext, i?.tags),
 			added_date: String(i?.added_date ?? '').slice(0, 30) || null,
+			imdb: imdbIdOf(i?.imdb),
+			tv: i?.tv === true,
+			original_title: String(i?.original_title ?? '').trim().slice(0, 200) || null,
+			details: clzDetaljer(i),
 		}))
 		.filter((i) => i.title && i.formats)
 
@@ -37,15 +60,18 @@ app.post('/api/admin/library/import', async (c) => {
 	const matched = new Set(done.map((r) => `${r.title}\u0000${r.year}`))
 
 	const matches = await Promise.all(
-		items.map((i) =>
-			matched.has(`${i.title}\u0000${i.year}`)
-				? Promise.resolve(null)
-				: matchTitle(c, i.title, i.year),
-		),
+		items.map(async (i) => {
+			if (matched.has(`${i.title}\u0000${i.year}`)) return null
+			const m = i.imdb ? await imdbMatch(c, i.imdb, i.tv) : null
+			return m ?? matchTitle(c, i.title, i.year)
+		}),
 	)
 
 	// Finn raden fra forrige import på importtittelen (`source_title`), så titler som er rettet for hånd ikke gir dobbeltrader.
 	// Rader merket `manual` (rettet for hånd) får bare nye formater og det som mangler; tittel, år og regissør beholdes.
+	// Utgiveren beholdes når filmen har utgaver (den kommer da fra utgavene, punkt 348), og når CLZ ikke har noen.
+	const ulik: { id: number; title: string; year: number; clz: string; app: string }[] = []
+	let detaljer = 0
 	for (const [k, i] of items.entries()) {
 		const m = matches[k] ?? { tmdb_id: null, tmdb_title: null, poster_path: null, media_type: 'movie' as const, match: 'none' as const }
 		const row = await c.env.DB.prepare(
@@ -53,24 +79,50 @@ app.post('/api/admin/library/import', async (c) => {
 		)
 			.bind(i.title, i.year, owner, i.year)
 			.first<{ id: number }>()
+		let id = row?.id ?? 0
 		if (row) {
 			await c.env.DB.prepare(
-				`UPDATE library SET formats = ?, genres = COALESCE(?, genres), runtime = COALESCE(runtime, ?), distributor = ?, added_date = ?,
+				`UPDATE library SET formats = ?, genres = COALESCE(?, genres), runtime = COALESCE(runtime, ?), added_date = ?,
+				   distributor = CASE WHEN EXISTS (SELECT 1 FROM library_editions WHERE library_id = library.id) OR EXISTS (SELECT 1 FROM edition_films WHERE library_id = library.id) THEN distributor ELSE COALESCE(?, distributor) END,
 				   director = CASE WHEN manual = 1 AND director IS NOT NULL AND director <> '' THEN director ELSE ? END,
 				   director_sort = CASE WHEN manual = 1 AND director IS NOT NULL AND director <> '' THEN director_sort ELSE ? END,
 				   tmdb_id = COALESCE(tmdb_id, ?), tmdb_title = COALESCE(tmdb_title, ?), poster_path = COALESCE(poster_path, ?),
-				   media_type = CASE WHEN tmdb_id IS NULL THEN ? ELSE media_type END, match = CASE WHEN tmdb_id IS NULL THEN ? ELSE match END
+				   media_type = CASE WHEN tmdb_id IS NULL THEN ? ELSE media_type END, match = CASE WHEN tmdb_id IS NULL THEN ? ELSE match END,
+				   barcode = COALESCE(NULLIF(barcode, ''), ?), original_title = COALESCE(NULLIF(original_title, ''), ?)
 				 WHERE id = ?`,
 			)
-				.bind(i.formats, i.genres, i.runtime, i.distributor, i.added_date, i.director, directorSortKey(i.director), m.tmdb_id, m.tmdb_title, m.poster_path, m.media_type, m.match, row.id)
+				.bind(i.formats, i.genres, i.runtime, i.added_date, i.distributor, i.director, directorSortKey(i.director), m.tmdb_id, m.tmdb_title, m.poster_path, m.media_type, m.match, i.details.barcode, i.original_title, row.id)
 				.run()
 		} else {
-			await c.env.DB.prepare(
-				`INSERT INTO library (title, source_title, year, formats, genres, runtime, director, director_sort, distributor, added_date, tmdb_id, tmdb_title, poster_path, media_type, match, owner)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			const r = await c.env.DB.prepare(
+				`INSERT INTO library (title, source_title, year, formats, genres, runtime, director, director_sort, distributor, added_date, tmdb_id, tmdb_title, poster_path, media_type, match, owner, barcode, original_title)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			)
-				.bind(i.title, i.title, i.year, i.formats, i.genres, i.runtime, i.director, directorSortKey(i.director), i.distributor, i.added_date, m.tmdb_id, m.tmdb_title, m.poster_path, m.media_type, m.match, owner)
+				.bind(i.title, i.title, i.year, i.formats, i.genres, i.runtime, i.director, directorSortKey(i.director), i.distributor, i.added_date, m.tmdb_id, m.tmdb_title, m.poster_path, m.media_type, m.match, owner, i.details.barcode, i.original_title)
 				.run()
+			id = Number(r.meta.last_row_id)
+		}
+		// Utgavedetaljer (punkt 435, forslag 6): bare når filmen har akkurat én egen utgave som ikke er et box set
+		const d = i.details
+		if (id && (d.edition || d.discs || d.released || d.extras || d.barcode)) {
+			const r = await c.env.DB.prepare(
+				`UPDATE library_editions SET edition = COALESCE(edition, ?1), discs = COALESCE(discs, ?2), released = COALESCE(released, ?3),
+				   extras = COALESCE(extras, ?4), barcode = COALESCE(NULLIF(barcode, ''), ?5)
+				 WHERE library_id = ?6 AND id NOT IN (SELECT edition_id FROM edition_films)
+				   AND (SELECT COUNT(*) FROM library_editions e WHERE e.library_id = ?6 AND e.id NOT IN (SELECT edition_id FROM edition_films)) = 1
+				   AND ((edition IS NULL AND ?1 IS NOT NULL) OR (discs IS NULL AND ?2 IS NOT NULL) OR (released IS NULL AND ?3 IS NOT NULL)
+				     OR (extras IS NULL AND ?4 IS NOT NULL) OR (COALESCE(barcode, '') = '' AND ?5 IS NOT NULL))`,
+			)
+				.bind(d.edition, d.discs, d.released, d.extras, d.barcode, id)
+				.run()
+			detaljer += r.meta.changes ?? 0
+		}
+		// Ulik IMDb-id i CLZ og Filmtip (punkt 435, forslag 2)
+		if (id && i.imdb) {
+			const app = await c.env.DB.prepare(`SELECT i.imdb_id FROM library l JOIN imdb_ids i ON i.tmdb_id = l.tmdb_id AND i.media_type = l.media_type WHERE l.id = ? AND i.imdb_id <> ''`)
+				.bind(id)
+				.first<string>('imdb_id')
+			if (app && app !== i.imdb) ulik.push({ id, title: i.title, year: i.year, clz: i.imdb, app })
 		}
 	}
 
@@ -82,6 +134,8 @@ app.post('/api/admin/library/import', async (c) => {
 		fuzzy: count('fuzzy'),
 		none: count('none'),
 		skipped: matches.filter((m) => m === null).length,
+		detaljer,
+		ulik,
 	})
 })
 

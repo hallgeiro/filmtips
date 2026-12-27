@@ -84,13 +84,13 @@ async function libQuery(c: Context<{ Bindings: Bindings }>, folders = false) {
 			// Medvirkende sjekkes i ett EXISTS (navn eller søkenøkkel), så hver film leser sine medvirkende bare én gang.
 			// Lasttesten 2026-12-11: to EXISTS og egen telling ga ca. 500 000 leste D1-rader per søk (gratisplanen: 5 mill. per døgn).
 			where.push(
-				`(title LIKE ? OR tmdb_title LIKE ? OR director LIKE ?` +
+				`(title LIKE ? OR tmdb_title LIKE ? OR director LIKE ? OR original_title LIKE ?` +
 					(words.length ? ` OR (${all('search_key')})` : '') +
 					` OR EXISTS (SELECT 1 FROM library_people p WHERE ${LP_MATCH} AND (p.name LIKE ?` +
 					(words.length ? ` OR (${all('p.name_key')})` : '') +
 					')))',
 			)
-			args.push(`%${q}%`, `%${q}%`, `%${q}%`)
+			args.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`)
 			for (const w of words) args.push(`%${w}%`)
 			args.push(`%${q}%`)
 			for (const w of words) args.push(`%${w}%`)

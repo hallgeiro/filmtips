@@ -86,14 +86,14 @@ export function searchKey(s: string | null | undefined): string {
 		.replace(/[øłæßđœıðþħĸŋ]/g, (ch) => KEY_FOLD[ch] ?? ch)
 		.replace(/[^\p{L}\p{N}]/gu, '')
 }
-export const libKey = (r: { title?: string | null; tmdb_title?: string | null; director?: string | null }) =>
-	searchKey(r.title) + searchKey(r.tmdb_title) + searchKey(r.director)
+export const libKey = (r: { title?: string | null; tmdb_title?: string | null; director?: string | null; original_title?: string | null }) =>
+	searchKey(r.title) + searchKey(r.tmdb_title) + searchKey(r.director) + searchKey(r.original_title) // originaltittel fra CLZ (punkt 435)
 
 // Lager søkenøkler for rader som mangler dem (nye, endrede eller fra før kolonnene fantes). Én spørring per 1000 rader.
 export async function fillSearchKeys(db: D1Database, libLimit: number, peopleLimit: number): Promise<number> {
 	const stmts: D1PreparedStatement[] = []
 	const lib = (
-		await db.prepare(`SELECT id, title, tmdb_title, director FROM library WHERE search_key IS NULL LIMIT ?`).bind(libLimit).all<{ id: number; title: string; tmdb_title: string | null; director: string | null }>()
+		await db.prepare(`SELECT id, title, tmdb_title, director, original_title FROM library WHERE search_key IS NULL LIMIT ?`).bind(libLimit).all<{ id: number; title: string; tmdb_title: string | null; director: string | null; original_title: string | null }>()
 	).results
 	const ppl = (await db.prepare(`SELECT rowid AS id, name FROM library_people WHERE name_key IS NULL LIMIT ?`).bind(peopleLimit).all<{ id: number; name: string }>()).results
 	const upd = (table: string, col: string, idCol: string, pairs: [number, string][]) => {
