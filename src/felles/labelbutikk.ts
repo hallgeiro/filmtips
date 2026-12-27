@@ -1,4 +1,4 @@
-// Labelens egen nettside går foran blu-ray.com (punkt 440, eieren 2026-12-27: Radiance-siden «er bedre når det gjelder
+// Labelens egen nettside går foran blu-ray.com (punkt 443, eieren 2026-12-27: Radiance-siden «er bedre når det gjelder
 // omtale og andre opplysninger og skal brukes på alle radiance set», «og extras», «Powerhouse films / indicator har også en
 // bra nettside», «Dette gjelder ikke bare box set men alle utgaver fra de lablene», «Også eureka / masters of cinema og
 // arrow om det går an»).
