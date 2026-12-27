@@ -1,15 +1,24 @@
 // Forslag til box set (punkt 435, CLZ-eksporten 2026-12-27). To kilder: settene i CLZ-filen som nettopp ble importert
 // (feltet Box Set), og box set i andre biblioteker der du har minst to av filmene (Importer ▾ → «Box set-forslag…»).
 // Du krysser av for settene du har og trykker «Lagre valgte». Ingenting lagres uten det. «Ikke foreslå» huskes på
-// denne enheten. Etter CLZ-importen vises også filmer der CLZ og Filmtip har ulik IMDb-id.
+// serveren (boxset_svar), så du ikke blir spurt igjen. Etter CLZ-importen vises også filmer der CLZ og Filmtip har ulik
+// IMDb-id. I ditt eget bibliotek spør et kort øverst om ett sett om gangen (Ja, legg inn / Nei / Senere).
 
 const bsf = { list: [], ulik: [], busy: false, kilde: 'andre' };
-const bsfHiddenKey = () => `filmtips_skjulte_boxsetforslag_${myLibrary || me}`;
-const bsfHidden = () => new Set(JSON.parse(localStorage.getItem(bsfHiddenKey()) || '[]'));
+const bsfSvar = (key, svar) => api('/api/library/boxset-forslag/svar', { method: 'POST', body: JSON.stringify({ key, svar }) }).catch(() => {});
+// Lagrer ett forslag som box set (eller gjør om et gammelt CLZ-box set som står som egen film)
+async function bsfLagre(f) {
+	if (f.collection_id) await api(`/api/library/${f.collection_id}/to-boxset`, { method: 'POST', body: JSON.stringify({ library_ids: f.library_ids }) });
+	else
+		await api(`/api/library/${f.library_ids[0]}/boxset`, {
+			method: 'POST',
+			body: JSON.stringify({ edition: f.name, label: f.label || '', format: f.format, library_ids: f.library_ids }),
+		});
+	await bsfSvar(f.key, 'ja');
+}
 
 function visBoxsetForslag(list, opt = {}) {
-	const skjult = bsfHidden();
-	bsf.list = (list || []).filter((f) => !skjult.has(f.key));
+	bsf.list = list || [];
 	bsf.ulik = opt.ulik || [];
 	bsf.kilde = opt.kilde || 'andre';
 	$('#bsf-status').textContent = '';
@@ -89,12 +98,7 @@ async function bsfSave() {
 	for (const [n, f] of valgt.entries()) {
 		$('#bsf-status').textContent = `Lagrer ${n + 1} / ${valgt.length} …`;
 		try {
-			if (f.collection_id) await api(`/api/library/${f.collection_id}/to-boxset`, { method: 'POST', body: JSON.stringify({ library_ids: f.library_ids }) });
-			else
-				await api(`/api/library/${f.library_ids[0]}/boxset`, {
-					method: 'POST',
-					body: JSON.stringify({ edition: f.name, label: f.label || '', format: f.format, library_ids: f.library_ids }),
-				});
+			await bsfLagre(f);
 			ok++;
 		} catch (err) {
 			feil.push(`${f.name}: ${err.message}`);
@@ -105,6 +109,7 @@ async function bsfSave() {
 	const lagret = new Set(valgt.filter((f) => !feil.some((x) => x.startsWith(f.name + ':'))).map((f) => f.key));
 	bsf.list = bsf.list.filter((f) => !lagret.has(f.key));
 	bsfDraw();
+	bsfKort.list = null; // kortet i Bibliotek henter forslagene på nytt
 	if (typeof loadLibrary === 'function' && !$('#tab-library').classList.contains('hidden')) loadLibrary(true);
 }
 
@@ -117,9 +122,58 @@ $('#bsf-list').addEventListener('click', (e) => {
 	const b = e.target.closest('[data-bsf-skjul]');
 	if (!b) return;
 	const f = bsf.list[Number(b.dataset.bsfSkjul)];
-	const s = bsfHidden();
-	s.add(f.key);
-	localStorage.setItem(bsfHiddenKey(), JSON.stringify([...s]));
+	bsfSvar(f.key, 'nei');
 	bsf.list = bsf.list.filter((x) => x !== f);
 	bsfDraw();
+});
+
+// ---------- Kortet i Bibliotek: ett forslag om gangen ----------
+// Vises øverst i ditt eget bibliotek når det finnes forslag. «Senere» skjuler kortet til appen åpnes på nytt.
+const bsfKort = { list: null, henter: null, senere: false };
+async function visBsfKort() {
+	const el = $('#bsf-kort');
+	if (!el) return;
+	if (!canEditLib() || bsfKort.senere) return el.classList.add('hidden');
+	if (!bsfKort.list) {
+		bsfKort.henter ??= api('/api/library/boxset-forslag')
+			.then((r) => (bsfKort.list = r.forslag || []))
+			.catch(() => (bsfKort.list = []))
+			.finally(() => (bsfKort.henter = null));
+		await bsfKort.henter;
+	}
+	const f = bsfKort.list[0];
+	if (!f || !canEditLib()) return el.classList.add('hidden');
+	// Kort tekst: høyst fire titler, og bare antallet som mangler
+	const films = f.films.slice(0, 4).map((x) => esc(x.title)).join(', ') + (f.films.length > 4 ? ` og ${f.films.length - 4} til` : '');
+	el.innerHTML = `
+		<p class="text-xs uppercase tracking-wide text-slate-400">${ik('disc-3')} Box set-forslag${bsfKort.list.length > 1 ? ` · ${bsfKort.list.length} igjen` : ''}</p>
+		<p class="mt-1 font-semibold">Har du box setet «${esc(f.name)}»?</p>
+		<p class="text-sm text-slate-400">${[f.label, f.format.replace('|', ' + ')].filter(Boolean).map(esc).join(' · ')}. Du har ${f.library_ids.length} av ${f.total} filmer: ${films}.</p>
+		<div class="mt-2 flex flex-wrap gap-2">
+			<button type="button" data-bsk="ja" class="min-h-[44px] rounded-lg bg-emerald-600 px-4 font-semibold hover:bg-emerald-500">Ja, legg inn</button>
+			<button type="button" data-bsk="nei" class="min-h-[44px] rounded-lg border border-slate-700 px-4">Nei</button>
+			<button type="button" data-bsk="senere" class="min-h-[44px] rounded-lg px-3 text-slate-400">Senere</button>
+			${bsfKort.list.length > 1 ? '<button type="button" data-bsk="alle" class="min-h-[44px] rounded-lg px-3 text-slate-400 underline">Se alle</button>' : ''}
+		</div>
+		<p class="bsk-status text-sm text-slate-400"></p>`;
+	el.classList.remove('hidden');
+}
+$('#bsf-kort')?.addEventListener('click', async (e) => {
+	const b = e.target.closest('[data-bsk]');
+	if (!b || !bsfKort.list?.length) return;
+	const f = bsfKort.list[0];
+	const valg = b.dataset.bsk;
+	if (valg === 'senere') return (bsfKort.senere = true), visBsfKort();
+	if (valg === 'alle') return visBoxsetForslag(bsfKort.list, { kilde: 'andre' });
+	b.disabled = true;
+	try {
+		if (valg === 'ja') await bsfLagre(f);
+		else await bsfSvar(f.key, 'nei');
+		bsfKort.list.shift();
+		visBsfKort();
+		if (valg === 'ja') loadLibrary(true);
+	} catch (err) {
+		b.disabled = false;
+		$('#bsf-kort .bsk-status').textContent = err.message;
+	}
 });

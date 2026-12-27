@@ -3,7 +3,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { clzLabel } from '../src/felles/labelnavn'
 import { clzDetaljer } from '../src/ruter/admin-bibliotek'
-import { sammeNavn } from '../src/ruter/boxset-forslag'
+import { finnesFra, navnKey, sammeNavn } from '../src/ruter/boxset-forslag'
 import { api, DB, lagSkjema, loggInn, loggInnAdmin } from './hjelp'
 
 // Rader som allerede er matchet, så importen ikke spør TMDB
@@ -39,6 +39,13 @@ describe('label og detaljer fra CLZ', () => {
 		expect(sammeNavn('Radical Japan: Survival And Desire', 'Radical Japan: Survival and Desire - Six Films by Shohei Imamura (UHD + BD LE)')).toBe(true)
 		expect(sammeNavn('World Noir Vol 1', 'World Noir Vol 2')).toBe(false)
 		expect(sammeNavn('The Human Condition Collection', 'Human Condition')).toBe(true)
+		expect(navnKey('Zatoichi The Blind Swordsman Criterion Box set')).toBe('zatoichiblindswordsmancriterion')
+	})
+	it('et sett regnes som lagt inn når et box set har alle filmene, eller alle minus én', () => {
+		const have = [{ name: 'Columbia Noir #3', ids: new Set([1, 2, 3, 4, 5, 6]) }]
+		expect(finnesFra(have, 'Colombia Noir #3', [1, 2, 3, 4, 5, 6])).toBe(true)
+		expect(finnesFra(have, '9 Movie Western Collection', [1, 2, 3, 7])).toBe(true)
+		expect(finnesFra(have, 'Noe annet', [1, 7, 8])).toBe(false)
 	})
 })
 
@@ -114,12 +121,32 @@ describe('box set-forslag', () => {
 		const f = await api('/api/library/boxset-forslag', { cookie: roy })
 		expect(f.status).toBe(200)
 		expect(f.data.forslag).toHaveLength(1)
-		expect(f.data.forslag[0]).toMatchObject({ name: 'Shinobi', from: 'Hallgeir', library_ids: r, total: 3, missing: ['Shinobi 3 (1964)'] })
+		// Fra den felles listen (CLZ-filen til Hallgeir), som har fire filmer
+		expect(f.data.forslag[0]).toMatchObject({ key: 'shinobi', name: 'Shinobi', from: 'Hallgeir', library_ids: r, total: 4, missing: ['Shinobi 3 (1964)', 'Mangler (2000)'] })
 		// Eieren av settet får det ikke foreslått
 		expect((await api('/api/library/boxset-forslag', { cookie: admin })).data.forslag).toEqual([])
 		const s = await api(`/api/library/${r[0]}/boxset`, { cookie: roy, body: { edition: 'Shinobi', label: 'Radiance Films', format: 'Blu-ray', library_ids: r } })
 		expect(s.status).toBe(200)
 		expect((await api('/api/library/boxset-forslag', { cookie: roy })).data.forslag).toEqual([])
+	})
+
+	it('den felles listen gir forslag uten at settet er lagret, og «nei» huskes', async () => {
+		const egil = await loggInn('Egil')
+		const e1 = await film('Egil', 'Zatoichi 1', 1962, 950)
+		const e2 = await film('Egil', 'Zatoichi 2', 1962, 951)
+		await DB.prepare(`INSERT INTO imdb_ids (media_type, tmdb_id, imdb_id) VALUES ('movie', 951, 'tt0951000')`).run()
+		// Hallgeir har bare den ene filmen; settet lagres ikke hos ham, men havner i den felles listen
+		await film('Hallgeir', 'Zatoichi 1', 1962, 950)
+		const sets = [{ name: 'Zatoichi The Blind Swordsman Criterion Box set', format: 'Blu-ray Disc', distributor: 'Criterion', films: [{ title: 'Zatoichi 1', year: 1962 }, { title: 'Zatoichi to', year: 1962, imdb: 'tt0951000' }] }]
+		expect((await api('/api/library/boxset-forslag/clz', { cookie: admin, body: { sets } })).status).toBe(200)
+		let f = (await api('/api/library/boxset-forslag', { cookie: egil })).data.forslag
+		expect(f.map((x: any) => [x.name, x.library_ids, x.label])).toEqual([['Zatoichi The Blind Swordsman Criterion Box set', [e1, e2], 'Criterion']])
+		expect((await api('/api/library/boxset-forslag/svar', { cookie: egil, body: { key: f[0].key, svar: 'nei' } })).status).toBe(200)
+		f = (await api('/api/library/boxset-forslag', { cookie: egil })).data.forslag
+		expect(f).toEqual([])
+		// En annen brukers import endrer ikke Hallgeirs sett i listen
+		await api('/api/library/boxset-forslag/clz', { cookie: egil, body: { sets: [{ ...sets[0], distributor: 'Arrow' }] } })
+		expect(await DB.prepare(`SELECT owner, label FROM boxset_katalog WHERE key = ?`).bind('zatoichiblindswordsmancriterion').first()).toEqual({ owner: 'Hallgeir', label: 'Criterion' })
 	})
 
 	it('krever innlogging', async () => {

@@ -232,7 +232,8 @@ const ENDRING_6 = [
 
 // Endring 7 (punkt 435, CLZ-eksporten 2026-12-27): originaltittel fra CLZ (Original Title, f.eks. «Classe tous risques»),
 // så søket finner filmen også på den. Ny kolonne, tom for alle rader; fylles ved neste CLZ-import. Søkenøkkelen
-// (search_key) tar den med, og triggeren nullstiller nøkkelen også når originaltittelen endres. Rører ingen andre data.
+// (search_key) tar den med, og triggeren nullstiller nøkkelen også når originaltittelen endres. To nye tabeller for
+// box set-forslag: boxset_katalog og boxset_svar. Rører ingen andre data.
 const ENDRING_7 = [
 	`ALTER TABLE library ADD COLUMN original_title TEXT`,
 	`DROP TRIGGER IF EXISTS library_key_reset`,
@@ -240,6 +241,26 @@ const ENDRING_7 = [
 	 BEGIN
 	   UPDATE library SET search_key = NULL WHERE id = NEW.id;
 	 END`,
+	// Felles liste over box set fra CLZ-importene (feltet Box Set), så andre brukere får forslag uten at den som importerte
+	// har lagret settene. key = navnet uten tegn og fyllord (navnKey i src/ruter/boxset-forslag.ts). films: JSON
+	// [{ t, y, imdb, tmdb, mt }] (tittel, år, IMDb-id, TMDB-id og type når filmen ble funnet i biblioteket til den som importerte).
+	`CREATE TABLE IF NOT EXISTS boxset_katalog (
+	   key        TEXT PRIMARY KEY,
+	   name       TEXT NOT NULL,
+	   label      TEXT,
+	   format     TEXT NOT NULL,
+	   films      TEXT NOT NULL,
+	   owner      TEXT NOT NULL,
+	   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+	 )`,
+	// Svar på box set-forslag per bibliotek: 'nei' (ikke spør igjen) eller 'ja' (lagt inn)
+	`CREATE TABLE IF NOT EXISTS boxset_svar (
+	   owner      TEXT NOT NULL,
+	   key        TEXT NOT NULL,
+	   svar       TEXT NOT NULL CHECK (svar IN ('ja', 'nei')),
+	   created_at TEXT NOT NULL DEFAULT (datetime('now')),
+	   PRIMARY KEY (owner, key)
+	 )`,
 ]
 
 export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4, ENDRING_5, ENDRING_6, ENDRING_7]

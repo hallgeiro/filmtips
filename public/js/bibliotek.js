@@ -698,6 +698,7 @@ async function loadLibrary(reset) {
 	$('#lib-add').classList.toggle('hidden', !canEditLib());
 	$('#lib-tools').classList.toggle('hidden', !canEditLib()); // kryssjekk og fyll inn gjelder ditt eget bibliotek
 	if (typeof utlanVis === 'function') utlanVis(); // «Utlånt» gjelder bare ditt eget bibliotek (punkt 420)
+	if (typeof visBsfKort === 'function') visBsfKort(); // box set-forslag ett om gangen (punkt 435)
 	if (reset) loadOwners().catch(() => {}); // oppdaterer antallene i menyen
 	if (reset) {
 		lib.offset = 0;
