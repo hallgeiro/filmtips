@@ -169,7 +169,7 @@ describe('henting fra butikk om natten (forslag 5)', () => {
 			if (url.hostname === 'cdn.shopify.com') return new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/jpeg' } })
 			return real(input, init)
 		})
-		const r = await nattButikk(env as any)
+		const r = await nattButikk(env as any, 80, 480_000, 0)
 		vi.restoreAllMocks()
 		expect(r.editions).toBe(2)
 		const a = await DB.prepare(`SELECT description, region FROM library_editions WHERE id = ?`).bind(ok.data.id).first<any>()

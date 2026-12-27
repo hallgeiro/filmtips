@@ -98,7 +98,7 @@ export function arrowSok(html: string, origin = 'https://www.arrowfilms.com'): P
 
 type Rad = { id: number; edition: string; title: string; format: string; note: string | null; filmer: string }
 
-export async function labelLenker(env: Bindings, maksSok = 30): Promise<Record<string, { lagt: number; usikre: number }>> {
+export async function labelLenker(env: Bindings, maksSok = 30, pauseMs = 1000): Promise<Record<string, { lagt: number; usikre: number }>> {
 	const ut: Record<string, { lagt: number; usikre: number }> = {}
 	for (const b of LABEL_BUTIKKER) {
 		const host = new URL(b.origin).hostname.replace(/^www\./, '')
@@ -130,6 +130,7 @@ export async function labelLenker(env: Bindings, maksSok = 30): Promise<Record<s
 			let kilde = liste
 			if (b.type === 'arrow') {
 				if (prøvd++ >= maksSok) break
+				if (prøvd > 1 && pauseMs) await new Promise((r) => setTimeout(r, pauseMs))
 				try {
 					kilde = arrowSok(await (await hent(`${b.origin}/search/?q=${encodeURIComponent(hoved(navn) || navn)}`)).text(), b.origin)
 				} catch {
