@@ -970,7 +970,9 @@ app.post('/api/library/:id/to-boxset', async (c) => {
 // Før måtte eieren trykke «Hent fra butikkene» og la siden stå åpen. Nå henter nattjobben (etter sikkerhetskopien) tekst og
 // bilder for utgaver med butikklenke som ikke er prøvd ennå (description er tom), noen om gangen. En side som ikke kan leses,
 // merkes som prøvd («–»), slik som før.
-export async function nattButikk(env: Bindings, max = 40, budsjettMs = 240_000) {
+// Grenser (punkt 444): 80 utgaver og 8 minutter per natt, med 1 sekund pause mellom hver utgave så butikkene ikke får mange
+// kall på kort tid. Nattjobben er en daglig cron og har 15 minutter CPU og 10 000 underforespørsler hos Cloudflare.
+export async function nattButikk(env: Bindings, max = 80, budsjettMs = 480_000, pauseMs = 1000) {
 	const c = { env } as unknown as Ctx
 	const start = Date.now()
 	// Labelens egen nettside går foran blu-ray.com (punkt 440): legg inn lenker for utgaver som ikke er hentet ennå
@@ -982,6 +984,7 @@ export async function nattButikk(env: Bindings, max = 40, budsjettMs = 240_000) 
 		if (done >= max || Date.now() - start > budsjettMs) break
 		const link = storeLinkIn(e.note)
 		if (!link) continue
+		if (done && pauseMs) await new Promise((r) => setTimeout(r, pauseMs))
 		done++
 		try {
 			const have = [...new Set((await listImages(c, e.id)).map((i) => i.kind))]
