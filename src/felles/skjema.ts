@@ -263,7 +263,7 @@ const ENDRING_7 = [
 	 )`,
 ]
 
-// Endring 8 (punkt 440, eieren 2026-12-27: «Slå sammen i tagger etter samme regler som vi slo sammen labels tidligere»,
+// Endring 8 (punkt 441, eieren 2026-12-27: «Slå sammen i tagger etter samme regler som vi slo sammen labels tidligere»,
 // og valgte «Radiance og Fun City» på kortet). Labelene er nå tagger (src/felles/alletagger.ts), så de gamle taggene med
 // et annet navn på samme label gis labelens felles navn: «Radiance» (268 filmer) → «Radiance Films» og «Fun City» (3) →
 // «Fun City Editions». De andre taggene som er labels, hadde riktig navn. Bare film_tags; ingen regler i genre_rules

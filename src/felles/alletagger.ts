@@ -1,4 +1,4 @@
-// Labels som tagger (punkt 440, eieren 2026-12-27: «Alle Labels må legges inn under tags også»).
+// Labels som tagger (punkt 441, eieren 2026-12-27: «Alle Labels må legges inn under tags også»).
 // Labelen på en film (library.distributor), på utgavene (library_editions.label) og på box set filmen er med i
 // (edition_films) regnes som tagger. De lagres ikke i film_tags, men leses fra labelfeltene hver gang, så taggen
 // følger labelen når den endres eller fjernes. Flere utgivere («A / B») blir to tagger. Som andre tagger gjelder de for

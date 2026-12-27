@@ -1,4 +1,4 @@
-// Labels som tagger (punkt 440): labelen på filmen, på utgavene og på box set regnes som tagger uten å lagres i film_tags.
+// Labels som tagger (punkt 441): labelen på filmen, på utgavene og på box set regnes som tagger uten å lagres i film_tags.
 import { beforeAll, describe, expect, it } from 'vitest'
 import { api, DB, lagSkjema, loggInn } from './hjelp'
 import { cleanTags } from '../src/ruter/tagger'

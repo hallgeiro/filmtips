@@ -14,7 +14,7 @@ export const MAX_TAG_LEN = 40
 
 const kindOf = (v: string) => (v === 'tv' ? 'tv' : v === 'movie' ? 'movie' : null)
 
-// Taggene til én film: tags = alle (lagrede først, så labelene), labels = de som kommer fra labelfeltene (punkt 440)
+// Taggene til én film: tags = alle (lagrede først, så labelene), labels = de som kommer fra labelfeltene (punkt 441)
 async function taggerTil(db: D1Database, kind: 'movie' | 'tv', id: number): Promise<{ tags: string[]; labels: string[] }> {
 	const [lagret, fraLabel] = await db.batch<{ tag: string }>([
 		db.prepare(`SELECT tag FROM film_tags WHERE media_type = ? AND tmdb_id = ? ORDER BY added_at, tag`).bind(kind, id),
@@ -28,7 +28,7 @@ async function taggerTil(db: D1Database, kind: 'movie' | 'tv', id: number): Prom
 }
 
 // Taggene som «A | B»: tomme, for lange og like navn (uansett stor/liten bokstav) tas bort. En tagg som er en variant av
-// en label, får labelens felles navn («Radiance» → «Radiance Films», punkt 440, samme regler som labelene i punkt 432).
+// en label, får labelens felles navn («Radiance» → «Radiance Films», punkt 441, samme regler som labelene i punkt 432).
 export function cleanTags(list: unknown): string[] | null {
 	if (!Array.isArray(list)) return null
 	const out: string[] = []
@@ -40,7 +40,7 @@ export function cleanTags(list: unknown): string[] | null {
 	return out.slice(0, MAX_TAGS)
 }
 
-// Alle taggene i appen med antall filmer, også labelene (punkt 440)
+// Alle taggene i appen med antall filmer, også labelene (punkt 441)
 app.get('/api/tags', async (c) => {
 	const { results } = await c.env.DB.prepare(`SELECT tag AS name, COUNT(*) AS n FROM ${ALLE_TAGGER} GROUP BY tag ORDER BY n DESC, tag`).all<{ name: string; n: number }>()
 	return c.json({ tags: results })
@@ -66,7 +66,7 @@ app.put('/api/tags/:kind/:id', async (c) => {
 	if (!tags) return c.json({ error: 'Taggene mangler' }, 400)
 	// Samme tagg som finnes fra før med annen stor/liten bokstav, skrives som den som finnes
 	const { results: known } = await c.env.DB.prepare(`SELECT DISTINCT tag FROM ${ALLE_TAGGER}`).all<{ tag: string }>()
-	// Labelene til filmen er tagger av seg selv (punkt 440) og lagres ikke i film_tags. De kan ikke fjernes her, og en
+	// Labelene til filmen er tagger av seg selv (punkt 441) og lagres ikke i film_tags. De kan ikke fjernes her, og en
 	// lagret tagg med samme navn som en av labelene (f.eks. Criterion fra sjangerregelen) blir stående.
 	const { labels } = await taggerTil(c.env.DB, kind, id)
 	const erLabel = (t: string) => labels.some((l) => l.toLowerCase() === t.toLowerCase())

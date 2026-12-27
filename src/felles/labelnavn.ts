@@ -33,7 +33,7 @@ export const LABEL_GRUPPER: Record<string, string[]> = {
 	'Eureka Entertainment': ['Eureka', 'Eureka Video'],
 	'Second Sight Films': ['Second Sight'],
 	'Warner Archive': ['Warner Archive Collection'],
-	// Punkt 440 (eieren 2026-12-27): taggen «Fun City» er samme label
+	// Punkt 441 (eieren 2026-12-27): taggen «Fun City» er samme label
 	'Fun City Editions': ['Fun City'],
 }
 

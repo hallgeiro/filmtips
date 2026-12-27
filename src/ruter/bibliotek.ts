@@ -121,7 +121,7 @@ async function libQuery(c: Context<{ Bindings: Bindings }>, folders = false) {
 		where.push(g.sql)
 		args.push(...g.args)
 	}
-	// Tagg (punkt 254): filmer med taggen i film_tags eller labelen (punkt 440)
+	// Tagg (punkt 254): filmer med taggen i film_tags eller labelen (punkt 441)
 	const tag = (c.req.query('tag') ?? '').trim()
 	if (tag) (where.push(harTagg('library.media_type', 'library.tmdb_id')), args.push(tag))
 	// Originalspråk (punkt 219): ISO 639-1 fra film_info («Hent filminfo»)
