@@ -230,7 +230,19 @@ const ENDRING_6 = [
 	`UPDATE buy_wishes SET label = 'Warner Bros.' WHERE label = 'Warner Bros. Pictures / Warner Home Video'`,
 ]
 
-export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4, ENDRING_5, ENDRING_6]
+// Endring 7 (punkt 435, CLZ-eksporten 2026-12-27): originaltittel fra CLZ (Original Title, f.eks. «Classe tous risques»),
+// så søket finner filmen også på den. Ny kolonne, tom for alle rader; fylles ved neste CLZ-import. Søkenøkkelen
+// (search_key) tar den med, og triggeren nullstiller nøkkelen også når originaltittelen endres. Rører ingen andre data.
+const ENDRING_7 = [
+	`ALTER TABLE library ADD COLUMN original_title TEXT`,
+	`DROP TRIGGER IF EXISTS library_key_reset`,
+	`CREATE TRIGGER IF NOT EXISTS library_key_reset AFTER UPDATE OF title, tmdb_title, director, original_title ON library
+	 BEGIN
+	   UPDATE library SET search_key = NULL WHERE id = NEW.id;
+	 END`,
+]
+
+export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4, ENDRING_5, ENDRING_6, ENDRING_7]
 
 // Én rad som sier hvilket nummer databasen er kommet til
 const VERSJONSTABELL = 'CREATE TABLE IF NOT EXISTS schema_version (id INTEGER PRIMARY KEY CHECK (id = 1), nr INTEGER NOT NULL)'

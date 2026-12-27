@@ -1,7 +1,7 @@
 import type { Bindings } from '../felles/typer'
 import { Hono } from 'hono'
 import { canEditItems, getList, insertListItems, listFields, MAX_LIST_ITEMS, touchList } from '../felles/lister'
-import { matchTitle } from '../felles/matching'
+import { imdbMatch, matchTitle } from '../felles/matching'
 import { unwantStmt, yearOf } from '../felles/sett'
 import { actAs } from '../felles/tilgang'
 import { POSTER_RE, shownTitle, tmdb } from '../felles/tmdb'
@@ -41,21 +41,8 @@ app.post('/api/import/imdb/match', async (c) => {
 			const imdb = /^tt\d{6,10}$/i.test(String(it?.imdb ?? '')) ? String(it.imdb).toLowerCase() : ''
 			const tv = it?.tv === true
 			if (imdb) {
-				const f = await tmdb(c, `/find/${imdb}`, { external_source: 'imdb_id', language: 'en-US' }, 86400).catch(() => null)
-				const movie = f?.movie_results?.[0]
-				const show = f?.tv_results?.[0]
-				const pick = tv ? (show ? { r: show, t: 'tv' as const } : movie ? { r: movie, t: 'movie' as const } : null) : movie ? { r: movie, t: 'movie' as const } : show ? { r: show, t: 'tv' as const } : null
-				if (pick) {
-					const tmdbYear = String((pick.t === 'tv' ? pick.r.first_air_date : pick.r.release_date) ?? '').slice(0, 4)
-					return {
-						tmdb_id: pick.r.id,
-						media_type: pick.t,
-						title: shownTitle(pick.r, pick.t) || name,
-						year: year ? String(year) : tmdbYear || null,
-						poster_path: pick.r.poster_path ?? null,
-						match: 'exact',
-					}
-				}
+				const m = await imdbMatch(c, imdb, tv)
+				if (m) return { tmdb_id: m.tmdb_id, media_type: m.media_type, title: m.tmdb_title || name, year: year ? String(year) : m.year, poster_path: m.poster_path, match: 'exact' }
 			}
 			if (!name || it?.episode === true) return { match: 'none' }
 			const m = await matchTitle(c, name, year, false, !tv)

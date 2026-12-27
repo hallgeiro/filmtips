@@ -372,25 +372,50 @@ function parseCSV(text) {
 const FORMAT_MAP = { 'blu-ray disc': 'Blu-ray', '4k uhd': '4K UHD', dvd: 'DVD' };
 const normFormat = (f) => FORMAT_MAP[f.trim().toLowerCase()] || (/^files?\b/i.test(f.trim()) ? 'Digital' : f.trim());
 
+// Punkt 435: flere felt fra CLZ (eksporten 2026-12-27): strekkode, IMDb-lenke, label fra Title Extension og Tags,
+// originaltittel og utgavedetaljer. Feltene er valgfrie; en eldre eksport med bare de gamle feltene virker som før.
 function groupClz(rows) {
 	const head = rows[0].map((h) => h.trim());
 	const col = (n) => head.indexOf(n);
-	const c = { t: col('Title'), y: col('Release Date'), g: col('Genres'), r: col('Runtime'), d: col('Director'), f: col('Format'), s: col('Distributor'), a: col('Added Date') };
+	const c = {
+		t: col('Title'), y: col('Release Date'), g: col('Genres'), r: col('Runtime'), d: col('Director'), f: col('Format'), s: col('Distributor'), a: col('Added Date'),
+		bc: col('Barcode'), im: col('IMDb Url'), tv: col('Is TV Series'), te: col('Title Extension'), tg: col('Tags'), ot: col('Original Title'),
+		ed: col('Edition'), pk: col('Packaging'), nd: col('Nr Discs'), er: col('Edition Release Date'), ex: col('Extras'), bs: col('Box Set'),
+	};
 	if (c.t < 0 || c.f < 0) throw new Error('Fant ikke kolonnene Title og Format. Er dette en CLZ-eksport?');
+	const v = (r, i) => (i < 0 ? '' : (r[i] ?? '').trim());
 	const map = new Map();
+	const boxes = new Map();
 	for (const r of rows.slice(1)) {
-		const title = (r[c.t] ?? '').trim();
+		const title = v(r, c.t);
 		if (!title) continue;
-		const year = Number(((r[c.y] ?? '').match(/\d{4}/) || [0])[0]) || 0;
+		const year = Number((v(r, c.y).match(/\d{4}/) || [0])[0]) || 0;
 		const key = `${title}\u0000${year}`;
-		const item = map.get(key) || { title, year, formats: new Set(), genres: r[c.g], runtime: r[c.r], director: r[c.d], dist: new Set(), added_date: r[c.a] };
-		for (const f of (r[c.f] ?? '').split('|')) if (f.trim()) item.formats.add(normFormat(f));
-		if ((r[c.s] ?? '').trim()) item.dist.add(r[c.s].trim());
+		const item = map.get(key) || {
+			title, year, formats: new Set(), genres: r[c.g], runtime: r[c.r], director: r[c.d], dist: new Set(), added_date: r[c.a],
+			barcode: '', imdb: '', tv: false, title_ext: '', tags: '', original_title: '', edition: '', packaging: '', discs: '', released: '', extras: '',
+		};
+		const fmts = v(r, c.f).split('|').map((f) => f.trim()).filter(Boolean);
+		for (const f of fmts) item.formats.add(normFormat(f));
+		if (v(r, c.s)) item.dist.add(v(r, c.s));
+		for (const [k, i] of [['barcode', c.bc], ['imdb', c.im], ['title_ext', c.te], ['tags', c.tg], ['original_title', c.ot], ['edition', c.ed], ['packaging', c.pk], ['discs', c.nd], ['released', c.er], ['extras', c.ex]])
+			if (!item[k] && v(r, i)) item[k] = v(r, i);
+		if (v(r, c.tv) === '1') item.tv = true;
 		map.set(key, item);
+		const bs = v(r, c.bs);
+		if (bs) {
+			const b = boxes.get(bs) || { name: bs, formats: new Set(), distributor: '', title_ext: '', tags: '', films: [] };
+			for (const f of fmts) b.formats.add(normFormat(f));
+			for (const [k, i] of [['distributor', c.s], ['title_ext', c.te], ['tags', c.tg]]) if (!b[k] && v(r, i)) b[k] = v(r, i);
+			if (!b.films.some((f) => f.title === title && f.year === year)) b.films.push({ title, year, imdb: v(r, c.im) });
+			boxes.set(bs, b);
+		}
 	}
-	return [...map.values()]
+	const items = [...map.values()]
 		.filter((i) => i.formats.size)
-		.map((i) => ({ title: i.title, year: i.year, formats: [...i.formats].sort().join('|'), genres: i.genres, runtime: i.runtime, director: i.director, distributor: [...i.dist].join(' / '), added_date: i.added_date }));
+		.map(({ formats, dist, ...i }) => ({ ...i, formats: [...formats].sort().join('|'), distributor: [...dist].join(' / ') }));
+	const sets = [...boxes.values()].map((b) => ({ ...b, format: [...b.formats].join('|'), formats: undefined }));
+	return { items, sets };
 }
 
 $('#import-clz').addEventListener('click', () => $('#clz-file').click());
@@ -400,9 +425,10 @@ $('#clz-file').addEventListener('change', async (e) => {
 	if (!file) return;
 	const status = $('#import-status');
 	try {
-		const items = groupClz(parseCSV((await file.text()).replace(/^﻿/, '')));
+		const { items, sets } = groupClz(parseCSV((await file.text()).replace(/^﻿/, '')));
 		if (!confirm(`Importere ${items.length} filmer fra ${file.name}? Dette tar noen minutter. Ikke lukk siden underveis.`)) return;
-		const tot = { exact: 0, fuzzy: 0, none: 0, skipped: 0 };
+		const tot = { exact: 0, fuzzy: 0, none: 0, skipped: 0, detaljer: 0 };
+		const ulik = [];
 		for (let i = 0; i < items.length; i += 8) {
 			status.textContent = `Importerer ${Math.min(i + 8, items.length)} / ${items.length}…`;
 			const batch = items.slice(i, i + 8);
@@ -412,11 +438,25 @@ $('#clz-file').addEventListener('change', async (e) => {
 			} catch {
 				res = await api('/api/admin/library/import', { method: 'POST', body: JSON.stringify({ items: batch }) }); // ett nytt forsøk
 			}
-			for (const k of Object.keys(tot)) tot[k] += res[k];
+			for (const k of Object.keys(tot)) tot[k] += res[k] || 0;
+			ulik.push(...(res.ulik || []));
+		}
+		// Box set i filen (punkt 435): forslag som brukeren godkjenner i boxset-forslag.js
+		let forslag = [];
+		for (let i = 0; i < sets.length; i += 40) {
+			status.textContent = `Ser etter box set ${Math.min(i + 40, sets.length)} / ${sets.length}…`;
+			const r = await api('/api/library/boxset-forslag/clz', { method: 'POST', body: JSON.stringify({ sets: sets.slice(i, i + 40) }) }).catch(() => ({ forslag: [] }));
+			forslag = forslag.concat(r.forslag || []);
 		}
 		status.textContent = '';
-		alert(`Ferdig: ${items.length} filmer.\nMatchet: ${tot.exact}\nUsikre treff: ${tot.fuzzy}\nIkke funnet i TMDB: ${tot.none}\nAllerede matchet (hoppet over): ${tot.skipped}`);
+		alert(
+			`Ferdig: ${items.length} filmer.\nMatchet: ${tot.exact}\nUsikre treff: ${tot.fuzzy}\nIkke funnet i TMDB: ${tot.none}\nAllerede matchet (hoppet over): ${tot.skipped}` +
+				(tot.detaljer ? `\nUtgaver med nye detaljer: ${tot.detaljer}` : '') +
+				(forslag.length ? `\n\nFant ${forslag.length} box set i filen som ikke er lagt inn. De vises nå, så du kan velge.` : '') +
+				(ulik.length ? `\n\n${ulik.length} filmer har ulik IMDb-id i CLZ og Filmtip. Listen vises nå.` : ''),
+		);
 		if (!$('#tab-library').classList.contains('hidden')) loadLibrary(true);
+		if (forslag.length || ulik.length) visBoxsetForslag(forslag, { ulik, kilde: 'clz' });
 	} catch (err) {
 		status.textContent = '';
 		alert('Import feilet: ' + err.message);

@@ -467,6 +467,7 @@
 						<button id="import-letterboxd" class="rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-slate-700">Letterboxd-liste…</button>
 						<button id="import-imdb" class="rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-slate-700">IMDb-CSV…</button>
 						<button id="import-shop" class="rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-slate-700">Utgave fra butikklenke…</button>
+						<button id="import-boxset" class="rounded-lg px-3 py-2 text-left text-slate-200 hover:bg-slate-700">Box set-forslag…</button>
 					</div>
 				</details>
 				<input id="restore-file" type="file" accept=".json,application/json" class="hidden" />
@@ -533,6 +534,19 @@
 			</div>
 			<p id="shop-status" class="text-sm text-slate-400"></p>
 			<div id="shop-form" class="hidden space-y-3 border-t border-slate-700 pt-3"></div>
+		</div>
+	</div>
+
+	<!-- Box set-forslag (punkt 435): fra CLZ-filen og fra box set i andre biblioteker, brukeren godkjenner hvert sett -->
+	<div id="bsf-modal" class="hidden fixed inset-0 z-30 bg-black/70 flex items-end sm:items-center justify-center">
+		<div class="bg-slate-800 w-full sm:max-w-xl max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-5 space-y-3">
+			<div class="flex items-center justify-between">
+				<h2 class="text-lg font-bold">Box set-forslag</h2>
+				<button id="bsf-close" class="knapp-ik text-slate-400 hover:text-white" aria-label="Lukk"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#x"></use></svg></button>
+			</div>
+			<div id="bsf-list" class="space-y-2"></div>
+			<p id="bsf-status" class="text-sm text-slate-400"></p>
+			<button id="bsf-save" type="button" class="w-full rounded-lg bg-emerald-600 py-3 font-semibold hover:bg-emerald-500 disabled:opacity-50" disabled>Lagre valgte</button>
 		</div>
 	</div>
 
@@ -670,6 +684,7 @@
 	<script src="/js/kjopeonsker.js"></script>
 	<script src="/js/utlan.js"></script>
 	<script src="/js/boxset.js"></script>
+	<script src="/js/boxset-forslag.js"></script>
 	<script src="/js/sjangre.js"></script>
 	<script src="/js/filmkveld.js"></script>
 	<script src="/js/personside.js"></script>
