@@ -324,6 +324,7 @@ async function start() {
 	$('#app').classList.remove('hidden');
 	if (kan('library')) await loadOwners().catch(() => {});
 	setTab('search');
+	visNytt(); // nyhetene siden sist (punkt 510), public/js/nytt.js
 }
 
 // Bibliotekene som finnes. Valget huskes i nettleseren; ellers ditt eget hvis det har filmer, ellers det største.

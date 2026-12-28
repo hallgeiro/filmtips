@@ -4,6 +4,8 @@ Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) ka
 
 ## Start her neste sesjon: Oppsummering 2026-12-28 kveld (eieren tar kveld)
 
+**«Nytt i Filmtip» (punkt 510, 2026-12-28 kveld, egen tråd):** etter en ny versjon viser appen én gang en kort melding med nyhetene siden sist (fast liste i `public/js/nytt.js`, huskes på enheten, ingen D1-endring). Admin-nyheter bare for admin. Alt igjen under «Nytt i Filmtip» i profilmenyen. **Husk:** legg til et punkt i `NYTT` når noe synlig for brukerne er nytt. Ikke testet på iPhone. Samme kan lages i Samler.
+
 **Nattrapport i Admin (punkt 508, 2026-12-28 kveld, egen tråd):** knappen «Nattrapport» i admin-linjen viser hva nattjobbene gjorde de siste 14 nettene, grønt eller rødt. Lagres i R2 (`filmtips-backup/rapport/`), ingen D1-endring. Første ekte rapport kommer natten etter publisering; sjekk den 29.12 eller 30.12. Samme knapp lages i Samler. Ikke testet mot ekte R2 eller på iPhone.
 
 **«Legg til tagg» på iPhone (punkt 507, 2026-12-28 kveld, egen tråd):** velgeren åpnet seg langt nede i filmvinduet, under medvirkende og omtale, så det så ut som ingenting skjedde. Nå ruller vinduet ned til velgeren (tagger og sjangre). Ingen D1-endring. Ikke testet på iPhone.
