@@ -33,6 +33,8 @@ Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) ka
 
 ### Detaljer fra 2026-12-28 (fra trådene i dag)
 
+**«Ting å prøve» i Admin (punkt 509, 2026-12-28 kveld, egen tråd):** knappen i admin-linjen viser nyhetene som ikke er bekreftet (28 ting, også nattrapporten), med «Virker», «Feil» (med merknad) og «Angre». **D1-endring 14, ny tabell `prove_svar`** (eieren sa «Ja, ny tabell i D1» på kort). Svarene leses med `SELECT * FROM prove_svar`. **Fra nå:** ny ting som ikke er bekreftet, legges øverst i `src/data/ting-a-prove.ts` i samme pull request. Testet med Vitest og nettlesertesten; ikke sett av eieren.
+
 **Varsel når sikkerhetskopien svikter (punkt 504, 2026-12-28, tråden om gjenoppretting):** hver morgen kl. 07.29 sjekkes Filmtips nattkopi i R2 og statusen fra Droplet-en (begge appene og ledig plass). Er noe galt, får Hallgeir ett varsel i bjella og på telefonen. Ingen D1-endring. Krever at Droplet-blokken er limt inn (ny rute `/kopi-status` i proxyen) og at `UPC_PROXY_KEY` er satt i Filmtip. Ikke testet mot den ekte Droplet-en.
 
 **Semi-offisiell utgave og «Har alle» (punkt 501, 2026-12-28, sesongtråden):** **D1-endring 12, ny kolonne `library_editions.semi`** (live, PR #483). Avkrysning i utgaveskjemaet, merket «Semi-offisiell» på kortet og «semi» i sesongraden. Serier uten registrerte sesonger får knappen «Har alle». Justified (6 sesonger) er lagt inn hos Odd Harald. Fargo (rad 9373) er lagt inn hos Hallgeir med sesong 1–3 på Blu-ray, semi-offisielle fra Kina (utgave 4541–4543). Sesong 4 er usikker og ikke lagt inn. Ikke testet live.
@@ -122,6 +124,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 
 ## Regler som gjelder hele tiden
 
+- **«Ting å prøve» (punkt 509):** alt nytt som eieren ikke har bekreftet, legges øverst i `src/data/ting-a-prove.ts` i samme pull request. Les svarene (`SELECT * FROM prove_svar`) ved start av en økt: «feil» er oppgaver, «virker» betyr bekreftet live.
 - Arbeid på en gren, aldri rett på `main`. Pull request mot `main`. Fra 2026-12-15 slår Claude sammen selv (`gh api -X PUT …/pulls/<n>/merge`) når «Tester» er grønn og pull requesten ikke endrer D1. Claude spør «Skal jeg slå sammen?» og venter på ja når D1 endres, eller når det har vært diskusjon eller usikkerhet rundt løsningen. Aldri push til `main`. Sjekk `gh api repos/hallgeiro/filmtips/pulls/<n> --jq .merged` før hver ny push.
 - Databaseendringer (D1) legges i `src/felles/skjema.ts`; Workeren kjører dem etter publisering (punkt 403). Spør alltid før en slik pull request slås sammen.
 - Hemmeligheter settes bare i Cloudflare (Runtime), aldri i koden. Repoet er offentlig.

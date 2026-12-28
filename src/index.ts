@@ -39,6 +39,7 @@ import utgaver from './ruter/utgaver'
 import kjopeonsker from './ruter/kjopeonsker'
 import utlan from './ruter/utlan'
 import feil from './ruter/feil'
+import tingAProve from './ruter/ting-a-prove'
 import varsler from './ruter/varsler'
 import push from './ruter/push'
 import { nattjobb } from './felles/natt'
@@ -108,6 +109,7 @@ app.route('/', push)
 app.route('/', utlan)
 app.route('/', feil)
 app.route('/', nattrapport)
+app.route('/', tingAProve)
 
 app.notFound((c) => (c.req.path.startsWith('/api/') ? c.json({ error: 'Ikke funnet' }, 404) : c.env.ASSETS.fetch(c.req.raw)))
 

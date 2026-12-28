@@ -398,3 +398,13 @@ html.lys .utlant-over { color: #b91c1c; }
 
 /* Punkt 430: pilene i nedtrekksmenyene (f.eks. ⌃⌄ ved «Mitt bibliotek») tegnes av iOS og var nesten svarte i mørkt utseende */
 html:not(.lys) select { color-scheme: dark; }
+
+/* «Ting å prøve» i Admin (punkt 509) */
+.prove-antall { display: inline-block; min-width: 18px; height: 18px; margin-left: 2px; padding: 0 5px; border-radius: 9999px; background: #e11d48; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+.prove-antall.hidden { display: none; }
+.prove-boks { margin-top: 0.5rem; padding: 0.75rem; border-radius: 0.75rem; border: 1px solid rgb(51 65 85); }
+.prove-rad { padding-bottom: 0.75rem; border-bottom: 1px solid rgb(51 65 85 / 0.6); }
+.prove-rad:last-child { border-bottom: 0; padding-bottom: 0; }
+.prove-merke { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
+.prove-ok { background: rgb(16 185 129 / 0.18); color: #10b981; }
+.prove-feil { background: rgb(225 29 72 / 0.18); color: #f43f5e; }
