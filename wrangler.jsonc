@@ -67,11 +67,14 @@
 	"vars": {
 		"USERS": "Hallgeir,Eirik,Daniel,Roy,Odd Harald,Egil",
 		// Initialer i 📀-merket som viser hvem som har filmen i biblioteket sitt
-		"INITIALS": "Hallgeir=HO,Eirik=ESO,Daniel=DGK,Roy=RR,Odd Harald=OHS,Egil=EM"
+		"INITIALS": "Hallgeir=HO,Eirik=ESO,Daniel=DGK,Roy=RR,Odd Harald=OHS,Egil=EM",
+		// Droplet-proxyen til Samler, for strekkodeoppslag i UPCitemdb med egen kvote (punkt 464). Nøkkelen er hemmelig.
+		"UPC_PROXY_URL": "https://discogs-proxy.samler.fun"
 	}
 
 	// Hemmeligheter (ikke her!):
 	//   APP_PASSWORD  – felles passord
 	//   TMDB_API_KEY  – TMDB API-nøkkel (v3) eller Read Access Token (v4)
+	//   UPC_PROXY_KEY – nøkkelen til Droplet-proxyen (samme som PROXY_KEY der), punkt 464
 	// Lokalt: .dev.vars  |  Produksjon: `npx wrangler secret put <NAVN>`
 }

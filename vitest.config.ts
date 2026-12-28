@@ -31,7 +31,7 @@ export default defineConfig({
 			wrangler: { configPath: './wrangler.jsonc' },
 			miniflare: {
 				// Falske hemmeligheter, bare for testene
-				bindings: { APP_PASSWORD: 'test-signeringsnokkel', ADMIN_PASSWORD: 'test-admin-passord', TMDB_API_KEY: 'test' },
+				bindings: { APP_PASSWORD: 'test-signeringsnokkel', ADMIN_PASSWORD: 'test-admin-passord', TMDB_API_KEY: 'test', UPC_PROXY_KEY: 'test-proxynokkel' },
 			},
 		}),
 	],
