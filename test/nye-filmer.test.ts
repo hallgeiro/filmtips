@@ -1,0 +1,71 @@
+// Filmer lagt inn i appen (2026-12-28): dato for «Lagt til», nordisk originaltittel og originaltittel å søke på,
+// og utfyllingen av originaltitler på filmene som finnes fra før
+import { env } from 'cloudflare:test'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { fyllOriginaltitler } from '../src/felles/originaltitler'
+import type { Bindings } from '../src/felles/typer'
+import { api, DB, lagSkjema, loggInn } from './hjelp'
+
+const FILMER: Record<string, any> = {
+	941859: { title: 'Let the River Flow', original_title: 'Ellos eatnu - La elva leve', original_language: 'se', release_date: '2023-09-01' },
+	15440: { title: 'Cold Prey II', original_title: 'Fritt vilt II', original_language: 'no', release_date: '2008-10-10' },
+	11: { title: 'Seven Samurai', original_title: '七人の侍', original_language: 'ja', release_date: '1954-04-26' },
+}
+let ho = ''
+beforeAll(async () => {
+	await lagSkjema()
+	ho = await loggInn('Hallgeir')
+})
+afterEach(() => vi.restoreAllMocks())
+function falskTmdb() {
+	vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any) => {
+		const url = new URL(typeof input === 'string' ? input : input.url)
+		const id = url.pathname.match(/\/movie\/(\d+)$/)?.[1] ?? ''
+		const f = FILMER[id]
+		const body = f ? { id: Number(id), ...f, credits: { crew: [] } } : { status_message: 'not found' }
+		return new Response(JSON.stringify(body), { status: f ? 200 : 404, headers: { 'content-type': 'application/json' } })
+	})
+}
+
+describe('legg til i biblioteket', () => {
+	it('får dagens dato, nordisk originaltittel som vist tittel og kan søkes på originaltittelen', async () => {
+		falskTmdb()
+		const r = await api('/api/admin/library/add', { cookie: ho, body: { tmdb_id: 941859, media_type: 'movie', formats: ['Blu-ray'] } })
+		expect(r.status).toBe(200)
+		const row = await DB.prepare(`SELECT tmdb_title, original_title, added_date FROM library WHERE tmdb_id = 941859`).first<any>()
+		expect(row.tmdb_title).toBe('Ellos eatnu - La elva leve')
+		expect(row.original_title).toBe('Ellos eatnu - La elva leve')
+		expect(row.added_date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+		const s = await api('/api/library?owner=Hallgeir&q=' + encodeURIComponent('La elva'), { cookie: ho })
+		expect(s.data.results.map((m: any) => m.tmdb_id)).toContain(941859)
+	})
+	it('ny film står øverst i «Lagt til (nyest)», også over filmer uten dato lagt inn før', async () => {
+		await DB.prepare(`INSERT INTO library (title, year, formats, owner, media_type, added_date) VALUES ('Gammel CLZ', 2000, 'DVD', 'Hallgeir', 'movie', 'Sep 30, 2022')`).run()
+		await DB.prepare(`INSERT INTO library (title, year, formats, owner, media_type) VALUES ('Uten dato', 2000, 'DVD', 'Hallgeir', 'movie')`).run()
+		falskTmdb()
+		await api('/api/admin/library/add', { cookie: ho, body: { tmdb_id: 15440, media_type: 'movie', formats: ['DVD'] } })
+		const r = await api('/api/library?owner=Hallgeir&sort=added_desc', { cookie: ho })
+		const t = r.data.results.map((m: any) => m.tmdb_title ?? m.title)
+		expect(t[0]).toBe('Fritt vilt II')
+		expect(t.indexOf('Uten dato')).toBeLessThan(t.indexOf('Gammel CLZ'))
+	})
+})
+
+describe('utfylling av originaltitler', () => {
+	it('fyller originaltittel, bytter vist tittel bare for nordiske filmer og ikke for rader rettet for hånd', async () => {
+		await DB.batch([
+			DB.prepare(`INSERT INTO library (title, tmdb_title, tmdb_id, year, formats, owner, media_type) VALUES ('Seven Samurai', 'Seven Samurai', 11, 1954, 'DVD', 'Roy', 'movie')`),
+			DB.prepare(`INSERT INTO library (title, tmdb_title, tmdb_id, year, formats, owner, media_type, manual) VALUES ('Cold Prey II', 'Cold Prey II', 15440, 2008, 'DVD', 'Roy', 'movie', 1)`),
+			DB.prepare(`INSERT INTO library (title, tmdb_title, tmdb_id, year, formats, owner, media_type) VALUES ('Borte', 'Borte', 999, 2008, 'DVD', 'Roy', 'movie')`),
+		])
+		await DB.prepare(`UPDATE library SET original_title = NULL WHERE owner = 'Roy'`).run()
+		falskTmdb()
+		const r = await fyllOriginaltitler(env as unknown as Bindings)
+		expect(r.titles).toBe(3)
+		const rows = Object.fromEntries((await DB.prepare(`SELECT tmdb_id, tmdb_title, original_title FROM library WHERE owner = 'Roy'`).all<any>()).results.map((x) => [x.tmdb_id, x]))
+		expect(rows[11]).toMatchObject({ tmdb_title: 'Seven Samurai', original_title: '七人の侍' })
+		expect(rows[15440]).toMatchObject({ tmdb_title: 'Cold Prey II', original_title: 'Fritt vilt II' })
+		expect(rows[999]).toMatchObject({ tmdb_title: 'Borte', original_title: '' })
+		expect((await fyllOriginaltitler(env as unknown as Bindings)).titles).toBe(0)
+	})
+})

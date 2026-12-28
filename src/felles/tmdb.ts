@@ -31,7 +31,8 @@ export const TMDB_GENRES: Record<number, string> = {
 
 // Norske, svenske og danske filmer og serier vises med originaltittelen, ikke den engelske (ønsket av eieren
 // 2026-12-11, punkt 163). Gjelder søk, personsider og alle lagrede titler (vis-laget og tabellen title_en).
-export const NORDIC = new Set(['no', 'nb', 'nn', 'sv', 'da'])
+// 'se' er nordsamisk (2026-12-28: «Ellos eatnu – La elva leve» viste den engelske tittelen)
+export const NORDIC = new Set(['no', 'nb', 'nn', 'sv', 'da', 'se'])
 export function shownTitle(r: any, type: 'movie' | 'tv'): string {
 	const orig = String((type === 'tv' ? r?.original_name : r?.original_title) ?? '').trim()
 	if (orig && NORDIC.has(String(r?.original_language ?? ''))) return orig
