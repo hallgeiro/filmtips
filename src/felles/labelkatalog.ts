@@ -12,6 +12,7 @@ import { ARROW } from './arrow-letterboxd'
 import { CRITERION_LETTERBOXD } from './criterion-letterboxd'
 import { BFI } from './bfi-letterboxd'
 import { INDICATOR } from './indicator-letterboxd'
+import { KINO_LORBER_4K } from './kino-lorber-letterboxd'
 import { EUREKA_CLASSICS, MASTERS_OF_CINEMA, MONTAGE_PICTURES } from './eureka-letterboxd'
 import type { Bindings } from './typer'
 import { filmtittel, formatAv, tittelNokkel } from './varsler'
@@ -254,6 +255,8 @@ export function medEurekaLister(
 export const indicatorListe = (): Utgivelse[] => INDICATOR.map(([t, y, nr]) => listeRad('indicator', 'Powerhouse Films', [t, y, nr, null]))
 // BFI fra eierens Letterboxd-liste (punkt 475)
 export const bfiListe = (): Utgivelse[] => BFI.map(([t, y, , f]) => ({ ...listeRad('bfi', 'BFI', [t, y, null, null]), format: f }))
+// Kino Lorber 4K fra eierens Letterboxd-liste (punkt 476)
+export const kinoLorberListe = (): Utgivelse[] => KINO_LORBER_4K.map(([t, y]) => ({ ...listeRad('kino', 'Kino Lorber', [t, y, null, null]), format: '4K UHD' }))
 export const arrowListe = (): Utgivelse[] => ARROW.map(([t, y, serie]) => listeRad('arrow', 'Arrow', [t, y, serie, null]))
 
 // Punkt 474 (eieren 2026-12-28: «ja lag oppslag mot rarewaves»): strekkodene til Arrow-filmene fra Rarewaves (Shopify).
@@ -347,6 +350,7 @@ export const KATALOGER: Kilde[] = [
 	{ id: 'arrow', navn: 'Arrow (Letterboxd-lister)', sider: () => null, les: () => [], etter: arrowListe, kodesok: arrowKoder },
 	{ id: 'indicator', navn: 'Indicator / Powerhouse Films (Letterboxd-liste)', sider: () => null, les: () => [], etter: indicatorListe },
 	{ id: 'bfi', navn: 'BFI (Letterboxd-liste)', sider: () => null, les: () => [], etter: bfiListe },
+	{ id: 'kino', navn: 'Kino Lorber 4K (Letterboxd-liste)', sider: () => null, les: () => [], etter: kinoLorberListe },
 	shopify('radiance', 'www.radiancefilms.co.uk', 'Radiance Films'),
 	// 88films.co.uk er bare en ramme rundt butikken på myshopify.com (sett 2026-12-28; kilden ga 0 rader før det)
 	shopify('88films', '88-films.myshopify.com', '88 Films'),
