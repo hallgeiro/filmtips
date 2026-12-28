@@ -189,6 +189,24 @@ await steg('søk i biblioteket viser bare filmene som passer', async () => {
 	ingenProblemer()
 })
 
+await steg('Tittel A–Å og Å–A har bokstaver som kan foldes sammen (2026-12-28)', async () => {
+	await trykk('[data-tab="library"]')
+	await til(`${libTekst}.includes('Testfilmen')`, 'Testfilmen')
+	const velgSort = (v) => ev(`(() => { const s = document.querySelector('#lib-sort'); s.value = '${v}'; s.dispatchEvent(new Event('change', { bubbles: true })) })()`)
+	const hoder = `[...document.querySelectorAll('#lib-list [data-gruppe]')].map((h) => h.dataset.gruppe).join(',')`
+	await velgSort('title')
+	await til(`${hoder} === 'K,T'`, 'bokstavene K og T')
+	await velgSort('title_desc')
+	await til(`${hoder} === 'T,K'`, 'bokstavene T og K i Å–A')
+	await trykk('#lib-list [data-gruppe="T"]')
+	await til(`document.querySelector('#lib-list [data-g="T"]').hidden && !document.querySelector('#lib-list [data-g="K"]').hidden`, 'T er foldet sammen')
+	await trykk('#lib-list [data-gruppe="T"]')
+	await til(`!document.querySelector('#lib-list [data-g="T"]').hidden`, 'T er åpen igjen')
+	await bilde('bibliotek-bokstaver')
+	await velgSort('title')
+	ingenProblemer()
+})
+
 await steg('en film kan lånes ut, får merket «Utlånt», står i listen og kommer tilbake (punkt 420)', async () => {
 	await trykk('[data-tab="library"]')
 	await til(`${libTekst}.includes('Testfilmen')`, 'Testfilmen')
