@@ -277,7 +277,12 @@ const ENDRING_8 = [
 	`UPDATE genre_rules SET tag = 'Fun City Editions' WHERE tag = 'Fun City'`,
 ]
 
-export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4, ENDRING_5, ENDRING_6, ENDRING_7, ENDRING_8]
+// Endring 9 (punkt 467, eieren 2026-12-28: «ok, da må vi lete etter så mange strekkoder som mulig hos labelene», svar på
+// forslaget om strekkoder i labelkatalogen med databaseendring). Ny kolonne i label_releases med strekkodene til varen
+// som JSON ({"5060974684519":"4K UHD"}); NULL = ikke sjekket ennå, '{}' = sjekket uten strekkode. Rører ingen andre data.
+const ENDRING_9 = ['ALTER TABLE label_releases ADD COLUMN barcodes TEXT']
+
+export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4, ENDRING_5, ENDRING_6, ENDRING_7, ENDRING_8, ENDRING_9]
 
 // Én rad som sier hvilket nummer databasen er kommet til
 const VERSJONSTABELL = 'CREATE TABLE IF NOT EXISTS schema_version (id INTEGER PRIMARY KEY CHECK (id = 1), nr INTEGER NOT NULL)'

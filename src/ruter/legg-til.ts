@@ -8,6 +8,7 @@ import { IMDB_RE, searchTmdb, shownTitle, tmdb } from '../felles/tmdb'
 import type { Hit } from '../felles/tmdb'
 import { removeEditionFormat } from './utgaver'
 import { SHOP_UA } from '../felles/butikk'
+import { finnStrekkode } from '../felles/labelkatalog'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -18,7 +19,7 @@ export const FORMATS = ['4K UHD', 'Blu-ray', 'DVD', 'Digital']
 export function cleanProductTitle(t: string): string {
 	return t
 		.replace(/[\[(][^\])]*(blu-?ray|dvd|4k|uhd|ultra hd|digital|edition|widescreen|steelbook|region|disc|\b(?:19|20)\d{2}\b)[^\])]*[\])]/gi, ' ')
-		.replace(/\b(blu-?ray|dvd|4k ultra hd|4k uhd|4k|uhd|ultra hd|steelbook|widescreen|collector'?s edition|special edition|combo pack|bluray)\b/gi, ' ')
+		.replace(/\b(blu-?ray|dvd|4k ultra hd|4k uhd|4k|uhd|ultra hd|steelbook|widescreen|collector'?s edition|special edition|limited edition|standard edition|combo pack|bluray)\b/gi, ' ')
 		.replace(/\s+[-–|:,+]+\s*$/, '')
 		.replace(/\s{2,}/g, ' ')
 		.trim()
@@ -59,7 +60,7 @@ async function knownBarcode(c: Ctx, codes: string[]): Promise<Known | null> {
 
 // Svaret fra én oppslagstjeneste: fant navnet, kjenner ikke koden, dagskvoten er brukt opp, eller feil/nede
 export type Kildestatus = 'funnet' | 'ukjent' | 'kvote' | 'feil'
-type Kilde = 'biblioteksentralen' | 'upcitemdb' | 'openproductsfacts'
+type Kilde = 'biblioteksentralen' | 'rarewaves' | 'upcitemdb' | 'openproductsfacts'
 type Produkt = { title: string | null; source: string | null; format: string | null; director: string | null; titles: string[]; status: Record<Kilde, Kildestatus> }
 
 // Biblioteksentralen (punkt 465, 2026-12-28): søket på bibliotekenes.no finner norske film- og musikkutgaver på
@@ -88,6 +89,15 @@ export function lesBiblioteksentralen(html: string, code: string): { title: stri
 		year: år > 1880 ? år : null,
 		format: /uhd|4k/.test(fmt) ? '4K UHD' : /blu/.test(fmt) ? 'Blu-ray' : /dvd/.test(fmt) ? 'DVD' : null,
 	}
+}
+
+// Rarewaves (punkt 466, 2026-12-28): stor britisk nettbutikk (Shopify) med utgavene fra Arrow, Radiance, BFI, Criterion
+// og mange andre. Søkeforslagene (`/search/suggest.json`) finner varen på strekkoden, og varens adresse begynner med
+// strekkoden («5027035031507-the-omega-man»), så vi godtar bare en vare med nøyaktig den koden. robots.txt tillater søk.
+export function lesRarewaves(data: any, code: string): { title: string; format: string | null } | null {
+	const p = ((data?.resources?.results?.products ?? []) as any[]).find((x) => typeof x?.handle === 'string' && x.handle.startsWith(`${code}-`))
+	if (!p || typeof p.title !== 'string' || !p.title.trim()) return null
+	return { title: p.title.trim(), format: formatFromTitle(`${p.title} ${p.type ?? ''} ${(p.tags ?? []).filter((t: unknown) => typeof t === 'string').join(' ')}`) }
 }
 
 // Titlene vi søker på i TMDB: «Ellos eatnu - La elva leve» gir også «La elva leve» og «Ellos eatnu»
@@ -125,7 +135,7 @@ async function upcFetch(env: Bindings, code: string, cf: RequestInitCfProperties
 }
 
 async function productTitle(env: Bindings, code: string): Promise<Produkt> {
-	const status: Record<Kilde, Kildestatus> = { biblioteksentralen: 'feil', upcitemdb: 'feil', openproductsfacts: 'feil' }
+	const status: Record<Kilde, Kildestatus> = { biblioteksentralen: 'feil', rarewaves: 'feil', upcitemdb: 'feil', openproductsfacts: 'feil' }
 	const tom = { format: null, director: null, titles: [] as string[] }
 	const cf = { cacheTtlByStatus: { '200-299': 2592000, '404': 86400, '400-599': 0 } }
 	try {
@@ -136,6 +146,14 @@ async function productTitle(env: Bindings, code: string): Promise<Produkt> {
 			status.biblioteksentralen = 'ukjent'
 		} else if (res.status === 404) status.biblioteksentralen = 'ukjent'
 		else if (res.status === 429) status.biblioteksentralen = 'kvote'
+	} catch {}
+	try {
+		const res = await fetch(`https://www.rarewaves.com/search/suggest.json?q=${code}&resources[type]=product&resources[limit]=5`, { headers: { accept: 'application/json', 'user-agent': SHOP_UA }, cf })
+		if (res.ok) {
+			const r = lesRarewaves(await res.json<any>(), code)
+			if (r) return { title: r.title, source: 'Rarewaves', format: r.format, director: null, titles: tittelvarianter(r.title), status: { ...status, rarewaves: 'funnet' } }
+			status.rarewaves = 'ukjent'
+		} else if (res.status === 429) status.rarewaves = 'kvote'
 	} catch {}
 	try {
 		const res = await upcFetch(env, code, cf)
@@ -164,7 +182,7 @@ async function productTitle(env: Bindings, code: string): Promise<Produkt> {
 // Merknaden når ingen tjeneste ga et navn: sier ærlig hva hver svarte (2026-12-28: «opptatt» ble vist også når
 // koden bare var ukjent hos Open Products Facts og UPCitemdb-kvoten var brukt opp av andre).
 export function ingenTreffMerknad(st: Record<Kilde, Kildestatus>): string {
-	const navn = { biblioteksentralen: 'Biblioteksentralen', upcitemdb: 'UPCitemdb', openproductsfacts: 'Open Products Facts' } as const
+	const navn = { biblioteksentralen: 'Biblioteksentralen', rarewaves: 'Rarewaves', upcitemdb: 'UPCitemdb', openproductsfacts: 'Open Products Facts' } as const
 	const deler = (Object.keys(navn) as (keyof typeof navn)[]).map((k) =>
 		st[k] === 'ukjent' ? `${navn[k]} kjenner den ikke` : st[k] === 'kvote' ? `${navn[k]} har brukt opp dagskvoten (den deles med andre nettsteder)` : `${navn[k]} svarte ikke`,
 	)
@@ -193,6 +211,40 @@ app.get('/api/admin/barcode/:code', async (c) => {
 	if (known) {
 		const hit = { id: known.tmdb_id, media_type: known.media_type === 'tv' ? 'tv' : 'movie', title: known.title, year: known.year ? String(known.year) : null, poster_path: known.poster_path }
 		return c.json({ code, own: null, known: hit, product_title: null, format_guess: known.format && FORMATS.includes(known.format) ? known.format : null, results: [hit] })
+	}
+
+	// Labelkatalogen (punkt 467): strekkodene fra labelenes nettbutikker
+	const lab = await finnStrekkode(c.env.DB, codes).catch(() => null)
+	if (lab) {
+		const titles = tittelvarianter(lab.title)
+		const results: Hit[] = []
+		const sett = new Set<string>()
+		try {
+			for (const t of titles) {
+				for (const h of await searchTmdb(c, t, 'movie')) {
+					if (!sett.has(`${h.media_type}:${h.id}`)) (sett.add(`${h.media_type}:${h.id}`), results.push(h))
+				}
+				if (results.length >= 8) break
+			}
+		} catch {}
+		// Året fra Criterion-listen skiller nyinnspillinger fra originalen
+		if (lab.year) {
+			const avstand = (h: Hit) => Math.abs((Number(h.year) || 9999) - lab.year!)
+			results.sort((a, b) => avstand(a) - avstand(b))
+		}
+		return c.json({
+			code,
+			own: null,
+			known: null,
+			product_title: lab.title,
+			source: lab.label,
+			label: lab.label,
+			clean_title: titles[0] ?? lab.title,
+			format_guess: lab.barcode_format,
+			director: lab.director,
+			results: results.slice(0, 8),
+			note: results.length ? null : 'TMDB fant ikke filmen. Søk på tittel under.',
+		})
 	}
 
 	const p = await productTitle(c.env, code)
