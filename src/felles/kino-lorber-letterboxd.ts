@@ -1,5 +1,5 @@
 // Kino Lorber fra eierens Letterboxd-lister: hovedlisten «Kino Lorber» (3233 filmer, to måneder gammel, «nær komplett»,
-// punkt 477) og «Kino Lorber 4K» (302 filmer) og to Blu-ray-lister, «All current Kino
+// punkt 477; Blu-ray og 4K, men ikke hvilket per film, så formatet settes ikke) og «Kino Lorber 4K» (302 filmer) og to Blu-ray-lister, «All current Kino
 // Lorber Blu-ray releases» (502 filmer, fire måneder gammel og tynn etter B) og «Kino Lorber Blu-ray releases» (321,
 // eldre utgivelser, også kortfilmer fra Buster Keaton-samlinger), punkt 476, eieren 2026-12-28: ja til senere
 // labellister. Felt: tittel, år, label, serie, box set, format. Står filmen bare i 4K-listen, er formatet 4K UHD; står den i
