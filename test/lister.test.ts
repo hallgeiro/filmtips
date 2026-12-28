@@ -1,5 +1,6 @@
 // Store lister: Letterboxd-import av IMDb Top 250 ble kuttet til 200 (punkt 217)
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { lesWikiLenke } from '../src/felles/wikipedia'
 import { api, lagSkjema, loggInn } from './hjelp'
 
 let daniel = ''
@@ -74,5 +75,56 @@ describe('Referanselister', () => {
 		const r = await api('/api/lists', { body: { username: 'Daniel', title: 'Uten kategori' }, cookie: daniel })
 		await api(`/api/lists/${r.data.id}`, { method: 'PATCH', body: { title: 'Uten kategori', locked: true, category: '  ' }, cookie: daniel })
 		expect((await api(`/api/lists/${r.data.id}`, { cookie: daniel })).data.list.category).toBe('Andre')
+	})
+})
+
+// «Om listen» (punkt 486): forklaring med kilde, og «Hent fra Wikipedia» i skjemaet
+describe('Om listen', () => {
+	afterEach(() => vi.restoreAllMocks())
+
+	it('lagrer forklaring og kilde, og en PATCH uten feltene rører dem ikke', async () => {
+		const r = await api('/api/lists', { body: { username: 'Daniel', title: 'Sight & Sound' }, cookie: daniel })
+		const id = r.data.id
+		const om = 'Kritikere stemmer hvert tiende år.\r\n\r\n\r\nSiste gang i 2022.'
+		expect((await api(`/api/lists/${id}`, { method: 'PATCH', body: { title: 'Sight & Sound', locked: true, about: om, about_url: 'https://en.wikipedia.org/wiki/Sight_and_Sound' }, cookie: daniel })).status).toBe(200)
+		let l = (await api(`/api/lists/${id}`, { cookie: daniel })).data.list
+		expect(l.about).toBe('Kritikere stemmer hvert tiende år.\n\nSiste gang i 2022.')
+		expect(l.about_url).toBe('https://en.wikipedia.org/wiki/Sight_and_Sound')
+		await api(`/api/lists/${id}`, { method: 'PATCH', body: { title: 'Sight & Sound 2022', locked: true }, cookie: daniel })
+		l = (await api(`/api/lists/${id}`, { cookie: daniel })).data.list
+		expect(l.title).toBe('Sight & Sound 2022')
+		expect(l.about).toContain('hvert tiende år')
+		// Tomme felt tømmer forklaringen; kilden må være en lenke
+		expect((await api(`/api/lists/${id}`, { method: 'PATCH', body: { title: 'x', about: 'y', about_url: 'ikke en lenke' }, cookie: daniel })).status).toBe(400)
+		await api(`/api/lists/${id}`, { method: 'PATCH', body: { title: 'x', about: '  ', about_url: '' }, cookie: daniel })
+		l = (await api(`/api/lists/${id}`, { cookie: daniel })).data.list
+		expect([l.about, l.about_url]).toEqual([null, null])
+	})
+
+	it('kjenner igjen Wikipedia-lenker', () => {
+		expect(lesWikiLenke('https://en.wikipedia.org/wiki/IMDb')).toEqual({ lang: 'en', title: 'IMDb' })
+		expect(lesWikiLenke('https://no.m.wikipedia.org/wiki/Sight_%26_Sound')).toEqual({ lang: 'no', title: 'Sight & Sound' })
+		expect(lesWikiLenke('https://nb.wikipedia.org/wiki/Film_noir')).toEqual({ lang: 'no', title: 'Film noir' })
+		expect(lesWikiLenke('http://en.wikipedia.org/wiki/IMDb')).toBeNull()
+		expect(lesWikiLenke('https://de.wikipedia.org/wiki/IMDb')).toBeNull()
+		expect(lesWikiLenke('https://en.wikipedia.org/wiki/Special:Random')).toBeNull()
+		expect(lesWikiLenke('https://example.com/wiki/IMDb')).toBeNull()
+	})
+
+	it('henter innledningen fra Wikipedia for eieren, og avviser andre', async () => {
+		const r = await api('/api/lists', { body: { username: 'Daniel', title: 'IMDb' }, cookie: daniel })
+		const real = globalThis.fetch
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+			const url = new URL(typeof input === 'string' ? input : input.url)
+			if (url.hostname === 'en.wikipedia.org')
+				return new Response(JSON.stringify({ query: { pages: [{ title: 'IMDb', extract: 'IMDb is an online database.' }] } }), { headers: { 'content-type': 'application/json' } })
+			return real(input, init)
+		})
+		const ok = await api(`/api/lists/${r.data.id}/wikipedia?url=${encodeURIComponent('https://en.wikipedia.org/wiki/IMDb')}`, { cookie: daniel })
+		expect(ok.status).toBe(200)
+		expect(ok.data).toMatchObject({ lang: 'en', title: 'IMDb', text: 'IMDb is an online database.', url: 'https://en.wikipedia.org/wiki/IMDb' })
+		expect((await api(`/api/lists/${r.data.id}/wikipedia?url=${encodeURIComponent('https://example.com')}`, { cookie: daniel })).status).toBe(400)
+		const roy = await loggInn('Roy')
+		expect((await api(`/api/lists/${r.data.id}/wikipedia?url=${encodeURIComponent('https://en.wikipedia.org/wiki/IMDb')}`, { cookie: roy })).status).toBe(403)
 	})
 })

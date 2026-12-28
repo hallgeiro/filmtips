@@ -57,7 +57,10 @@ function listFormHtml(v = {}) {
 			v.id
 				? `<label class="flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" name="locked" ${v.locked ? 'checked' : ''} data-list-locked /> ${ik('lock')} Lås som referanseliste (ingen kan legge til, fjerne eller flytte filmer)</label>
 		<label data-list-cat class="${v.locked ? '' : 'hidden '}block space-y-1"><span class="block text-xs text-slate-400">Kategori i Referanselister</span><input name="category" maxlength="40" list="list-categories" value="${esc(v.category ?? '')}" placeholder="f.eks. Nettsteder eller Magasiner" autocomplete="off" class="${INPUT_CLS}" />
-			<datalist id="list-categories">${LIST_CATEGORIES.map((k) => `<option value="${esc(k)}"></option>`).join('')}</datalist></label>`
+			<datalist id="list-categories">${LIST_CATEGORIES.map((k) => `<option value="${esc(k)}"></option>`).join('')}</datalist></label>
+		<label class="block space-y-1"><span class="block text-xs text-slate-400">Om listen (valgfri): hvem som laget den, når og hvordan filmene er valgt</span><textarea name="about" maxlength="5000" rows="5" placeholder="Forklaring på listen" class="${INPUT_CLS}">${esc(v.about ?? '')}</textarea></label>
+		<label class="block space-y-1"><span class="block text-xs text-slate-400">Kilde til forklaringen (lenke, valgfri)</span><input name="about_url" maxlength="500" type="url" value="${esc(v.about_url ?? '')}" placeholder="https://en.wikipedia.org/wiki/…" autocomplete="off" class="${INPUT_CLS}" /></label>
+		<div class="flex items-center gap-2"><button type="button" data-list-wiki class="rounded-lg bg-slate-900 border border-slate-700 px-3 py-1.5 text-xs">${ik('book-open')} Hent fra Wikipedia</button><span data-list-wiki-status class="text-xs text-slate-400">Lim inn en Wikipedia-lenke som kilde først</span></div>`
 				: ''
 		}
 		<p data-list-err class="text-red-400 text-sm hidden"></p>
@@ -384,6 +387,28 @@ function listGridCard({ attr, cls = 'list-movie', poster, title, year, tv, ratin
 	</div>`;
 }
 
+// «Om listen» (punkt 486): forklaringen på listen med kilde, som et nedtrekk under overskriften. Vises bare når den finnes.
+function omListenHtml(list) {
+	if (!list.about) return '';
+	let kilde = '';
+	if (list.about_url && /^https?:\/\//i.test(list.about_url)) {
+		let navn = list.about_url;
+		try {
+			const u = new URL(list.about_url);
+			const wiki = /^(\w+)(?:\.m)?\.wikipedia\.org$/.exec(u.hostname);
+			navn = wiki ? `${decodeURIComponent(u.pathname.replace(/^\/wiki\//, '')).replace(/_/g, ' ')} på Wikipedia` : u.hostname.replace(/^www\./, '');
+		} catch {
+			/* vis lenken som den er */
+		}
+		const cc = /wikipedia\.org/i.test(list.about_url) ? ' (CC BY-SA 4.0)' : '';
+		kilde = `<p class="mt-2 text-xs text-slate-500">Kilde: <a href="${esc(list.about_url)}" target="_blank" rel="noopener" class="underline hover:text-white">${esc(navn)}</a>${cc}</p>`;
+	}
+	return `<details data-om-listen class="mt-3 rounded-lg bg-slate-900 border border-slate-700">
+		<summary class="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer select-none"><span class="text-slate-400">${ik('info')}</span><span class="font-semibold">Om listen</span><span class="ml-auto text-slate-400">${ik('chevron-down')}</span></summary>
+		<div class="px-3 pb-3 text-sm"><p class="text-slate-300 break-words" style="white-space:pre-line">${esc(list.about)}</p>${kilde}</div>
+	</details>`;
+}
+
 async function openList(id) {
 	if (newListInvites.some((l) => l.id === id)) markListKnown([id]);
 	listId = id;
@@ -399,6 +424,7 @@ async function openList(id) {
 			${list.locked ? `<div class="mt-1 text-xs text-amber-300">${ik('book-open')} Referanseliste · ${esc(list.category || 'Andre')} · låst, filmene kan merkes men ikke legges til eller fjernes</div>` : ''}
 			<div class="text-sm text-slate-400">av ${esc(list.username)}${members.length ? ` · delt med ${esc(members.join(', '))}` : ''} · ${items.length} ${items.length === 1 ? 'film' : 'filmer'}${list.ranked ? ' · rangert' : ''}</div>
 			${list.description ? `<p class="text-sm text-slate-300 mt-1 break-words">${esc(list.description)}</p>` : ''}
+			${omListenHtml(list)}
 			${is_owner ? `<div class="mt-3 flex gap-2 overflow-x-auto"><button data-list-edit class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap">${ik('pencil')} Rediger</button><button data-list-share class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap">${ik('handshake')} Samarbeid</button><button data-list-delete class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap text-red-400">${ik('trash-2')} Slett liste</button></div>` : members.includes(me) ? `<div class="mt-3 flex gap-2"><button data-list-leave class="flex-1 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap text-red-400">Forlat listen</button></div>` : ''}
 			<div id="list-share" class="hidden mt-3"></div>`;
 		$('#list-add').classList.toggle('hidden', !can_edit);
@@ -596,7 +622,13 @@ $('#tab-lists').addEventListener('submit', async (e) => {
 	const errEl = form.querySelector('[data-list-err]');
 	errEl.classList.add('hidden');
 	const f = form.elements; // merk: form.title er attributtet «title», ikke feltet
-	const body = { title: f.title.value, description: f.description.value, ranked: f.ranked.checked, ...(f.locked ? { locked: f.locked.checked, category: f.category.value } : {}) };
+	const body = {
+		title: f.title.value,
+		description: f.description.value,
+		ranked: f.ranked.checked,
+		...(f.locked ? { locked: f.locked.checked, category: f.category.value } : {}),
+		...(f.about ? { about: f.about.value, about_url: f.about_url.value } : {}),
+	};
 	try {
 		if (form.dataset.listForm) {
 			await api(`/api/lists/${form.dataset.listForm}`, { method: 'PATCH', body: JSON.stringify(body) });
@@ -610,6 +642,28 @@ $('#tab-lists').addEventListener('submit', async (e) => {
 	} catch (err) {
 		errEl.textContent = err.message;
 		errEl.classList.remove('hidden');
+	}
+});
+
+// «Hent fra Wikipedia» (punkt 486): fyller «Om listen» med innledningen til artikkelen i Kilde-feltet. Lagres først med «Lagre».
+$('#tab-lists').addEventListener('click', async (e) => {
+	const b = e.target.closest('[data-list-wiki]');
+	if (!b) return;
+	const form = b.closest('[data-list-form]');
+	const status = form.querySelector('[data-list-wiki-status]');
+	const url = form.elements.about_url.value.trim();
+	if (form.elements.about.value.trim() && !confirm('Erstatte forklaringen med teksten fra Wikipedia?')) return;
+	status.textContent = 'Henter…';
+	b.disabled = true;
+	try {
+		const o = await api(`/api/lists/${form.dataset.listForm}/wikipedia?url=${encodeURIComponent(url)}`);
+		form.elements.about.value = o.text;
+		form.elements.about_url.value = o.url;
+		status.textContent = `Hentet fra «${o.title}». Les gjennom, og trykk Lagre.`;
+	} catch (err) {
+		status.textContent = err.message;
+	} finally {
+		b.disabled = false;
 	}
 });
 

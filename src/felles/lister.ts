@@ -6,7 +6,7 @@ import type { Ctx } from './typer'
 // flytting er én spørring, og appen viser 500 om gangen.
 export const MAX_LIST_ITEMS = 10000
 const INSERT_CHUNK = 1000
-export type ListRow = { id: number; username: string; title: string; description: string | null; ranked: number; locked?: number; category?: string | null; created_at: string; updated_at: string }
+export type ListRow = { id: number; username: string; title: string; description: string | null; ranked: number; locked?: number; category?: string | null; about?: string | null; about_url?: string | null; created_at: string; updated_at: string }
 // Låste referanselister (punkt 279): IMDb Top 250, Letterboxd Top 500 o.l. Filmene i listen kan ikke legges til, fjernes eller flyttes
 // (heller ikke via import) før eieren låser opp. Filmene kan fortsatt merkes (sett, vil se, karakter) og redigeres.
 export const LIST_CATEGORIES = ['Nettsteder', 'Magasiner', 'Labels', 'Priser og festivaler', 'Bøker og kritikere', 'Institusjoner', 'Andre']
@@ -27,8 +27,12 @@ export async function canEditItems(c: Ctx, list: ListRow): Promise<boolean> {
 }
 export const touchList = (c: Ctx, id: number) => c.env.DB.prepare(`UPDATE film_lists SET updated_at = datetime('now') WHERE id = ?`).bind(id).run()
 
-export function listFields(b: { title?: unknown; description?: unknown; ranked?: unknown; locked?: unknown; category?: unknown }): { title: string; description: string | null; ranked: number; locked: number; category: string | null } | string {
+// «Om listen» (punkt 486): forklaringen kan være lang (en innledning fra Wikipedia er høyst rundt 4 000 tegn)
+export const MAX_ABOUT = 5000
+export function listFields(b: { title?: unknown; description?: unknown; ranked?: unknown; locked?: unknown; category?: unknown; about?: unknown; about_url?: unknown }): { title: string; description: string | null; ranked: number; locked: number; category: string | null; about: string | null; about_url: string | null } | string {
 	const title = String(b.title ?? '').trim()
+	const about = String(b.about ?? '').replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
+	const about_url = String(b.about_url ?? '').trim()
 	const description = String(b.description ?? '').trim()
 	const locked = b.locked ? 1 : 0
 	const category = String(b.category ?? '').trim().replace(/\s+/g, ' ')
@@ -36,8 +40,10 @@ export function listFields(b: { title?: unknown; description?: unknown; ranked?:
 	if (title.length > 100) return 'Navnet er for langt (maks 100 tegn)'
 	if (description.length > 500) return 'Beskrivelsen er for lang (maks 500 tegn)'
 	if (category.length > 40) return 'Kategorien er for lang (maks 40 tegn)'
+	if (about.length > MAX_ABOUT) return `Forklaringen er for lang (maks ${MAX_ABOUT} tegn)`
+	if (about_url && (about_url.length > 500 || !/^https?:\/\/[^\s]+$/i.test(about_url))) return 'Kilden må være en lenke som begynner med https://'
 	// Kategori gjelder bare referanselister; uten kategori havner en låst liste under «Andre»
-	return { title, description: description || null, ranked: b.ranked ? 1 : 0, locked, category: locked ? category || 'Andre' : null }
+	return { title, description: description || null, ranked: b.ranked ? 1 : 0, locked, category: locked ? category || 'Andre' : null, about: about || null, about_url: about_url || null }
 }
 
 type NewItem = { tmdb_id: number; media_type: string; title: string; year: string | null; poster_path: string | null }

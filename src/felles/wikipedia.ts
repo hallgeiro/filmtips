@@ -100,6 +100,32 @@ async function innledning(lang: Sprak, title: string): Promise<WikiOmtale | null
 	return { lang, title: ekteTittel, text, url: wikiUrl(lang, ekteTittel) }
 }
 
+// Innledningen til artikkelen bak en Wikipedia-lenke, f.eks. https://en.wikipedia.org/wiki/IMDb (punkt 486: «Om listen» i
+// referanselistene). Bare norsk, engelsk, svensk og dansk Wikipedia. null når lenken ikke er en artikkel eller artikkelen mangler.
+export function lesWikiLenke(lenke: string): { lang: Sprak; title: string } | null {
+	let u: URL
+	try {
+		u = new URL(String(lenke ?? '').trim())
+	} catch {
+		return null
+	}
+	const m = /^(no|nb|en|sv|da)(?:\.m)?\.wikipedia\.org$/.exec(u.hostname)
+	const t = /^\/wiki\/(.+)$/.exec(u.pathname)
+	if (u.protocol !== 'https:' || !m || !t) return null
+	let title: string
+	try {
+		title = decodeURIComponent(t[1]).replace(/_/g, ' ').trim()
+	} catch {
+		return null
+	}
+	if (!title || title.length > 250 || title.includes(':')) return null
+	return { lang: (m[1] === 'nb' ? 'no' : m[1]) as Sprak, title }
+}
+export async function wikiFraLenke(lenke: string): Promise<WikiOmtale | null> {
+	const a = lesWikiLenke(lenke)
+	return a ? innledning(a.lang, a.title) : null
+}
+
 // Omtalene under utgavene av filmen (alle bibliotek, også box set filmen er med i)
 async function utgaveTekster(c: Ctx, mt: 'movie' | 'tv', id: number): Promise<string[]> {
 	try {
