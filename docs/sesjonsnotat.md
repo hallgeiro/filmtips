@@ -2,6 +2,8 @@
 
 Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
+**Butikktitler renses før søket (punkt 482, 2026-12-28, strekkodetråden):** feil tegnsett («Gr°nne» → «Grønne») og merknader om språk og import fjernes før TMDB-søket, for alle kildene. Ikke testet mot ekte TMDB herfra.
+
 **Regissøren styrer strekkodetreffene (punkt 481, 2026-12-28, strekkodetråden):** med regissør fra kilden kommer regissørens film med samme tittel øverst, og TV-serier sist («X» av Oddvar Einarson). Ikke testet mot ekte TMDB herfra (TMDB er stengt i sandkassen).
 
 **Norske filmer på disk (punkt 480, 2026-12-28, strekkodetråden):** lista eieren fant (oktober 2023) er en fast fil i koden, `src/data/norske-disker.json`, med 1375 strekkoder. Skanneren slår opp i den rett etter bibliotekene; IMDb-lenken gir riktig film direkte. En boks viser alle filmene, og de blir stående til eieren har valgt dem. Ikke testet med kamera på telefonen. Ny liste: kjør skriptet i prosjektfilene på den nye PDF-en.
