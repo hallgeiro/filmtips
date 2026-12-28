@@ -34,3 +34,23 @@ gjelder for alle såkalte butique labels.» Eieren valgte kilden «Wikipedia + l
   åpen liste dukker opp (Wikipedia har også «List of Masters of Cinema releases», ikke tatt med ennå).
 - Criterion-listen gir ikke format; du velger 4K UHD, Blu-ray eller DVD selv.
 - Samler: Discogs har allerede alle utgivelsene per label, så Samler trenger ikke en egen katalog.
+
+## Nye kilder som slipper oss inn (undersøkt 2026-12-28, punkt 449)
+
+Eieren 2026-12-28: «Kan du lete etter andre alternative kilder for utgave opplysninger og bilder, som ikke stopper oss
+slik som criterion». Testet fra utviklingsmaskinen med Filmtips User-Agent (ikke fra Workeren; Cloudflare-adresser kan
+få et annet svar). Bare åpne sider, ingen omgåelse av sperrer.
+
+| Kilde | Resultat | Hva den gir | Vurdering |
+|---|---|---|---|
+| **Rarewaves** (`rarewaves.com`, Shopify, britisk) | Svarer, robots.txt tillater produkter | `/search/suggest.json?q=<strekkode eller tittel>` og `/products/<handle>.json`. Handle begynner med strekkoden. Seven Samurai (Criterion DVD 0715515286619): Criterions egen omtale og ekstramateriale, forside 1520×2145 og to bilder til. Har også Arrow, Masters of Cinema, Indicator, Criterion UK og 4K | **Best.** Samme Shopify-leser som Radiance, og søk på strekkode |
+| **BFI Shop** (`shop.bfi.org.uk`, BigCommerce) | Svarer | JSON-LD Product, SKU = strekkode, omtale, og:image. Har Criterion UK, BFI, Eureka, Radiance, Second Run | God reserve; den generelle leseren i `butikk.ts` tar trolig det meste |
+| **Barnes & Noble** (`barnesandnoble.com`, Shopify-bilder) | Svarer (sider på 1,4 MB) | JSON-LD, forside på `cdn.shopify.com` med strekkoden i filnavnet, «Special Features». Hele Criterion-katalogen i USA | Mulig, men tunge sider og ingen åpen JSON |
+| **dvdcompare.net** | Svarer | Detaljert ekstramateriale per land | robots.txt: `ai-train=no, use=reference`; ingen lisens for bilder. Bare lenke |
+| **HMV** | Cloudflare-utfordring (403) | – | Nei |
+| **criterion.com, Diabolik DVD** | Cloudflare-utfordring (403) | – | Nei (som før) |
+| **Kino Lorber** | Ikke testet (vertsnavnet ikke åpnet her) | – | – |
+| MyMovies.dk, DVD Profiler | Ingen åpen API (bare for installatører / lokal app) | – | Nei |
+
+Bildene er butikkenes produktbilder. Som for Radiance og blu-ray.com brukes de i en privat familieapp med lenke til
+butikken; ingen av butikkene gir lisens til gjenbruk.
