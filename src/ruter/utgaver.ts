@@ -792,6 +792,36 @@ app.post('/api/library/editions/:eid/shop', async (c) => {
 	return c.json({ ok: true, title: p.title, fields, images: res.saved, had_images: hasImages, errors, unchanged: before === JSON.stringify(after) })
 })
 
+// «Hent nå» (punkt 453, eieren 2026-12-28: «en kort forklaring om hvordan den straks kan hentes»): det nattjobben gjør
+// for én utgave som venter på henting, med en gang. Hovedkilden (labelens side før blu-ray.com), og blu-ray.com som
+// utfylling når utgaven har begge. En side som ikke kan leses, gir «–» som i nattjobben; en butikk som avviser oss gir
+// bare feilmeldingen, så nattjobben prøver igjen.
+app.post('/api/library/editions/:eid/hent', async (c) => {
+	const row = await editionRow(c, idOf(c.req.param('eid')))
+	if (!row) return c.json({ error: 'Fant ikke utgaven' }, 404)
+	const denied = await libRowDenied(c, row.library_id)
+	if (denied) return denied
+	const e = (await c.env.DB.prepare(`SELECT ${COLS} FROM library_editions WHERE id = ?`).bind(row.id).first<Edition>())!
+	const link = storeLinkIn(e.note)
+	if (!link) return c.json({ error: 'Utgaven har ingen butikklenke' }, 400)
+	const errors: string[] = []
+	const host = (u: URL) => u.hostname.replace(/^www\./, '')
+	let hentet = false
+	try {
+		const have = [...new Set((await listImages(c, e.id)).map((i) => i.kind))]
+		await applyProduct(c, e, await fetchProduct(link), { text: true, images: !!c.env.IMAGES && !have.length, have })
+		hentet = true
+	} catch (err) {
+		const msg = (err as Error).message
+		errors.push(`${host(link)}: ${msg}`)
+		if (!avvist(msg)) await c.env.DB.prepare(`UPDATE library_editions SET description = COALESCE(description, '–') WHERE id = ?`).bind(e.id).run()
+	}
+	const ekstra = utfyllLenkeIn(e.note)
+	if (ekstra && (await utfyll(c, e.id, ekstra, errors)) === true) hentet = true
+	await syncLibrary(c, row.library_id)
+	return c.json({ ok: hentet, errors })
+})
+
 // …og legg den inn: én film gir en vanlig utgave, flere gir et box set. Lenken lagres i merknaden («Kilde: …»).
 app.post('/api/library/shop-add', async (c) => {
 	const owner = await myLib(c)

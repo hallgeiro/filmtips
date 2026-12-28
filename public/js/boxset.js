@@ -113,7 +113,8 @@ function renderBoxSet(d) {
 		<div id="box-images">${editionImages(e, can_edit)}</div>
 		${extrasHtml}
 		${block('Bilde og lyd', e.specs)}
-		${noteHtml(e.note, 'mt-2')}
+		${venterPåHenting(e) ? venterHtml(e, can_edit) : ''}
+		${noteHtml(e.note, 'mt-2', { utenKilder: venterPåHenting(e) })}
 		${
 			can_edit
 				? `<div class="mt-4"><button type="button" data-box-edit class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('pencil')} Rediger box set og filmene</button></div>
@@ -128,6 +129,8 @@ function renderBoxSet(d) {
 			return;
 		}
 		if (ev.target.closest('[data-box-edit]') && can_edit) return showBoxForm(d);
+		const hent = ev.target.closest('[data-ed-hent]');
+		if (hent && can_edit) return hentNå(hent, e.id, () => boxSetChanged(e.id));
 		const up = ev.target.closest('[data-img-up]');
 		if (up && can_edit) return lastOppUtgaveBilde(e.id, up.dataset.kind, up, () => boxSetChanged(e.id));
 		// Trykk på forsiden eller et lite bilde: stort bilde med piler mellom alle bildene (public/js/bildevisning.js)

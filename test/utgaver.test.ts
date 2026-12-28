@@ -411,3 +411,31 @@ describe('hopp over utgave etter feil (punkt 388)', () => {
 		expect(await DB.prepare(`SELECT description FROM library_editions WHERE id = ?`).bind(ny.data.id).first('description')).toBe('–')
 	})
 })
+
+// Punkt 453: «Hent nå» på en utgave som venter på henting (labelens side først, blu-ray.com som utfylling)
+describe('hent nå (punkt 453)', () => {
+	it('henter tekst og bilder for én utgave med en gang, bare for eieren', async () => {
+		await DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Ghosts of Mars', 2001, 'Blu-ray', 'Roy', 10016, 'movie')`).run()
+		const lid = (await DB.prepare(`SELECT id FROM library WHERE tmdb_id = 10016`).first<number>('id'))!
+		const ind = 'https://www.powerhousefilms.co.uk/products/ghosts-of-mars-bd'
+		const ny = await api(`/api/library/${lid}/editions`, { method: 'POST', cookie: roy, body: { format: 'Blu-ray', label: 'Indicator', note: `Indicator: ${ind}` } })
+		const real = globalThis.fetch
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+			const url = new URL(typeof input === 'string' ? input : input.url)
+			if (url.pathname.endsWith('.jpg')) return new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/jpeg' } })
+			if (url.hostname === 'www.powerhousefilms.co.uk')
+				return Response.json({ product: { title: 'Ghosts of Mars (Blu-ray)', body_html: '<p>Carpenters Mars.</p>', images: [{ src: 'https://cdn.shopify.com/a.jpg' }] } })
+			return real(input, init)
+		})
+		expect((await api(`/api/library/editions/${ny.data.id}/hent`, { method: 'POST', cookie: daniel })).status).toBe(403)
+		const r = (await api(`/api/library/editions/${ny.data.id}/hent`, { method: 'POST', cookie: roy })).data
+		vi.restoreAllMocks()
+		expect(r).toMatchObject({ ok: true, errors: [] })
+		const ed = (await api(`/api/library/${lid}/editions`, { cookie: roy })).data.editions.find((e: any) => e.id === ny.data.id)
+		expect(ed.description).toBe('Carpenters Mars.')
+		expect(ed.images.length).toBeGreaterThan(0)
+		// Uten lenke: feilmelding
+		const uten = await api(`/api/library/${lid}/editions`, { method: 'POST', cookie: roy, body: { format: 'DVD' } })
+		expect((await api(`/api/library/editions/${uten.data.id}/hent`, { method: 'POST', cookie: roy })).status).toBe(400)
+	})
+})
