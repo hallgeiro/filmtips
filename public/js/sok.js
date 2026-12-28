@@ -149,10 +149,64 @@ function clearSearch() {
 	$('#search-status').textContent = '';
 }
 
-function posterTag(path, title, size = 'w342') {
+// Plakat fra TMDB, eller et eget omslag i stil med gamle filmplakater når filmen ikke har plakat (punkt 494, eieren 2026-12-28:
+// «et generisk cover … kanskje et for hver sjanger», «i stilen til gamle filmplakater»). opts: { genres: «Western | Drama», year }.
+function posterTag(path, title, size = 'w342', opts = {}) {
 	return path
 		? `<img src="${posterSrc(path, size)}" alt="${esc(title)}" loading="lazy" class="w-full h-full object-cover" />`
-		: `<div class="w-full h-full flex items-center justify-center text-slate-500 text-xs p-2 text-center">${esc(title)}</div>`;
+		: vintagePoster(title, opts);
+}
+
+// Sjangrene fra TMDB (engelsk navn i film_info/library) → stil. Første sjanger som har en stil, bestemmer; ellers «Film».
+// Rekkefølgen avgjør når en film har flere: Western og Skrekk er tydeligere enn Drama og Eventyr.
+const VPLAKAT = [
+	['western', ['Western'], 'Western'],
+	['skrekk', ['Horror', 'Skrekk'], 'Skrekk'],
+	['scifi', ['Science Fiction', 'Science fiction', 'Sci-Fi & Fantasy'], 'Sci-fi'],
+	['krig', ['War', 'Krig', 'War & Politics'], 'Krig'],
+	['noir', ['Film Noir', 'Film noir', 'Crime', 'Krim', 'Mystery', 'Thriller', 'Suspense', 'Spenning'], 'Krim'],
+	['fantasy', ['Fantasy'], 'Fantasy'],
+	['musikk', ['Music', 'Musikk', 'Musical', 'Musikal', 'Concert', 'Konsert'], 'Musikk'],
+	['animasjon', ['Animation', 'Animasjon', 'Anime', 'Family', 'Familie', 'Kids', 'Children', 'Barn'], 'Familie'],
+	['komedie', ['Comedy', 'Komedie'], 'Komedie'],
+	['romantikk', ['Romance', 'Romantikk'], 'Romantikk'],
+	['eventyr', ['Action', 'Adventure', 'Eventyr', 'Action & Adventure', 'Martial Arts', 'Kampsport'], 'Eventyr'],
+	['dokumentar', ['Documentary', 'Dokumentar', 'History', 'Historie', 'Biography', 'Biografi'], 'Dokumentar'],
+	['drama', ['Drama'], 'Drama'],
+];
+// Enkle motiver (viewBox 0 0 100 100), tegnet med currentColor
+const VPLAKAT_MOTIV = {
+	western: '<circle cx="50" cy="34" r="18"/><path d="M0 100V80l14-4h12l6-12h18l4 12h18l8-6h10l10 6v24z" fill-opacity=".9"/><path d="M74 98V66c0-5 7-5 7 0v10h4v-7c0-4 6-4 6 0v11c0 3-2 5-5 5h-5v13zM74 80h-4c-3 0-5-2-5-5v-8c0-4 6-4 6 0v6h3z"/>',
+	skrekk: '<circle cx="60" cy="40" r="24"/><path d="M0 100V82l10-12 6 8 8-16 10 14 8-6 10 12 12-20 10 16 8-8 18 18v12z"/>',
+	scifi: '<circle cx="50" cy="52" r="20"/><ellipse cx="50" cy="52" rx="40" ry="9" fill="none" stroke="currentColor" stroke-width="4" transform="rotate(-18 50 52)"/><circle cx="16" cy="18" r="2.5"/><circle cx="84" cy="24" r="2"/><circle cx="78" cy="86" r="2.5"/><circle cx="22" cy="84" r="1.8"/>',
+	krig: '<path d="M50 14l9 26h27l-22 16 8 27-22-16-22 16 8-27-22-16h27z"/>',
+	noir: '<path d="M22 46c0-10 12-16 28-16s28 6 28 16l12 4c0 6-18 10-40 10s-40-4-40-10z"/><path d="M14 66h72v4H14zm0 10h72v4H14zm0 10h72v4H14z" fill-opacity=".55"/>',
+	fantasy: '<path d="M12 100V54h10v-8h6v8h10V34h-4l16-22 16 22h-4v20h10v-8h6v8h10v46z"/>',
+	musikk: '<path d="M38 22l40-10v54c0 8-8 13-15 11s-8-11-1-14c3-2 7-2 10-1V30l-28 7v39c0 8-8 13-15 11s-8-11-1-14c3-2 7-2 10-1z"/>',
+	animasjon: '<path d="M50 8l10 28 30-4-22 20 18 26-28-10-8 28-8-28-28 10 18-26-22-20 30 4z"/>',
+	komedie: '<circle cx="50" cy="50" r="32"/><circle cx="39" cy="42" r="5" fill="var(--vp-bg)"/><circle cx="61" cy="42" r="5" fill="var(--vp-bg)"/><path d="M33 58c6 12 28 12 34 0z" fill="var(--vp-bg)"/>',
+	romantikk: '<path d="M50 86C22 64 12 50 12 36c0-12 9-20 20-20 8 0 14 5 18 11 4-6 10-11 18-11 11 0 20 8 20 20 0 14-10 28-38 50z"/>',
+	eventyr: '<path d="M50 6l8 36 36 8-36 8-8 36-8-36-36-8 36-8z"/><circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" stroke-width="3"/>',
+	dokumentar: '<circle cx="50" cy="50" r="36"/><g fill="var(--vp-bg)"><circle cx="50" cy="30" r="8"/><circle cx="50" cy="70" r="8"/><circle cx="30" cy="50" r="8"/><circle cx="70" cy="50" r="8"/><circle cx="50" cy="50" r="4"/></g>',
+	drama: '<path d="M22 20c18-8 38-8 56 0 2 30-6 56-28 66C28 76 20 50 22 20z"/><g fill="var(--vp-bg)"><path d="M33 40c4-5 10-5 14 0-4 3-10 3-14 0zm20 0c4-5 10-5 14 0-4 3-10 3-14 0z"/><path d="M36 66c8-10 20-10 28 0-8-4-20-4-28 0z"/></g>',
+	film: '<rect x="14" y="26" width="72" height="50" rx="4"/><g fill="var(--vp-bg)"><rect x="20" y="30" width="6" height="6"/><rect x="20" y="64" width="6" height="6"/><rect x="74" y="30" width="6" height="6"/><rect x="74" y="64" width="6" height="6"/></g>',
+};
+function vintageStyle(genres) {
+	const list = String(genres ?? '').split(/\s*[|,]\s*/).filter(Boolean);
+	return VPLAKAT.find(([, g]) => g.some((x) => list.includes(x))) ?? ['film', [], 'Film'];
+}
+function vintagePoster(title, opts = {}) {
+	const [key, , label] = vintageStyle(opts.genres);
+	const year = String(opts.year ?? '').slice(0, 4);
+	// Lange ord får mindre skrift, så de ikke deles midt i ordet
+	const lengst = Math.max(0, ...String(title ?? '').split(/\s+/).map((w) => w.length));
+	const str = lengst > 12 ? ' vp-xlang' : lengst > 9 ? ' vp-lang' : '';
+	return `<div class="vplakat vp-${key}${str}" role="img" aria-label="${esc(title)}${year ? ` (${esc(year)})` : ''}"><div class="vp-inni">
+		<div class="vp-topp">${esc(label)}</div>
+		<svg class="vp-motiv" viewBox="0 0 100 100" aria-hidden="true">${VPLAKAT_MOTIV[key]}</svg>
+		<div class="vp-tittel">${esc(title)}</div>
+		${year ? `<div class="vp-aar">${esc(year)}</div>` : ''}
+	</div></div>`;
 }
 
 let lastSearchResults = [];
@@ -183,7 +237,7 @@ function searchItemHtml(m) {
 	return `
 			<button data-movie='${data}'
 				class="movie flex flex-col justify-start text-left bg-slate-800 plakatkort overflow-hidden hover:ring-2 hover:ring-amber-400">
-				<div class="aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, m.title)}</div>
+				<div class="aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, m.title, 'w342', { genres: m.genres, year: m.year })}</div>
 				<div class="p-2">
 					${gridTitle(m.title, m.avg_rating)}
 					<div class="text-xs text-slate-400">${withRuntime(meta, rtOf(m))}</div>
