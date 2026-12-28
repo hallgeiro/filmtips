@@ -52,5 +52,14 @@ få et annet svar). Bare åpne sider, ingen omgåelse av sperrer.
 | **Kino Lorber** | Ikke testet (vertsnavnet ikke åpnet her) | – | – |
 | MyMovies.dk, DVD Profiler | Ingen åpen API (bare for installatører / lokal app) | – | Nei |
 
+**Bygget (punkt 450, eieren 2026-12-28: «Jeg vil ikke at rarewaves skal sjekkes før bluray.com, men være et supplement»):**
+etter labelens side og blu-ray.com ser nattjobben etter utgaver med strekkode (minst 8 siffer) som er prøvd (`description` ikke
+tom) og fortsatt mangler omtale («–»), ekstramateriale eller forside. Strekkoden søkes i `/search/suggest.json`, og bare et
+produkt der lenken begynner med strekkoden godtas (`rarewavesLenke` i `src/felles/butikk.ts`). Bare tomme felt og bildetyper
+som mangler fylles inn. Høyst 20 per natt i tillegg til de 80, og merket `utfylt-rarewaves` i R2 gjør at hver utgave prøves én
+gang (også når ingenting ble funnet). Tittelsøk brukes ikke. BFI Shop er ikke tatt med (eieren har ikke svart). Labelen fra en
+Rarewaves-lenke i «Fra butikklenke» leses fra tittel og tagger (`rarewavesLabel`), aldri «rarewaves.com».
+Test med The Thing (2026-12-28): Arrow-utgaven ble funnet på strekkode, Shout Factory (USA) og Universal 4K ikke.
+
 Bildene er butikkenes produktbilder. Som for Radiance og blu-ray.com brukes de i en privat familieapp med lenke til
 butikken; ingen av butikkene gir lisens til gjenbruk.
