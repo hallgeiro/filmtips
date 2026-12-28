@@ -405,7 +405,7 @@ await steg('film uten TMDB kan legges i en liste og åpnes med omslaget (punkt 5
 	ingenProblemer()
 })
 
-await steg('Referanselister: kategori med nivå (år) og forsidebilde, korte navn under året (punkt 512), året lukket til det åpnes (punkt 514)', async () => {
+await steg('Referanselister: kategori med nivå (år) og forsidebilde, korte navn under året (punkt 512), året lukket til det åpnes (punkt 514), Tilbake går til året (punkt 517)', async () => {
 	await trykk('[data-tab="lists"]')
 	if (await ev(synlig('#list-back'))) await trykk('#list-back')
 	await til(synlig('[data-lists-section="ref"]'), 'knappen Referanselister')
@@ -417,6 +417,13 @@ await steg('Referanselister: kategori med nivå (år) og forsidebilde, korte nav
 	assert.equal(await ev(`fetch('${r.bilde}').then((x) => x.status)`), 200, 'forsidebildet finnes')
 	await ev(`document.querySelector('[data-ref-cat="Den Norske Filmfestivalen"]').scrollIntoView()`)
 	await bilde('referanser-festival')
+	// Tilbake fra en liste under året går til året, åpent og synlig (punkt 517)
+	await ev(`document.querySelector('[data-ref-cat="Den Norske Filmfestivalen / 1996"] summary').click()`)
+	await til(`[...document.querySelectorAll('[data-ref-cat="Den Norske Filmfestivalen / 1996"] [data-list]')].some((b) => b.offsetParent && b.textContent.includes('Hovedprogram'))`, 'listene under året')
+	await ev(`[...document.querySelectorAll('[data-ref-cat="Den Norske Filmfestivalen / 1996"] [data-list]')].find((b) => b.textContent.includes('Hovedprogram')).click()`)
+	await til(`${synlig('#list-back')} && document.querySelector('#list-back').textContent.includes('1996')`, 'tilbakeknappen viser året')
+	await trykk('#list-back')
+	await til(`(() => { const d = document.querySelector('[data-ref-cat="Den Norske Filmfestivalen / 1996"]'); if (!d || !d.open) return false; const r = d.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight })()`, 'året åpent og synlig etter Tilbake')
 	await trykk('[data-lists-section="lists"]')
 	ingenProblemer()
 })
