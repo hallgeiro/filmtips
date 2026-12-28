@@ -7,6 +7,7 @@
 //   omrade – vises bare for dem som har den delen av appen ('library', 'lists', 'stream', 'nights', 'stats', 'chat')
 // Nye brukere (ingen Filmtip-nøkler i nettleseren fra før) får ingen melding første gang, bare «Ny her?»-tipset.
 const NYTT = [
+	{ punkt: 513, dato: '2026-12-28', omrade: 'lists', tittel: 'Den Norske Filmfestivalen 1996', tekst: 'Under Lister → Referanselister ligger 13 lister fra festivalen i Haugesund i 1996, med forsiden av katalogen: hovedprogrammet, Barnefilmfest, Amanda-nominasjonene og mer.' },
 	{ punkt: 509, dato: '2026-12-28', admin: true, tittel: 'Ting å prøve', tekst: 'Knappen «Ting å prøve» i admin-linjen viser nyhetene som ikke er bekreftet. Trykk «Virker» eller «Feil».' },
 	{ punkt: 508, dato: '2026-12-28', admin: true, tittel: 'Nattrapport', tekst: 'Knappen «Nattrapport» i admin-linjen viser hva nattjobbene gjorde de siste 14 nettene, og hva som feilet.' },
 	{ punkt: 504, dato: '2026-12-28', admin: true, tittel: 'Varsel når sikkerhetskopien svikter', tekst: 'Hver morgen kl. 07.29 sjekkes nattkopiene. Er noe galt, kommer et varsel i bjella og på telefonen.' },

@@ -33,7 +33,7 @@ Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) ka
 
 ### Detaljer fra 2026-12-28 (fra trådene i dag)
 
-**Den Norske Filmfestivalen 1996 (punkt 512–513, egen tråd 2026-12-28 kveld):** festivalkatalogen (skannet PDF) er lest med OCR og blir 13 referanselister med 101 filmer under Referanselister → Den Norske Filmfestivalen → 1996, med forsiden som bilde. Koden for nivå og bilde er en egen pull request (ingen D1-endring). Listene legges inn i D1 når eieren har sagt ja til utkastet (`filmtips/festival-1996/` i prosjektmappen). Ikke sett på iPhone.
+**Den Norske Filmfestivalen 1996 (punkt 512–513, egen tråd 2026-12-28 kveld):** festivalkatalogen (skannet PDF) er lest med OCR og ligger nå som 13 referanselister med 101 filmer under Referanselister → Den Norske Filmfestivalen → 1996, med forsiden som bilde (PR #502 og D1-data, liste 18–30). Wallace & Gromit er rettet til egen film uten TMDB etter eierens svar. Ikke sett på iPhone; eieren har ikke bekreftet at det virker live.
 
 **«Ting å prøve» i Admin (punkt 509, 2026-12-28 kveld, egen tråd):** knappen i admin-linjen viser nyhetene som ikke er bekreftet (28 ting, også nattrapporten), med «Virker», «Feil» (med merknad) og «Angre». **D1-endring 14, ny tabell `prove_svar`** (eieren sa «Ja, ny tabell i D1» på kort). Svarene leses med `SELECT * FROM prove_svar`. **Fra nå:** ny ting som ikke er bekreftet, legges øverst i `src/data/ting-a-prove.ts` i samme pull request. Testet med Vitest og nettlesertesten; ikke sett av eieren.
 
