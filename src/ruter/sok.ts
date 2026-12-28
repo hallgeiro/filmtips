@@ -5,6 +5,7 @@ import { searchKey, viewLib, withLibrary } from '../felles/bibliotek'
 import { fillDirectors } from '../felles/filminfo'
 import { ratingsFor, type ImdbRating } from '../felles/imdb'
 import { norm } from '../felles/matching'
+import { wikiOmtale } from '../felles/wikipedia'
 import { asRole, plainQuery, credits, DEPT_ROLE, IMDB_RE, peopleInRole, providers, ROLE_DEPT, ROLES, hitFrom, searchTmdbKinds, searchTmdbPage, shownTitle, TMDB_GENRES, tmdb, trailer } from '../felles/tmdb'
 import type { Hit, PersonHit, Role } from '../felles/tmdb'
 import type { Ctx } from '../felles/typer'
@@ -473,6 +474,19 @@ app.get('/api/tv/:id/providers', (c) => providers(c, 'tv'))
 // Trailer fra YouTube (punkt 260)
 app.get('/api/movie/:id/trailer', (c) => trailer(c, 'movie'))
 app.get('/api/tv/:id/trailer', (c) => trailer(c, 'tv'))
+
+// Omtale fra Wikipedia (punkt 472, src/felles/wikipedia.ts): hentes først når nedtrekket i filmvinduet åpnes
+for (const mt of ['movie', 'tv'] as const) {
+	app.get(`/api/${mt}/:id/wikipedia`, async (c) => {
+		const id = Number(c.req.param('id'))
+		if (!Number.isInteger(id) || id <= 0) return c.json({ error: 'Ugyldig id' }, 400)
+		try {
+			return c.json(await wikiOmtale(c, mt, id))
+		} catch {
+			return c.json({ error: 'Wikipedia svarer ikke akkurat nå. Prøv igjen om litt.' }, 503)
+		}
+	})
+}
 
 /* ---------- Anbefalinger (D1) ---------- */
 

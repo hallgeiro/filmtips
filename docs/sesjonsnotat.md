@@ -2,6 +2,8 @@
 
 Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
+**Omtale fra Wikipedia i filmvinduet (punkt 472, egen tråd 2026-12-28):** lukket nedtrekk under medvirkende, teksten hentes når det åpnes. Artikkelen finnes via Wikidata med TMDB- eller IMDb-id (riktig film ved like titler). Svenske og danske filmer fra sv/da, ellers norsk, så engelsk; man kan bytte språk. Tekst som står under en utgave, vises ikke to ganger. Ingen D1-endring. Ikke testet fra Workeren mot ekte Wikipedia; prøv Ti kniver i hjertet etter publisering. Passer også i Samler: der brukes tittelsøk, og Wikidata via MusicBrainz-id først kunne gitt sikrere treff.
+
 **Nye filmer øverst i «Lagt til» og originaltittel (punkt 468, egen tråd 2026-12-28):** filmer lagt inn i appen får dagens dato, nordiske (også samiske) filmer lagres med originaltittelen, og originaltittelen kan søkes på. Originaltitler fylles inn fra TMDB på filmene fra før i nattjobben (400 per time kl. 00–05, noen netter; eieren sa ja). Sikkerhetskopi i D1: `library_backup_20261228`. **Feiltreff i søket rettet (punkt 469):** med flere ord må ordene stå etter hverandre eller først i et ord, så «la elva» ikke treffer «El vampiro … black». Ett ord søkes som før.
 
 ## Start her neste sesjon: Oppsummering 2026-12-27 (punkt 435, CLZ-eksporten)

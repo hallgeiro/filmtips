@@ -697,6 +697,39 @@ function setFilmImages(lists) {
 	};
 }
 
+// Omtale fra Wikipedia (punkt 472): hentes første gang nedtrekket åpnes. Svensk/dansk for svenske og danske filmer, ellers
+// norsk, og engelsk til slutt; finnes flere, kan man bytte. En tekst som står under en utgave, tas ikke med. Teksten er CC BY-SA, så kilden og lenken vises under.
+function initWikiOmtale(mt, id) {
+	const box = $('#wiki-omtale');
+	if (!box) return;
+	let hentet = false;
+	box.addEventListener('toggle', async () => {
+		if (!box.open || hentet) return;
+		hentet = true;
+		const el = box.querySelector('.wiki-tekst');
+		const sprak = { no: 'norsk', en: 'engelsk', sv: 'svensk', da: 'dansk' };
+		const vis = (omtaler, i, likUtgave) => {
+			const o = omtaler[i];
+			const andre = omtaler.map((x, j) => j).filter((j) => j !== i);
+			el.className = 'wiki-tekst px-3 pb-3 text-sm';
+			el.innerHTML = `<p class="text-slate-300" style="white-space:pre-line">${esc(o.text)}</p>
+				<p class="mt-2 text-xs text-slate-500">Fra <a href="${esc(o.url)}" target="_blank" rel="noopener" class="underline hover:text-white">${esc(o.title)}</a> på ${sprak[o.lang] || ''} Wikipedia (CC BY-SA 4.0).
+				${andre.map((j) => `<button type="button" data-wiki-bytt="${j}" class="ml-1 text-amber-300 hover:underline">Les på ${sprak[omtaler[j].lang] || omtaler[j].lang}</button>`).join('')}</p>
+				${likUtgave ? '<p class="mt-1 text-xs text-slate-500">En tekst som står under Utgaver, er ikke tatt med her.</p>' : ''}`;
+			el.querySelectorAll('[data-wiki-bytt]').forEach((b) => b.addEventListener('click', () => vis(omtaler, Number(b.dataset.wikiBytt), likUtgave)));
+		};
+		try {
+			const r = await api(`/api/${mt}/${id}/wikipedia`);
+			if (box.dataset.for !== `${mt}:${id}` || !box.isConnected) return;
+			if (r.omtaler?.length) vis(r.omtaler, 0, r.lik_utgave);
+			else el.textContent = r.lik_utgave ? 'Omtalen fra Wikipedia står alt under Utgaver.' : 'Fant ingen artikkel om denne på Wikipedia.';
+		} catch (e) {
+			hentet = false; // prøv igjen neste gang nedtrekket åpnes
+			el.textContent = e?.message || 'Kunne ikke hente fra Wikipedia. Prøv igjen.';
+		}
+	});
+}
+
 async function openMovie(movie) {
 	currentModalMovie = movie;
 	const mt = movie.media_type === 'tv' ? 'tv' : 'movie';
@@ -732,6 +765,16 @@ async function openMovie(movie) {
 
 		<!-- Medvirkende rett under plakaten (eieren 2026-12-17, punkt 395) -->
 		<div id="credits" data-for="${mt}:${movie.id}" class="mt-4 text-sm text-slate-400">Henter medvirkende…</div>
+
+		<!-- Omtale fra Wikipedia (punkt 472): lukket nedtrekk, teksten hentes først når det åpnes -->
+		<details id="wiki-omtale" data-for="${mt}:${movie.id}" class="mt-4 rounded-lg bg-slate-900 border border-slate-700">
+			<summary class="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer select-none">
+				<span class="text-slate-400">${ik('book-open')}</span>
+				<span class="font-semibold">Omtale fra Wikipedia</span>
+				<span class="ml-auto text-slate-400">${ik('chevron-down')}</span>
+			</summary>
+			<div class="wiki-tekst px-3 pb-3 text-sm text-slate-400">Henter…</div>
+		</details>
 
 		<div id="genre-editor" class="hidden"></div>
 		<div id="tag-editor" class="hidden"></div>
@@ -794,6 +837,7 @@ async function openMovie(movie) {
 	initFilmComments(movie, mt);
 	initTrailer(movie, mt);
 	imdbFilmvindu(mt, movie.id);
+	initWikiOmtale(mt, movie.id);
 
 	// Karakteren settes i «Karakter» over. Anbefalingen bruker den samme karakteren.
 	let rating = 0;
