@@ -179,3 +179,38 @@ describe('henting fra butikk om natten (forslag 5)', () => {
 		expect((await nattButikk(env as any)).editions).toBe(0)
 	})
 })
+
+describe('utfylling fra blu-ray.com (punkt 445)', () => {
+	it('labelens side er hovedkilden, blu-ray.com fyller bare inn det som mangler', async () => {
+		const { storeLinkIn, utfyllLenkeIn } = await import('../src/felles/butikk')
+		const note = 'Blu-ray.com: https://www.blu-ray.com/movies/Natt-Blu-ray/123/\nIndicator: https://www.powerhousefilms.co.uk/products/natt-le'
+		expect(storeLinkIn(note)?.hostname).toBe('www.powerhousefilms.co.uk')
+		expect(utfyllLenkeIn(note)?.hostname).toBe('www.blu-ray.com')
+		expect(utfyllLenkeIn('Kilde: https://www.blu-ray.com/movies/Natt-Blu-ray/123/')).toBeNull()
+
+		const id = await ny('U1', 9311)
+		const r0 = await api(`/api/library/${id}/editions`, { cookie: roy, body: { format: 'Blu-ray', label: 'Powerhouse Films', note } })
+		const eid = r0.data.id
+		const real = globalThis.fetch
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+			const url = new URL(typeof input === 'string' ? input : input.url)
+			if (url.hostname === 'www.powerhousefilms.co.uk')
+				return Response.json({ product: { title: 'Natt (LE)', body_html: '<p>Omtale fra Indicator.</p>', images: [{ src: 'https://cdn.shopify.com/front.jpg' }] } })
+			if (url.hostname === 'www.blu-ray.com')
+				return new Response(
+					'<html><head><title>Natt Blu-ray</title><meta property="og:image" content="https://images.static-bluray.com/movies/covers/123_front.jpg"></head><body>Region B<img src="https://images.static-bluray.com/movies/covers/123_front.jpg"><img src="https://images.static-bluray.com/movies/covers/123_back.jpg"></body></html>',
+					{ headers: { 'content-type': 'text/html' } },
+				)
+			if (url.hostname === 'cdn.shopify.com' || url.hostname === 'images.static-bluray.com') return new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/jpeg' } })
+			return real(input, init)
+		})
+		const r = await nattButikk(env as any, 80, 480_000, 0)
+		vi.restoreAllMocks()
+		expect(r.utfylt).toBe(1)
+		expect(await DB.prepare(`SELECT description FROM library_editions WHERE id = ?`).bind(eid).first<string>('description')).toBe('Omtale fra Indicator.')
+		const keys = (await (env as any).IMAGES.list({ prefix: `utgaver/${eid}/` })).objects.map((o: any) => o.key.split('/').pop().split('-')[0])
+		expect(keys.sort()).toEqual(['back', 'front', 'utfylt'])
+		// Neste natt: utfyllingen er gjort og prøves ikke igjen
+		expect((await nattButikk(env as any, 80, 480_000, 0)).utfylt).toBe(0)
+	})
+})

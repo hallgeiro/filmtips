@@ -6,7 +6,7 @@ import { FORMATS } from './legg-til'
 import { isAdmin } from '../felles/tilgang'
 import { fellesLabel } from '../felles/labelnavn'
 import { finnUtgivelser, oppdaterKatalog, type Treff } from '../felles/labelkatalog'
-import { fetchProduct, guessEdition, labelFor, type Product, SHOP_UA, storeLinkIn, storeUrl } from '../felles/butikk'
+import { fetchProduct, guessEdition, labelFor, type Product, SHOP_UA, storeLinkIn, storeUrl, utfyllLenkeIn } from '../felles/butikk'
 export { parseShop } from '../felles/butikk'
 
 const app = new Hono<{ Bindings: Bindings }>()
@@ -978,14 +978,22 @@ export async function nattButikk(env: Bindings, max = 80, budsjettMs = 480_000, 
 	// Labelens egen nettside går foran blu-ray.com (punkt 440): legg inn lenker for utgaver som ikke er hentet ennå
 	const labeler = await labelLenker(env).catch((e) => (console.error('Labelbutikk', e), {}))
 	const { results } = await env.DB.prepare(`SELECT ${COLS} FROM library_editions WHERE description IS NULL AND note LIKE '%https://%' ORDER BY id`).all<Edition>()
+	// Utfylling fra blu-ray.com (punkt 445) for utgaver som er hentet fra en annen kilde før: tomme felt og bildetyper som mangler
+	const { results: hentet } = await env.DB.prepare(
+		`SELECT ${COLS} FROM library_editions WHERE description IS NOT NULL AND note LIKE '%blu-ray.com%' AND note LIKE '%https://%https://%' ORDER BY id`,
+	).all<Edition>()
 	let done = 0
+	let utfylt = 0
 	const errors: string[] = []
+	const vent = async () => {
+		if (done && pauseMs) await new Promise((r) => setTimeout(r, pauseMs))
+		done++
+	}
 	for (const e of results) {
 		if (done >= max || Date.now() - start > budsjettMs) break
 		const link = storeLinkIn(e.note)
 		if (!link) continue
-		if (done && pauseMs) await new Promise((r) => setTimeout(r, pauseMs))
-		done++
+		await vent()
 		try {
 			const have = [...new Set((await listImages(c, e.id)).map((i) => i.kind))]
 			await applyProduct(c, e, await fetchProduct(link), { text: true, images: !!env.IMAGES && !have.length, have })
@@ -993,8 +1001,39 @@ export async function nattButikk(env: Bindings, max = 80, budsjettMs = 480_000, 
 			await env.DB.prepare(`UPDATE library_editions SET description = COALESCE(description, '–') WHERE id = ?`).bind(e.id).run()
 			errors.push(`${e.id}: ${(err as Error).message}`)
 		}
+		const ekstra = utfyllLenkeIn(e.note)
+		if (ekstra && !(done >= max || Date.now() - start > budsjettMs)) {
+			await vent()
+			if (await utfyll(c, e.id, ekstra, errors)) utfylt++
+		}
 	}
-	return { editions: done, errors, labeler }
+	for (const e of hentet) {
+		if (done >= max || Date.now() - start > budsjettMs) break
+		const ekstra = utfyllLenkeIn(e.note)
+		if (!ekstra || (env.IMAGES && (await env.IMAGES.head(utfyltNøkkel(e.id))))) continue
+		await vent()
+		if (await utfyll(c, e.id, ekstra, errors)) utfylt++
+	}
+	return { editions: done, utfylt, errors, labeler }
+}
+
+// Merket i R2 betyr at utfyllingen fra blu-ray.com er gjort (ingen D1-endring); listImages ser bort fra den.
+const utfyltNøkkel = (eid: number) => `${imgPrefix(eid)}utfylt-bluray`
+// Fyll inn fra blu-ray.com: bare tomme felt (omtalen fra hovedkilden står) og bildetyper utgaven ikke har ennå.
+async function utfyll(c: Ctx, eid: number, link: URL, errors: string[]) {
+	const e = await c.env.DB.prepare(`SELECT ${COLS} FROM library_editions WHERE id = ?`).bind(eid).first<Edition>()
+	if (!e) return false
+	try {
+		const have = [...new Set((await listImages(c, eid)).map((i) => i.kind))]
+		await applyProduct(c, { ...e, description: e.description === '–' ? null : e.description }, await fetchProduct(link), { text: true, images: !!c.env.IMAGES, have })
+		return true
+	} catch (err) {
+		errors.push(`${eid} (blu-ray.com): ${(err as Error).message}`)
+		return false
+	} finally {
+		// Også når siden ikke kunne leses, slik som «–» for hovedkilden, så den ikke prøves hver natt
+		await c.env.IMAGES?.put(utfyltNøkkel(eid), '1')
+	}
 }
 
 // Admin: les alle kildene i labelkatalogen nå (ellers en gang i uken i nattjobben kl. 07.29)

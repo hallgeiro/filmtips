@@ -75,7 +75,7 @@ describe('labelLenker i nattjobben', () => {
 		vi.restoreAllMocks()
 		expect(r.Indicator).toEqual({ lagt: 1, usikre: 1 })
 		expect(await DB.prepare(`SELECT note FROM library_editions WHERE id = ?`).bind(box).first<string>('note')).toBe(
-			'Indicator: https://www.powerhousefilms.co.uk/products/columbia-noir-5-humphrey-bogart-le',
+			'Blu-ray.com: https://www.blu-ray.com/movies/x/312990/\nIndicator: https://www.powerhousefilms.co.uk/products/columbia-noir-5-humphrey-bogart-le',
 		)
 		expect(await DB.prepare(`SELECT note FROM library_editions WHERE id = ?`).bind(usikker).first<string>('note')).toBeNull()
 	})

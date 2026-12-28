@@ -5,7 +5,7 @@
 //
 // Før nattButikk ser nattjobben etter utgaver med en label i LABEL_BUTIKKER som ikke er hentet ennå (description er tom) og
 // ikke har lenke til labelens egen butikk. Den finner produktet i butikken og legger lenken i merknaden («Radiance: https://…»).
-// En lenke til blu-ray.com byttes ut. Da henter nattButikk omtale, ekstramateriale og bilder fra labelen samme natt.
+// En lenke til blu-ray.com blir stående som utfylling («Blu-ray.com: …», punkt 445). Da henter nattButikk omtale, ekstramateriale og bilder fra labelen samme natt.
 // Bare sikre treff: navnet må stemme, i box set må minst halvparten av filmene stå i produktteksten (der butikken gir
 // teksten), og det må være én tittel (LE og vanlig utgave regnes som én; 4K eller Blu-ray velges etter utgavens format).
 // Usikre utgaver beholder lenken de har. Flere labels: legg til en linje i LABEL_BUTIKKER.
@@ -140,9 +140,11 @@ export async function labelLenker(env: Bindings, maksSok = 30, pauseMs = 1000): 
 			const url = labelTreff(navn, filmer, kilde, r.format)
 			if (!url) continue
 			const lenke = `${b.navn}: ${url}`
+			// blu-ray.com blir utfylling (punkt 445): lenken står igjen som «Blu-ray.com: …» og fyller inn det labelen mangler
 			const resten = (r.note ?? '')
 				.split('\n')
-				.filter((l: string) => l.trim() && !/blu-ray\.com/i.test(l))
+				.filter((l: string) => l.trim())
+				.map((l: string) => (/blu-ray\.com/i.test(l) ? l.replace(/^\s*kilde:\s*/i, 'Blu-ray.com: ') : l))
 				.join('\n')
 			await env.DB.prepare(`UPDATE library_editions SET note = ? WHERE id = ?`)
 				.bind(resten ? `${resten}\n${lenke}` : lenke, r.id)
