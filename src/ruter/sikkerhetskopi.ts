@@ -157,13 +157,17 @@ app.post('/api/admin/restore/table', async (c) => {
 
 // Nattlig kopi til R2 (Cron Trigger i wrangler.jsonc). Beholder de siste BACKUP_KEEP.
 export async function nightlyBackup(env: Bindings) {
-	if (!env.BACKUP) return
-	await backupImages(env).catch(() => 0) // bildene først; en feil her stopper ikke D1-kopien
+	if (!env.BACKUP) return null
+	let bildefeil = ''
+	const bilder = await backupImages(env).catch((e) => ((bildefeil = (e as Error).message), 0)) // bildene først; en feil her stopper ikke D1-kopien
 	const key = `natt/${new Date().toISOString().slice(0, 10)}.json`
-	await env.BACKUP.put(key, await makeBackup(env), { httpMetadata: { contentType: 'application/json' } })
+	const blob = await makeBackup(env)
+	await env.BACKUP.put(key, blob, { httpMetadata: { contentType: 'application/json' } })
 	const list = await env.BACKUP.list({ prefix: 'natt/' })
 	const old = list.objects.map((o) => o.key).sort().slice(0, -BACKUP_KEEP)
 	if (old.length) await env.BACKUP.delete(old)
+	// Sammendrag til nattrapporten (punkt 508)
+	return { key, kb: Math.round(blob.size / 1024), bilder, slettet: old.length, ...(bildefeil ? { feil: `Bildene: ${bildefeil}` } : {}) }
 }
 
 // Bildene av utgaver og box set (punkt 358 og 360): kopieres fra R2-bøtta filmtips-bilder (IMAGES) til sikkerhetskopibøtta

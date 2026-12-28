@@ -484,6 +484,26 @@ await steg('en feil i appen gir melding og telles', async () => {
 	problemer.length = 0 // prøvefeilen var ventet
 })
 
+await steg('admin ser nattrapporten (punkt 508)', async () => {
+	await trykk('#show-night')
+	await til(`document.querySelector('#night-box').textContent.includes('Ingen nattjobber er logget')`, 'tom nattrapport')
+	// Slik ser en natt med linjer ut (samme tegning som med svar fra /api/admin/nattrapport)
+	await ev(`(() => {
+		const t = (h, m) => new Date(Date.now() - 3600e3 * h - 60e3 * m).toISOString()
+		document.querySelector('#night-box').innerHTML = visNattrapport([
+			{ jobb: 'kopivakt', start: t(1, 0), ms: 2100, ok: false, tekst: 'Droplet-en (filmtip): klarte ikke å lage filmtip.db (varsel sendt)' },
+			{ jobb: 'varsler', start: t(1, 2), ms: 64000, ok: true, tekst: 'Personer: 150 sjekket, 2 varsler · Serier: 88 sjekket, 0 varsler · Push: 1' },
+			{ jobb: 'imdb', start: t(3, 30), ms: 41000, ok: true, tekst: '40 nye IMDb-id-er (0 igjen), 120 for Stream, 2 113 karakterer lest' },
+			{ jobb: 'opprydding', start: t(5, 50), ms: 300, ok: true, tekst: '0 box set gjort om, 1 tomme utgaver fjernet' },
+			{ jobb: 'sikkerhetskopi', start: t(6, 0), ms: 9000, ok: true, tekst: '2026-12-29: 4 210 kB, 3 nye bilder kopiert' },
+		], 14)
+	})()`)
+	await til(`document.querySelector('#night-box').textContent.includes('1 feil')`, 'rød linje i rapporten')
+	await bilde('nattrapport')
+	await trykk('#show-night') // lukk igjen
+	ingenProblemer()
+})
+
 await steg('personsiden viser TV-serier i årslisten, valg for film/TV og «Sett» per bruker (punkt 492, 495 og 500)', async () => {
 	// Personsiden trenger TMDB, så den tegnes med et ferdig svar fra /api/director
 	await ev(`(() => {
