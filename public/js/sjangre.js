@@ -56,6 +56,10 @@ async function openChipEditor(box, o) {
 	let all;
 	box.classList.remove('hidden');
 	box.innerHTML = `<p class="mt-3 text-sm text-slate-400">${esc(o.loading)}</p>`;
+	// Velgeren står under medvirkende og Wikipedia-omtalen i filmvinduet (punkt 395/472), langt under knappen. Uten å
+	// rulle dit så det ut som om ingenting skjedde på iPhone (eieren 2026-12-28, punkt 507).
+	const vis = () => box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+	vis();
 	try {
 		all = await o.all();
 	} catch (err) {
@@ -92,6 +96,7 @@ async function openChipEditor(box, o) {
 			</div>`;
 	};
 	draw();
+	vis();
 	// Teksten i feltet legges til de valgte. Gir en feilmelding (tekst) hvis navnet ikke kan brukes, ellers ''.
 	const addTyped = () => {
 		const input = box.querySelector('[data-chip-new] input');

@@ -267,6 +267,20 @@ await steg('«Knytt til min film» gir en kopi av utgaven Odd Harald har (punkt 
 	ingenProblemer()
 })
 
+await steg('«Legg til tagg» ruller ned til velgeren, som står langt under knappen (punkt 507)', async () => {
+	// Som i filmvinduet: taggene øverst, medvirkende og omtale imellom, og velgeren langt nede
+	await ev(`(() => { const d = document.createElement('div'); d.id = 'tagg-test'
+		d.style.cssText = 'position:fixed;inset:0;z-index:9999;overflow:auto;padding:12px;background:#0f172a'
+		d.innerHTML = '<div id="modal-tags"></div><div style="height:2500px">Medvirkende og omtale</div><div id="tag-editor" class="hidden"></div>'
+		document.body.prepend(d); initModalTags({ id: 990001 }, 'movie') })()`)
+	await til(`!!document.querySelector('#tag-edit')`, 'knappen Legg til tagg')
+	await trykk('#tag-edit')
+	await til(`(() => { const r = document.querySelector('#tag-editor [data-chip-save]')?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight })()`, 'velgeren synlig på skjermen')
+	await bilde('tagg-velger-synlig')
+	await ev(`document.querySelector('#tagg-test').remove()`)
+	ingenProblemer()
+})
+
 await steg('TV-sesonger: sesongraden og avkrysning for sesonger (punkt 487)', async () => {
 	await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }) // bildene er til eieren
 	await ev(`(() => { const d = document.createElement('div'); d.id = 'editions'; d.dataset.for = 'test'; d.dataset.open = '1'
