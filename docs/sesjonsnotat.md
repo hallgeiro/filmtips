@@ -2,7 +2,9 @@
 
 Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
-**Semi-offisiell utgave og «Har alle» (punkt 500, 2026-12-28, sesongtråden):** **D1-endring 12, ny kolonne `library_editions.semi`** (venter på eierens ja før sammenslåing). Avkrysning i utgaveskjemaet, merket «Semi-offisiell» på kortet og «semi» i sesongraden. Serier uten registrerte sesonger får knappen «Har alle». Justified (6 sesonger) er lagt inn hos Odd Harald. Fargo står ikke i noe bibliotek; eieren har ikke sagt hvilke sesonger han har. Ikke testet live.
+**Semi-offisiell utgave og «Har alle» (punkt 501, 2026-12-28, sesongtråden):** **D1-endring 12, ny kolonne `library_editions.semi`** (venter på eierens ja før sammenslåing). Avkrysning i utgaveskjemaet, merket «Semi-offisiell» på kortet og «semi» i sesongraden. Serier uten registrerte sesonger får knappen «Har alle». Justified (6 sesonger) er lagt inn hos Odd Harald. Fargo står ikke i noe bibliotek; eieren har ikke sagt hvilke sesonger han har. Ikke testet live.
+**TV-seriene i årslisten (punkt 500, 2026-12-28, samme tråd):** eieren lette etter Messiah under 2001; seriene sto i en egen del nederst. Nå står de i årslisten med filmene, og knappene Filmer / TV-serier filtrerer. Ingen D1-endring.
+
 **Film/TV-valget i Søk gjelder personsiden (punkt 499, 2026-12-28, samme tråd):** med bare TV-serier valgt i Søk viser personsiden bare seriene (og omvendt), med en lenke for å vise alt. Ingen D1-endring.
 
 **Serier fra bibliotekene på personsiden (punkt 498, 2026-12-28, samme tråd):** «Messiah» kom ikke opp under Ken Stott etter punkt 495. Seriene i bibliotekene sjekkes nå mot seriens egne medvirkende (person-id eller navn). Ikke testet mot ekte TMDB; eieren sjekker Ken Stott. Er Messiah fortsatt borte, mangler Ken Stott trolig helt i TMDBs rolleliste for serien.
