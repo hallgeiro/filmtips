@@ -4,7 +4,7 @@ import { Hono } from 'hono'
 import { libRowDenied, myLib, peopleSoon } from '../felles/bibliotek'
 import { directorSortKey, matchTitle } from '../felles/matching'
 import type { Match } from '../felles/matching'
-import { IMDB_RE, searchTmdb, shownTitle, tmdb } from '../felles/tmdb'
+import { IMDB_RE, hitFrom, searchTmdb, shownTitle, tmdb } from '../felles/tmdb'
 import type { Hit } from '../felles/tmdb'
 import { removeEditionFormat } from './utgaver'
 import { SHOP_UA } from '../felles/butikk'
@@ -198,6 +198,34 @@ async function productTitle(env: Bindings, code: string): Promise<Produkt> {
 	return { title: null, source: null, ...tom, status }
 }
 
+// Regissøren fra kilden (punkt 481, eieren 2026-12-28: «X» av Oddvar Einarson druknet i Doctor X, X-Men og Sonic X).
+// Filmene regissøren har laget hos TMDB, med samme tittel som produktet, kommer øverst. Med kjent regissør
+// legges TV-serier sist, siden kilden da beskriver en film.
+const enkel = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9æøå]+/g, ' ').trim()
+export async function regiTreff(c: Ctx, regissor: string | null | undefined, titler: string[]): Promise<Hit[]> {
+	const navn = (regissor ?? '').split(/,|&| og /)[0].trim()
+	if (!navn || !titler.length) return []
+	try {
+		const s = await tmdb(c, '/search/person', { query: navn, language: 'en-US', include_adult: 'false' }, 86400)
+		const liste = (s.results ?? []) as any[]
+		const lik = (p: any) => enkel(String(p.name ?? '')) === enkel(navn)
+		const person = liste.find((p) => lik(p) && p.known_for_department === 'Directing') ?? liste.find(lik) ?? liste.find((p) => p.known_for_department === 'Directing')
+		if (!person?.id) return []
+		const cr = await tmdb(c, `/person/${person.id}/movie_credits`, { language: 'en-US' }, 86400)
+		const filmer = ((cr.crew ?? []) as any[]).filter((f) => f?.job === 'Director' && f.id)
+		const ønsket = new Set(titler.map(enkel).filter(Boolean))
+		const treff = filmer.filter((f) => ønsket.has(enkel(String(f.title ?? ''))) || ønsket.has(enkel(String(f.original_title ?? ''))))
+		return [...new Map(treff.map((f) => [f.id, hitFrom(f, 'movie')])).values()]
+	} catch {
+		return []
+	}
+}
+function medRegi(regi: Hit[], results: Hit[], harRegissor: boolean): Hit[] {
+	const sett = new Set(regi.map((h) => `${h.media_type}:${h.id}`))
+	const resten = results.filter((h) => !sett.has(`${h.media_type}:${h.id}`))
+	if (harRegissor) resten.sort((a, b) => Number(a.media_type === 'tv') - Number(b.media_type === 'tv'))
+	return [...regi, ...resten]
+}
 // Merknaden når ingen tjeneste ga et navn: sier ærlig hva hver svarte (2026-12-28: «opptatt» ble vist også når
 // koden bare var ukjent hos Open Products Facts og UPCitemdb-kvoten var brukt opp av andre).
 export function ingenTreffMerknad(st: Record<Kilde, Kildestatus>): string {
@@ -278,6 +306,9 @@ app.get('/api/admin/barcode/:code', async (c) => {
 			const avstand = (h: Hit) => Math.abs((Number(h.year) || 9999) - lab.year!)
 			results.sort((a, b) => avstand(a) - avstand(b))
 		}
+		const regiL = await regiTreff(c, lab.director, titles)
+		const ferdigL = medRegi(regiL, results, !!lab.director)
+		results.splice(0, results.length, ...ferdigL)
 		return c.json({
 			code,
 			own: null,
@@ -312,6 +343,7 @@ app.get('/api/admin/barcode/:code', async (c) => {
 		} catch {
 			note = 'TMDB-søket feilet.'
 		}
+		if (p.director) results = medRegi(await regiTreff(c, p.director, p.titles.length ? p.titles : [cleanProductTitle(p.title)]), results, true).slice(0, 9)
 	}
 	return c.json({
 		code,

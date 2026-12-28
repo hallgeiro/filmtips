@@ -50,6 +50,8 @@ function falskeKilder(upc: Record<string, string>, opf: Record<string, string>, 
 			return opf[code] ? json({ status: 1, product: { product_name: opf[code] } }) : json({ status: 0 }, 404)
 		}
 		if (url.hostname === 'api.themoviedb.org') {
+			if (url.pathname.endsWith('/search/person')) return json({ results: [{ id: 77, name: 'Ole Giæver', known_for_department: 'Directing' }] })
+			if (url.pathname.endsWith('/person/77/movie_credits')) return json({ crew: [{ id: 5555, title: 'X', original_title: 'X', job: 'Director', release_date: '1986-01-01' }, { id: 5556, title: 'Annen film', job: 'Director' }] })
 			const tt = url.pathname.match(/\/find\/tt(\d+)/)
 			if (tt) return json({ movie_results: [{ id: Number(tt[1]), title: `IMDb ${tt[1]}`, release_date: '1960-01-01' }], tv_results: [] })
 			const q = url.searchParams.get('query') ?? ''
@@ -192,5 +194,15 @@ describe('Norske filmer på disk (punkt 480)', () => {
 		expect(r.data.boks).toBeGreaterThan(10)
 		expect(r.data.results.length).toBe(r.data.boks)
 		expect(r.data.results.map((h: any) => h.id)).toContain(64024) // An-Magritt, tt0064024
+	})
+})
+
+describe('regissøren fra kilden (punkt 481)', () => {
+	it('filmen regissøren har laget med samme tittel kommer øverst', async () => {
+		falskeKilder({}, {}, false, 'ny', { '7041889411993': 'X' })
+		const r = await api('/api/admin/barcode/7041889411993', { cookie: egil })
+		expect(r.data).toMatchObject({ product_title: 'X', source: 'Biblioteksentralen', director: 'Ole Giæver' })
+		expect(r.data.results[0]).toMatchObject({ id: 5555, media_type: 'movie', title: 'X' })
+		expect(r.data.results.map((h: any) => h.id)).not.toContain(5556)
 	})
 })
