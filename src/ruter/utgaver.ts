@@ -236,7 +236,7 @@ app.get('/api/library/:id/editions', async (c) => {
 	if (!owner) return c.json({ error: 'Fant ikke filmen i biblioteket' }, 404)
 	const lib = await c.env.DB.prepare(`SELECT media_type, tmdb_id FROM library WHERE id = ?`).bind(id).first<{ media_type: string | null; tmdb_id: number | null }>()
 	const serie = lib?.media_type === 'tv' && lib.tmdb_id ? await sesongStatus(c, lib.tmdb_id) : null // sesonger som er sendt (punkt 487)
-	// Sesonger som ikke finnes på disk (punkt 490); tabellen kan mangle rett før endring 11 er kjørt
+	// Sesonger som ikke finnes på disk (punkt 491); tabellen kan mangle rett før endring 11 er kjørt
 	const utenDisk =
 		lib?.media_type === 'tv' && lib.tmdb_id
 			? (await c.env.DB.prepare(`SELECT season FROM sesong_uten_disk WHERE tmdb_id = ? ORDER BY season`).bind(lib.tmdb_id).all<{ season: number }>().catch(() => ({ results: [] as { season: number }[] }))).results.map((r) => r.season)
@@ -244,7 +244,7 @@ app.get('/api/library/:id/editions', async (c) => {
 	return c.json({ editions: await editionsFor(c, id), formats: FORMATS, colors: COLORS, ...(serie ? { serie } : {}), ...(lib?.media_type === 'tv' ? { uten_disk: utenDisk } : {}) })
 })
 
-// Merk en sesong «Ikke utgitt på disk» (punkt 490), eller ta merket bort. Gjelder serien for alle; bare den som har serien
+// Merk en sesong «Ikke utgitt på disk» (punkt 491), eller ta merket bort. Gjelder serien for alle; bare den som har serien
 // i biblioteket (eller admin) kan merke. Body: { season, uten_disk: true/false }.
 app.post('/api/library/:id/sesong-uten-disk', async (c) => {
 	const id = idOf(c.req.param('id'))

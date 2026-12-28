@@ -321,7 +321,7 @@ export async function sjekkPersoner(env: Bindings, maks = 150, now = Date.now())
 	return { personer: results.length, varsler, feil }
 }
 
-// ---------- Nye sesonger (punkt 489) ----------
+// ---------- Nye sesonger (punkt 490) ----------
 // Hver natt: alle TV-serier i bibliotekene slås opp hos TMDB (svaret hurtigbufres ett døgn). Sesongene som er sendt,
 // huskes i `release_seen` (kilde `sesong:<tmdb-id>`). Første gang en serie sjekkes, lagres sesongene uten varsel. En sesong
 // som ikke er sett før, og som hadde premiere de siste 60 dagene, blir et varsel til hver som har serien i biblioteket.

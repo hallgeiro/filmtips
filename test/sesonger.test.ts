@@ -105,7 +105,7 @@ describe('utgaver for TV-serier', () => {
 	})
 })
 
-// Varsel om ny sesong (punkt 489): nattjobben husker sesongene som er sendt, og varsler eierne om en ny
+// Varsel om ny sesong (punkt 490): nattjobben husker sesongene som er sendt, og varsler eierne om en ny
 describe('varsel om ny sesong', () => {
 	it('første gang huskes sesongene, en ny sesong gir varsel til hver eier', async () => {
 		await DB.batch([
@@ -136,7 +136,7 @@ describe('varsel om ny sesong', () => {
 	})
 })
 
-// «Ikke utgitt på disk» (punkt 490): felles for serien, bare eieren av raden kan merke
+// «Ikke utgitt på disk» (punkt 491): felles for serien, bare eieren av raden kan merke
 describe('sesong ikke utgitt på disk', () => {
 	it('eieren merker og fjerner, andre kan ikke', async () => {
 		const roy = await loggInn('Roy')

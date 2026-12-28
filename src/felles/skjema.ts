@@ -287,7 +287,7 @@ const ENDRING_9 = ['ALTER TABLE label_releases ADD COLUMN barcodes TEXT']
 // Rører ingen andre data.
 const ENDRING_10 = ['ALTER TABLE film_lists ADD COLUMN about TEXT', 'ALTER TABLE film_lists ADD COLUMN about_url TEXT']
 
-// Endring 11 (punkt 490, eieren 2026-12-28: «Ja, ny tabell i D1» på kortet om merket «Ikke utgitt på disk», etter «Dag har
+// Endring 11 (punkt 491, eieren 2026-12-28: «Ja, ny tabell i D1» på kortet om merket «Ikke utgitt på disk», etter «Dag har
 // forresten en 4. sesong som ble vist på tv men aldri har blitt utgitt på disc»). Ny tabell: sesonger av en TV-serie som ikke
 // finnes på disk, felles for alle bibliotekene. Telles ikke som manglende i sesongraden. Rører ingen andre data.
 const ENDRING_11 = [

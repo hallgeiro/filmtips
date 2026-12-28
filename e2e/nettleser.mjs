@@ -273,7 +273,7 @@ await steg('TV-sesonger: sesongraden og avkrysning for sesonger (punkt 487)', as
 	const t = await ev(`document.querySelector('#editions').textContent`)
 	assert.ok(t.includes('Har 2 av 3 sesonger som er sendt') && t.includes('kommer 1. juni 2027'), t)
 	await bilde('tv-sesonger-rad')
-	// Sesong 3 merkes «Ikke utgitt på disk» (punkt 490), og så tilbake
+	// Sesong 3 merkes «Ikke utgitt på disk» (punkt 491), og så tilbake
 	await trykk('#editions [data-ses="3"]:not([data-eid])')
 	await til(synlig('#editions [data-ses-udisk="3"]'), 'valgene for sesong 3')
 	await trykk('#editions [data-ses-udisk="3"]')

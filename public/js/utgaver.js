@@ -56,7 +56,7 @@ async function renderEditions(rows) {
 	// TV-serier (punkt 487): sesongene hver eier har, sendt og kommende. Trykk på en sesong du mangler legger den inn.
 	// Uten svar fra TMDB (ukjent) vises sesongene man har, pluss den neste
 	serieNå = rows[0].media_type === 'tv' ? lists.find((l) => l.serie)?.serie || { utgitt: 0, kommer: null, ukjent: true } : null;
-	if (serieNå) serieNå.utenDisk = new Set(lists.flatMap((l) => l.utenDisk)); // «Ikke utgitt på disk» (punkt 490)
+	if (serieNå) serieNå.utenDisk = new Set(lists.flatMap((l) => l.utenDisk)); // «Ikke utgitt på disk» (punkt 491)
 	if (serieNå) serieNå.maks = Math.max(serieNå.utgitt, ...lists.flatMap((l) => l.editions.flatMap((e) => sesongerI(e, serieNå.utgitt))), 0);
 	box.innerHTML = `
 		${serieNå ? sesongRad(lists, own) : ''}
@@ -117,7 +117,7 @@ async function renderEditions(rows) {
 				if (e && row) return (box.querySelector('details').open = true), visSkjema(box, row.id, e, row);
 				return;
 			}
-			// Sesong du mangler: legg den inn, eller merk at den ikke finnes på disk (punkt 490)
+			// Sesong du mangler: legg den inn, eller merk at den ikke finnes på disk (punkt 491)
 			const meny = ses.parentElement.nextElementSibling;
 			const k = 'min-h-[40px] rounded-full border border-slate-600 px-3 text-sm text-slate-300 hover:border-amber-400';
 			meny.innerHTML = `<div class="mt-2 flex flex-wrap items-center gap-2 text-sm"><span class="text-slate-400">Sesong ${nr}:</span><button type="button" data-ses-legg="${nr}" data-lib="${lib}" class="${k}">${ik('plus')} Legg inn</button>${

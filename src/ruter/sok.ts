@@ -458,7 +458,16 @@ app.get('/api/director', async (c) => {
 		}
 		// Nyeste først; filmer uten år til slutt
 		hits.sort((a, b) => (b.year ?? '').localeCompare(a.year ?? '') || byTitle(a.title, b.title))
-		const films = await fillDirectors(c, await withLibrary(c, hits.slice(0, 200)), 'id')
+		// Alle filmene kommer med (punkt 489). Før ble listen kuttet på 200 nyeste, så skuespillertreff («som seg selv»
+		// i dokumentarer) skjøv ut eldre regifilmer hos f.eks. Spielberg og Scorsese. Bare for svært lange lister tas
+		// de eldste rene skuespillerrollene bort; regi, foto og manus tas aldri bort.
+		const MAKS = 1500
+		let keep = hits
+		if (hits.length > MAKS) {
+			let room = MAKS - hits.filter((h) => h.roles.some((r) => r !== 'actor')).length
+			keep = hits.filter((h) => h.roles.some((r) => r !== 'actor') || room-- > 0)
+		}
+		const films = await fillDirectors(c, await withLibrary(c, keep), 'id')
 		return c.json({ role: all ? 'all' : role, person: { id, name: p.name, profile_path: p.profile_path ?? null, born: p.birthday ?? null, place: p.place_of_birth ?? null }, films })
 	} catch {
 		return c.json({ error: 'Kunne ikke hente personen' }, 502)
