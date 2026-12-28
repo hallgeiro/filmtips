@@ -57,35 +57,48 @@ async function knownBarcode(c: Ctx, codes: string[]): Promise<Known | null> {
 		.first<Known>()
 }
 
+// Svaret fra én oppslagstjeneste: fant navnet, kjenner ikke koden, dagskvoten er brukt opp, eller feil/nede
+export type Kildestatus = 'funnet' | 'ukjent' | 'kvote' | 'feil'
+
 // Produktnavn fra de gratis oppslagstjenestene, i rekkefølge: UPCitemdb (100/dag), så Open Products Facts (åpen
-// dugnadsdatabase, ODbL). Gir navnet fra den første som kjenner koden, og en merknad hvis noen var opptatt eller nede.
-async function productTitle(code: string): Promise<{ title: string | null; source: string | null; busy: boolean }> {
-	let busy = false
+// dugnadsdatabase, ODbL). Gir navnet fra den første som kjenner koden, og hva hver tjeneste svarte.
+// UPCitemdb teller 100 oppslag per dag per IP-adresse. Workeren deler adresser med andre nettsteder hos Cloudflare,
+// så kvoten er ofte brukt opp av andre før vi spør (sett 2026-12-28: 429 med «EXCEED_LIMIT» uten egne oppslag).
+async function productTitle(code: string): Promise<{ title: string | null; source: string | null; status: Record<'upcitemdb' | 'openproductsfacts', Kildestatus> }> {
+	const status: Record<'upcitemdb' | 'openproductsfacts', Kildestatus> = { upcitemdb: 'feil', openproductsfacts: 'feil' }
 	const cf = { cacheTtlByStatus: { '200-299': 2592000, '404': 86400, '400-599': 0 } }
 	try {
 		const res = await fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`, { headers: { accept: 'application/json' }, cf })
-		if (res.status === 429) busy = true
-		else if (res.ok) {
-			const t = (await res.json<any>())?.items?.[0]?.title
-			if (typeof t === 'string' && t.trim()) return { title: t.trim(), source: 'UPCitemdb', busy }
+		if (res.status === 429) status.upcitemdb = 'kvote'
+		else if (res.ok || res.status === 400 || res.status === 404) {
+			const t = res.ok ? (await res.json<any>())?.items?.[0]?.title : null
+			if (typeof t === 'string' && t.trim()) return { title: t.trim(), source: 'UPCitemdb', status: { ...status, upcitemdb: 'funnet' } }
+			status.upcitemdb = 'ukjent'
 		}
-	} catch {
-		busy = true
-	}
+	} catch {}
 	try {
 		const res = await fetch(`https://world.openproductsfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_en,product_name_no,generic_name`, {
 			headers: { accept: 'application/json', 'user-agent': SHOP_UA },
 			cf,
 		})
-		if (res.ok) {
-			const p = (await res.json<any>())?.product
+		if (res.ok || res.status === 404) {
+			const p = res.ok ? (await res.json<any>())?.product : null
 			const t = [p?.product_name_no, p?.product_name, p?.product_name_en, p?.generic_name].find((x) => typeof x === 'string' && x.trim())
-			if (t) return { title: t.trim(), source: 'Open Products Facts', busy }
-		} else if (res.status !== 404) busy = true
-	} catch {
-		busy = true
-	}
-	return { title: null, source: null, busy }
+			if (t) return { title: t.trim(), source: 'Open Products Facts', status: { ...status, openproductsfacts: 'funnet' } }
+			status.openproductsfacts = 'ukjent'
+		} else if (res.status === 429) status.openproductsfacts = 'kvote'
+	} catch {}
+	return { title: null, source: null, status }
+}
+
+// Merknaden når ingen tjeneste ga et navn: sier ærlig hva hver svarte (2026-12-28: «opptatt» ble vist også når
+// koden bare var ukjent hos Open Products Facts og UPCitemdb-kvoten var brukt opp av andre).
+export function ingenTreffMerknad(st: Record<'upcitemdb' | 'openproductsfacts', Kildestatus>): string {
+	const navn = { upcitemdb: 'UPCitemdb', openproductsfacts: 'Open Products Facts' } as const
+	const deler = (Object.keys(navn) as (keyof typeof navn)[]).map((k) =>
+		st[k] === 'ukjent' ? `${navn[k]} kjenner den ikke` : st[k] === 'kvote' ? `${navn[k]} har brukt opp dagskvoten (den deles med andre nettsteder)` : `${navn[k]} svarte ikke`,
+	)
+	return `Fant ikke strekkoden: ${deler.join(', og ')}. Søk på tittel under. Strekkoden lagres på filmen, så neste skanning treffer.`
 }
 
 // Admin: slå opp strekkode (punkt 427). Rekkefølge: eget bibliotek, andres bibliotek (filmen, ikke hvem), de gratis
@@ -114,10 +127,7 @@ app.get('/api/admin/barcode/:code', async (c) => {
 
 	const p = await productTitle(code)
 	let note: string | null = null
-	if (!p.title)
-		note = p.busy
-			? 'Oppslagstjenestene er opptatte eller dagskvoten er brukt opp. Søk på tittel i stedet.'
-			: 'Strekkoden finnes ikke i oppslagstjenestene. Søk på tittel i stedet; strekkoden lagres på filmen, så neste skanning treffer.'
+	if (!p.title) note = ingenTreffMerknad(p.status)
 	let results: Hit[] = []
 	if (p.title) {
 		try {
