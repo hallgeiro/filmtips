@@ -2,9 +2,34 @@
 
 Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
+## Start her neste sesjon: Oppsummering 2026-12-28 kveld (eieren tar kveld)
+
+**Live i dag (PR #428–#494, alle slått sammen, ingen åpne):** strekkodeoppslaget (Biblioteksentralen, Rarewaves, «Norske filmer på disk», strekkoder i labelkatalogen, UPCitemdb via Droplet-proxyen), labelkatalogen utvidet (Criterion, Eureka, Arrow, Indicator, BFI, Kino Lorber, Warner Archive), «Knytt til min film» og «Legg i mitt bibliotek», «Hent nå», sortering (Å–A, uten The/A/An, tegn først, huskes), originaltitler og bedre søk, Wikipedia-omtale, personsiden (alle filmer, TV-serier, «Sett»-linjen), TV-sesonger som utgaver med varsel om ny sesong, «Ikke utgitt på disk», semi-offisielle utgaver og «Har alle», «Om listen», omslag i 40-tallsstil, filmer uten TMDB i lister, og varsel når sikkerhetskopien svikter. D1-endring 9–13 er kjørt.
+
+**Bekreftet av Hallgeir i dag:** «Lagt til» og søket (punkt 468–469), «Hent nå» (Ghosts of Mars), western-settenes omslag, «Knytt til min film», «Sett»-telleren på Mitchum, 40-tallsomslagene, UPCitemdb via proxyen, og at Droplet-en er oppdatert med kopivarselet (cd-samling PR #133).
+
+**Sjekk i morgen tidlig (29.12):**
+- Første kopivakt kl. 07.29: ingen varsel i bjella = alt i orden. Kommer det varsel, les teksten (den sier hva som mangler).
+- Nattjobbene: box set-omslag og labelstrekkoder (`SELECT * FROM app_errors WHERE source LIKE 'butikk-%'`), de fire CLZ-samlingene 1720, 2482, 2030 og 2063 skal være borte fra `library` (punkt 438), originaltitler (400 per time kl. 00–05), varsel om ny sesong (første natt huskes bare sesongene).
+
+**Venter på Hallgeir:** prøve på iPhone det som ikke er sett der (sesongraden, «Har alle», filmer uten TMDB i lister, omslagene, personsiden med Ken Stott/Messiah og Spielberg/Duel); merke Dag sesong 4 «Ikke utgitt på disk»; si om Fargo har sesong 4; importere CLZ-filen på nytt for box set-forslagene (punkt 435). Ingen pull request venter på ham.
+
+**Ikke testet:** skanning med kamera på telefon med ekte plater, Rarewaves og Wikipedia fra Workeren mot ekte tjenester, blank side etter oppdatering på iPad (punkt 459).
+
+**Fem forslag til i morgen (ikke bestilt, Hallgeir velger):**
+1. **Nattrapport i Admin (Filmtip, passer også i Samler):** én side som viser hva nattjobbene gjorde sist natt (omslag hentet, strekkoder, Rarewaves, originaltitler, samlinger gjort om, kopivakten) og feilene fra `app_errors`, så Hallgeir slipper å be Claude kjøre SQL hver morgen. Ingen D1-endring.
+2. **Omslag for album uten cover i Samler (fra Filmtip punkt 494/497):** album uten cover får et generisk plateomslag etter sjanger med artist, tittel og år, i stil med gamle LP-omslag. Bare klienten, ingen D1-endring.
+3. **Varsel om nytt album i Samler (som ny sesong i Filmtip, punkt 490):** nattjobben ser etter nye utgivelser (MusicBrainz release groups) fra artistene Hallgeir har flest album av, og varsler i bjella og på telefonen. Forsiktig med MusicBrainz-kvoten (få artister per natt, via proxyen).
+4. **«Ting å prøve» for eieren (Filmtip og Samler):** sesjonsnotatet har nå rundt 27 punkter med «ikke testet». En enkel liste i Admin (eller i Hjelp) med det som er nytt og ikke bekreftet, med knappene «Virker» og «Feil», så bekreftelser havner ett sted og ikke må fanges opp i chatten. Krever trolig en liten tabell (D1, spør først), eller kan starte som en fast liste i koden.
+5. **«Nytt i Filmtip» for familien:** når «Ny versjon» lastes inn, vises en kort melding med de viktigste nyhetene siden sist (hentet fra en fast liste i koden), så Odd Harald og de andre ser «Knytt til min film», TV-sesonger og personsiden uten å lese Hjelp. Samme kan gjøres i Samler. Ingen D1-endring.
+
+**Effektivitet:** øverst i dette notatet står nå mange løse avsnitt fra 28.12. De er beholdt under «Detaljer fra 2026-12-28» under. Neste økt bør skrive nye punkter kort her og la detaljene stå i arbeidsloggen.
+
+### Detaljer fra 2026-12-28 (fra trådene i dag)
+
 **Varsel når sikkerhetskopien svikter (punkt 504, 2026-12-28, tråden om gjenoppretting):** hver morgen kl. 07.29 sjekkes Filmtips nattkopi i R2 og statusen fra Droplet-en (begge appene og ledig plass). Er noe galt, får Hallgeir ett varsel i bjella og på telefonen. Ingen D1-endring. Krever at Droplet-blokken er limt inn (ny rute `/kopi-status` i proxyen) og at `UPC_PROXY_KEY` er satt i Filmtip. Ikke testet mot den ekte Droplet-en.
 
-**Semi-offisiell utgave og «Har alle» (punkt 501, 2026-12-28, sesongtråden):** **D1-endring 12, ny kolonne `library_editions.semi`** (venter på eierens ja før sammenslåing). Avkrysning i utgaveskjemaet, merket «Semi-offisiell» på kortet og «semi» i sesongraden. Serier uten registrerte sesonger får knappen «Har alle». Justified (6 sesonger) er lagt inn hos Odd Harald. Fargo (rad 9373) er lagt inn hos Hallgeir med sesong 1–3 på Blu-ray, semi-offisielle fra Kina (utgave 4541–4543). Sesong 4 er usikker og ikke lagt inn. Ikke testet live.
+**Semi-offisiell utgave og «Har alle» (punkt 501, 2026-12-28, sesongtråden):** **D1-endring 12, ny kolonne `library_editions.semi`** (live, PR #483). Avkrysning i utgaveskjemaet, merket «Semi-offisiell» på kortet og «semi» i sesongraden. Serier uten registrerte sesonger får knappen «Har alle». Justified (6 sesonger) er lagt inn hos Odd Harald. Fargo (rad 9373) er lagt inn hos Hallgeir med sesong 1–3 på Blu-ray, semi-offisielle fra Kina (utgave 4541–4543). Sesong 4 er usikker og ikke lagt inn. Ikke testet live.
 **TV-seriene i årslisten (punkt 500, 2026-12-28, samme tråd):** eieren lette etter Messiah under 2001; seriene sto i en egen del nederst. Nå står de i årslisten med filmene, og knappene Filmer / TV-serier filtrerer. Ingen D1-endring.
 
 **Film/TV-valget i Søk gjelder personsiden (punkt 499, 2026-12-28, samme tråd):** med bare TV-serier valgt i Søk viser personsiden bare seriene (og omvendt), med en lenke for å vise alt. Ingen D1-endring.
@@ -49,7 +74,7 @@ Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) ka
 
 **Nye filmer øverst i «Lagt til» og originaltittel (punkt 468, egen tråd 2026-12-28):** filmer lagt inn i appen får dagens dato, nordiske (også samiske) filmer lagres med originaltittelen, og originaltittelen kan søkes på. Originaltitler fylles inn fra TMDB på filmene fra før i nattjobben (400 per time kl. 00–05, noen netter; eieren sa ja). Sikkerhetskopi i D1: `library_backup_20261228`. **Feiltreff i søket rettet (punkt 469):** med flere ord må ordene stå etter hverandre eller først i et ord, så «la elva» ikke treffer «El vampiro … black». Ett ord søkes som før. **Eieren bekreftet 2026-12-28 kl. 20.22: «ser bra ut»** (punkt 468 og 469, live med PR #451 og #455).
 
-## Start her neste sesjon: Oppsummering 2026-12-27 (punkt 435, CLZ-eksporten)
+## Oppsummering 2026-12-27 (punkt 435, CLZ-eksporten)
 
 **Taggen «Norske Filmklassikere» (punkt 470, 2026-12-28, egen tråd):** 12 filmer i bibliotekene som er i serien hos Biblioteksentralen, fikk taggen i D1 etter eierens ja (kort); de andre 17 hadde den fra labelen. Nye skanninger fra serien får labelen «Norske Filmklassikere» (og dermed taggen) av seg selv og utgaven med strekkode, nummer i serien og utgivelsesdato (ikke omtale eller omslag). 28 filmer som fantes (19 hos Hallgeir, 9 hos Odd Harald) fikk utgaven i D1 etter eierens ja (kort); Sult 2020 fikk labelen, og labelen fra labelkatalogen lagres nå også ved skanning. Ingen D1-endring i koden. Ikke testet med ekte skanning. SQL og angre-SQL i prosjektmappen `filmtips/norske-filmklassikere/`.
 
@@ -74,29 +99,6 @@ Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) ka
 - **Dubletter etter CLZ-importen ryddet (punkt 439):** 46 dubletter fjernet etter eierens ja (42 filmer slått sammen med raden som fantes, 4 gamle CLZ-box set slettet). Importen kjenner nå igjen filmer med annen tittel via TMDB-id (PR 420). Ikke testet: en ny import med den nye koden.
 
 **CLZ-eksporten brukt i Filmtip (punkt 435, egen tråd 2026-12-27):** eieren lastet opp en eksport fra CLZ Cloud med 29 felt og svarte «Ta alle forslagene dine». Gjennomgangen står i prosjektmappen (`filmtips/clz-eksport/forslag.md`). Importen tar nå strekkode, IMDb-id (treff hos TMDB før tittelen, og en liste over filmer der CLZ og Filmtip har ulik IMDb-id), label fra Distributor/Title Extension/Tags, originaltittel (søk i Bibliotek) og utgavedetaljer (bare i en utgave som finnes fra før). Nytt **Box set-forslag**: settene fra CLZ-importene havner i en felles liste, og alle som har minst to av filmene får spørsmål om ett sett om gangen i et kort øverst i sitt eget bibliotek (Ja, legg inn / Nei / Senere). «Nei» huskes på serveren. Alle forslagene står også under Importer ▾ → «Box set-forslag…». **D1-endring 7: ny kolonne `library.original_title` og nye tabeller `boxset_katalog` og `boxset_svar`** (rører ingen andre data). Eieren sa ja; **live 2026-12-27 kl. 18.27 (PR #415)**, «Workers Builds», «Publisert og svarer» og «tester» grønne, og D1 er på endring 7 (kolonnen og de to tabellene finnes, sjekket). Ikke bekreftet av eieren ennå. **Data i D1 2026-12-27 kl. 18.30 etter eierens ja (kort):** seks box set som ikke er i CLZ-filen, lagt rett inn i `boxset_katalog` (eier «Odd Harald»): Infernal Affairs, A Chinese Ghost Story, Dollars-trilogien, Once Upon a Time in China: The Complete Films (Criterion), Fuller at Fox (Eureka) og Cold Prey. Bare nye rader; SQL i prosjektmappen `filmtips/clz-eksport/katalog6.sql`. Testet med Vitest (ny `test/clz-eksport.test.ts`), nettlesertesten og mot lokal Worker med eierens fil (117 box set-forslag). **Ikke testet:** på ekte iPhone, og oppslag på IMDb-id mot ekte TMDB. **Etter publisering:** eieren importerer filen på nytt (Importer ▾ → CLZ-CSV…). Det fyller inn data i D1, fyller den felles box set-listen og viser box set-forslagene. Først da får Odd Harald spørsmålene. De 15 settene som ble lagt inn hos Odd Harald i en annen tråd (utgave 3856–3870), foreslås ikke på nytt.
-
-## Oppsummering 2026-12-23 kveld (punkt 425, ny bruksanvisning)
-
-**Punkt 438 (2026-12-28):** seks av de ti samlingene ble box set natt til 28.12. Herzog, Fritt vilt, Samurai Trilogy og Female Prisoner Scorpion fant ikke alle filmene hos TMDB; søket godtar nå treff på nøkkelord og regissør. Sjekk natt til 29.12 at radene 1720, 2482, 2030 og 2063 er borte fra `library`.
-
-**De andre CLZ-samlingene (punkt 437, 2026-12-27):** ti av de 14 gamle CLZ-samlingene gjøres om til ekte box set i nattjobben, og filmene som mangler (28) legges i biblioteket. Kortfilmsamlingene (Looney Tunes, Tom and Jerry, Keaton-kortfilmene) og Sherlock Holmes (TV) er ikke med. Endrer data i D1, så eieren må si ja før sammenslåing. Sjekk morgenen etter i D1 at settene er borte fra `library` med `collection = 1`, ellers står feilen i loggen.
-
-**Odd Haralds bibliotek (punkt 436, egen tråd 2026-12-27):** gjennomgått mot Hallgeirs bibliotek, CLZ-eksporten og Criterion-katalogen. Treffene hans er gode (ingen dubletter, ingen feile filmer funnet). 15 box set (81 filmer) lagt inn som data i D1 etter eierens valg på kort, med label der den er kjent; angre-SQL i `filmtips/odd-harald/for-box-set.sql`. De rundt 25 mulige settene (`filmtips/odd-harald/mulige-box-set.md`) skal Odd Harald få spørsmål om via box set-forslagene (punkt 435). Ikke sett i appen. Småfunn: to like tomme Blu-ray-utgaver på The Fog og Conan the Barbarian, 53 filmer uten medvirkende, Ashes of Time Redux bør sjekkes.
-
-
-**Utgaver og box set forenklet (punkt 433, egen tråd 2026-12-25 kveld):** eieren ba om fem forslag og svarte «Gjør alt». (1) Én knapp «Legg til utgave» med Fra label, Fra butikklenke, Skriv selv og Box set du har. (2) Ett skjema for utgaver og box set, vanlige felt øverst og resten under «Flere detaljer», butikklenke som eget felt. (3) Ingen nye tomme utgaver: formater uten utgave vises som virtuelle utgaver. (4) Filmene i et box set endres i box set-vinduet; box setet flyttes i stedet for å forsvinne når filmen det står under fjernes; gamle CLZ-box set kan gjøres om til ekte box set. (5) Tekst og bilder fra butikkene hentes om natten. Ingen D1-endring i denne delen. PR #413, live 2026-12-26 natt. Oppryddingen av de gamle tomme radene (3 630) og de fire CLZ-box settene der alle filmene finnes, er egen pull request (punkt 434) som endrer data i D1 og venter på eierens ja; den kjøres i nattjobben etter sikkerhetskopien. Sikkerhetskopi: `filmtips/utgaver/for-opprydding-434.sql` i prosjektmappen. Testet med Vitest og i Chromium på iPhone-bredde mot lokal Worker; ikke på ekte iPhone.
-
-**Like labels slått sammen (punkt 432, egen tråd 2026-12-25):** Criterion, Criterion Collection og The Criterion Collection er nå én label «Criterion», og likt for Warner, Universal, Arrow, Radiance m.fl. (24 grupper pluss de usikre eieren sa ja til). Lista står i `src/felles/labelnavn.ts`; nye labels gjøres om når de lagres. **D1-endring 6** skriver om eksisterende labels (bare UPDATE). Kopi av de gamle verdiene i prosjektmappen (`filmtips/labels/for-endring-6.sql`). Samler endres ikke. Ikke prøvd live ennå. Ny variant dukker opp: legg den i `LABEL_GRUPPER` og en ny D1-endring for gamle rader.
-
-**«Lagt til» nyest/eldst (punkt 431, egen tråd 2026-12-24):** i Odd Haralds bibliotek ga begge samme rekkefølge fordi ingen av filmene hans har dato for «Lagt til». Nå avgjør rekkefølgen filmene kom inn i biblioteket når datoen mangler eller er lik. Ingen D1-endring.
-
-**Sammenfoldede tiår raske i Bibliotek (punkt 430, egen tråd 2026-12-23):** med **Fold sammen alle** vises nå alle overskriftene (tiår, regissør, label, format, år i liste) med antall med en gang, og filmene hentes først når en overskrift åpnes. Før måtte eieren trykke «Vis flere» mange ganger for hvert nytt tiår. Pilene ved «Mitt bibliotek» er også lyse i mørkt utseende. Ingen D1-endring. Live 2026-12-23 (PR #409). **Eieren bekreftet 2026-12-23 kl. 19.23: «Sammenfoldede tiår er bra nå».**
-
-**Tastaturet dekket chatten (punkt 428 og 429, egen tråd 2026-12-23):** første rettelse (PR #406) holdt ikke på eierens iPhone. Nå legges chatten som et fast lag over det synlige området over tastaturet mens man skriver (fanelinjen, sidetittelen, «Ny her?» og «Til toppen» skjult). Ingen D1-endring. Live 2026-12-23 kl. 18.32 (PR #407). **Eieren bekreftet på iPhone 2026-12-23 kl. 18.43: «Chat virker fint nå».**
-
-**Strekkodeleseren som i Samler (punkt 427, egen tråd 2026-12-23):** «Skann strekkode» i Legg til film bruker nå samme leser som Samler (bedre på iPhone, fokus og zoom, råd etter 8 sekunder, feillesinger forkastes). Oppslaget prøver først alle bibliotekene i Filmtip, så UPCitemdb og Open Products Facts, og formatet velges fra produktnavnet. Ingen D1-endring. Testet med Vitest, nettlesertesten og falskt kamerabilde i Chromium. **Ikke testet på telefon eller med ekte plater.** Steg 2 (strekkoder i labelkatalogen) er en D1-endring og venter på eierens ja.
-
-**Ny bruksanvisning med skjermbilder (punkt 425, likt i Samler, egen tråd):** `public/hjelp.html` skrevet om med søk, ruter og ett kort per tema med nummererte steg og merkede iPhone-bilder (14 bilder i `public/hjelp/`, laget med `scripts/hjelpebilder/bilder.mjs` og oppdiktede filmer). **?** ved sidetittelen åpner riktig del, og «Ny her?» vises til den lukkes. Ingen D1-endring. Testet med Vitest, typecheck og nettlesertesten. **Live 2026-12-23** (PR #402, eieren sa ja). Oppfølging punkt 426: eget kort «Utgaver fra labels» med bilde (`fra-label.jpg`); Samler fikk bilder av albumvinduet og «Lån ut» (cd-samling PR #123). Ikke testet på ekte iPhone.
 
 ## Hva prosjektet er
 
@@ -182,6 +184,8 @@ Behold de to nyeste oppsummeringene her, og flytt eldre uendret til arkivet (nye
 - `tsc` lar seg ikke kjøre i skyøkta (mangler `node_modules` og `@cloudflare/workers-types`).
 
 ## Bestemt for neste økt, i rekkefølge
+
+**Fra 2026-12-28 kveld:** gjør morgensjekken 29.12 (kopivakten kl. 07.29 og nattjobbene) først, og legg så fram de fem forslagene i «Start her neste sesjon» for Hallgeir. Ingen av dem er bestilt.
 
 **Hallgeirs valg 2026-12-15 kveld («8, 9 og 10 foreløpig»):** fra [sammenligning-med-samler.md](sammenligning-med-samler.md):
 - **8 / F-B Kjøpeønsker for utgaver** (prioritet, pristak, butikk, «Kjøpt»): bygget i punkt 378. Tabellen `buy_wishes` er laget i D1 etter Hallgeirs ja. Ikke testet av Hallgeir ennå.
@@ -295,13 +299,13 @@ Ingen pull requests står åpne ved slutten av sjette økt 2026-12-12 (siste: PR
 
 ## Oppstartsprompt til neste økt
 
-Oppdatert 2026-12-23 (natt). Kopier blokken under inn som første melding i en ny økt.
+Oppdatert 2026-12-28 (kveld). Kopier blokken under inn som første melding i en ny økt.
 
 ```
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtip.fun (appen heter «Filmtip» for brukerne, punkt 214; gammel adresse https://filmtips.hallgeirolsen.com virker fortsatt).
 
 START
-1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–415). Les «Start her neste sesjon» (2026-12-27) øverst i sesjonsnotatet og docs/designforslag.md (15 forslag, eieren har sagt ja til alle; runde 1 og 2 er live, runde 3 er påbegynt på grenen claude/designrunde3-1797984923). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
+1. Klon repoet. Les CLAUDE.md (arbeidsmåte) og docs/sesjonsnotat.md («Status nå», «Gjøremål for eieren», «Hva som ikke er testet mot virkeligheten», «Bestemt for neste økt» og «Lærdom») først, deretter ARBEIDSLOGG.md (punkt 1–505). Les «Start her neste sesjon» (2026-12-28 kveld, med morgensjekken 29.12 og fem forslag) øverst i sesjonsnotatet og docs/designforslag.md (15 forslag, eieren har sagt ja til alle; runde 1 og 2 er live, runde 3 er påbegynt på grenen claude/designrunde3-1797984923). Følg reglene. Oppdater dokumentasjonen i samme commit som endringene, og skriv aldri at noe er gjort uten at det er det.
 2. Sjekk hvilke pull requests som står åpne (gh api repos/hallgeiro/filmtips/pulls).
 3. Følg «Start her neste sesjon» øverst i sesjonsnotatet først. Høyst to oppgaver (tråder) samtidig. Vis to-do-listen for Filmtip og Samler fra «Bestemt for neste økt» (strekkodeleseren står øverst, og gjelder begge appene) og spør hva som er viktigst. Feile TMDB-treff og TV-titlene retter jeg selv.
 
