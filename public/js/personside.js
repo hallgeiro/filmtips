@@ -17,12 +17,14 @@ function renderDirector() {
 	// Sett (punkt 492): antall av filmene og seriene i valgt rolle hver bruker har sett; trykk viser bare de sette
 	const seenCount = {};
 	for (const f of [...byRole, ...tvByRole]) for (const u of f.seen_by || []) seenCount[u] = (seenCount[u] || 0) + 1;
+	// Alle som har registrert sette filmer står med, også med 0 (punkt 496)
+	for (const u of dirState.data.seen_users || []) seenCount[u] ??= 0;
 	const seenUsers = Object.keys(seenCount).sort((a, b) => (a === me ? -1 : b === me ? 1 : seenCount[b] - seenCount[a] || a.localeCompare(b, 'nb')));
 	if (dirState.seenBy && !seenCount[dirState.seenBy]) dirState.seenBy = '';
 	const shown = dirState.seenBy ? byRole.filter((f) => (f.seen_by || []).includes(dirState.seenBy)) : byRole;
 	const seenRow = seenUsers.length
 		? `<div class="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-slate-400"><span class="mr-0.5">${ik('eye')} Sett</span>${seenUsers
-				.map((u) => `<button data-dir-seen="${esc(u)}" title="${dirState.seenBy === u ? 'Vis alle filmene' : `Vis bare filmene ${esc(u)} har sett`}" class="rounded-full px-2.5 py-0.5 ${dirState.seenBy === u ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300 hover:text-white'}">${esc(ownerIni(u))} ${seenCount[u]}</button>`)
+				.map((u) => `<button data-dir-seen="${esc(u)}" ${seenCount[u] ? '' : 'disabled '}title="${!seenCount[u] ? `${esc(u)} har ikke sett noen av disse` : dirState.seenBy === u ? 'Vis alle filmene' : `Vis bare filmene ${esc(u)} har sett`}" class="rounded-full px-2.5 py-0.5 ${dirState.seenBy === u ? 'bg-amber-400 text-slate-900' : seenCount[u] ? 'bg-slate-800 text-slate-300 hover:text-white' : 'bg-slate-800 text-slate-500 opacity-60'}">${esc(ownerIni(u))} ${seenCount[u]}</button>`)
 				.join('')}</div>`
 		: '';
 	const rows = dirState.sort === 'asc' ? [...shown].reverse() : shown;

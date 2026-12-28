@@ -290,6 +290,7 @@ describe('Søk', () => {
 		expect(seen(910000)).toEqual(['Daniel'])
 		expect(seen(910001)).toEqual(['Daniel', 'Roy'])
 		expect(seen(900000)).toEqual([])
+		expect(r.data.seen_users).toEqual(expect.arrayContaining(['Daniel', 'Roy'])) // alle som har registrert noe (punkt 496)
 	})
 
 	it('personsiden tar med TV-serier, men ikke talkshow eller «som seg selv» (punkt 495)', async () => {
