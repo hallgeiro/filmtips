@@ -2,6 +2,8 @@
 
 Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
+**Serier fra bibliotekene på personsiden (punkt 498, 2026-12-28, samme tråd):** «Messiah» kom ikke opp under Ken Stott etter punkt 495. Seriene i bibliotekene sjekkes nå mot seriens egne medvirkende (person-id eller navn). Ikke testet mot ekte TMDB; eieren sjekker Ken Stott. Er Messiah fortsatt borte, mangler Ken Stott trolig helt i TMDBs rolleliste for serien.
+
 **Alle på «Sett»-linjen (punkt 496, 2026-12-28, samme tråd):** alle som har registrert sette filmer, står på linjen, også med 0. Eieren så telleren på Mitchum etter omlasting (18.07). Ingen D1-endring.
 
 **TV-serier på personsiden (punkt 495, 2026-12-28, samme tråd):** Ken Stott fant ikke «Messiah» fordi personsiden bare hentet filmer. Nå står seriene i en egen del under filmene (uten talkshow og «som seg selv»). Ingen D1-endring. Ikke testet mot ekte TMDB; sjekk Ken Stott etter publisering.
