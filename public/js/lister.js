@@ -766,7 +766,7 @@ $('#tab-lists').addEventListener('click', async (e) => {
 	if (mov) openMovie(JSON.parse(mov.dataset.movie));
 });
 
-// «Finner du ikke filmen? Legg den til uten TMDB» (punkt 501)
+// «Finner du ikke filmen? Legg den til uten TMDB» (punkt 502)
 $('#list-egen-form').addEventListener('submit', async (e) => {
 	e.preventDefault();
 	const f = e.target;
@@ -792,7 +792,7 @@ $('#list-egen-form').addEventListener('submit', async (e) => {
 function listResultRow(m, source) {
 	const key = `${m.media_type}:${m.tmdb_id}`;
 	const already = listKeys.has(key);
-	// Filmer i biblioteket uten TMDB-treff legges til som film uten TMDB (punkt 501), med år, regissør og sjanger derfra
+	// Filmer i biblioteket uten TMDB-treff legges til som film uten TMDB (punkt 502), med år, regissør og sjanger derfra
 	const data = esc(JSON.stringify(m.tmdb_id ? { tmdb_id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year || null, poster_path: m.poster_path } : { egen: true, title: m.title, year: m.year || null, director: m.director || null, genres: m.genres || null }));
 	const action = !m.tmdb_id
 		? `<button data-list-add='${data}' class="shrink-0 rounded-full bg-slate-700 text-slate-100 text-sm font-semibold px-3 py-1" title="Filmen finnes ikke på TMDB">＋ Uten TMDB</button>`

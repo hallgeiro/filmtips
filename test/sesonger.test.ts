@@ -151,3 +151,16 @@ describe('sesong ikke utgitt på disk', () => {
 		expect((await api(`/api/library/${id}/sesong-uten-disk`, { cookie: roy, body: { season: 0 } })).status).toBe(400)
 	})
 })
+
+// Semi-offisiell utgave (punkt 501): avkrysning lagres i library_editions.semi
+describe('semi-offisiell utgave', () => {
+	it('lagres, endres og vises', async () => {
+		const roy = await loggInn('Roy')
+		await DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Fargo', 2014, 'Blu-ray', 'Roy', 60622, 'tv')`).run()
+		const id = (await DB.prepare(`SELECT id FROM library WHERE tmdb_id = 60622`).first<number>('id'))!
+		const r = await api(`/api/library/${id}/editions`, { cookie: roy, body: { format: 'Blu-ray', edition: 'Sesong 1', country: 'Kina', semi: true } })
+		expect(r.data.editions.at(-1)).toMatchObject({ edition: 'Sesong 1', country: 'Kina', semi: 1 })
+		const u = await api(`/api/library/editions/${r.data.id}`, { method: 'PUT', cookie: roy, body: { format: 'Blu-ray', edition: 'Sesong 1', semi: false } })
+		expect(u.data.editions.at(-1).semi).toBeNull()
+	})
+})

@@ -730,7 +730,7 @@ function initWikiOmtale(mt, id) {
 	});
 }
 
-// Film uten TMDB i en liste (punkt 501, tmdb_id under 0): et enkelt vindu med omslaget i 40-tallsstil, år, regissør og sjanger.
+// Film uten TMDB i en liste (punkt 502, tmdb_id under 0): et enkelt vindu med omslaget i 40-tallsstil, år, regissør og sjanger.
 // Ingenting hentes fra TMDB, og Sett, Vil se og bibliotek gjelder ikke.
 function openEgenFilm(movie) {
 	currentModalMovie = null;

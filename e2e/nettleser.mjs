@@ -62,6 +62,8 @@ if (!process.env.FILMTIP_ADRESSE) {
 	// TV-sesonger (punkt 487): Testserien (id 6) med sesong 1 som utgave, og sesong 2 som egen rad fra CLZ (id 7)
 	d1('--command', "INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Testserien', 2024, 'Blu-ray', 'Hallgeir', 990010, 'tv'), ('Testserien: Season 2', 2025, 'DVD', 'Hallgeir', 990010, 'tv')")
 	d1('--command', "INSERT INTO library_editions (library_id, format, label, edition) VALUES (6, 'Blu-ray', 'HBO', 'Sesong 1')")
+	// Serie uten registrerte sesonger (punkt 501): «Har alle»
+	d1('--command', "INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Tomserien', 2015, 'Blu-ray', 'Hallgeir', 990011, 'tv')")
 	start('npx', ['wrangler', 'dev', `--port=${PORT}`, `--persist-to=${DATA}`, '--var', 'APP_PASSWORD:test-signeringsnokkel', '--var', `ADMIN_PASSWORD:${ADMIN}`, '--var', 'TMDB_API_KEY:test'])
 }
 await vent(async () => (await fetch(`${BASE}/api/login-info`)).ok, 'serveren starter', 90_000)
@@ -140,7 +142,11 @@ for (const [skjerm, width, height, mobile] of [['mobil', 390, 844, true], ['bred
 		await ev(`(() => { const n = document.querySelector('#login-user'); n.value = 'Hallgeir'; n.dispatchEvent(new Event('change'))
 			for (const s of ['#login-pin', '#login-pin2']) document.querySelector(s).value = '123456' })()`)
 		await trykk('#login-btn')
-		await til(synlig('#app'), 'appen åpnes')
+		// Feiler dette av og til i GitHub (bred, punkt 501): skriv ut hva innloggingen viser, så årsaken kan finnes
+		await til(synlig('#app'), 'appen åpnes').catch(async (e) => {
+			const tilstand = await ev(`JSON.stringify({ feil: document.querySelector('#pin-login-error')?.textContent, login: !document.querySelector('#login').classList.contains('hidden'), app: !document.querySelector('#app').classList.contains('hidden'), bruker: document.querySelector('#login-user').value, pin: document.querySelector('#login-pin').value.length, knapp: document.querySelector('#login-btn').textContent, url: location.href })`).catch(() => '?')
+			throw new Error(`${e.message} ${tilstand}`)
+		})
 	})
 
 	for (const fane of FANER) {
@@ -307,6 +313,20 @@ await steg('TV-sesonger: sesongraden og avkrysning for sesonger (punkt 487)', as
 	assert.equal(await ev(`document.querySelector('[data-f="edition"]').value`), 'Sesong 1–3')
 	await ev(`document.querySelector('[data-ses-valg]').scrollIntoView()`)
 	await bilde('tv-sesonger-skjema')
+	// Semi-offisiell (punkt 501): kryss av og lagre, så får kortet merket og sesongen «semi»
+	await ev(`document.querySelector('[data-semi]').click()`)
+	await trykk('[data-fmt-knapp="Blu-ray"]')
+	await trykk('[data-sk-lagre]')
+	await vent(async () => (await ev(`ektApi('/api/library/6/editions').then((d) => d.editions.some((x) => x.semi === 1 && x.edition === 'Sesong 1–3'))`)), 'semi lagret')
+	await tegn()
+	await til(`document.querySelector('#editions').textContent.includes('Semi-offisiell') && document.querySelector('#editions').textContent.includes('· semi')`, 'merket Semi-offisiell')
+	await bilde('semi-offisiell')
+	// «Har alle» for en serie uten registrerte sesonger
+	await ev(`api('/api/library?tmdb_id=990011&media_type=tv&all=1').then((d) => renderEditions(d.results))`)
+	await til(`document.querySelector('#editions').textContent.includes('Sesongene er ikke registrert') && !!document.querySelector('#editions [data-ses-alle]')`, 'Sesongene er ikke registrert')
+	await bilde('har-alle')
+	await trykk('#editions [data-ses-alle]')
+	await vent(async () => (await ev(`ektApi('/api/library/8/editions').then((d) => d.editions.map((x) => x.edition).join(','))`)) === 'Sesong 1,Sesong 2,Sesong 3', 'alle sesongene lagt inn')
 	await ev(`(() => { api = ektApi; document.querySelector('#editions').remove() })()`)
 	await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false })
 	ingenProblemer()
@@ -356,7 +376,7 @@ await steg('film uten plakat får omslag i stil med gamle filmplakater etter sja
 	ingenProblemer()
 })
 
-await steg('film uten TMDB kan legges i en liste og åpnes med omslaget (punkt 501)', async () => {
+await steg('film uten TMDB kan legges i en liste og åpnes med omslaget (punkt 502)', async () => {
 	await til(synlig('#list-add'), 'Legg til film')
 	await ev(`(() => { document.querySelector('#list-egen').open = true; const el = document.querySelector('#list-egen-form').elements; el.title.value = 'Phantom of the Desert'; el.year.value = '1930'; el.genres.value = 'Western'; el.director.value = 'Harry Webb'; document.querySelector('#list-egen-form').requestSubmit() })()`)
 	await til(`[...document.querySelectorAll('#list-items .list-movie')].some((e) => e.textContent.includes('Phantom of the Desert'))`, 'filmen i listen')

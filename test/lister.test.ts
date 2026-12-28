@@ -129,7 +129,7 @@ describe('Om listen', () => {
 	})
 })
 
-describe('Filmer uten TMDB (punkt 501)', () => {
+describe('Filmer uten TMDB (punkt 502)', () => {
 	it('legges til med negativt id, sjanger og regissør, uten dubletter', async () => {
 		const r = await api('/api/lists/import', { body: { username: 'Daniel', title: 'western uten tmdb', ranked: true, items: filmer(2) }, cookie: daniel })
 		const id = r.data.id

@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { DB, lagSkjema } from './hjelp'
 import { rarewavesLabel, rarewavesLenke } from '../src/felles/butikk'
 import { nattButikk } from '../src/ruter/utgaver'
+import { skjemaKlart } from '../src/felles/skjema'
 
 const forslag = (...urls: string[]) => Response.json({ resources: { results: { products: urls.map((url, i) => ({ title: `T${i}`, url: `${url}?_pos=${i + 1}` })) } } })
 
@@ -29,7 +30,8 @@ describe('rarewavesLenke', () => {
 })
 
 describe('Rarewaves i nattjobben', () => {
-	beforeAll(lagSkjema)
+	// Nattjobben kjøres her uten en forespørsel først; i drift kjører scheduled() skjemaKlart før jobben (punkt 501)
+	beforeAll(async () => (await lagSkjema(), await skjemaKlart(DB)))
 	it('fyller bare det som mangler etter de andre kildene, én gang per utgave', async () => {
 		const lib = (await DB.prepare(`INSERT INTO library (title, year, formats, owner, media_type) VALUES ('Seven Samurai', 1954, 'DVD', 'Roy', 'movie') RETURNING id`).first<number>('id'))!
 		const ed = (barcode: string | null, description: string | null, extras: string | null, note: string | null = null) =>
