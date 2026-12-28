@@ -59,6 +59,9 @@ if (!process.env.FILMTIP_ADRESSE) {
 	d1('--command', "INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Felles oppfølger', 1985, 'Blu-ray', 'Odd Harald', 990002, 'movie')")
 	d1('--command', "INSERT INTO library_editions (library_id, format, label, edition) VALUES (4, 'Blu-ray', 'Arrow', 'Felles-samlingen')")
 	d1('--command', 'INSERT INTO edition_films (edition_id, library_id, ord) VALUES (2, 4, 1), (2, 5, 2)')
+	// TV-sesonger (punkt 487): Testserien (id 6) med sesong 1 som utgave, og sesong 2 som egen rad fra CLZ (id 7)
+	d1('--command', "INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Testserien', 2024, 'Blu-ray', 'Hallgeir', 990010, 'tv'), ('Testserien: Season 2', 2025, 'DVD', 'Hallgeir', 990010, 'tv')")
+	d1('--command', "INSERT INTO library_editions (library_id, format, label, edition) VALUES (6, 'Blu-ray', 'HBO', 'Sesong 1')")
 	start('npx', ['wrangler', 'dev', `--port=${PORT}`, `--persist-to=${DATA}`, '--var', 'APP_PASSWORD:test-signeringsnokkel', '--var', `ADMIN_PASSWORD:${ADMIN}`, '--var', 'TMDB_API_KEY:test'])
 }
 await vent(async () => (await fetch(`${BASE}/api/login-info`)).ok, 'serveren starter', 90_000)
@@ -253,6 +256,42 @@ await steg('«Knytt til min film» gir en kopi av utgaven Odd Harald har (punkt 
 	await til(`document.querySelector('#editions').textContent.includes('Du har denne utgaven')`, '«Du har denne utgaven»')
 	await bilde('knytt-utgave-etter')
 	await ev(`document.querySelector('#editions').remove()`)
+	ingenProblemer()
+})
+
+await steg('TV-sesonger: sesongraden og avkrysning for sesonger (punkt 487)', async () => {
+	await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }) // bildene er til eieren
+	await ev(`(() => { const d = document.createElement('div'); d.id = 'editions'; d.dataset.for = 'test'; d.dataset.open = '1'
+		d.style.cssText = 'position:fixed;inset:0;z-index:9999;overflow:auto;padding:12px;background:' + getComputedStyle(document.body).backgroundColor; document.body.prepend(d) })()`)
+	// TMDB er ikke tilgjengelig her: svaret fra TMDB (3 sendte sesonger, sesong 4 kommer) legges på svaret fra serveren
+	await ev(`(() => { window.ektApi = api; api = (u, o) => ektApi(u, o).then((d) => (/\\/editions$/.test(u) && !o ? { ...d, serie: { utgitt: 3, episoder: 30, kommer: { nr: 4, dato: '2027-06-01' } } } : d)) })()`)
+	const tegn = () => ev(`api('/api/library?tmdb_id=990010&media_type=tv&all=1').then((d) => renderEditions(d.results))`)
+	await tegn()
+	await til(`document.querySelectorAll('#editions [data-ses]').length === 3`, 'sesongraden')
+	const t = await ev(`document.querySelector('#editions').textContent`)
+	assert.ok(t.includes('Har 2 av 3 sesonger som er sendt') && t.includes('kommer 1. juni 2027'), t)
+	await bilde('tv-sesonger-rad')
+	// Sesong 3 legges inn med to trykk
+	await trykk('#editions [data-ses="3"]:not([data-eid])')
+	await trykk('#editions [data-ses="3"]:not([data-eid])')
+	await vent(async () => (await ev(`ektApi('/api/library/6/editions').then((d) => d.editions.length)`)) === 2, 'utgaven for sesong 3')
+	await tegn() // utenfor filmvinduet tegnes boksen ikke på nytt av seg selv
+	await til(`document.querySelector('#editions').textContent.includes('Har alle 3 sesongene som er sendt')`, 'sesong 3 lagt inn')
+	const e = await ev(`ektApi('/api/library/6/editions').then((d) => d.editions.map((x) => x.edition).join(','))`)
+	assert.equal(e, 'Sesong 1,Sesong 3')
+	// Skjemaet: kryss av for sesonger, navnet fylles inn
+	await trykk('#editions [data-ed-add="6"]')
+	await til(synlig('[data-add-valg="selv"]'), 'valgene')
+	await trykk('[data-add-valg="selv"]')
+	await til(`document.querySelectorAll('[data-ses-valg]').length === 3`, 'avkrysning for sesongene')
+	await trykk('[data-ses-valg="1"]')
+	await trykk('[data-ses-valg="2"]')
+	await trykk('[data-ses-valg="3"]')
+	assert.equal(await ev(`document.querySelector('[data-f="edition"]').value`), 'Sesong 1–3')
+	await ev(`document.querySelector('[data-ses-valg]').scrollIntoView()`)
+	await bilde('tv-sesonger-skjema')
+	await ev(`(() => { api = ektApi; document.querySelector('#editions').remove() })()`)
+	await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false })
 	ingenProblemer()
 })
 

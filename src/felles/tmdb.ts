@@ -1,4 +1,5 @@
 import { filmInfoFor } from './filminfo'
+import { sesongStatus } from './sesonger'
 import { genreEdit } from './sjangre'
 import { norm } from './matching'
 import { englishTitle, NON_LATIN } from './titler'
@@ -262,7 +263,12 @@ export async function credits(c: Ctx, kind: 'movie' | 'tv') {
 		])
 		const genres = String(edit?.genres || lib?.g || info?.genres || '').split('|').map((g) => g.trim()).filter(Boolean)
 		// TV-serier (punkt 248): antall sesonger og episoder til filmvinduet
-		return c.json({ directors, photo, writers, cast, genres, genres_by: edit?.edited_by ?? null, seasons: info?.seasons ?? null, episodes: info?.episodes ?? null })
+		// Bare sesonger som er sendt, og neste sesong med dato (punkt 487); hentes fra TMDB med ett døgns hurtigbuffer
+		const ses = kind === 'tv' ? await sesongStatus(c, id) : null
+		return c.json({
+			directors, photo, writers, cast, genres, genres_by: edit?.edited_by ?? null,
+			seasons: ses?.utgitt ?? info?.seasons ?? null, episodes: ses?.episoder ?? info?.episodes ?? null, next_season: ses?.kommer ?? null,
+		})
 	} catch {
 		return c.json({ error: 'Kunne ikke hente medvirkende' }, 502)
 	}

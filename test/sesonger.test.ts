@@ -1,0 +1,106 @@
+// TV-sesonger som utgaver (punkt 487, eieren 2026-12-28): sesongen står i navnet på utgaven, og serien teller bare
+// sesonger som er sendt (A Knight of the Seven Kingdoms stod med 2 sesonger før sesong 2 var sendt).
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { api, DB, lagSkjema, loggInn } from './hjelp'
+import { sendteSesonger, sesongerFra, sesongNavn } from '../src/felles/sesonger'
+
+describe('sesonger i navnet', () => {
+	it('leser vanlige skrivemåter', () => {
+		expect(sesongerFra('Sesong 1')).toEqual({ alle: false, nr: [1] })
+		expect(sesongerFra('Preacher Season 2')).toEqual({ alle: false, nr: [2] })
+		expect(sesongerFra('Rome: Season 1-2')).toEqual({ alle: false, nr: [1, 2] })
+		expect(sesongerFra('Sesong 1–3 og 5')).toEqual({ alle: false, nr: [1, 2, 3, 5] })
+		expect(sesongerFra('Seasons 1 & 2')).toEqual({ alle: false, nr: [1, 2] })
+		expect(sesongerFra('Hannibal: The Complete First, Second And Third Seasons')).toEqual({ alle: false, nr: [1, 2, 3] })
+		expect(sesongerFra('Black Sails - the Complete Collection')).toEqual({ alle: true, nr: [] })
+		expect(sesongerFra('Firefly: The Complete Series')).toEqual({ alle: true, nr: [] })
+		expect(sesongerFra('Komplett serie')).toEqual({ alle: true, nr: [] })
+	})
+	it('gir null uten sesong', () => {
+		expect(sesongerFra('Steelbook')).toBeNull()
+		expect(sesongerFra('Twin Peaks: The entire mystery')).toBeNull()
+		expect(sesongerFra('Criterion Collection #1072')).toBeNull()
+		expect(sesongerFra('')).toBeNull()
+	})
+	it('skriver sesongene som tekst', () => {
+		expect(sesongNavn([2])).toBe('Sesong 2')
+		expect(sesongNavn([3, 1, 2, 4])).toBe('Sesong 1–4')
+		expect(sesongNavn([1, 3, 5])).toBe('Sesong 1, 3 og 5')
+		expect(sesongNavn([1, 2, 3, 5])).toBe('Sesong 1–3 og 5')
+		expect(sesongNavn([])).toBe('')
+	})
+})
+
+const knight = {
+	number_of_seasons: 2,
+	number_of_episodes: 12,
+	last_episode_to_air: { season_number: 1, episode_number: 6, air_date: '2026-02-22' },
+	next_episode_to_air: null,
+	seasons: [
+		{ season_number: 0, episode_count: 1, air_date: '2025-12-01' },
+		{ season_number: 1, episode_count: 6, air_date: '2026-01-18' },
+		{ season_number: 2, episode_count: 6, air_date: null },
+	],
+}
+
+describe('sesonger som er sendt', () => {
+	it('teller ikke en annonsert sesong', () => {
+		expect(sendteSesonger(knight, '2026-12-28')).toEqual({ utgitt: 1, episoder: 6, kommer: { nr: 2, dato: null } })
+	})
+	it('sesong med dato fram i tid kommer, og telles når datoen er passert', () => {
+		const d = { ...knight, seasons: knight.seasons.map((s) => (s.season_number === 2 ? { ...s, air_date: '2027-06-01' } : s)) }
+		expect(sendteSesonger(d, '2026-12-28').kommer).toEqual({ nr: 2, dato: '2027-06-01' })
+		const etter = { ...d, last_episode_to_air: { season_number: 2, episode_number: 3 } }
+		expect(sendteSesonger(etter, '2027-06-20')).toEqual({ utgitt: 2, episoder: 9, kommer: null })
+	})
+	it('uten sesongliste brukes antallet fra TMDB som før', () => {
+		expect(sendteSesonger({ number_of_seasons: 3, number_of_episodes: 24 })).toEqual({ utgitt: 3, episoder: 24, kommer: null })
+	})
+})
+
+describe('utgaver for TV-serier', () => {
+	let roy = ''
+	let libId = 0
+	beforeAll(async () => {
+		await lagSkjema()
+		roy = await loggInn('Roy')
+		await DB.batch([
+			DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('A Knight of the Seven Kingdoms', 2026, 'Blu-ray', 'Roy', 224372, 'tv')`),
+			DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Deadwood: Season 2', 2005, 'DVD', 'Roy', 1406, 'tv')`),
+			DB.prepare(`INSERT INTO film_info (media_type, tmdb_id, genres, director, runtime, seasons, episodes) VALUES ('tv', 224372, 'Drama', '', 60, 2, 12)`),
+		])
+		libId = (await DB.prepare(`SELECT id FROM library WHERE tmdb_id = 224372`).first<number>('id'))!
+		const real = globalThis.fetch
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+			const url = new URL(typeof input === 'string' ? input : input.url)
+			if (url.hostname !== 'api.themoviedb.org') return real(input, init)
+			const body = url.pathname.endsWith('/224372') ? knight : url.pathname.endsWith('/1406') ? { number_of_seasons: 3, number_of_episodes: 36 } : { cast: [], crew: [] }
+			return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } })
+		})
+	})
+	afterEach(() => {})
+
+	it('serien teller bare sendte sesonger, og film_info rettes', async () => {
+		const r = await api(`/api/library/${libId}/editions`, { cookie: roy })
+		expect(r.data.serie).toMatchObject({ utgitt: 1, kommer: { nr: 2 } })
+		expect(await DB.prepare(`SELECT seasons, episodes FROM film_info WHERE media_type = 'tv' AND tmdb_id = 224372`).first()).toEqual({ seasons: 1, episodes: 6 })
+		const cr = await api(`/api/tv/224372/credits`, { cookie: roy })
+		expect(cr.data).toMatchObject({ seasons: 1, episodes: 6, next_season: { nr: 2, dato: null } })
+	})
+
+	it('en ny sesong blir en utgave med sesongen, og serien kommer øverst i «Lagt til»', async () => {
+		const r = await api(`/api/library/${libId}/editions`, { cookie: roy, body: { format: 'Blu-ray', label: 'HBO', edition: 'Sesong 1', barcode: '5051892254781' } })
+		expect(r.status).toBe(200)
+		expect(r.data.editions.at(-1)).toMatchObject({ edition: 'Sesong 1', sesonger: { alle: false, nr: [1] } })
+		const dato = await DB.prepare(`SELECT added_date FROM library_editions WHERE id = ?`).bind(r.data.id).first<string>('added_date')
+		expect(dato).toBe(new Date().toISOString().slice(0, 10))
+	})
+
+	it('sesongen leses fra tittelen når hver sesong ligger som egen rad (CLZ)', async () => {
+		const id = (await DB.prepare(`SELECT id FROM library WHERE tmdb_id = 1406`).first<number>('id'))!
+		const r = await api(`/api/library/${id}/editions`, { cookie: roy })
+		expect(r.data.editions[0]).toMatchObject({ virtual: true, sesonger: { alle: false, nr: [2] } })
+		expect(r.data.serie).toMatchObject({ utgitt: 3, kommer: null })
+		vi.restoreAllMocks()
+	})
+})
