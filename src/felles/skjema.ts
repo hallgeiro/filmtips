@@ -310,7 +310,7 @@ const ENDRING_12 = ['ALTER TABLE library_editions ADD COLUMN semi INTEGER']
 // har NULL og henter sjanger og regissør som før. Rører ingen andre data.
 const ENDRING_13 = ['ALTER TABLE film_list_items ADD COLUMN genres TEXT', 'ALTER TABLE film_list_items ADD COLUMN director TEXT']
 
-// Endring 14 (punkt 508, eieren 2026-12-28: «Ja, ny tabell i D1» på kortet «Skal svarene 'Virker'/'Feil' lagres i en ny
+// Endring 14 (punkt 509, eieren 2026-12-28: «Ja, ny tabell i D1» på kortet «Skal svarene 'Virker'/'Feil' lagres i en ny
 // liten D1-tabell?»). Ny tabell: eierens svar på «Ting å prøve» i Admin (listen står i src/data/ting-a-prove.ts).
 // id = tingens faste id, svar = 'virker' eller 'feil', merknad = hva som var feil. Rører ingen andre data.
 const ENDRING_14 = [

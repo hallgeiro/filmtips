@@ -153,10 +153,13 @@ export async function backfillStreamImdbIds(env: Bindings, limit: number): Promi
 	return storeImdbIds(env, results)
 }
 
+// Gir et sammendrag til nattrapporten (punkt 508): nye IMDb-id-er, hvor mange som gjenstår, karakterer lest og feil
 export async function nightlyImdb(env: Bindings) {
-	const app = await backfillImdbIds(env, BACKFILL_PER_RUN).catch((e) => (console.error('IMDb-id', e), { done: BACKFILL_PER_RUN, left: 0 }))
-	await backfillStreamImdbIds(env, BACKFILL_PER_RUN - app.done).catch((e) => console.error('IMDb-id (Stream)', e))
-	await refreshImdbRatings(env).catch((e) => console.error('IMDb-karakterer', e))
+	const feil: string[] = []
+	const app = await backfillImdbIds(env, BACKFILL_PER_RUN).catch((e) => (console.error('IMDb-id', e), feil.push(`IMDb-id: ${(e as Error).message}`), { done: BACKFILL_PER_RUN, left: 0 }))
+	const strom = await backfillStreamImdbIds(env, BACKFILL_PER_RUN - app.done).catch((e) => (console.error('IMDb-id (Stream)', e), feil.push(`IMDb-id (Stream): ${(e as Error).message}`), 0))
+	const karakterer = await refreshImdbRatings(env).catch((e) => (console.error('IMDb-karakterer', e), feil.push(`IMDb-karakterer: ${(e as Error).message}`), null))
+	return { ider: app.done, igjen: app.left, strom, karakterer: karakterer?.rows ?? 0, ...(feil.length ? { feil: feil.join(' ') } : {}) }
 }
 
 // Karakterer for titlene i `keys` («movie:603»). Titler uten kjent IMDb-id slås opp hos TMDB (høyst `fresh` nye), så

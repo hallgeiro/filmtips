@@ -1,4 +1,4 @@
-// «Ting å prøve» (punkt 508): nyhetene som ikke er bekreftet, med eierens svar «Virker» eller «Feil». Bare admin.
+// «Ting å prøve» (punkt 509): nyhetene som ikke er bekreftet, med eierens svar «Virker» eller «Feil». Bare admin.
 // Listen står fast i koden (src/data/ting-a-prove.ts); bare svarene lagres (tabellen prove_svar, D1-endring 14).
 import { Hono } from 'hono'
 import { TING_A_PROVE } from '../data/ting-a-prove'

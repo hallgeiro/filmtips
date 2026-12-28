@@ -4,6 +4,8 @@ Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) ka
 
 ## Start her neste sesjon: Oppsummering 2026-12-28 kveld (eieren tar kveld)
 
+**Nattrapport i Admin (punkt 508, 2026-12-28 kveld, egen tråd):** knappen «Nattrapport» i admin-linjen viser hva nattjobbene gjorde de siste 14 nettene, grønt eller rødt. Lagres i R2 (`filmtips-backup/rapport/`), ingen D1-endring. Første ekte rapport kommer natten etter publisering; sjekk den 29.12 eller 30.12. Samme knapp lages i Samler. Ikke testet mot ekte R2 eller på iPhone.
+
 **«Legg til tagg» på iPhone (punkt 507, 2026-12-28 kveld, egen tråd):** velgeren åpnet seg langt nede i filmvinduet, under medvirkende og omtale, så det så ut som ingenting skjedde. Nå ruller vinduet ned til velgeren (tagger og sjangre). Ingen D1-endring. Ikke testet på iPhone.
 
 **Live i dag (PR #428–#494, alle slått sammen, ingen åpne):** strekkodeoppslaget (Biblioteksentralen, Rarewaves, «Norske filmer på disk», strekkoder i labelkatalogen, UPCitemdb via Droplet-proxyen), labelkatalogen utvidet (Criterion, Eureka, Arrow, Indicator, BFI, Kino Lorber, Warner Archive), «Knytt til min film» og «Legg i mitt bibliotek», «Hent nå», sortering (Å–A, uten The/A/An, tegn først, huskes), originaltitler og bedre søk, Wikipedia-omtale, personsiden (alle filmer, TV-serier, «Sett»-linjen), TV-sesonger som utgaver med varsel om ny sesong, «Ikke utgitt på disk», semi-offisielle utgaver og «Har alle», «Om listen», omslag i 40-tallsstil, filmer uten TMDB i lister, og varsel når sikkerhetskopien svikter. D1-endring 9–13 er kjørt.
@@ -29,7 +31,7 @@ Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) ka
 
 ### Detaljer fra 2026-12-28 (fra trådene i dag)
 
-**«Ting å prøve» i Admin (punkt 508, 2026-12-28 kveld, egen tråd):** knappen i admin-linjen viser nyhetene som ikke er bekreftet (27 ting fra listen over), med «Virker», «Feil» (med merknad) og «Angre». **D1-endring 14, ny tabell `prove_svar`** (eieren sa «Ja, ny tabell i D1» på kort). Svarene leses med `SELECT * FROM prove_svar`. **Fra nå:** ny ting som ikke er bekreftet, legges øverst i `src/data/ting-a-prove.ts` i samme pull request. Testet med Vitest og nettlesertesten; ikke sett av eieren.
+**«Ting å prøve» i Admin (punkt 509, 2026-12-28 kveld, egen tråd):** knappen i admin-linjen viser nyhetene som ikke er bekreftet (28 ting, også nattrapporten), med «Virker», «Feil» (med merknad) og «Angre». **D1-endring 14, ny tabell `prove_svar`** (eieren sa «Ja, ny tabell i D1» på kort). Svarene leses med `SELECT * FROM prove_svar`. **Fra nå:** ny ting som ikke er bekreftet, legges øverst i `src/data/ting-a-prove.ts` i samme pull request. Testet med Vitest og nettlesertesten; ikke sett av eieren.
 
 **Varsel når sikkerhetskopien svikter (punkt 504, 2026-12-28, tråden om gjenoppretting):** hver morgen kl. 07.29 sjekkes Filmtips nattkopi i R2 og statusen fra Droplet-en (begge appene og ledig plass). Er noe galt, får Hallgeir ett varsel i bjella og på telefonen. Ingen D1-endring. Krever at Droplet-blokken er limt inn (ny rute `/kopi-status` i proxyen) og at `UPC_PROXY_KEY` er satt i Filmtip. Ikke testet mot den ekte Droplet-en.
 
@@ -120,7 +122,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 
 ## Regler som gjelder hele tiden
 
-- **«Ting å prøve» (punkt 508):** alt nytt som eieren ikke har bekreftet, legges øverst i `src/data/ting-a-prove.ts` i samme pull request. Les svarene (`SELECT * FROM prove_svar`) ved start av en økt: «feil» er oppgaver, «virker» betyr bekreftet live.
+- **«Ting å prøve» (punkt 509):** alt nytt som eieren ikke har bekreftet, legges øverst i `src/data/ting-a-prove.ts` i samme pull request. Les svarene (`SELECT * FROM prove_svar`) ved start av en økt: «feil» er oppgaver, «virker» betyr bekreftet live.
 - Arbeid på en gren, aldri rett på `main`. Pull request mot `main`. Fra 2026-12-15 slår Claude sammen selv (`gh api -X PUT …/pulls/<n>/merge`) når «Tester» er grønn og pull requesten ikke endrer D1. Claude spør «Skal jeg slå sammen?» og venter på ja når D1 endres, eller når det har vært diskusjon eller usikkerhet rundt løsningen. Aldri push til `main`. Sjekk `gh api repos/hallgeiro/filmtips/pulls/<n> --jq .merged` før hver ny push.
 - Databaseendringer (D1) legges i `src/felles/skjema.ts`; Workeren kjører dem etter publisering (punkt 403). Spør alltid før en slik pull request slås sammen.
 - Hemmeligheter settes bare i Cloudflare (Runtime), aldri i koden. Repoet er offentlig.

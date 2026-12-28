@@ -7,7 +7,6 @@
 // - ruter/apne (innlogging, versjon) kommer før kravet om innlogging (kreverInnlogging)
 // - chat, innlogging og statistikk kommer før engelske titler (engelskeTitler), som før oppdelingen
 // - resten kommer i samme rekkefølge som i den gamle filen
-import { kopiVakt } from './felles/kopivakt'
 import { Hono } from 'hono'
 import { ChatRoom } from './chat'
 import { kreverInnlogging, lastBrukere } from './felles/tilgang'
@@ -32,22 +31,19 @@ import bibliotek from './ruter/bibliotek'
 import boxsetForslag from './ruter/boxset-forslag'
 import adminBibliotek from './ruter/admin-bibliotek'
 import leggTil from './ruter/legg-til'
-import sikkerhetskopi, { nightlyBackup } from './ruter/sikkerhetskopi'
+import sikkerhetskopi from './ruter/sikkerhetskopi'
 import sjangre from './ruter/sjangre'
 import tagger from './ruter/tagger'
 import imdb from './ruter/imdb'
-import utgaver, { nattButikk } from './ruter/utgaver'
-import { nattOpprydding } from './felles/opprydding'
-import { fyllOriginaltitler } from './felles/originaltitler'
+import utgaver from './ruter/utgaver'
 import kjopeonsker from './ruter/kjopeonsker'
 import utlan from './ruter/utlan'
 import feil from './ruter/feil'
 import tingAProve from './ruter/ting-a-prove'
 import varsler from './ruter/varsler'
 import push from './ruter/push'
-import { IMDB_CRON, nightlyImdb } from './felles/imdb'
-import { NIGHT_PAGES_PER_RUN, nightlyStream, STREAM_CRON } from './felles/strom-henting'
-import { nattligeVarsler, VARSEL_CRON } from './felles/varsler'
+import { nattjobb } from './felles/natt'
+import nattrapport from './ruter/nattrapport'
 
 export { ChatRoom }
 
@@ -112,43 +108,13 @@ app.route('/', varsler)
 app.route('/', push)
 app.route('/', utlan)
 app.route('/', feil)
+app.route('/', nattrapport)
 app.route('/', tingAProve)
 
 app.notFound((c) => (c.req.path.startsWith('/api/') ? c.json({ error: 'Ikke funnet' }, 404) : c.env.ASSETS.fetch(c.req.raw)))
 
 export default {
 	fetch: app.fetch,
-	// Fire nattjobber (wrangler.jsonc): sikkerhetskopi 17 2 * * *, IMDb-karakterer 41 4 * * * (punkt 295),
-	// strømmekatalogene hver time 53 0-5 * * * (punkt 393) og varsler om nytt 29 6 * * * (punkt 421). Etter sikkerhetskopien
-	// hentes opplysninger fra butikkene for nye utgaver (punkt 433).
-	scheduled: (event: ScheduledEvent, env: Bindings, ctx: ExecutionContext) =>
-		ctx.waitUntil(
-			skjemaKlart(env.DB).then(() =>
-				event.cron === IMDB_CRON
-					? nightlyImdb(env)
-					: event.cron === STREAM_CRON
-						? nightlyStream(env)
-								.then(
-									(r) => (console.log('Stream-natt', r), r.pages),
-									(e) => (console.error('Stream-natt', e), NIGHT_PAGES_PER_RUN),
-								)
-								// Originaltitler fra TMDB (2026-12-28): opptil 400 per timekjøring, innenfor 1000 deloppslag sammen med strømmesidene
-								.then((pages) => fyllOriginaltitler(env, Math.min(400, Math.max(0, 900 - pages))))
-								.then((r) => console.log('Originaltitler', r), (e) => console.error('Originaltitler', e))
-						: event.cron === VARSEL_CRON
-							? nattligeVarsler(env)
-									.catch((e) => console.error('Varsler', e))
-									// Vakt for sikkerhetskopiene (2026-12-28): varsel til eieren når en kopi mangler eller har feilet
-									.then(() => kopiVakt(env))
-									.then((r) => console.log('Kopivakt', JSON.stringify(r)), (e) => console.error('Kopivakt', e))
-							: nightlyBackup(env).finally(() =>
-									// Tekst og bilder fra butikkene for nye utgaver med butikklenke (punkt 433)
-									nattButikk(env)
-										.then((r) => console.log('Butikk-natt', r), (e) => console.error('Butikk-natt', e))
-										// Opprydding i utgavene (punkt 434): tomme rader og fire gamle CLZ-box set
-										.then(() => nattOpprydding(env))
-										.then((r) => console.log('Opprydding', r), (e) => console.error('Opprydding', e)),
-								),
-			),
-		),
+	// Nattjobbene (wrangler.jsonc) ligger i src/felles/natt.ts og skriver nattrapporten som Admin viser (punkt 508)
+	scheduled: (event: ScheduledEvent, env: Bindings, ctx: ExecutionContext) => ctx.waitUntil(skjemaKlart(env.DB).then(() => nattjobb(event.cron, env))),
 }

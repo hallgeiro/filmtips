@@ -399,7 +399,7 @@ html.lys .utlant-over { color: #b91c1c; }
 /* Punkt 430: pilene i nedtrekksmenyene (f.eks. ⌃⌄ ved «Mitt bibliotek») tegnes av iOS og var nesten svarte i mørkt utseende */
 html:not(.lys) select { color-scheme: dark; }
 
-/* «Ting å prøve» i Admin (punkt 508) */
+/* «Ting å prøve» i Admin (punkt 509) */
 .prove-antall { display: inline-block; min-width: 18px; height: 18px; margin-left: 2px; padding: 0 5px; border-radius: 9999px; background: #e11d48; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
 .prove-antall.hidden { display: none; }
 .prove-boks { margin-top: 0.5rem; padding: 0.75rem; border-radius: 0.75rem; border: 1px solid rgb(51 65 85); }

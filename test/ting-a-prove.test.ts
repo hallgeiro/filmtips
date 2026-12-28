@@ -1,4 +1,4 @@
-// «Ting å prøve» (punkt 508): bare admin, svarene lagres i prove_svar og kan angres
+// «Ting å prøve» (punkt 509): bare admin, svarene lagres i prove_svar og kan angres
 import { beforeAll, describe, expect, it } from 'vitest'
 import { TING_A_PROVE } from '../src/data/ting-a-prove'
 import { api, lagSkjema, loggInn, loggInnAdmin } from './hjelp'

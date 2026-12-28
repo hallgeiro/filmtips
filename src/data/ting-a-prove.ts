@@ -1,4 +1,4 @@
-// «Ting å prøve» (punkt 508): nyheter som ikke er bekreftet av eieren ennå. Vises i Admin med knappene «Virker» og «Feil»;
+// «Ting å prøve» (punkt 509): nyheter som ikke er bekreftet av eieren ennå. Vises i Admin med knappene «Virker» og «Feil»;
 // svarene lagres i tabellen prove_svar (D1-endring 14). Ny ting: legg en linje øverst med en ny, fast id (punktnummeret).
 // Endre ikke id-en på en ting som står her, ellers mister den svaret sitt. En ting som er bekreftet, kan bli stående
 // (den legges under «Bekreftet») eller fjernes ved neste opprydding.
@@ -13,6 +13,7 @@ export type TingAProve = {
 }
 
 export const TING_A_PROVE: TingAProve[] = [
+	{ id: 'p508', punkt: '508', dato: '2026-12-28', tittel: 'Nattrapport i Admin', prove: 'Trykk «Nattrapport» i admin-linjen i morgen tidlig. Nattjobbene fra i natt skal stå der, og det som feilet, i rødt.' },
 	{ id: 'p504', punkt: '504', dato: '2026-12-28', tittel: 'Varsel når sikkerhetskopien svikter', prove: 'Se i bjella etter kl. 07.29. Ingen varsel betyr at kopiene er i orden. Kommer det et varsel, sier teksten hva som mangler.' },
 	{ id: 'p502', punkt: '502–503', dato: '2026-12-28', tittel: 'Filmer uten TMDB i lister', prove: 'Åpne Aurum-westernlisten og finn en av de 10 filmene uten TMDB. Prøv «＋ Uten TMDB» under søkefeltet i en egen liste, og åpne filmvinduet.' },
 	{ id: 'p501', punkt: '501', dato: '2026-12-28', tittel: 'Semi-offisiell utgave og «Har alle»', prove: 'Åpne Fargo i ditt bibliotek: utgavene skal ha merket «Semi-offisiell» og sesongraden «semi». Trykk «Har alle» på en serie uten registrerte sesonger.' },
