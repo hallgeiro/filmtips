@@ -253,7 +253,9 @@ await steg('«Knytt til min film» gir en kopi av utgaven Odd Harald har (punkt 
 	assert.equal(mine[0].description, 'En omtale fra butikken.')
 	assert.equal(mine[0].note, 'Kilde: https://www.arrowfilms.com/product/felles-film') // den private merknaden følger ikke med
 	await ev(`api('/api/library?tmdb_id=990001&media_type=movie&all=1').then((d) => renderEditions(d.results))`)
-	await til(`document.querySelector('#editions').textContent.includes('Du har denne utgaven')`, '«Du har denne utgaven»')
+	// Samme utgave vises bare én gang (punkt 488): Hallgeirs kort med «Odd Harald har også denne», og ikke kortet til Odd Harald
+	await til(`document.querySelector('#editions').textContent.includes('Odd Harald har også denne')`, '«Odd Harald har også denne»')
+	assert.equal(await ev(`(document.querySelector('#editions').textContent.match(/Limited Edition/g) || []).length`), 1)
 	await bilde('knytt-utgave-etter')
 	await ev(`document.querySelector('#editions').remove()`)
 	ingenProblemer()
