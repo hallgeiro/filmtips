@@ -13,6 +13,8 @@ Sist oppdatert 2026-12-27. Formålet er at neste økt (som ikke husker denne) ka
 
 ## Oppsummering 2026-12-23 kveld (punkt 425, ny bruksanvisning)
 
+**Punkt 438 (2026-12-28):** seks av de ti samlingene ble box set natt til 28.12. Herzog, Fritt vilt, Samurai Trilogy og Female Prisoner Scorpion fant ikke alle filmene hos TMDB; søket godtar nå treff på nøkkelord og regissør. Sjekk natt til 29.12 at radene 1720, 2482, 2030 og 2063 er borte fra `library`.
+
 **De andre CLZ-samlingene (punkt 437, 2026-12-27):** ti av de 14 gamle CLZ-samlingene gjøres om til ekte box set i nattjobben, og filmene som mangler (28) legges i biblioteket. Kortfilmsamlingene (Looney Tunes, Tom and Jerry, Keaton-kortfilmene) og Sherlock Holmes (TV) er ikke med. Endrer data i D1, så eieren må si ja før sammenslåing. Sjekk morgenen etter i D1 at settene er borte fra `library` med `collection = 1`, ellers står feilen i loggen.
 
 **Odd Haralds bibliotek (punkt 436, egen tråd 2026-12-27):** gjennomgått mot Hallgeirs bibliotek, CLZ-eksporten og Criterion-katalogen. Treffene hans er gode (ingen dubletter, ingen feile filmer funnet). 15 box set (81 filmer) lagt inn som data i D1 etter eierens valg på kort, med label der den er kjent; angre-SQL i `filmtips/odd-harald/for-box-set.sql`. De rundt 25 mulige settene (`filmtips/odd-harald/mulige-box-set.md`) skal Odd Harald få spørsmål om via box set-forslagene (punkt 435). Ikke sett i appen. Småfunn: to like tomme Blu-ray-utgaver på The Fog og Conan the Barbarian, 53 filmer uten medvirkende, Ashes of Time Redux bør sjekkes.
