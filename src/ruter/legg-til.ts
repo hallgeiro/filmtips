@@ -69,7 +69,7 @@ type Produkt = { title: string | null; source: string | null; format: string | n
 // og format. Ingen åpen API; søkesiden har dataene som JSON i siden. robots.txt tillater alt og har
 // «Content-Signal: search=yes, ai-train=no». Vi gjør ett søk per skanning, hurtigbufret, og lagrer bare tittelen
 // og koden på filmen eieren velger. Britiske og amerikanske utgaver finnes sjelden der.
-// Serien varen er utgitt i (f.eks. «Norske filmklassikere (Film)», punkt 469) blir labelen når den er en kjent label.
+// Serien varen er utgitt i (f.eks. «Norske filmklassikere (Film)», punkt 470) blir labelen når den er en kjent label.
 export function lesBiblioteksentralen(html: string, code: string): { title: string; original_title: string | null; director: string | null; year: number | null; format: string | null; label: string | null } | null {
 	const s = html.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
 	const i = s.search(new RegExp(`"(?:sku|gtin13)":\\[0,"${code}"\\]`))
@@ -334,7 +334,7 @@ app.post('/api/admin/library/add', async (c) => {
 	const owner = await myLib(c)
 	if (!owner) return c.json({ error: 'Logg inn med navn og PIN for å endre biblioteket ditt' }, 403)
 	const b = await c.req.json<{ tmdb_id?: number; media_type?: string; formats?: string[]; barcode?: string; label?: string }>().catch(() => null)
-	// label: fra strekkodeoppslaget (labelkatalogen eller serien hos Biblioteksentralen, punkt 469)
+	// label: fra strekkodeoppslaget (labelkatalogen eller serien hos Biblioteksentralen, punkt 470)
 	const label = typeof b?.label === 'string' ? (kjentLabel(b.label.slice(0, 100)) ?? fellesLabel(b.label.slice(0, 100))) : null
 	const r = await addToLibrary(c, owner, Number(b?.tmdb_id), b?.media_type === 'tv' ? 'tv' : 'movie', b?.formats ?? [], String(b?.barcode ?? ''), undefined, label)
 	if ('error' in r) return c.json({ error: r.error }, r.status)

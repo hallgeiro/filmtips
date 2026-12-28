@@ -39,7 +39,7 @@ describe('legg til i biblioteket', () => {
 		const s = await api('/api/library?owner=Hallgeir&q=' + encodeURIComponent('La elva'), { cookie: ho })
 		expect(s.data.results.map((m: any) => m.tmdb_id)).toContain(941859)
 	})
-	it('labelen fra strekkoden lagres på filmen og blir en tagg (punkt 469)', async () => {
+	it('labelen fra strekkoden lagres på filmen og blir en tagg (punkt 470)', async () => {
 		falskTmdb()
 		await api('/api/admin/library/add', { cookie: ho, body: { tmdb_id: 15440, media_type: 'movie', formats: ['Blu-ray'], barcode: '7041889411535', label: 'norske filmklassikere' } })
 		const row = await DB.prepare(`SELECT distributor FROM library WHERE tmdb_id = 15440 AND owner = 'Hallgeir'`).first<any>()
@@ -74,5 +74,27 @@ describe('utfylling av originaltitler', () => {
 		expect(rows[15440]).toMatchObject({ tmdb_title: 'Cold Prey II', original_title: 'Fritt vilt II' })
 		expect(rows[999]).toMatchObject({ tmdb_title: 'Borte', original_title: '' })
 		expect((await fyllOriginaltitler(env as unknown as Bindings)).titles).toBe(0)
+	})
+})
+
+describe('søk med flere ord i Bibliotek (2026-12-28)', () => {
+	beforeAll(async () => {
+		await DB.batch([
+			DB.prepare(`INSERT INTO library (title, tmdb_title, director, year, formats, owner, media_type) VALUES ('El vampiro negro', 'The Black Vampire', 'Román Viñoly Barreto', 1953, 'DVD', 'Eirik', 'movie')`),
+			DB.prepare(`INSERT INTO library (title, tmdb_title, original_title, director, year, formats, owner, media_type) VALUES ('Let the River Flow', 'Ellos eatnu - La elva leve', 'Ellos eatnu - La elva leve', 'Ole Giæver', 2023, 'DVD', 'Eirik', 'movie')`),
+			DB.prepare(`INSERT INTO library (title, director, year, formats, owner, media_type) VALUES ('Day of Wrath', 'André de Toth', 1943, 'DVD', 'Eirik', 'movie')`),
+			DB.prepare(`INSERT INTO library (title, director, year, formats, owner, media_type) VALUES ('Ran', 'Akira Kurosawa', 1985, 'DVD', 'Eirik', 'movie')`),
+		])
+	})
+	const sok = async (q: string) => (await api('/api/library?owner=Eirik&q=' + encodeURIComponent(q), { cookie: ho })).data.results.map((m: any) => m.title).sort()
+	it('ordene går ikke på tvers av ord i tittelen', async () => {
+		expect(await sok('la elva')).toEqual(['Let the River Flow'])
+	})
+	it('uten mellomrom, ord etter hverandre og på tvers av tittel og regissør virker fortsatt', async () => {
+		expect(await sok('laelva')).toEqual(['Let the River Flow'])
+		expect(await sok('detoth')).toEqual(['Day of Wrath'])
+		expect(await sok('de toth')).toEqual(['Day of Wrath'])
+		expect(await sok('kurosawa ran')).toEqual(['Ran'])
+		expect(await sok('elvampiro')).toEqual(['El vampiro negro'])
 	})
 })

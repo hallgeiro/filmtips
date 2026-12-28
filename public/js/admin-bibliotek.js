@@ -10,7 +10,7 @@ let scanStop = null;
 let addSel = null;
 let addFormats = new Set();
 let addTimer;
-let addLabel = null; // labelen fra strekkoden (labelkatalogen eller serien hos Biblioteksentralen, punkt 469)
+let addLabel = null; // labelen fra strekkoden (labelkatalogen eller serien hos Biblioteksentralen, punkt 470)
 let addFormatGuess = null; // formatet produktnavnet antyder («Blu-ray», «4K»), forhåndsvalgt når en film velges
 
 function addError(msg) {
