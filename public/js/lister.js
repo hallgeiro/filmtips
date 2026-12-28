@@ -119,13 +119,16 @@ const sortListItems = (items) =>
 			: [...items].sort((a, b) => b.updated.localeCompare(a.updated));
 const catRank = (k) => (LIST_CATEGORIES.includes(k) ? LIST_CATEGORIES.indexOf(k) : LIST_CATEGORIES.length - 1.5); // egne kategorier før «Andre»
 
-const refClosed = () => {
+const refLagret = (navn) => {
 	try {
-		return JSON.parse(localStorage.getItem('filmtips_ref_closed') || '[]');
+		return JSON.parse(localStorage.getItem(navn) || '[]');
 	} catch {
 		return [];
 	}
 };
+// Kategorier er åpne til de lukkes; nivåer (f.eks. årstall) er lukket til de åpnes, så mange år ikke gir en endeløs side (punkt 514)
+const refClosed = () => refLagret('filmtips_ref_closed');
+const refOpened = () => refLagret('filmtips_ref_open');
 // «toggle» bobler ikke, så den fanges på vei ned
 $('#lists-list').addEventListener(
 	'toggle',
@@ -133,10 +136,11 @@ $('#lists-list').addEventListener(
 		const d = e.target.closest?.('[data-ref-cat]');
 		if (!d || listsUi.q) return;
 		const k = d.dataset.refCat;
-		const closed = refClosed().filter((x) => x !== k);
-		if (!d.open) closed.push(k);
+		const niva = k.includes(' / ');
+		const liste = (niva ? refOpened() : refClosed()).filter((x) => x !== k);
+		if (niva ? d.open : !d.open) liste.push(k);
 		try {
-			localStorage.setItem('filmtips_ref_closed', JSON.stringify(closed));
+			localStorage.setItem(niva ? 'filmtips_ref_open' : 'filmtips_ref_closed', JSON.stringify(liste));
 		} catch {}
 		const arrow = d.querySelector('summary use');
 		if (arrow) arrow.setAttribute('href', `/ikoner.svg#${d.open ? 'chevron-down' : 'chevron-right'}`);
@@ -146,7 +150,9 @@ $('#lists-list').addEventListener(
 
 // Bilde for et nivå under en kategori i Referanselister (punkt 512), f.eks. forsiden av festivalkatalogen for et år.
 // Nøkkelen er hele kategorien slik den står på listene («Kategori / nivå»).
-const REF_BILDER = { 'Den Norske Filmfestivalen / 1996': '/bilder/referanser/den-norske-filmfestivalen-1996.jpg' };
+// Festivalårene med forsidebilde i public/bilder/referanser/ (punkt 514: ett år om gangen fra festivalkatalogene)
+const FESTIVAL_AAR = [1996, 1997];
+const REF_BILDER = Object.fromEntries(FESTIVAL_AAR.map((a) => [`Den Norske Filmfestivalen / ${a}`, `/bilder/referanser/den-norske-filmfestivalen-${a}.jpg`]));
 // «Den Norske Filmfestivalen / 1996» → kategori «Den Norske Filmfestivalen», nivå «1996» (punkt 512). Uten « / » er det ingen nivåer.
 const refDel = (k) => {
 	const i = k.indexOf(' / ');
@@ -173,7 +179,7 @@ function renderRefLists() {
 	const rows = lib.view === 'list';
 	const grid = (these) => `<div class="${rows ? 'flex flex-col rounded-xl overflow-hidden border border-slate-700' : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3'}">${these.map(rows ? listRowHtml : listCard).join('')}</div>`;
 	// Hver kategori og hvert nivå kan foldes sammen (punkt 285); sammenfoldede huskes i nettleseren. Under søk vises alle treff åpne.
-	const isOpen = (k) => q || !refClosed().includes(k);
+	const isOpen = (k) => q || (k.includes(' / ') ? refOpened().includes(k) : !refClosed().includes(k));
 	$('#lists-list').className = 'space-y-4';
 	$('#lists-list').innerHTML = cats
 		.map((k) => {
