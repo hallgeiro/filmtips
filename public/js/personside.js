@@ -28,9 +28,10 @@ function renderDirector() {
 				.map((u) => `<button data-dir-seen="${esc(u)}" ${seenCount[u] ? '' : 'disabled '}title="${!seenCount[u] ? `${esc(u)} har ikke sett noen av disse` : dirState.seenBy === u ? 'Vis alle filmene' : `Vis bare filmene ${esc(u)} har sett`}" class="rounded-full px-2.5 py-0.5 ${dirState.seenBy === u ? 'bg-amber-400 text-slate-900' : seenCount[u] ? 'bg-slate-800 text-slate-300 hover:text-white' : 'bg-slate-800 text-slate-500 opacity-60'}">${esc(ownerIni(u))} ${seenCount[u]}</button>`)
 				.join('')}</div>`
 		: '';
-	const rows = dirState.sort === 'asc' ? [...shown].reverse() : shown;
-	const tvShown = dirState.seenBy ? tvByRole.filter((f) => (f.seen_by || []).includes(dirState.seenBy)) : tvByRole;
-	const tvRows = dirState.sort === 'asc' ? [...tvShown].reverse() : tvShown;
+	const tvShown0 = dirState.seenBy ? tvByRole.filter((f) => (f.seen_by || []).includes(dirState.seenBy)) : tvByRole;
+	// Filmer og TV-serier i samme årsliste (punkt 500), så «Messiah» står under 2001; seriene merkes «TV-serie»
+	const merged = [...shown, ...tvShown0].sort((a, b) => (b.year ?? '').localeCompare(a.year ?? '') || byTitle(a.title, b.title));
+	const rows = dirState.sort === 'asc' ? [...merged].reverse() : merged;
 	const inLib = films.filter((f) => f.library_formats).length;
 	// Per bibliotek (punkt 165): antall og én «Vis i …»-knapp per eier; ditt eget først.
 	// Knappene følger bidraget som er valgt på siden (punkt 172): «Regi» for en ren skuespiller gir ingen knapp.
@@ -47,6 +48,18 @@ function renderDirector() {
 				return n ? onlyBtn(r, `${ROLE_ICON[r]} ${ROLE_SHORT[r]}`, n) : '';
 			}).join('')}</div>`
 		: '';
+	// Filmer / TV-serier (punkt 500): egne valg når personen har begge, så seriene ikke blir borte nederst under filmene.
+	// Valget i Søk (bare Filmer eller bare TV-serier) er valgt fra start (punkt 499).
+	const rawF = dirState.data.films || [];
+	const rawT = dirState.data.tv || [];
+	const kindBtn = (k, label) => {
+		const on = (dirState.kinds?.[0] ?? '') === k;
+		return `<button data-dir-kind="${k}" class="rounded-full px-3 py-1 text-xs ${on ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300'}">${label}</button>`;
+	};
+	const kindChips =
+		rawF.length && rawT.length
+			? `<div class="mt-3 flex flex-wrap gap-2">${kindBtn('', 'Filmer og TV-serier')}${kindBtn('movie', `${ik('film')} Filmer (${rawF.length})`)}${kindBtn('tv', `${ik('tv')} TV-serier (${rawT.length})`)}</div>`
+			: '';
 	let lastYear = null;
 	const grid = lib.view !== 'list'; // samme valg (▦/☰) som Søk, Bibliotek og lister
 	// Kortene for filmene og TV-seriene (punkt 495), med årsoverskrifter i listevisning
@@ -89,6 +102,7 @@ function renderDirector() {
 							formats: f.library_formats,
 							runtime: f.runtime,
 							notes:
+								(f.media_type === 'tv' ? `<div class="text-xs text-amber-300">${ik('tv')} TV-serie</div>` : '') +
 								(dirState.role === 'all' ? `<div>${roleBadges(f)}</div>` : '') +
 								(f.as ? `<div class="text-xs text-slate-400">${dirState.role === 'actor' ? 'som ' : ''}${esc(f.as)}</div>` : '') +
 								(f.original_title && f.original_title !== f.title ? `<div class="text-xs text-slate-500">${esc(f.original_title)}</div>` : ''),
@@ -108,7 +122,7 @@ function renderDirector() {
 				<div id="dir-follow"></div>
 			</div>
 		</div>
-		${dirState.kinds ? `<div class="mt-3 text-xs text-slate-400">Viser bare ${dirState.kinds[0] === 'tv' ? 'TV-serier' : 'filmer'}, som valgt i Søk. <button data-dir-kinds class="text-amber-300 hover:underline">Vis filmer og TV-serier</button></div>` : ''}
+		${kindChips}
 		${roleChips}
 		${seenRow}
 		<div id="dir-stream">${dirStreamHtml()}</div>
@@ -130,8 +144,7 @@ function renderDirector() {
 		<div class="${grid ? 'mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3' : 'mt-3 overflow-hidden rounded-xl border border-slate-700'}">
 			${cards(rows)}
 		</div>
-		${tvRows.length ? `<h3 class="mt-6 text-base font-semibold">${ik('tv')} TV-serier (${tvRows.length})</h3>
-		<div class="${grid ? 'mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3' : 'mt-3 overflow-hidden rounded-xl border border-slate-700'}">${cards(tvRows)}</div>` : ''}`;
+`;
 	loadFollowButton(); // «Følg» (punkt 421, varsler.js)
 }
 
@@ -265,8 +278,10 @@ $('#modal-body').addEventListener('click', (e) => {
 		toggleView(); // lagrer valget og oppdaterer knappene i de andre fanene
 		return renderDirector();
 	}
-	if (e.target.closest('[data-dir-kinds]')) {
-		dirState.kinds = null;
+	const kind = e.target.closest('[data-dir-kind]');
+	if (kind) {
+		dirState.kinds = kind.dataset.dirKind ? [kind.dataset.dirKind] : null;
+		dirState.only = '';
 		return renderDirector();
 	}
 	const seenBtn = e.target.closest('[data-dir-seen]');
