@@ -287,7 +287,20 @@ const ENDRING_9 = ['ALTER TABLE label_releases ADD COLUMN barcodes TEXT']
 // Rører ingen andre data.
 const ENDRING_10 = ['ALTER TABLE film_lists ADD COLUMN about TEXT', 'ALTER TABLE film_lists ADD COLUMN about_url TEXT']
 
-export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4, ENDRING_5, ENDRING_6, ENDRING_7, ENDRING_8, ENDRING_9, ENDRING_10]
+// Endring 11 (punkt 490, eieren 2026-12-28: «Ja, ny tabell i D1» på kortet om merket «Ikke utgitt på disk», etter «Dag har
+// forresten en 4. sesong som ble vist på tv men aldri har blitt utgitt på disc»). Ny tabell: sesonger av en TV-serie som ikke
+// finnes på disk, felles for alle bibliotekene. Telles ikke som manglende i sesongraden. Rører ingen andre data.
+const ENDRING_11 = [
+	`CREATE TABLE IF NOT EXISTS sesong_uten_disk (
+		tmdb_id    INTEGER NOT NULL,
+		season     INTEGER NOT NULL,
+		marked_by  TEXT,
+		created_at TEXT    NOT NULL DEFAULT (datetime('now')),
+		PRIMARY KEY (tmdb_id, season)
+	)`,
+]
+
+export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4, ENDRING_5, ENDRING_6, ENDRING_7, ENDRING_8, ENDRING_9, ENDRING_10, ENDRING_11]
 
 // Én rad som sier hvilket nummer databasen er kommet til
 const VERSJONSTABELL = 'CREATE TABLE IF NOT EXISTS schema_version (id INTEGER PRIMARY KEY CHECK (id = 1), nr INTEGER NOT NULL)'

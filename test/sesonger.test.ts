@@ -135,3 +135,19 @@ describe('varsel om ny sesong', () => {
 		vi.restoreAllMocks()
 	})
 })
+
+// «Ikke utgitt på disk» (punkt 490): felles for serien, bare eieren av raden kan merke
+describe('sesong ikke utgitt på disk', () => {
+	it('eieren merker og fjerner, andre kan ikke', async () => {
+		const roy = await loggInn('Roy')
+		const daniel = await loggInn('Daniel')
+		await DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Dag', 2010, 'Blu-ray', 'Roy', 37016, 'tv')`).run()
+		const id = (await DB.prepare(`SELECT id FROM library WHERE tmdb_id = 37016`).first<number>('id'))!
+		expect((await api(`/api/library/${id}/sesong-uten-disk`, { cookie: daniel, body: { season: 4 } })).status).toBe(403)
+		const r = await api(`/api/library/${id}/sesong-uten-disk`, { cookie: roy, body: { season: 4, uten_disk: true } })
+		expect(r.data).toEqual({ ok: true, uten_disk: [4] })
+		expect((await api(`/api/library/${id}/editions`, { cookie: daniel })).data.uten_disk).toEqual([4])
+		expect((await api(`/api/library/${id}/sesong-uten-disk`, { cookie: roy, body: { season: 4, uten_disk: false } })).data.uten_disk).toEqual([])
+		expect((await api(`/api/library/${id}/sesong-uten-disk`, { cookie: roy, body: { season: 0 } })).status).toBe(400)
+	})
+})
