@@ -264,7 +264,7 @@ describe('Søk', () => {
 		expect(asked[0]).toBe('/3/discover/movie:28|12:16,10751')
 	})
 
-	it('personsiden tar med alle filmene, også eldre regi når personen har mange skuespillerroller (punkt 489)', async () => {
+	it('personsiden tar med alle filmene, også eldre regi når personen har mange skuespillerroller (punkt 489 og 492)', async () => {
 		const real = globalThis.fetch
 		const json = (d: unknown) => new Response(JSON.stringify(d), { headers: { 'content-type': 'application/json' } })
 		// 250 nye dokumentarer «som seg selv» og 30 regifilmer fra 1971–2000
@@ -277,11 +277,18 @@ describe('Søk', () => {
 			if (url.pathname === '/3/person/488') return json({ id: 488, name: 'Steven Spielberg' })
 			return json({})
 		})
+		// Sett (punkt 492): avkrysset eller gitt karakter
+		await DB.prepare(`INSERT INTO seen_films (tmdb_id, media_type, title, username) VALUES (910000, 'movie', 'Regi 0', 'Daniel'), (910001, 'movie', 'Regi 1', 'Daniel')`).run()
+		await DB.prepare(`INSERT INTO ratings (tmdb_id, media_type, title, username, rating) VALUES (910001, 'movie', 'Regi 1', 'Roy', 8)`).run()
 		const r = await api('/api/director?role=all&hint=director&id=488&name=Steven%20Spielberg', { cookie: daniel })
 		expect(r.status).toBe(200)
 		expect(r.data.films).toHaveLength(280)
 		const regi = r.data.films.filter((f: any) => f.roles.includes('director'))
 		expect(regi).toHaveLength(30)
 		expect(regi.map((f: any) => f.year)).toContain('1971')
+		const seen = (id: number) => r.data.films.find((f: any) => f.id === id).seen_by.sort()
+		expect(seen(910000)).toEqual(['Daniel'])
+		expect(seen(910001)).toEqual(['Daniel', 'Roy'])
+		expect(seen(900000)).toEqual([])
 	})
 })
