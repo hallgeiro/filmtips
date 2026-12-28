@@ -462,7 +462,7 @@ function renderListItems() {
 				.map(([m, i]) =>
 					grid
 						? listGridCard({
-								attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'`,
+								attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path, ...(m.tmdb_id < 0 ? { genres: m.genres, director: m.director } : {}) }))}'`,
 								poster: m.poster_path,
 								title: m.title,
 								year: m.year,
@@ -477,7 +477,7 @@ function renderListItems() {
 									: '',
 							})
 						: filmRow({
-						attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'`,
+						attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path, ...(m.tmdb_id < 0 ? { genres: m.genres, director: m.director } : {}) }))}'`,
 						cls: 'list-movie',
 						poster: m.poster_path,
 						title: m.title,
@@ -557,7 +557,7 @@ async function openCombined(key) {
 			.map((m, i) =>
 				grid
 					? listGridCard({
-							attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'`,
+							attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path, ...(m.tmdb_id < 0 ? { genres: m.genres, director: m.director } : {}) }))}'`,
 							poster: m.poster_path,
 							title: m.title,
 							year: m.year,
@@ -568,7 +568,7 @@ async function openCombined(key) {
 							extra: `<div class="mt-1 text-xs text-slate-500">${m.score} p · på ${m.lists} av ${g.list_count}</div>`,
 						})
 					: filmRow({
-					attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'`,
+					attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path, ...(m.tmdb_id < 0 ? { genres: m.genres, director: m.director } : {}) }))}'`,
 					cls: 'list-movie',
 					poster: m.poster_path,
 					title: m.title,
@@ -766,13 +766,36 @@ $('#tab-lists').addEventListener('click', async (e) => {
 	if (mov) openMovie(JSON.parse(mov.dataset.movie));
 });
 
+// «Finner du ikke filmen? Legg den til uten TMDB» (punkt 499)
+$('#list-egen-form').addEventListener('submit', async (e) => {
+	e.preventDefault();
+	const f = e.target;
+	const btn = f.querySelector('button');
+	const el = f.elements; // f.title er skjemaets egen title-egenskap, så feltene hentes via elements
+	const body = { egen: true, title: el.title.value.trim(), year: el.year.value.trim() || null, director: el.director.value.trim() || null, genres: el.genres.value || null };
+	if (!body.title || !listShown) return;
+	btn.disabled = true;
+	try {
+		const r = await api(`/api/lists/${listShown.id}/items`, { method: 'POST', body: JSON.stringify(body) });
+		if (!r.added) alert('Filmen står allerede i listen.');
+		f.reset();
+		$('#list-egen').open = false;
+		openList(listShown.id);
+	} catch (err) {
+		alert(err.message);
+	} finally {
+		btn.disabled = false;
+	}
+});
+
 // Søk i både biblioteket og TMDB når man legger til filmer
 function listResultRow(m, source) {
 	const key = `${m.media_type}:${m.tmdb_id}`;
 	const already = listKeys.has(key);
-	const data = esc(JSON.stringify({ tmdb_id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year || null, poster_path: m.poster_path }));
+	// Filmer i biblioteket uten TMDB-treff legges til som film uten TMDB (punkt 499), med år, regissør og sjanger derfra
+	const data = esc(JSON.stringify(m.tmdb_id ? { tmdb_id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year || null, poster_path: m.poster_path } : { egen: true, title: m.title, year: m.year || null, director: m.director || null, genres: m.genres || null }));
 	const action = !m.tmdb_id
-		? '<span class="shrink-0 text-xs text-slate-500">ikke i TMDB</span>'
+		? `<button data-list-add='${data}' class="shrink-0 rounded-full bg-slate-700 text-slate-100 text-sm font-semibold px-3 py-1" title="Filmen finnes ikke på TMDB">＋ Uten TMDB</button>`
 		: already
 			? '<span class="shrink-0 text-xs text-emerald-300">✓ I listen</span>'
 			: `<button data-list-add='${data}' class="shrink-0 rounded-full bg-amber-400 text-slate-900 text-sm font-semibold px-3 py-1">＋ Legg til</button>`;

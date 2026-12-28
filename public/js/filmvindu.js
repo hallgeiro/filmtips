@@ -730,7 +730,28 @@ function initWikiOmtale(mt, id) {
 	});
 }
 
+// Film uten TMDB i en liste (punkt 499, tmdb_id under 0): et enkelt vindu med omslaget i 40-tallsstil, år, regissør og sjanger.
+// Ingenting hentes fra TMDB, og Sett, Vil se og bibliotek gjelder ikke.
+function openEgenFilm(movie) {
+	currentModalMovie = null;
+	$('#modal').classList.remove('hidden');
+	document.body.classList.add('overflow-hidden');
+	$('#modal-body').parentElement.scrollTop = 0;
+	const genres = genreGroups(movie.genres);
+	$('#modal-body').innerHTML = `
+		<div class="flex gap-4 pr-6">
+			<div class="w-28 shrink-0 self-start aspect-[2/3] overflow-hidden rounded">${vintagePoster(movie.title, { genres: movie.genres, year: movie.year })}</div>
+			<div class="min-w-0">
+				<h2 class="text-xl font-bold leading-tight pr-10">${esc(movie.title)}</h2>
+				<div class="text-slate-400 text-sm">${esc(movie.year ?? '')}${genres.length ? ` · ${esc(genres.join(', '))}` : ''}</div>
+				${movie.director ? `<div class="text-sm text-slate-300 mt-1">Regi: ${esc(String(movie.director).split('|').join(', '))}</div>` : ''}
+				<p class="text-sm text-slate-400 mt-3">Filmen finnes ikke på TMDB, så den står i listen med tittel, år, regissør og sjanger, men uten plakat, omtale og knappene for Sett og Vil se.</p>
+			</div>
+		</div>`;
+}
+
 async function openMovie(movie) {
+	if (Number(movie.id ?? movie.tmdb_id) < 0) return openEgenFilm(movie);
 	currentModalMovie = movie;
 	const mt = movie.media_type === 'tv' ? 'tv' : 'movie';
 	const isTv = mt === 'tv';

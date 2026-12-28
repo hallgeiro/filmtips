@@ -143,13 +143,20 @@ app.get('/api/lists/:id', async (c) => {
 	if (!list) return c.json({ error: 'Listen finnes ikke' }, 404)
 	const { results } = await c.env.DB.prepare(
 		`SELECT i.id, i.tmdb_id, i.media_type, i.title, i.year, i.poster_path, i.position, substr(i.added_at, 1, 10) AS added_day,
+		        i.genres AS egen_genres, i.director AS egen_director,
 		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = i.tmdb_id AND r.media_type = i.media_type) AS avg_rating,
 		        ${filmInfoCols('i')}
 		        (SELECT group_concat(${ownedFormats('l.')}, '|') FROM library l WHERE l.tmdb_id = i.tmdb_id AND l.media_type = i.media_type) AS library_formats
 		 FROM film_list_items i ${filmInfoJoin('i')} WHERE i.list_id = ? ORDER BY i.position, i.id`,
 	)
 		.bind(id)
-		.all()
+		.all<Record<string, unknown>>()
+	// Filmer uten TMDB (punkt 499, tmdb_id under 0) har sjanger og regissør i selve listeraden
+	for (const r of results) {
+		if (Number(r.tmdb_id) < 0) Object.assign(r, { genres: r.egen_genres ?? null, director: r.egen_director ?? null })
+		delete r.egen_genres
+		delete r.egen_director
+	}
 	await fillDirectors(c, results)
 	return c.json({ list, items: results, members: await listMembers(c, id), can_edit: await canEditItems(c, list), is_owner: await canEditList(c, list), max_items: MAX_LIST_ITEMS, categories: LIST_CATEGORIES })
 })
@@ -215,21 +222,34 @@ app.post('/api/lists/:id/items', async (c) => {
 	if (!(await canEditItems(c, list))) return c.json({ error: 'Bare eieren og medlemmene kan legge til filmer' }, 403)
 	const b = await c.req.json<any>().catch(() => null)
 	if (!b) return c.json({ error: 'Ugyldig JSON' }, 400)
-	const tmdb_id = Number(b.tmdb_id)
-	const title = String(b.title ?? '').trim()
-	const media_type = b.media_type === 'tv' ? 'tv' : 'movie'
+	// Film uten TMDB (punkt 499): `egen: true` med tittel, år, regissør og sjanger. Den får et negativt tmdb_id, så den aldri
+	// slås opp hos TMDB og ikke kolliderer med ekte filmer (UNIQUE list_id, tmdb_id, media_type).
+	const egen = b.egen === true
+	const title = String(b.title ?? '').trim().replace(/\s+/g, ' ')
+	const media_type = !egen && b.media_type === 'tv' ? 'tv' : 'movie'
 	const year = String(b.year ?? '').trim().slice(0, 4) || null
-	const poster_path = typeof b.poster_path === 'string' && POSTER_RE.test(b.poster_path) ? b.poster_path : null
-	if (!Number.isInteger(tmdb_id) || tmdb_id <= 0) return c.json({ error: 'Ugyldig film' }, 400)
+	const poster_path = !egen && typeof b.poster_path === 'string' && POSTER_RE.test(b.poster_path) ? b.poster_path : null
 	if (!title || title.length > 200) return c.json({ error: 'Ugyldig tittel' }, 400)
+	if (year && !/^\d{4}$/.test(year)) return c.json({ error: 'Året må være fire sifre' }, 400)
+	const director = egen ? String(b.director ?? '').trim().replace(/\s+/g, ' ').slice(0, 200) || null : null
+	const genres = egen ? String(b.genres ?? '').split(/\s*[|,]\s*/).map((g) => g.trim()).filter(Boolean).slice(0, 5).join('|').slice(0, 200) || null : null
+	let tmdb_id = Number(b.tmdb_id)
+	if (egen) {
+		const dup = await c.env.DB.prepare(`SELECT 1 AS x FROM film_list_items WHERE list_id = ? AND tmdb_id < 0 AND lower(title) = lower(?) AND IFNULL(year, '') = ?`)
+			.bind(id, title, year ?? '')
+			.first()
+		if (dup) return c.json({ ok: true, added: 0 }, 201)
+		const min = await c.env.DB.prepare(`SELECT MIN(tmdb_id) AS m FROM film_list_items`).first<{ m: number | null }>()
+		tmdb_id = Math.min(min?.m ?? 0, 0) - 1
+	} else if (!Number.isInteger(tmdb_id) || tmdb_id <= 0) return c.json({ error: 'Ugyldig film' }, 400)
 	const count = await c.env.DB.prepare(`SELECT COUNT(*) AS n, COALESCE(MAX(position), 0) AS maxpos FROM film_list_items WHERE list_id = ?`)
 		.bind(id)
 		.first<{ n: number; maxpos: number }>()
 	if ((count?.n ?? 0) >= MAX_LIST_ITEMS) return c.json({ error: `Listen er full (maks ${MAX_LIST_ITEMS} filmer)` }, 400)
 	const res = await c.env.DB.prepare(
-		`INSERT OR IGNORE INTO film_list_items (list_id, tmdb_id, media_type, title, year, poster_path, position) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT OR IGNORE INTO film_list_items (list_id, tmdb_id, media_type, title, year, poster_path, position, genres, director) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 	)
-		.bind(id, tmdb_id, media_type, title, year, poster_path, (count?.maxpos ?? 0) + 1)
+		.bind(id, tmdb_id, media_type, title, year, poster_path, (count?.maxpos ?? 0) + 1, genres, director)
 		.run()
 	await touchList(c, id)
 	return c.json({ ok: true, added: res.meta.changes }, 201)

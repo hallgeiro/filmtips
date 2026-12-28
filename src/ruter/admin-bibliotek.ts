@@ -397,7 +397,7 @@ app.post('/api/admin/library/people', async (c) => {
 export const FILM_INFO_TODO = `FROM (SELECT media_type, tmdb_id FROM seen_films UNION SELECT media_type, tmdb_id FROM watchlist
 	  UNION SELECT media_type, tmdb_id FROM film_list_items UNION SELECT 'movie', tmdb_id FROM recommendations
 	  UNION SELECT media_type, tmdb_id FROM library WHERE tmdb_id IS NOT NULL) x
-	WHERE NOT EXISTS (SELECT 1 FROM film_info fi WHERE fi.media_type = x.media_type AND fi.tmdb_id = x.tmdb_id AND fi.countries IS NOT NULL)`
+	WHERE x.tmdb_id > 0 AND NOT EXISTS (SELECT 1 FROM film_info fi WHERE fi.media_type = x.media_type AND fi.tmdb_id = x.tmdb_id AND fi.countries IS NOT NULL)`
 app.post('/api/admin/film-info', async (c) => {
 	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
 	const { results } = await c.env.DB.prepare(`SELECT x.media_type, x.tmdb_id ${FILM_INFO_TODO} LIMIT 40`).all<{ media_type: string; tmdb_id: number }>()
