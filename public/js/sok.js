@@ -184,12 +184,12 @@ const VPLAKAT_MOTIV = {
 	fantasy: '<path d="M12 100V54h10v-8h6v8h10V34h-4l16-22 16 22h-4v20h10v-8h6v8h10v46z"/>',
 	musikk: '<path d="M38 22l40-10v54c0 8-8 13-15 11s-8-11-1-14c3-2 7-2 10-1V30l-28 7v39c0 8-8 13-15 11s-8-11-1-14c3-2 7-2 10-1z"/>',
 	animasjon: '<path d="M50 8l10 28 30-4-22 20 18 26-28-10-8 28-8-28-28 10 18-26-22-20 30 4z"/>',
-	komedie: '<circle cx="50" cy="50" r="32"/><circle cx="39" cy="42" r="5" fill="var(--vp-bg)"/><circle cx="61" cy="42" r="5" fill="var(--vp-bg)"/><path d="M33 58c6 12 28 12 34 0z" fill="var(--vp-bg)"/>',
+	komedie: '<circle cx="50" cy="50" r="32"/><circle cx="39" cy="42" r="5" fill="var(--vp-papir)"/><circle cx="61" cy="42" r="5" fill="var(--vp-papir)"/><path d="M33 58c6 12 28 12 34 0z" fill="var(--vp-papir)"/>',
 	romantikk: '<path d="M50 86C22 64 12 50 12 36c0-12 9-20 20-20 8 0 14 5 18 11 4-6 10-11 18-11 11 0 20 8 20 20 0 14-10 28-38 50z"/>',
 	eventyr: '<path d="M50 6l8 36 36 8-36 8-8 36-8-36-36-8 36-8z"/><circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" stroke-width="3"/>',
-	dokumentar: '<circle cx="50" cy="50" r="36"/><g fill="var(--vp-bg)"><circle cx="50" cy="30" r="8"/><circle cx="50" cy="70" r="8"/><circle cx="30" cy="50" r="8"/><circle cx="70" cy="50" r="8"/><circle cx="50" cy="50" r="4"/></g>',
-	drama: '<path d="M22 20c18-8 38-8 56 0 2 30-6 56-28 66C28 76 20 50 22 20z"/><g fill="var(--vp-bg)"><path d="M33 40c4-5 10-5 14 0-4 3-10 3-14 0zm20 0c4-5 10-5 14 0-4 3-10 3-14 0z"/><path d="M36 66c8-10 20-10 28 0-8-4-20-4-28 0z"/></g>',
-	film: '<rect x="14" y="26" width="72" height="50" rx="4"/><g fill="var(--vp-bg)"><rect x="20" y="30" width="6" height="6"/><rect x="20" y="64" width="6" height="6"/><rect x="74" y="30" width="6" height="6"/><rect x="74" y="64" width="6" height="6"/></g>',
+	dokumentar: '<circle cx="50" cy="50" r="36"/><g fill="var(--vp-papir)"><circle cx="50" cy="30" r="8"/><circle cx="50" cy="70" r="8"/><circle cx="30" cy="50" r="8"/><circle cx="70" cy="50" r="8"/><circle cx="50" cy="50" r="4"/></g>',
+	drama: '<path d="M22 20c18-8 38-8 56 0 2 30-6 56-28 66C28 76 20 50 22 20z"/><g fill="var(--vp-papir)"><path d="M33 40c4-5 10-5 14 0-4 3-10 3-14 0zm20 0c4-5 10-5 14 0-4 3-10 3-14 0z"/><path d="M36 66c8-10 20-10 28 0-8-4-20-4-28 0z"/></g>',
+	film: '<rect x="14" y="26" width="72" height="50" rx="4"/><g fill="var(--vp-papir)"><rect x="20" y="30" width="6" height="6"/><rect x="20" y="64" width="6" height="6"/><rect x="74" y="30" width="6" height="6"/><rect x="74" y="64" width="6" height="6"/></g>',
 };
 function vintageStyle(genres) {
 	const list = String(genres ?? '').split(/\s*[|,]\s*/).filter(Boolean);
@@ -200,12 +200,13 @@ function vintagePoster(title, opts = {}) {
 	const year = String(opts.year ?? '').slice(0, 4);
 	// Lange ord får mindre skrift, så de ikke deles midt i ordet
 	const lengst = Math.max(0, ...String(title ?? '').split(/\s+/).map((w) => w.length));
-	const str = lengst > 12 ? ' vp-xlang' : lengst > 9 ? ' vp-lang' : '';
+	const lengde = String(title ?? '').length;
+	const str = lengde > 60 ? ' vp-xxlang' : lengst > 12 || lengde > 30 ? ' vp-xlang' : lengst > 8 || lengde > 18 ? ' vp-lang' : '';
 	return `<div class="vplakat vp-${key}${str}" role="img" aria-label="${esc(title)}${year ? ` (${esc(year)})` : ''}"><div class="vp-inni">
-		<div class="vp-topp">${esc(label)}</div>
-		<svg class="vp-motiv" viewBox="0 0 100 100" aria-hidden="true">${VPLAKAT_MOTIV[key]}</svg>
+		<div class="vp-topp">★ ${esc(label)} ★</div>
+		<div class="vp-kunst"><svg class="vp-motiv" viewBox="0 0 100 100" aria-hidden="true">${VPLAKAT_MOTIV[key]}</svg></div>
 		<div class="vp-tittel">${esc(title)}</div>
-		${year ? `<div class="vp-aar">${esc(year)}</div>` : ''}
+		${year ? `<div class="vp-aar">En film fra ${esc(year)}</div>` : ''}
 	</div></div>`;
 }
 

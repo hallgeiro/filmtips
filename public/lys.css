@@ -145,48 +145,66 @@ html.lys .owner-chip.owner-chip-mine, html.lys .lib-pill.lib-pill-mine { backgro
 
 /* Omslag i stil med gamle filmplakater for filmer uten plakat (punkt 494). Fargene hører til plakaten, ikke til temaet,
    så de er like i lyst og mørkt utseende. Størrelsene følger bredden på plakaten (cqw), fra små rader til store kort. */
+/* Omslag i stil med filmplakater fra 1940-tallet (punkt 494, 497): gulnet papir med rastermønster, solstråler i
+   sjangerens farge bak et motiv, skrå tittel med 3D-skygge og en linje nederst. Skriften Oswald ligger i public/vendor/fonter. */
+@font-face { font-family: 'Filmtip Plakat'; src: url('/vendor/fonter/oswald-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 .vplakat {
-	--vp-bg: #6e2b26; --vp-ink: #f4e7cc; --vp-acc: #d8b25a;
+	--vp-papir: #efe0bd; --vp-bg: #b5523b; --vp-ink: #2b1512; --vp-acc: #e6b23a;
 	container-type: inline-size; position: relative; width: 100%; height: 100%; overflow: hidden;
 }
 .vplakat .vp-inni {
 	position: absolute; inset: 0;
-	display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-	padding: 9cqw 8cqw 8cqw; box-sizing: border-box; text-align: center;
-	color: var(--vp-ink);
+	display: flex; flex-direction: column; align-items: center;
+	padding: 7cqw 6cqw 6cqw; box-sizing: border-box; text-align: center; color: var(--vp-ink);
 	background:
-		radial-gradient(ellipse at 50% 40%, transparent 45%, rgba(0, 0, 0, .45) 100%),
-		repeating-linear-gradient(0deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 3px),
-		var(--vp-bg);
-	box-shadow: inset 0 0 0 3cqw var(--vp-bg), inset 0 0 0 4cqw var(--vp-acc);
-	font-family: 'Rockwell', 'Roboto Slab', 'Georgia', 'Times New Roman', serif;
+		radial-gradient(ellipse at 50% 42%, transparent 50%, rgba(120, 72, 20, .38) 100%),
+		radial-gradient(circle, rgba(70, 35, 10, .13) .6px, transparent 1px) 0 0 / 4px 4px,
+		var(--vp-papir);
+	box-shadow: inset 0 0 0 2.5cqw var(--vp-papir), inset 0 0 0 3.2cqw var(--vp-ink);
+	font-family: 'Filmtip Plakat', 'Futura', 'Impact', 'Arial Narrow', sans-serif; font-weight: 700; font-stretch: condensed;
 }
-.vplakat .vp-topp { font-size: 8cqw; letter-spacing: .25em; text-transform: uppercase; color: var(--vp-acc); font-weight: 700; margin-top: 3cqw; white-space: nowrap; }
-.vplakat .vp-motiv { width: 52cqw; height: 52cqw; flex: none; color: var(--vp-acc); fill: currentColor; opacity: .95; }
+.vplakat .vp-topp { font-size: 6.5cqw; letter-spacing: .28em; text-transform: uppercase; white-space: nowrap; margin-top: 1cqw; }
+.vplakat .vp-kunst {
+	position: relative; flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center;
+}
+.vplakat .vp-kunst::before {
+	content: ''; position: absolute; inset: -4cqw -3cqw;
+	background: repeating-conic-gradient(from 0deg at 50% 55%, var(--vp-bg) 0 7deg, transparent 7deg 14deg);
+	-webkit-mask-image: radial-gradient(circle at 50% 55%, #000 22%, transparent 62%);
+	mask-image: radial-gradient(circle at 50% 55%, #000 22%, transparent 62%);
+	opacity: .85;
+}
+.vplakat .vp-motiv { position: relative; width: 56cqw; height: 56cqw; max-height: 100%; flex: none; color: var(--vp-ink); fill: currentColor; filter: drop-shadow(1cqw 1cqw 0 var(--vp-bg)); }
 .vplakat .vp-tittel {
-	font-size: 12.5cqw; line-height: 1.02; font-weight: 800; text-transform: uppercase; letter-spacing: .02em;
-	text-shadow: .6cqw .6cqw 0 rgba(0, 0, 0, .45); overflow-wrap: break-word; hyphens: auto;
-	display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+	position: relative; margin: -4cqw 0 3cqw; transform: rotate(-5deg);
+	font-size: 14cqw; line-height: .95; text-transform: uppercase; letter-spacing: .01em; color: var(--vp-acc);
+	-webkit-text-stroke: .35cqw var(--vp-ink);
+	text-shadow: .5cqw .5cqw 0 var(--vp-ink), 1cqw 1cqw 0 var(--vp-ink), 1.5cqw 1.5cqw 0 var(--vp-ink), 2cqw 2cqw 0 var(--vp-ink);
+	overflow-wrap: break-word; hyphens: auto; max-width: 100%; flex: none;
 }
-.vplakat .vp-aar { font-size: 8cqw; letter-spacing: .2em; color: var(--vp-acc); margin-bottom: 2cqw; }
-.vp-western { --vp-bg: #a45a22; --vp-ink: #f6e7c8; --vp-acc: #2b1a10; }
-.vp-western .vp-topp, .vp-western .vp-aar { color: #f6e7c8; }
-.vp-skrekk { --vp-bg: #1a0f0f; --vp-ink: #e8d9b5; --vp-acc: #b3261e; }
-.vp-scifi { --vp-bg: #13284a; --vp-ink: #f2e6c4; --vp-acc: #e0a526; }
-.vp-krig { --vp-bg: #4b5320; --vp-ink: #efe4c6; --vp-acc: #d9b34a; }
-.vp-noir { --vp-bg: #1d1d1f; --vp-ink: #f0e6d0; --vp-acc: #c9a227; }
-.vp-fantasy { --vp-bg: #3d2a5c; --vp-ink: #f3e4c2; --vp-acc: #d4a640; }
-.vp-musikk { --vp-bg: #6b2d5c; --vp-ink: #f8e9cf; --vp-acc: #e3b23c; }
-.vp-animasjon { --vp-bg: #2f7d8c; --vp-ink: #fff4dc; --vp-acc: #f2c14e; }
-.vp-komedie { --vp-bg: #e0a92e; --vp-ink: #2a1c10; --vp-acc: #b8382a; }
-.vp-komedie .vp-tittel { text-shadow: .6cqw .6cqw 0 rgba(255, 255, 255, .35); }
-.vp-romantikk { --vp-bg: #a83f52; --vp-ink: #fbeedd; --vp-acc: #f3c9a8; }
-.vp-eventyr { --vp-bg: #a3341f; --vp-ink: #fbefd5; --vp-acc: #f0c24b; }
-.vp-dokumentar { --vp-bg: #55554d; --vp-ink: #f1ead8; --vp-acc: #c9b27c; }
-.vp-drama { --vp-bg: #6e2b26; --vp-ink: #f4e7cc; --vp-acc: #d8b25a; }
-.vp-film { --vp-bg: #3b3a36; --vp-ink: #f1e6cc; --vp-acc: #c9a95c; }
-/* Helt små plakater (rader i lister): bare farge og motiv */
-@container (max-width: 60px) { .vplakat .vp-topp, .vplakat .vp-tittel, .vplakat .vp-aar { display: none; } .vplakat .vp-motiv { width: 70cqw; height: 70cqw; margin: auto; } .vplakat .vp-inni { box-shadow: inset 0 0 0 3cqw var(--vp-acc); } }
+.vplakat .vp-aar { font-size: 5.5cqw; letter-spacing: .2em; text-transform: uppercase; border-top: .6cqw solid var(--vp-ink); padding-top: 1.5cqw; width: 80%; white-space: nowrap; }
+.vplakat.vp-lang .vp-tittel { font-size: 11.5cqw; }
+.vplakat.vp-xlang .vp-tittel { font-size: 9cqw; }
+.vplakat.vp-xxlang .vp-tittel { font-size: 7cqw; }
+/* Farger per sjanger: stråler (bg), trykksverte (ink) og tittel (acc) */
+.vp-western { --vp-bg: #d9822b; --vp-ink: #3b1d0e; --vp-acc: #d2401f; }
+.vp-skrekk { --vp-papir: #e4d6b0; --vp-bg: #6f8f3a; --vp-ink: #170d0d; --vp-acc: #c0261c; }
+.vp-scifi { --vp-bg: #3a6f9e; --vp-ink: #14213d; --vp-acc: #f0b22e; }
+.vp-krig { --vp-bg: #7d8a42; --vp-ink: #2a2a18; --vp-acc: #c4402a; }
+.vp-noir { --vp-bg: #4a4a48; --vp-ink: #121212; --vp-acc: #f0c02a; }
+.vp-fantasy { --vp-bg: #7a56a8; --vp-ink: #2a1840; --vp-acc: #f0b22e; }
+.vp-musikk { --vp-bg: #de6d93; --vp-ink: #3a1030; --vp-acc: #2f78c0; }
+.vp-animasjon { --vp-bg: #45adb9; --vp-ink: #1d3b44; --vp-acc: #ec4a38; }
+.vp-komedie { --vp-bg: #f2b62e; --vp-ink: #2a1c10; --vp-acc: #e0392a; }
+.vp-romantikk { --vp-bg: #e8909f; --vp-ink: #4a1424; --vp-acc: #c42a44; }
+.vp-eventyr { --vp-bg: #e6743c; --vp-ink: #2b1a10; --vp-acc: #2468ae; }
+.vp-dokumentar { --vp-bg: #a3a28a; --vp-ink: #2b2b26; --vp-acc: #a83a26; }
+.vp-drama { --vp-bg: #c0583e; --vp-ink: #2b1512; --vp-acc: #f0b83a; }
+.vp-film { --vp-bg: #b09060; --vp-ink: #2b2620; --vp-acc: #c4402a; }
+/* Helt små plakater (rader i lister): bare papir, stråler og motiv */
+@container (max-width: 60px) {
+	.vplakat .vp-topp, .vplakat .vp-tittel, .vplakat .vp-aar { display: none; }
+	.vplakat .vp-motiv { width: 72cqw; height: 72cqw; }
+	.vplakat .vp-inni { padding: 6cqw; box-shadow: inset 0 0 0 4cqw var(--vp-papir), inset 0 0 0 6cqw var(--vp-ink); }
+}
 .bs-spor > .vplakat { flex: 0 0 100%; scroll-snap-align: start; }
-.vplakat.vp-lang .vp-tittel { font-size: 10.5cqw; }
-.vplakat.vp-xlang .vp-tittel { font-size: 8.5cqw; }
