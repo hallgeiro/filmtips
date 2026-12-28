@@ -23,6 +23,11 @@ async function renderEditions(rows) {
 	if (box.dataset.for !== forFilm) return; // et annet filmvindu er åpnet i mellomtiden
 	setFilmImages(lists); // bildestripen øverst i filmvinduet (public/js/filmvindu.js)
 	const own = (r) => r.owner === myLibrary || isAdmin;
+	// «Knytt til min film» (punkt 459): utgaver andre har av filmen, når du har filmen selv. Samme butikklenke som en av
+	// dine utgaver = du har den allerede.
+	const minListe = lists.find((l) => l.row.owner === myLibrary);
+	const mineKilder = new Set((minListe?.editions || []).flatMap((e) => splittKilder(e.note).kilder.map((k) => k.url)));
+	const knytt = (row, e) => (!minListe || row.owner === myLibrary || !e.id ? '' : splittKilder(e.note).kilder.some((k) => mineKilder.has(k.url)) ? 'har' : 'kan');
 	const many = rows.length > 1 || rows[0].owner !== myLibrary;
 	const n = lists.reduce((s, l) => s + l.editions.length, 0);
 	// Lukket som standard (punkt 396, eieren 2026-12-17: «Utgave nedfellsbildet er veldig dominerende»): én lav linje med små
@@ -46,8 +51,8 @@ async function renderEditions(rows) {
 				${lists
 					.map(
 						({ row, editions }) => `
-					${many ? `<div class="text-xs uppercase tracking-wide text-slate-400 mt-2">${esc(row.owner)}</div>` : ''}
-					${editions.map((e) => editionCard(e, own(row), row.id)).join('')}
+					${many ? `<div class="text-xs uppercase tracking-wide text-slate-400 mt-2">${minListe && row.owner !== myLibrary ? `Finnes hos ${esc(row.owner)}` : esc(row.owner)}</div>` : ''}
+					${editions.map((e) => editionCard(e, own(row), row.id, { knytt: knytt(row, e), minId: minListe?.row.id })).join('')}
 					${own(row) ? `<button type="button" data-ed-add="${row.id}" class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('plus')} Legg til utgave</button>` : ''}
 					<div data-ed-form-for="${row.id}"></div>`,
 					)
@@ -72,6 +77,11 @@ async function renderEditions(rows) {
 				box.dataset.open = '1';
 				editionsChanged(rows);
 			});
+		const kn = ev.target.closest('[data-ed-knytt]');
+		if (kn) return knyttUtgave(kn, Number(kn.dataset.lib), Number(kn.dataset.edKnytt), () => {
+			box.dataset.open = '1';
+			editionsChanged(rows);
+		});
 		const add = ev.target.closest('[data-ed-add]');
 		if (add) return showAddPanel(box, Number(add.dataset.edAdd), rows);
 		const up = ev.target.closest('[data-img-up]');
@@ -233,7 +243,25 @@ async function hentNå(btn, eid, done) {
 	}
 }
 
-function editionCard(e, canEdit, libId) {
+// Knytt til min film (punkt 459): POST /api/library/<min film>/knytt gir en egen kopi med opplysninger og bilder
+async function knyttUtgave(btn, libId, eid, done) {
+	btn.disabled = true;
+	btn.textContent = 'Knytter …';
+	try {
+		const r = await api(`/api/library/${libId}/knytt`, { method: 'POST', body: JSON.stringify({ edition_id: eid }) });
+		if (r.mangler?.length) alertLite(`Box setet er lagt inn. Disse filmene er ikke i biblioteket ditt og ble ikke med: ${r.mangler.join(', ')}.`);
+		done();
+	} catch (err) {
+		btn.disabled = false;
+		btn.textContent = err.message;
+	}
+}
+function knyttHtml(e, opt) {
+	if (opt.knytt === 'har') return `<p class="mt-2 text-xs text-slate-400">${ik('check')} Du har denne utgaven</p>`;
+	if (opt.knytt !== 'kan') return '';
+	return `<div class="mt-2 flex flex-wrap items-center gap-2"><button type="button" data-ed-knytt="${e.id}" data-lib="${opt.minId}" class="min-h-[40px] rounded-full bg-amber-400 px-4 text-sm font-semibold text-slate-900">${ik('plus')} Knytt til min film</button><span class="text-xs text-slate-400">Har du denne? Du får en egen kopi med omtale, ekstramateriale og bilder${e.films ? ', med filmene du har' : ''}.</span></div>`;
+}
+function editionCard(e, canEdit, libId, opt = {}) {
 	const line = [e.label, e.edition].filter(Boolean).map(esc).join(' · ');
 	const meta = [e.country, e.region ? `Region ${e.region}` : '', e.discs ? `${e.discs} ${e.discs === 1 ? 'plate' : 'plater'}` : '', e.color, e.years, e.cert ? `Aldersgrense ${e.cert}` : '', e.released, e.catalog, e.barcode ? `EAN ${e.barcode}` : '', e.limited]
 		.filter(Boolean)
@@ -268,6 +296,7 @@ function editionCard(e, canEdit, libId) {
 			${e.extras ? `<details class="mt-1"><summary class="text-sm text-amber-300 cursor-pointer">Ekstramateriale</summary>${extrasList(e.extras)}</details>` : ''}
 			${venterPåHenting(e) ? venterHtml(e, canEdit) : ''}
 			${noteHtml(e.note, 'mt-1', { utenKilder: venterPåHenting(e) })}
+			${knyttHtml(e, opt)}
 		</div>`;
 }
 

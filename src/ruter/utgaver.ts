@@ -826,6 +826,106 @@ app.post('/api/library/editions/:eid/hent', async (c) => {
 	return c.json({ ok: hentet, errors, speilet })
 })
 
+// ---------- Knytt andres utgave til min film (punkt 459) ----------
+// Eieren 2026-12-15 (punkt 392) og 2026-12-28: «Men utgaven kan velges av dem under filmen med alle opplysninger knyttet
+// til?» Under Utgaver vises utgavene andre har av filmen; «Knytt til min film» gir en egen kopi i ditt bibliotek med
+// omtale, ekstramateriale, opplysninger og bilder, så den ikke endres om den andre endrer eller sletter sin. Bare
+// butikklenkene i merknaden følger med (de holder kopien i takt med speilingen, punkt 448/457); resten av merknaden og
+// utlån er private og blir igjen. Et box set blir et box set med de av filmene du har i biblioteket ditt.
+// Har du filmen i samme format uten opplysninger (bare formatet, eller en tom utgave), blir den utgaven til den knyttede.
+const KOPI_FELT = ['format', 'label', 'edition', 'country', 'region', 'discs', 'color', 'released', 'barcode', 'specs', 'extras', 'description', 'catalog', 'cert', 'years', 'limited'] as const
+export const bareKilder = (note: string | null) =>
+	String(note ?? '')
+		.split('\n')
+		.filter((l) => /^\s*(?:[^:\n]{1,40}?:\s*)?https:\/\/\S+\s*$/i.test(l))
+		.map((l) => l.trim())
+		.join('\n')
+		.slice(0, TEXT_LIMITS.note) || null
+const tomUtgave = (e: Edition) => !e.edition && !e.specs && !e.extras && !e.description && !e.note && !e.catalog && !e.films
+
+app.post('/api/library/:id/knytt', async (c) => {
+	const id = idOf(c.req.param('id'))
+	const denied = await libRowDenied(c, id)
+	if (denied) return denied
+	const eid = Math.trunc(Number((await c.req.json<any>().catch(() => null))?.edition_id)) || 0
+	const mine = (await c.env.DB.prepare(`SELECT owner, tmdb_id, media_type FROM library WHERE id = ?`).bind(id).first<{ owner: string; tmdb_id: number | null; media_type: string }>())!
+	const src = eid > 0 ? await c.env.DB.prepare(`SELECT ${COLS} FROM library_editions WHERE id = ?`).bind(eid).first<Edition>() : null
+	if (!src) return c.json({ error: 'Fant ikke utgaven' }, 404)
+	const head = await c.env.DB.prepare(`SELECT id AS library_id, owner, title, year, tmdb_id, media_type, poster_path FROM library WHERE id = ?`)
+		.bind(src.library_id)
+		.first<BoxFilm & { owner: string }>()
+	if (!head) return c.json({ error: 'Fant ikke utgaven' }, 404)
+	if (head.owner === mine.owner) return c.json({ error: 'Utgaven er allerede i ditt bibliotek' }, 400)
+	await attachFilms(c, [src])
+	const films = src.films ?? [head]
+	const sammeFilm = (f: BoxFilm) => !!f.tmdb_id && f.tmdb_id === mine.tmdb_id && (f.media_type || 'movie') === (mine.media_type || 'movie')
+	if (!films.some(sammeFilm)) return c.json({ error: 'Utgaven er ikke av denne filmen' }, 400)
+	const d = (await libAndEditions(c, id))!
+	const link = storeLinkIn(src.note)
+	if (link && [...d.own, ...d.linked].some((e) => storeLinkIn(e.note)?.href === link.href)) return c.json({ error: 'Du har allerede denne utgaven' }, 400)
+	const verdier = { ...Object.fromEntries(KOPI_FELT.map((k) => [k, (src as any)[k] ?? null])), note: bareKilder(src.note) } as Record<string, unknown>
+	const felt = [...KOPI_FELT, 'note']
+
+	let ny = 0
+	const mangler: string[] = []
+	if (!src.films) {
+		// Samme format uten opplysninger: en tom egen utgave fylles inn; finnes formatet bare i biblioteket (virtuelt), blir
+		// den nye utgaven det formatet. Har den en annen label, er det en annen plate, og den nye kommer i tillegg.
+		const passer = (e: Edition) => e.format === src.format && (!e.label || e.label === src.label)
+		await attachFilms(c, d.own)
+		const tom = []
+		for (const e of d.own) if (passer(e) && tomUtgave(e) && !(await listImages(c, e.id)).length) tom.push(e)
+		if (tom[0]) {
+			ny = tom[0].id
+			await c.env.DB.prepare(`UPDATE library_editions SET ${felt.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`)
+				.bind(...felt.map((k) => verdier[k]), ny)
+				.run()
+		} else if (!d.virtual.some(passer)) await materialize(c, id, { onlyIfInfo: true }) // som «Legg til utgave»: den gamle slukes ikke
+	}
+	if (!ny) {
+		const n = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM library_editions WHERE library_id = ?`).bind(id).first<number>('n')
+		if ((n ?? 0) >= 30) return c.json({ error: 'Maks 30 utgaver per film' }, 400)
+		const r = await c.env.DB.prepare(`INSERT INTO library_editions (library_id, ${felt.join(', ')}, added_date) VALUES (?, ${felt.map(() => '?').join(', ')}, date('now'))`)
+			.bind(id, ...felt.map((k) => verdier[k]))
+			.run()
+		ny = Number(r.meta.last_row_id)
+	}
+	if (src.films) {
+		// Box set: filmene i samme rekkefølge, de du har i biblioteket ditt (samme TMDB-id)
+		const tmdbIds = [...new Set(src.films.map((f) => f.tmdb_id).filter(Boolean))]
+		const { results: mineFilmer } = await c.env.DB.prepare(
+			`SELECT id, tmdb_id, media_type FROM library WHERE owner = ? AND tmdb_id IN (SELECT value FROM json_each(?)) ORDER BY id`,
+		)
+			.bind(mine.owner, JSON.stringify(tmdbIds))
+			.all<{ id: number; tmdb_id: number; media_type: string }>()
+		const ids: number[] = []
+		for (const f of src.films) {
+			const m = sammeFilm(f) ? { id } : mineFilmer.find((x) => x.tmdb_id === f.tmdb_id && (x.media_type || 'movie') === (f.media_type || 'movie'))
+			if (m && !ids.includes(m.id)) ids.push(m.id)
+			else if (!m) mangler.push(f.title)
+		}
+		const err = await setBoxFilms(c, { id: ny, library_id: id }, ids)
+		if (err) {
+			await c.env.DB.prepare(`DELETE FROM library_editions WHERE id = ?`).bind(ny).run()
+			return c.json({ error: err }, 400)
+		}
+	}
+	// Bildene kopieres i R2 (også dem utgaven låner fra samme utgave hos andre), så kopien har sine egne
+	let bilder = 0
+	if (c.env.IMAGES) {
+		await attachImages(c, [src])
+		for (const img of src.images ?? []) {
+			const m = /^\/api\/library\/edition-images\/(\d+)\/(.+)$/.exec(img.url)
+			const obj = m ? await c.env.IMAGES.get(imgPrefix(Number(m[1])) + m[2]) : null
+			if (!obj) continue
+			await c.env.IMAGES.put(imgPrefix(ny) + img.name, await obj.arrayBuffer(), { httpMetadata: { contentType: obj.httpMetadata?.contentType ?? 'image/jpeg' } })
+			bilder++
+		}
+	}
+	if (!src.films) await syncLibrary(c, id)
+	return c.json({ ok: true, id: ny, boxset: !!src.films, bilder, mangler, editions: await editionsFor(c, id) })
+})
+
 // …og legg den inn: én film gir en vanlig utgave, flere gir et box set. Lenken lagres i merknaden («Kilde: …»).
 app.post('/api/library/shop-add', async (c) => {
 	const owner = await myLib(c)

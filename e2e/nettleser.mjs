@@ -52,6 +52,9 @@ if (!process.env.FILMTIP_ADRESSE) {
 	const d1 = (...args) => execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--local', `--persist-to=${DATA}`, ...args], { stdio: 'pipe' })
 	d1('--file=schema.sql')
 	d1('--command', "INSERT INTO library (title, year, formats, owner) VALUES ('Testfilmen', 2000, 'DVD', 'Hallgeir'), ('Kveldens overraskelse', 1975, 'Blu-ray', 'Hallgeir')")
+	// Knytt til min film (punkt 459): samme film hos Hallgeir (id 3, bare formatet) og Odd Harald (id 4, utgave med opplysninger)
+	d1('--command', "INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Felles film', 1982, 'Blu-ray', 'Hallgeir', 990001, 'movie'), ('Felles film', 1982, 'Blu-ray', 'Odd Harald', 990001, 'movie')")
+	d1('--command', "INSERT INTO library_editions (library_id, format, label, edition, description, extras, note) VALUES (4, 'Blu-ray', 'Arrow', 'Limited Edition', 'En omtale fra butikken.', 'Kommentarspor', 'Privat merknad\nKilde: https://www.arrowfilms.com/product/felles-film')")
 	start('npx', ['wrangler', 'dev', `--port=${PORT}`, `--persist-to=${DATA}`, '--var', 'APP_PASSWORD:test-signeringsnokkel', '--var', `ADMIN_PASSWORD:${ADMIN}`, '--var', 'TMDB_API_KEY:test'])
 }
 await vent(async () => (await fetch(`${BASE}/api/login-info`)).ok, 'serveren starter', 90_000)
@@ -195,9 +198,9 @@ await steg('Tittel A–Å og Å–A har bokstaver som kan foldes sammen (2026-12
 	const velgSort = (v) => ev(`(() => { const s = document.querySelector('#lib-sort'); s.value = '${v}'; s.dispatchEvent(new Event('change', { bubbles: true })) })()`)
 	const hoder = `[...document.querySelectorAll('#lib-list [data-gruppe]')].map((h) => h.dataset.gruppe).join(',')`
 	await velgSort('title')
-	await til(`${hoder} === 'K,T'`, 'bokstavene K og T')
+	await til(`${hoder} === 'F,K,T'`, 'bokstavene F, K og T')
 	await velgSort('title_desc')
-	await til(`${hoder} === 'T,K'`, 'bokstavene T og K i Å–A')
+	await til(`${hoder} === 'T,K,F'`, 'bokstavene T, K og F i Å–A')
 	await trykk('#lib-list [data-gruppe="T"]')
 	await til(`document.querySelector('#lib-list [data-g="T"]').hidden && !document.querySelector('#lib-list [data-g="K"]').hidden`, 'T er foldet sammen')
 	await trykk('#lib-list [data-gruppe="T"]')
@@ -224,6 +227,28 @@ await steg('en film kan lånes ut, får merket «Utlånt», står i listen og ko
 	await til(`document.querySelector('#loan-list').textContent.includes('Ingenting er lånt ut')`, 'tom liste')
 	await trykk('#lib-loans')
 	await til(`${libTekst}.includes('Testfilmen') && !${libTekst}.includes('Lånt ut til')`, 'merket er borte')
+	ingenProblemer()
+})
+
+await steg('«Knytt til min film» gir en kopi av utgaven Odd Harald har (punkt 459)', async () => {
+	// Filmvinduet trenger TMDB, så boksen Utgaver tegnes alene her, med de samme radene som filmvinduet bruker
+	await ev(`(() => { const d = document.createElement('div'); d.id = 'editions'; d.dataset.for = 'test'; d.dataset.open = '1'
+		d.style.cssText = 'position:fixed;inset:0;z-index:9999;overflow:auto;padding:12px;background:#0f172a'; document.body.prepend(d) })()`)
+	await ev(`api('/api/library?tmdb_id=990001&media_type=movie&all=1').then((d) => renderEditions(d.results))`)
+	await til(`document.querySelector('#editions').textContent.includes('Finnes hos Odd Harald') && !!document.querySelector('#editions [data-ed-knytt]')`, 'knappen Knytt til min film')
+	await bilde('knytt-utgave-for')
+	await trykk('#editions [data-ed-knytt]')
+	const mine = await vent(async () => {
+		const e = (await ev(`api('/api/library/3/editions').then((d) => d.editions)`)) || []
+		return e.length && e[0].label === 'Arrow' ? e : null
+	}, 'utgaven i Hallgeirs bibliotek')
+	assert.equal(mine.length, 1)
+	assert.equal(mine[0].description, 'En omtale fra butikken.')
+	assert.equal(mine[0].note, 'Kilde: https://www.arrowfilms.com/product/felles-film') // den private merknaden følger ikke med
+	await ev(`api('/api/library?tmdb_id=990001&media_type=movie&all=1').then((d) => renderEditions(d.results))`)
+	await til(`document.querySelector('#editions').textContent.includes('Du har denne utgaven')`, '«Du har denne utgaven»')
+	await bilde('knytt-utgave-etter')
+	await ev(`document.querySelector('#editions').remove()`)
 	ingenProblemer()
 })
 
