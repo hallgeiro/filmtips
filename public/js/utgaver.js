@@ -125,6 +125,22 @@ async function renderEditions(rows) {
 			}<button type="button" data-ses-lukk class="min-h-[40px] text-slate-400 underline">Avbryt</button></div>`;
 			return;
 		}
+		const alleKn = ev.target.closest('[data-ses-alle]');
+		if (alleKn) {
+			const lib = Number(alleKn.dataset.lib);
+			const row = rows.find((r) => r.id === lib);
+			const format = String(row?.formats || '').split('|').filter((f) => ED_FORMATS.includes(f)).sort((a, b) => ED_FORMATS.indexOf(a) - ED_FORMATS.indexOf(b))[0] || 'Blu-ray';
+			alleKn.disabled = true;
+			alleKn.textContent = 'Legger inn …';
+			try {
+				for (const n of alleKn.dataset.sesAlle.split(',').map(Number).filter(Boolean))
+					await api(`/api/library/${lib}/editions`, { method: 'POST', body: JSON.stringify({ format, edition: sesongNavn([n]) }) });
+				editionsChanged(rows);
+			} catch (err) {
+				alleKn.textContent = err.message;
+			}
+			return;
+		}
 		if (ev.target.closest('[data-ses-lukk]')) return (ev.target.closest('[data-ses-meny]').innerHTML = '');
 		const legg = ev.target.closest('[data-ses-legg]');
 		if (legg) {
@@ -371,7 +387,7 @@ function sesongRad(lists, own) {
 		const brikke = (n) => {
 			const e = p.har.get(n);
 			if (e)
-				return `<button type="button" ${p.kan ? `data-ses="${n}" data-lib="${hoved.id}" data-eid="${e.id}" data-fmt="${esc(e.format)}"` : 'disabled'} class="min-h-[32px] rounded-full border border-amber-400 bg-amber-400 px-3 text-sm font-semibold text-slate-900" title="${esc(e.edition || edFmt(e.format))}">${n} ✓</button>`;
+				return `<button type="button" ${p.kan ? `data-ses="${n}" data-lib="${hoved.id}" data-eid="${e.id}" data-fmt="${esc(e.format)}"` : 'disabled'} class="min-h-[32px] rounded-full border border-amber-400 bg-amber-400 px-3 text-sm font-semibold text-slate-900" title="${esc(e.edition || edFmt(e.format))}${e.semi ? ' (semi-offisiell)' : ''}">${n} ✓${e.semi ? ' · semi' : ''}</button>`;
 			if (utenDisk.has(n))
 				return `<${p.kan ? `button type="button" data-ses="${n}" data-lib="${hoved.id}" data-udisk="1"` : 'span'} class="inline-flex min-h-[32px] items-center rounded-full border border-slate-700 px-3 text-sm text-slate-500" style="border-style:dotted" title="Sesong ${n} er ikke utgitt på disk">${n} · ikke på disk</${p.kan ? 'button' : 'span'}>`;
 			return p.kan
@@ -382,6 +398,16 @@ function sesongRad(lists, own) {
 			kommer && kommer.nr > maks
 				? `<span class="inline-flex min-h-[32px] items-center rounded-full border border-slate-700 px-3 text-sm text-slate-500" style="border-style:dashed">${kommer.nr} · ${kommer.dato ? `kommer ${esc(datoTekst(kommer.dato))}` : 'kommer'}</span>`
 				: '';
+		// Ingen sesonger registrert (punkt 497): serien står i biblioteket uten utgaver med sesong. Da vises ikke «Har 0 av 6»,
+		// men «Sesongene er ikke registrert» og knappen «Har alle», som legger inn hver sesong som finnes på disk.
+		if (!p.har.size && utgitt && !serieNå.ukjent) {
+			const alle = Array.from({ length: utgitt }, (_, i) => i + 1).filter((n) => !utenDisk.has(n));
+			const nøytral = (n) =>
+				utenDisk.has(n) ? brikke(n) : p.kan ? brikke(n) : `<span class="inline-flex min-h-[32px] items-center rounded-full border border-slate-700 px-3 text-sm text-slate-500">${n}</span>`;
+			return `<div class="mt-2"><div class="flex flex-wrap items-center gap-1.5">${Array.from({ length: maks }, (_, i) => nøytral(i + 1)).join('')}${kommerBrikke}</div><div data-ses-meny></div><div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400"><span>${eier === myLibrary ? '' : `${esc(eier)}: `}Sesongene er ikke registrert.</span>${
+				p.kan ? `<button type="button" data-ses-alle="${alle.join(',')}" data-lib="${hoved.id}" class="min-h-[36px] rounded-full border border-amber-400 px-3 text-sm text-amber-300">Har alle${alle.length > 1 ? ` (${sesongNavn(alle).replace('Sesong ', '')})` : ''}</button>` : ''
+			}</div></div>`;
+		}
 		const antHar = [...p.har.keys()].filter((n) => n <= utgitt).length;
 		// Sesonger som bare er vist på TV, telles ikke med
 		const påDisk = utgitt - [...utenDisk].filter((n) => n <= utgitt && !p.har.has(n)).length;
@@ -410,7 +436,7 @@ function editionCard(e, canEdit, libId, opt = {}) {
 		<div class="rounded-lg border border-slate-700 p-3">
 			<div class="flex items-start justify-between gap-3">
 				<div class="min-w-0">
-					<div class="font-semibold flex flex-wrap items-center gap-1" title="${esc(edFmt(e.format))}">${fmtIcons(e.format)}</div>
+					<div class="font-semibold flex flex-wrap items-center gap-1" title="${esc(edFmt(e.format))}">${fmtIcons(e.format)}${e.semi ? ' <span class="rounded border border-amber-400 px-2 text-xs font-normal text-amber-300" title="Semi-offisiell utgave">Semi-offisiell</span>' : ''}</div>
 					${line ? `<div class="text-sm text-slate-300">${line}</div>` : ''}
 					${meta ? `<div class="text-xs text-slate-400">${meta}</div>` : ''}
 				</div>
@@ -657,6 +683,7 @@ function utgaveSkjema(slot, opt) {
 			<div class="font-semibold text-sm">${opt.box ? 'Rediger box set' : e ? 'Rediger utgave' : 'Ny utgave'}</div>
 			<div class="flex flex-wrap gap-2">${ED_FORMATS.map((f) => fmtKnapp(f, valgt.has(f))).join('')}</div>
 			${felt('label', 'Label / utgiver', v('label'), 'placeholder="Criterion, StudioCanal, Arrow …"')}
+			<label class="flex min-h-[40px] items-center gap-2 text-sm text-slate-300"><input type="checkbox" data-semi ${e?.semi ? 'checked' : ''} class="h-5 w-5"> Semi-offisiell utgave <span class="text-xs text-slate-500">(f.eks. fra Kina; skriv landet under Flere detaljer)</span></label>
 			${sesongValg ? `<div class="text-sm text-slate-400">Sesonger i utgaven<div class="mt-1 flex flex-wrap gap-1.5">${sesongValg}</div></div>` : ''}
 			${felt('edition', opt.box ? 'Navn på box setet' : 'Navn på utgaven', v('edition'), `placeholder="${serie ? 'Sesong 1, Sesong 1–4, Steelbook …' : 'Criterion Collection #1072, Steelbook, Radical Japan …'}"`)}
 			${felt('barcode', 'Strekkode (EAN/UPC)', v('barcode'), 'inputmode="numeric"')}
@@ -729,6 +756,7 @@ function utgaveSkjema(slot, opt) {
 		if (!valgt.size) return vis('Velg minst ett format.');
 		const body = { format: [...valgt].join('|') };
 		slot.querySelectorAll('[data-f]').forEach((el) => (body[el.dataset.f] = el.value));
+		body.semi = !!slot.querySelector('[data-semi]')?.checked; // punkt 497
 		const lenke = String(body.lenke || '').trim();
 		delete body.lenke;
 		// Endrede sesonger og et eget navn («Steelbook»): sesongene legges bak navnet, så de ikke blir borte

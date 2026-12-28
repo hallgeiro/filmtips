@@ -62,6 +62,8 @@ if (!process.env.FILMTIP_ADRESSE) {
 	// TV-sesonger (punkt 487): Testserien (id 6) med sesong 1 som utgave, og sesong 2 som egen rad fra CLZ (id 7)
 	d1('--command', "INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Testserien', 2024, 'Blu-ray', 'Hallgeir', 990010, 'tv'), ('Testserien: Season 2', 2025, 'DVD', 'Hallgeir', 990010, 'tv')")
 	d1('--command', "INSERT INTO library_editions (library_id, format, label, edition) VALUES (6, 'Blu-ray', 'HBO', 'Sesong 1')")
+	// Serie uten registrerte sesonger (punkt 497): «Har alle»
+	d1('--command', "INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Tomserien', 2015, 'Blu-ray', 'Hallgeir', 990011, 'tv')")
 	start('npx', ['wrangler', 'dev', `--port=${PORT}`, `--persist-to=${DATA}`, '--var', 'APP_PASSWORD:test-signeringsnokkel', '--var', `ADMIN_PASSWORD:${ADMIN}`, '--var', 'TMDB_API_KEY:test'])
 }
 await vent(async () => (await fetch(`${BASE}/api/login-info`)).ok, 'serveren starter', 90_000)
@@ -307,6 +309,20 @@ await steg('TV-sesonger: sesongraden og avkrysning for sesonger (punkt 487)', as
 	assert.equal(await ev(`document.querySelector('[data-f="edition"]').value`), 'Sesong 1–3')
 	await ev(`document.querySelector('[data-ses-valg]').scrollIntoView()`)
 	await bilde('tv-sesonger-skjema')
+	// Semi-offisiell (punkt 497): kryss av og lagre, så får kortet merket og sesongen «semi»
+	await ev(`document.querySelector('[data-semi]').click()`)
+	await trykk('[data-fmt-knapp="Blu-ray"]')
+	await trykk('[data-sk-lagre]')
+	await vent(async () => (await ev(`ektApi('/api/library/6/editions').then((d) => d.editions.some((x) => x.semi === 1 && x.edition === 'Sesong 1–3'))`)), 'semi lagret')
+	await tegn()
+	await til(`document.querySelector('#editions').textContent.includes('Semi-offisiell') && document.querySelector('#editions').textContent.includes('· semi')`, 'merket Semi-offisiell')
+	await bilde('semi-offisiell')
+	// «Har alle» for en serie uten registrerte sesonger
+	await ev(`api('/api/library?tmdb_id=990011&media_type=tv&all=1').then((d) => renderEditions(d.results))`)
+	await til(`document.querySelector('#editions').textContent.includes('Sesongene er ikke registrert') && !!document.querySelector('#editions [data-ses-alle]')`, 'Sesongene er ikke registrert')
+	await bilde('har-alle')
+	await trykk('#editions [data-ses-alle]')
+	await vent(async () => (await ev(`ektApi('/api/library/8/editions').then((d) => d.editions.map((x) => x.edition).join(','))`)) === 'Sesong 1,Sesong 2,Sesong 3', 'alle sesongene lagt inn')
 	await ev(`(() => { api = ektApi; document.querySelector('#editions').remove() })()`)
 	await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false })
 	ingenProblemer()
@@ -436,7 +452,7 @@ await steg('en feil i appen gir melding og telles', async () => {
 	problemer.length = 0 // prøvefeilen var ventet
 })
 
-await steg('personsiden viser TV-serier i egen del og «Sett» per bruker (punkt 492 og 495)', async () => {
+await steg('personsiden viser TV-serier i egen del og «Sett» per bruker (punkt 497 og 495)', async () => {
 	// Personsiden trenger TMDB, så den tegnes med et ferdig svar fra /api/director
 	await ev(`(() => {
 		const f = (id, title, year, roles, seen, mt = 'movie') => ({ id, media_type: mt, title, year, poster_path: null, roles, seen_by: seen, library_formats: null })
