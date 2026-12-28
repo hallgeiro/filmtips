@@ -58,7 +58,7 @@ export function sesongNavn(nr: number[]): string {
 	return `Sesong ${deler.length > 1 ? `${deler.slice(0, -1).join(', ')} og ${deler.at(-1)}` : deler[0]}`
 }
 
-export type SesongStatus = { utgitt: number; episoder: number | null; kommer: { nr: number; dato: string | null } | null }
+export type SesongStatus = { utgitt: number; episoder: number | null; kommer: { nr: number; dato: string | null } | null; premiere?: string | null } // premiere: datoen sesong `utgitt` startet
 
 // Sesonger som er sendt, ut fra TMDB sitt svar på /tv/:id. Spesialsesongen (0) telles ikke. En sesong er sendt når den har
 // en dato som ikke er etter i dag; uten sesongliste brukes number_of_seasons som før. `kommer` er den neste sesongen.
@@ -81,7 +81,8 @@ export function sendteSesonger(d: any, idag = new Date().toISOString().slice(0, 
 	const neste = liste.find((s) => s.season_number > utgitt)
 	const nesteEp = d?.next_episode_to_air
 	const dato = neste ? (Number(nesteEp?.season_number) === neste.season_number && nesteEp?.air_date) || neste.air_date || null : null
-	return { utgitt, episoder: episoder || (utgitt === antall ? epTotalt : null), kommer: neste ? { nr: neste.season_number, dato } : null }
+	const premiere = liste.find((s) => s.season_number === utgitt)?.air_date || null
+	return { utgitt, episoder: episoder || (utgitt === antall ? epTotalt : null), kommer: neste ? { nr: neste.season_number, dato } : null, premiere }
 }
 
 // Sesongstatus for en serie fra TMDB. Svaret hurtigbufres i ett døgn (samme oppslag som film_info bruker), så en ny sesong

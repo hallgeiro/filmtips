@@ -468,7 +468,7 @@ app.get('/api/director', async (c) => {
 			keep = hits.filter((h) => h.roles.some((r) => r !== 'actor') || room-- > 0)
 		}
 		const films = (await fillDirectors(c, await withLibrary(c, keep), 'id')) as (PersonFilm & { seen_by?: string[] })[]
-		// Hvem har sett hver film (punkt 490): avkrysset «sett» eller gitt karakter, som i filmvinduet
+		// Hvem har sett hver film (punkt 492): avkrysset «sett» eller gitt karakter, som i filmvinduet
 		if (films.length) {
 			const ids = JSON.stringify(films.map((f) => f.id))
 			const { results: seenRows } = await c.env.DB.prepare(

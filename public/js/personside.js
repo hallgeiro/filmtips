@@ -2,7 +2,7 @@
 // Del av appen (punkt 210): vanlige skriptfiler som lastes i rekkefølge fra index.html og deler globale navn.
 
 /* ---------- Regissørside: filmene til én regissør, etter år ---------- */
-const dirState = { data: null, sort: 'desc', back: null, role: 'director', only: '', seenBy: '' }; // seenBy: vis bare filmene én bruker har sett (punkt 490) // only: én rolle valgt på siden for alle roller
+const dirState = { data: null, sort: 'desc', back: null, role: 'director', only: '', seenBy: '' }; // seenBy: vis bare filmene én bruker har sett (punkt 492) // only: én rolle valgt på siden for alle roller
 
 function renderDirector() {
 	const { person, films } = dirState.data;
@@ -11,7 +11,7 @@ function renderDirector() {
 	const isAll = dirState.role === 'all' && present.length > 1;
 	const label = dirState.role === 'all' && present.length === 1 ? present[0] : dirState.role;
 	const byRole = isAll && dirState.only ? films.filter((f) => (f.roles || []).includes(dirState.only)) : films;
-	// Sett (punkt 490): antall av filmene i valgt rolle hver bruker har sett; trykk viser bare de sette
+	// Sett (punkt 492): antall av filmene i valgt rolle hver bruker har sett; trykk viser bare de sette
 	const seenCount = {};
 	for (const f of byRole) for (const u of f.seen_by || []) seenCount[u] = (seenCount[u] || 0) + 1;
 	const seenUsers = Object.keys(seenCount).sort((a, b) => (a === me ? -1 : b === me ? 1 : seenCount[b] - seenCount[a] || a.localeCompare(b, 'nb')));

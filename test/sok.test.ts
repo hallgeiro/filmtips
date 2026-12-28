@@ -264,7 +264,7 @@ describe('Søk', () => {
 		expect(asked[0]).toBe('/3/discover/movie:28|12:16,10751')
 	})
 
-	it('personsiden tar med alle filmene, også eldre regi når personen har mange skuespillerroller (punkt 489–490)', async () => {
+	it('personsiden tar med alle filmene, også eldre regi når personen har mange skuespillerroller (punkt 489 og 492)', async () => {
 		const real = globalThis.fetch
 		const json = (d: unknown) => new Response(JSON.stringify(d), { headers: { 'content-type': 'application/json' } })
 		// 250 nye dokumentarer «som seg selv» og 30 regifilmer fra 1971–2000
@@ -277,7 +277,7 @@ describe('Søk', () => {
 			if (url.pathname === '/3/person/488') return json({ id: 488, name: 'Steven Spielberg' })
 			return json({})
 		})
-		// Sett (punkt 490): avkrysset eller gitt karakter
+		// Sett (punkt 492): avkrysset eller gitt karakter
 		await DB.prepare(`INSERT INTO seen_films (tmdb_id, media_type, title, username) VALUES (910000, 'movie', 'Regi 0', 'Daniel'), (910001, 'movie', 'Regi 1', 'Daniel')`).run()
 		await DB.prepare(`INSERT INTO ratings (tmdb_id, media_type, title, username, rating) VALUES (910001, 'movie', 'Regi 1', 'Roy', 8)`).run()
 		const r = await api('/api/director?role=all&hint=director&id=488&name=Steven%20Spielberg', { cookie: daniel })
