@@ -1,3 +1,4 @@
+import { byTitle } from '../felles/tittelsortering'
 import type { Bindings } from '../felles/typer'
 import { Hono } from 'hono'
 import { ownedFormats } from '../felles/bibliotek'
@@ -92,7 +93,7 @@ export async function combinedLists(c: Ctx) {
 		}
 		const ranked = [...films.values()]
 			.map((f) => ({ ...f, score: Math.round(f.score * 100) / 100 }))
-			.sort((a, b) => b.score - a.score || b.lists - a.lists || a.title.localeCompare(b.title))
+			.sort((a, b) => b.score - a.score || b.lists - a.lists || byTitle(a.title, b.title))
 		out.push({
 			key,
 			title: withItems[0].title.trim(),

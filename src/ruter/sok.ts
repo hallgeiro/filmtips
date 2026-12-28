@@ -1,3 +1,4 @@
+import { byTitle } from '../felles/tittelsortering'
 import type { Bindings } from '../felles/typer'
 import { Hono } from 'hono'
 import { searchKey, viewLib, withLibrary } from '../felles/bibliotek'
@@ -173,7 +174,7 @@ async function scopedSearch(c: Ctx, q: string, kinds: ('movie' | 'tv')[], genres
 				if ((only.length || hide.length) && !onlyFits(knownGroups(r.genres), only, hide)) return false
 				return want.every((g) => gs.includes(g)) && !skip.some((g) => gs.includes(g))
 			})
-			.sort((a, b) => String(a.title).localeCompare(String(b.title), 'nb'))
+			.sort((a, b) => byTitle(a.title, b.title))
 			.map((r) => ({ id: r.tmdb_id, media_type: r.media_type, title: String(r.title), original_title: null, year: r.year ? String(r.year) : null, poster_path: r.poster_path, overview: '', genres: r.genres }) as Hit)
 		return { hits: hits.slice((page - 1) * TAG_PAGE, page * TAG_PAGE), more: hits.length > page * TAG_PAGE, next: page + 1, total: hits.length }
 	}
@@ -455,7 +456,7 @@ app.get('/api/director', async (c) => {
 			if (!all) h.as = role === 'actor' ? h.character ?? null : role === 'writer' ? h.jobs ?? null : null
 		}
 		// Nyeste først; filmer uten år til slutt
-		hits.sort((a, b) => (b.year ?? '').localeCompare(a.year ?? '') || a.title.localeCompare(b.title))
+		hits.sort((a, b) => (b.year ?? '').localeCompare(a.year ?? '') || byTitle(a.title, b.title))
 		const films = await fillDirectors(c, await withLibrary(c, hits.slice(0, 200)), 'id')
 		return c.json({ role: all ? 'all' : role, person: { id, name: p.name, profile_path: p.profile_path ?? null, born: p.birthday ?? null, place: p.place_of_birth ?? null }, films })
 	} catch {

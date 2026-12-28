@@ -1,3 +1,4 @@
+import { sortTitleSql } from '../felles/tittelsortering'
 import { Hono } from 'hono'
 import { fellesLabel } from '../felles/labelnavn'
 import { myLib, viewLib } from '../felles/bibliotek'
@@ -71,7 +72,7 @@ app.get('/api/library/buy', async (c) => {
 	const mt = c.req.query('media_type') === 'tv' ? 'tv' : 'movie'
 	const { results } = await (tmdbId > 0
 		? c.env.DB.prepare(`SELECT ${COLS} FROM buy_wishes WHERE owner = ? AND tmdb_id = ? AND media_type = ? ORDER BY priority, id`).bind(owner, tmdbId, mt)
-		: c.env.DB.prepare(`SELECT ${COLS} FROM buy_wishes WHERE owner = ? ORDER BY priority, title COLLATE NOCASE, year, id`).bind(owner)
+		: c.env.DB.prepare(`SELECT ${COLS} FROM buy_wishes WHERE owner = ? ORDER BY priority, ${sortTitleSql('title')} COLLATE NOCASE, year, id`).bind(owner)
 	).all<Wish>()
 	return c.json({ wishes: results, owner, mine: owner === (await myLib(c)), formats: FORMATS })
 })

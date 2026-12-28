@@ -388,7 +388,7 @@ function streamItemHtml(m) {
 function streamHeading(m) {
 	let key = null;
 	if (streamUi.sort === 'title') {
-		const ch = (m.title || '').trim().charAt(0).toLocaleUpperCase('nb');
+		const ch = sortTitle(m.title).charAt(0).toLocaleUpperCase('nb'); // ordet etter «The», som sorteringen
 		key = /\p{L}/u.test(ch) ? ch : '#';
 	} else if ((streamUi.sort === 'new' || streamUi.sort === 'old') && lib.view === 'list') key = m.year ? String(m.year) : 'Ukjent år';
 	if (key === null || key === streamUi.lastKey) return '';

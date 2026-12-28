@@ -405,9 +405,9 @@ function renderDirChip() {
 }
 
 // Første bokstav i tittelen slik biblioteket sorteres (tittelen som vises, SHOWN i src/ruter/bibliotek.ts, COLLATE NOCASE:
-// Æ, Ø, Å og É kommer etter Z); tall og tegn samles under «#» først
+// Æ, Ø, Å og É kommer etter Z; en ledende «The» hoppes over); tall og tegn samles under «#» først
 function titleLetter(t) {
-	const c = String(t ?? '').trim().charAt(0).toUpperCase();
+	const c = sortTitle(t).charAt(0).toUpperCase(); // «The Godfather» under G (2026-12-28)
 	return /\p{L}/u.test(c) ? c : '#';
 }
 
