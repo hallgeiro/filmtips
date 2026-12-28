@@ -2,7 +2,7 @@
 
 Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
-**Nye filmer øverst i «Lagt til» og originaltittel (punkt 468, egen tråd 2026-12-28):** filmer lagt inn i appen får dagens dato, nordiske (også samiske) filmer lagres med originaltittelen, og originaltittelen kan søkes på. Originaltitler fylles inn fra TMDB på filmene fra før i nattjobben (400 per time kl. 00–05, noen netter; eieren sa ja). Sikkerhetskopi i D1: `library_backup_20261228`. **Forslag som venter:** søket i Bibliotek gir feiltreff fordi søkenøkkelen er uten mellomrom («la elva» treffer «El vampiro … black»); kan rettes med en nøkkel med ordgrenser.
+**Nye filmer øverst i «Lagt til» og originaltittel (punkt 468, egen tråd 2026-12-28):** filmer lagt inn i appen får dagens dato, nordiske (også samiske) filmer lagres med originaltittelen, og originaltittelen kan søkes på. Originaltitler fylles inn fra TMDB på filmene fra før i nattjobben (400 per time kl. 00–05, noen netter; eieren sa ja). Sikkerhetskopi i D1: `library_backup_20261228`. **Feiltreff i søket rettet (punkt 469):** med flere ord må ordene stå etter hverandre eller først i et ord, så «la elva» ikke treffer «El vampiro … black». Ett ord søkes som før.
 
 ## Start her neste sesjon: Oppsummering 2026-12-27 (punkt 435, CLZ-eksporten)
 
