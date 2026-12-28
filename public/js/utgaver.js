@@ -16,7 +16,7 @@ async function renderEditions(rows) {
 	const forFilm = box.dataset.for;
 	let lists;
 	try {
-		lists = await Promise.all(rows.map((r) => api(`/api/library/${r.id}/editions`).then((d) => ({ row: r, editions: d.editions }))));
+		lists = await Promise.all(rows.map((r) => api(`/api/library/${r.id}/editions`).then((d) => ({ row: r, editions: d.editions, serie: d.serie || null }))));
 	} catch {
 		return (box.innerHTML = ''); // tabellen finnes ikke ennå, eller ingen tilgang
 	}
@@ -40,7 +40,12 @@ async function renderEditions(rows) {
 	const oneLabel = labels.length === 1 && labels[0];
 	const infos = [...new Set(all.map((e) => `${fmtIcons(e.format)}${e.label && !oneLabel ? ` <span>${esc(e.label)}</span>` : ''}`))];
 	const info = infos.slice(0, 3).join('<span class="text-slate-500"> · </span>') + (infos.length > 3 ? ` <span class="text-slate-500">+${infos.length - 3}</span>` : '') + (oneLabel ? ` <span>${esc(oneLabel)}</span>` : '');
+	// TV-serier (punkt 487): sesongene hver eier har, sendt og kommende. Trykk på en sesong du mangler legger den inn.
+	// Uten svar fra TMDB (ukjent) vises sesongene man har, pluss den neste
+	serieNå = rows[0].media_type === 'tv' ? lists.find((l) => l.serie)?.serie || { utgitt: 0, kommer: null, ukjent: true } : null;
+	if (serieNå) serieNå.maks = Math.max(serieNå.utgitt, ...lists.flatMap((l) => l.editions.flatMap((e) => sesongerI(e, serieNå.utgitt))), 0);
 	box.innerHTML = `
+		${serieNå ? sesongRad(lists, own) : ''}
 		<details class="mt-4 rounded-lg bg-slate-900 border border-slate-700" ${box.dataset.open === '1' ? 'open' : ''}>
 			<summary class="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer select-none">
 				${thumbs ? `<span class="flex shrink-0 gap-1">${thumbs}</span>` : `<span class="text-slate-400">${ik('disc-3')}</span>`}
@@ -53,7 +58,7 @@ async function renderEditions(rows) {
 						({ row, editions }) => `
 					${many ? `<div class="text-xs uppercase tracking-wide text-slate-400 mt-2">${minListe && row.owner !== myLibrary ? `Finnes hos ${esc(row.owner)}` : esc(row.owner)}</div>` : ''}
 					${editions.map((e) => editionCard(e, own(row), row.id, { knytt: knytt(row, e), minId: minListe?.row.id })).join('')}
-					${own(row) ? `<button type="button" data-ed-add="${row.id}" class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('plus')} Legg til utgave</button>` : ''}
+					${own(row) ? `<button type="button" data-ed-add="${row.id}" class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('plus')} ${serieNå ? 'Legg til sesong eller utgave' : 'Legg til utgave'}</button>` : ''}
 					<div data-ed-form-for="${row.id}"></div>`,
 					)
 					.join('')}
@@ -82,6 +87,29 @@ async function renderEditions(rows) {
 			box.dataset.open = '1';
 			editionsChanged(rows);
 		});
+		const ses = ev.target.closest('[data-ses]');
+		if (ses) {
+			const nr = Number(ses.dataset.ses);
+			const lib = Number(ses.dataset.lib);
+			if (ses.dataset.eid !== undefined) {
+				// Sesongen du har: åpne utgaven den står i
+				const e = lists.flatMap((l) => l.editions).find((x) => String(x.id) === ses.dataset.eid && (x.id || x.format === ses.dataset.fmt));
+				const row = rows.find((r) => r.id === e?.library_id) || rows.find((r) => r.id === lib);
+				if (e && row) return (box.querySelector('details').open = true), visSkjema(box, row.id, e, row);
+				return;
+			}
+			if (ses.dataset.sure !== '1') return (ses.dataset.sure = '1'), (ses.textContent = `Legg inn sesong ${nr}?`);
+			const row = rows.find((r) => r.id === lib);
+			const format = String(row?.formats || '').split('|').filter((f) => ED_FORMATS.includes(f)).sort((a, b) => ED_FORMATS.indexOf(a) - ED_FORMATS.indexOf(b))[0] || 'Blu-ray';
+			ses.disabled = true;
+			try {
+				await api(`/api/library/${lib}/editions`, { method: 'POST', body: JSON.stringify({ format, edition: sesongNavn([nr]) }) });
+				editionsChanged(rows);
+			} catch (err) {
+				ses.textContent = err.message;
+			}
+			return;
+		}
 		const add = ev.target.closest('[data-ed-add]');
 		if (add) return showAddPanel(box, Number(add.dataset.edAdd), rows);
 		const up = ev.target.closest('[data-img-up]');
@@ -261,6 +289,66 @@ function knyttHtml(e, opt) {
 	if (opt.knytt !== 'kan') return '';
 	return `<div class="mt-2 flex flex-wrap items-center gap-2"><button type="button" data-ed-knytt="${e.id}" data-lib="${opt.minId}" class="min-h-[40px] rounded-full bg-amber-400 px-4 text-sm font-semibold text-slate-900">${ik('plus')} Knytt til min film</button><span class="text-xs text-slate-400">Har du denne? Du får en egen kopi med omtale, ekstramateriale og bilder${e.films ? ', med filmene du har' : ''}.</span></div>`;
 }
+// ---------- TV-sesonger (punkt 487, eieren 2026-12-28) ----------
+// Sesongen står i navnet på utgaven («Sesong 1», «Sesong 1–4»); serveren leser den (src/felles/sesonger.ts) og sender den som
+// `sesonger` ({ alle, nr }). `serieNå`: sesongene TMDB har sendt ({ utgitt, kommer: { nr, dato } }) for serien som vises.
+let serieNå = null;
+function sesongNavn(nr) {
+	const s = [...new Set(nr.filter((n) => n > 0))].sort((a, b) => a - b);
+	if (!s.length) return '';
+	const deler = [];
+	for (let i = 0; i < s.length; ) {
+		let j = i;
+		while (j + 1 < s.length && s[j + 1] === s[j] + 1) j++;
+		deler.push(j > i ? `${s[i]}–${s[j]}` : String(s[i]));
+		i = j + 1;
+	}
+	return `Sesong ${deler.length > 1 ? `${deler.slice(0, -1).join(', ')} og ${deler.at(-1)}` : deler[0]}`;
+}
+const sesongerI = (e, utgitt) => (!e.sesonger ? [] : e.sesonger.alle ? Array.from({ length: utgitt }, (_, i) => i + 1) : e.sesonger.nr);
+const datoTekst = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(d || '') ? new Date(`${d}T12:00:00`).toLocaleDateString('nb-NO', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
+function sesongRad(lists, own) {
+	const { utgitt, kommer } = serieNå;
+	// Én linje per eier; dine egne først
+	const perEier = new Map();
+	for (const l of lists) {
+		const p = perEier.get(l.row.owner) || { rows: [], har: new Map(), kan: false };
+		p.rows.push(l.row);
+		p.kan ||= own(l.row);
+		for (const e of l.editions) for (const n of sesongerI(e, utgitt)) if (!p.har.has(n)) p.har.set(n, e);
+		perEier.set(l.row.owner, p);
+	}
+	const eiere = [...perEier.entries()].sort((a, b) => (b[0] === myLibrary) - (a[0] === myLibrary));
+	const linje = ([eier, p]) => {
+		const maks = Math.max(utgitt, ...p.har.keys(), 0) + (serieNå.ukjent && p.kan ? 1 : 0);
+		// Raden nye sesonger legges under: den uten sesong i tittelen, ellers den første
+		const hoved = p.rows.find((r) => !/\b(season|sesong)\b/i.test(r.title || '')) || p.rows[0];
+		const brikke = (n) => {
+			const e = p.har.get(n);
+			if (e)
+				return `<button type="button" ${p.kan ? `data-ses="${n}" data-lib="${hoved.id}" data-eid="${e.id}" data-fmt="${esc(e.format)}"` : 'disabled'} class="min-h-[32px] rounded-full border border-amber-400 bg-amber-400 px-3 text-sm font-semibold text-slate-900" title="${esc(e.edition || edFmt(e.format))}">${n} ✓</button>`;
+			return p.kan
+				? `<button type="button" data-ses="${n}" data-lib="${hoved.id}" class="min-h-[32px] rounded-full border border-slate-600 px-3 text-sm text-slate-300 hover:border-amber-400" title="Trykk for å legge inn sesong ${n}">${n}</button>`
+				: `<span class="inline-flex min-h-[32px] items-center rounded-full border border-slate-600 px-3 text-sm text-slate-500">${n}</span>`;
+		};
+		const kommerBrikke =
+			kommer && kommer.nr > maks
+				? `<span class="inline-flex min-h-[32px] items-center rounded-full border border-slate-700 px-3 text-sm text-slate-500" style="border-style:dashed">${kommer.nr} · ${kommer.dato ? `kommer ${esc(datoTekst(kommer.dato))}` : 'kommer'}</span>`
+				: '';
+		const antHar = [...p.har.keys()].filter((n) => n <= utgitt).length;
+		const tekst = serieNå.ukjent
+			? `Har ${plural(p.har.size, 'sesong', 'sesonger')}.`
+			: !utgitt
+			? 'Ingen sesong er sendt ennå.'
+			: antHar >= utgitt
+				? utgitt === 1 ? 'Har sesongen som er sendt.' : `Har alle ${utgitt} sesongene som er sendt.`
+				: `Har ${antHar} av ${utgitt} ${utgitt === 1 ? 'sesong' : 'sesonger'} som er sendt.`;
+		const hvem = eier === myLibrary ? '' : `${esc(eier)}: `;
+		return `<div class="mt-2"><div class="flex flex-wrap items-center gap-1.5">${Array.from({ length: maks }, (_, i) => brikke(i + 1)).join('')}${kommerBrikke}</div><div class="mt-1 text-xs text-slate-400">${hvem}${tekst}${p.kan && (antHar < utgitt || serieNå.ukjent) ? ' Trykk på en sesong du har for å legge den inn.' : ''}</div></div>`;
+	};
+	return `<div class="mt-4"><div class="text-xs uppercase tracking-wide text-slate-400">Sesonger</div>${eiere.map(linje).join('')}</div>`;
+}
+
 function editionCard(e, canEdit, libId, opt = {}) {
 	const line = [e.label, e.edition].filter(Boolean).map(esc).join(' · ');
 	const meta = [e.country, e.region ? `Region ${e.region}` : '', e.discs ? `${e.discs} ${e.discs === 1 ? 'plate' : 'plater'}` : '', e.color, e.years, e.cert ? `Aldersgrense ${e.cert}` : '', e.released, e.catalog, e.barcode ? `EAN ${e.barcode}` : '', e.limited]
@@ -506,12 +594,22 @@ function utgaveSkjema(slot, opt) {
 	const fylt = (k) => e && e[k] != null && e[k] !== '' && e[k] !== '–';
 	const åpne = ['country', 'region', 'discs', 'released', 'years', 'cert', 'catalog', 'limited', 'color', 'specs', 'extras'].some(fylt) || !!m.tekst;
 	const v = (k) => (fylt(k) ? e[k] : '');
+	// TV-serie (punkt 487): kryss av for sesongene i utgaven; navnet fylles inn («Sesong 1–4») når det er tomt eller laget her
+	const serie = !opt.box && serieNå ? serieNå : null;
+	const fraFør = e ? sesongerI(e, serie?.utgitt || 0) : [];
+	const valgteSes = new Set(fraFør);
+	const antallSes = serie ? Math.max(serie.utgitt, serie.maks || 0, ...fraFør, 0) + (serie.ukjent ? 1 : 0) : 0;
+	const sesKnapp = (n) =>
+		`<button type="button" data-ses-valg="${n}" aria-pressed="${valgteSes.has(n)}" class="min-h-[36px] min-w-[44px] rounded-full border px-3 text-sm ${valgteSes.has(n) ? 'border-amber-400 bg-amber-400 font-semibold text-slate-900' : 'border-slate-600 text-slate-300'}">${n}</button>`;
+	const sesongValg = antallSes ? Array.from({ length: antallSes }, (_, i) => sesKnapp(i + 1)).join('') : '';
+	let autoNavn = e ? (sesongNavn(fraFør) === String(e.edition || '').trim() ? e.edition : null) : '';
 	slot.innerHTML = `
 		<div class="rounded-lg border border-slate-700 bg-slate-800 p-3 space-y-2">
 			<div class="font-semibold text-sm">${opt.box ? 'Rediger box set' : e ? 'Rediger utgave' : 'Ny utgave'}</div>
 			<div class="flex flex-wrap gap-2">${ED_FORMATS.map((f) => fmtKnapp(f, valgt.has(f))).join('')}</div>
 			${felt('label', 'Label / utgiver', v('label'), 'placeholder="Criterion, StudioCanal, Arrow …"')}
-			${felt('edition', opt.box ? 'Navn på box setet' : 'Navn på utgaven', v('edition'), 'placeholder="Criterion Collection #1072, Steelbook, Radical Japan …"')}
+			${sesongValg ? `<div class="text-sm text-slate-400">Sesonger i utgaven<div class="mt-1 flex flex-wrap gap-1.5">${sesongValg}</div></div>` : ''}
+			${felt('edition', opt.box ? 'Navn på box setet' : 'Navn på utgaven', v('edition'), `placeholder="${serie ? 'Sesong 1, Sesong 1–4, Steelbook …' : 'Criterion Collection #1072, Steelbook, Radical Japan …'}"`)}
 			${felt('barcode', 'Strekkode (EAN/UPC)', v('barcode'), 'inputmode="numeric"')}
 			${felt('lenke', 'Butikklenke (tekst og bilder hentes når du lagrer)', m.lenke, 'type="url" placeholder="https://… (produktsiden)"')}
 			${opt.box ? tekstFelt('description', 'Omtale', v('description'), 5, 'Teksten fra utgiveren') : ''}
@@ -556,6 +654,15 @@ function utgaveSkjema(slot, opt) {
 			fb.outerHTML = fmtKnapp(f, valgt.has(f));
 			return;
 		}
+		const sv = ev.target.closest('[data-ses-valg]');
+		if (sv) {
+			const n = Number(sv.dataset.sesValg);
+			valgteSes.has(n) ? valgteSes.delete(n) : valgteSes.add(n);
+			sv.outerHTML = sesKnapp(n);
+			const navn = slot.querySelector('[data-f="edition"]');
+			if (navn && (!navn.value.trim() || navn.value === autoNavn)) navn.value = autoNavn = sesongNavn([...valgteSes]);
+			return;
+		}
 		if (ev.target.closest('[data-sk-avbryt]')) return (slot.innerHTML = '');
 		const slett = ev.target.closest('[data-sk-slett]');
 		if (slett) {
@@ -575,6 +682,11 @@ function utgaveSkjema(slot, opt) {
 		slot.querySelectorAll('[data-f]').forEach((el) => (body[el.dataset.f] = el.value));
 		const lenke = String(body.lenke || '').trim();
 		delete body.lenke;
+		// Endrede sesonger og et eget navn («Steelbook»): sesongene legges bak navnet, så de ikke blir borte
+		const sesTekst = sesongNavn([...valgteSes]);
+		const endret = [...valgteSes].sort().join() !== [...fraFør].sort().join();
+		if (serie && sesTekst && endret && String(body.edition || '').trim() && !String(body.edition).includes(sesTekst)) body.edition = `${String(body.edition).trim()} – ${sesTekst}`;
+		else if (serie && sesTekst && !String(body.edition || '').trim()) body.edition = sesTekst;
 		if (lenke && !/^https:\/\//i.test(lenke)) return vis('Butikklenken må begynne med https://');
 		body.note = [body.note, ...m.andre.map((u) => `Kilde: ${u}`), lenke && `Kilde: ${lenke}`].filter(Boolean).join('\n');
 		const films = velger.films();

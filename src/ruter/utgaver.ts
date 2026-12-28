@@ -5,6 +5,7 @@ import { labelLenker } from '../felles/labelbutikk'
 import { addToLibrary, FORMATS } from './legg-til'
 import { isAdmin } from '../felles/tilgang'
 import { fellesLabel } from '../felles/labelnavn'
+import { sesongerFra, sesongStatus, type Sesonger } from '../felles/sesonger'
 import { finnUtgivelser, hentStrekkoder, KATALOGER, oppdaterKatalog, type Treff } from '../felles/labelkatalog'
 import { fetchProduct, guessEdition, labelFor, type Product, rarewavesLenke, SHOP_UA, storeLinkIn, storeUrl, utfyllLenkeIn } from '../felles/butikk'
 export { parseShop } from '../felles/butikk'
@@ -42,6 +43,7 @@ export type Edition = {
 	images?: EditionImage[] // bilder i R2 (punkt 358)
 	films?: BoxFilm[] // box set (punkt 354): filmen utgaven står under først, så de andre i rekkefølge
 	virtual?: boolean // punkt 433: utgave som bare finnes som formatet i `library` (id 0, ingen rad i library_editions)
+	sesonger?: Sesonger | null // punkt 487: TV-sesongene utgaven har (fra navnet)
 }
 
 const COLS = 'id, library_id, format, label, edition, country, region, discs, color, released, barcode, specs, extras, note, description, catalog, cert, years, limited, added_date'
@@ -169,7 +171,12 @@ export async function editionsFor(c: Ctx, libId: number): Promise<Edition[]> {
 	const real = [...d.own, ...d.linked]
 	await attachFilms(c, real)
 	await attachImages(c, real)
-	return [...d.own, ...d.virtual, ...d.linked]
+	const alle = [...d.own, ...d.virtual, ...d.linked]
+	// TV-serier (punkt 487): sesongene utgaven har, fra navnet på utgaven eller tittelen i biblioteket («Deadwood: Season 2»)
+	const lib = await c.env.DB.prepare(`SELECT media_type, title FROM library WHERE id = ?`).bind(libId).first<{ media_type: string | null; title: string | null }>()
+	if (lib?.media_type === 'tv')
+		for (const e of alle) if (!e.films) e.sesonger = sesongerFra(e.edition) ?? (e.library_id === libId ? sesongerFra(lib.title) : null)
+	return alle
 }
 
 // De virtuelle utgavene blir rader (slik appen gjorde før punkt 433). `onlyIfInfo`: bare når filmen ikke har noen utgave
@@ -227,7 +234,9 @@ app.get('/api/library/:id/editions', async (c) => {
 	if (id <= 0) return c.json({ error: 'Ugyldig id' }, 400)
 	const owner = await c.env.DB.prepare(`SELECT owner FROM library WHERE id = ?`).bind(id).first<{ owner: string }>()
 	if (!owner) return c.json({ error: 'Fant ikke filmen i biblioteket' }, 404)
-	return c.json({ editions: await editionsFor(c, id), formats: FORMATS, colors: COLORS })
+	const lib = await c.env.DB.prepare(`SELECT media_type, tmdb_id FROM library WHERE id = ?`).bind(id).first<{ media_type: string | null; tmdb_id: number | null }>()
+	const serie = lib?.media_type === 'tv' && lib.tmdb_id ? await sesongStatus(c, lib.tmdb_id) : null // sesonger som er sendt (punkt 487)
+	return c.json({ editions: await editionsFor(c, id), formats: FORMATS, colors: COLORS, ...(serie ? { serie } : {}) })
 })
 
 // Ny utgave (bare eieren av biblioteket eller admin)

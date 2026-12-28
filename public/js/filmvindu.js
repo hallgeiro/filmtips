@@ -860,7 +860,9 @@ async function openMovie(movie) {
 			// «✎» retter sjangrene for alle (punkt 245, public/js/sjangre.js)
 			showModalGenres(movie, cr.genres ?? [], cr.genres_by);
 			// TV-serier (punkt 248): antall sesonger og episoder etter året, foran sjangrene
-			const len = mt === 'tv' ? rtOf({ media_type: 'tv', seasons: cr.seasons, episodes: cr.episodes }) : '';
+			// Bare sesonger som er sendt, og neste sesong med dato når den er kjent (punkt 487)
+			const neste = mt === 'tv' && cr.next_season ? ` · sesong ${cr.next_season.nr} kommer${cr.next_season.dato ? ` ${datoTekst(cr.next_season.dato)}` : ''}` : '';
+			const len = mt === 'tv' ? ((rtOf({ media_type: 'tv', seasons: cr.seasons, episodes: cr.episodes }) || '') + neste).replace(/^ · /, '') : '';
 			if (len && $('#modal-genres')) $('#modal-genres').insertAdjacentHTML('beforebegin', `<span>${movie.year ? ' · ' : ''}${esc(len)}</span>`);
 			// På mobil står etiketten over navnene (smal skjerm), fra sm og oppover ved siden av
 			const LBL = 'text-[11px] uppercase tracking-wide text-slate-500 sm:w-24 sm:shrink-0 sm:pt-0.5';

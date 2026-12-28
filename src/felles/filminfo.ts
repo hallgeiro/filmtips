@@ -2,6 +2,7 @@ import { genreEdit, genreRules, stripGenres } from './sjangre'
 import { tmdb } from './tmdb'
 import type { Ctx } from './typer'
 import { taggerKolonne } from './alletagger'
+import { sendteSesonger } from './sesonger'
 
 // ---------- Regissør, spilletid og sjangre ----------
 // Regissør(er), spilletid og sjangre til listevisninger: fra biblioteket når filmen finnes der, ellers fra tabellen `film_info`
@@ -48,8 +49,10 @@ export async function filmInfoFor(c: Ctx, kind: 'movie' | 'tv', id: number): Pro
 			names = ((d.created_by ?? []) as any[]).map((p) => p.name)
 			runtime = Number(d.episode_run_time?.[0]) || null
 			lands = (d.origin_country ?? []) as string[]
-			seasons = Math.max(0, Math.round(Number(d.number_of_seasons) || 0))
-			episodes = Math.max(0, Math.round(Number(d.number_of_episodes) || 0))
+			// Bare sesonger som er sendt (punkt 487): TMDB teller også annonserte sesonger i number_of_seasons
+			const s = sendteSesonger(d)
+			seasons = s.utgitt
+			episodes = s.episoder ?? Math.max(0, Math.round(Number(d.number_of_episodes) || 0))
 		} else {
 			d = await tmdb(c, `/movie/${id}`, { append_to_response: 'credits' }, 86400)
 			names = ((d.credits?.crew ?? []) as any[]).filter((p) => p.job === 'Director').map((p) => p.name)
