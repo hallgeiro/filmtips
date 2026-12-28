@@ -99,12 +99,14 @@
 		<button id="access" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Velg hva hver bruker kan se (Bibliotek, Filmkveld, Statistikk …)"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#lock"></use></svg> Tilgang</button>
 		<button id="show-errors" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Feil i appen de siste 30 dagene"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#circle-help"></use></svg> Feil i appen</button>
 		<button id="show-night" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Hva nattjobbene gjorde de siste 14 nettene, og hva som feilet"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#moon"></use></svg> Nattrapport</button>
+		<button id="show-prove" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Nyheter du ikke har prøvd ennå, med «Virker» og «Feil»"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#check"></use></svg> Ting å prøve <span id="prove-count" class="prove-antall hidden"></span></button>
 		<button id="admin-logout" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Avslutt admin på denne enheten (ellers varer admin i 7 dager)"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#log-out"></use></svg> Logg ut av admin</button>
 		<div id="genre-rules-box" class="hidden w-full"></div>
 		<div id="labels-box" class="hidden w-full"></div>
 		<div id="access-box" class="hidden w-full"></div>
 		<div id="errors-box" class="hidden w-full"></div>
 		<div id="night-box" class="hidden w-full"></div>
+		<div id="prove-box" class="hidden w-full"></div>
 	</div>
 
 	<!-- Ny versjon lagt ut (punkt 160): vises når serveren har en annen versjon enn den siden ble lastet med -->
@@ -695,6 +697,7 @@
 	<script src="/js/bibliotek-velg.js"></script>
 	<script src="/js/admin-bibliotek.js"></script>
 	<script src="/js/admin-verktoy.js"></script>
+	<script src="/js/ting-a-prove.js"></script>
 	<script src="/js/butikklenke.js"></script>
 	<script src="/js/letterboxd.js"></script>
 	<script src="/js/imdb.js"></script>

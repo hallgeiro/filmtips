@@ -310,7 +310,20 @@ const ENDRING_12 = ['ALTER TABLE library_editions ADD COLUMN semi INTEGER']
 // har NULL og henter sjanger og regissør som før. Rører ingen andre data.
 const ENDRING_13 = ['ALTER TABLE film_list_items ADD COLUMN genres TEXT', 'ALTER TABLE film_list_items ADD COLUMN director TEXT']
 
-export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4, ENDRING_5, ENDRING_6, ENDRING_7, ENDRING_8, ENDRING_9, ENDRING_10, ENDRING_11, ENDRING_12, ENDRING_13]
+// Endring 14 (punkt 509, eieren 2026-12-28: «Ja, ny tabell i D1» på kortet «Skal svarene 'Virker'/'Feil' lagres i en ny
+// liten D1-tabell?»). Ny tabell: eierens svar på «Ting å prøve» i Admin (listen står i src/data/ting-a-prove.ts).
+// id = tingens faste id, svar = 'virker' eller 'feil', merknad = hva som var feil. Rører ingen andre data.
+const ENDRING_14 = [
+	`CREATE TABLE IF NOT EXISTS prove_svar (
+		id         TEXT PRIMARY KEY,
+		svar       TEXT NOT NULL CHECK (svar IN ('virker', 'feil')),
+		merknad    TEXT,
+		svart_av   TEXT,
+		svart_at   TEXT NOT NULL DEFAULT (datetime('now'))
+	)`,
+]
+
+export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4, ENDRING_5, ENDRING_6, ENDRING_7, ENDRING_8, ENDRING_9, ENDRING_10, ENDRING_11, ENDRING_12, ENDRING_13, ENDRING_14]
 
 // Én rad som sier hvilket nummer databasen er kommet til
 const VERSJONSTABELL = 'CREATE TABLE IF NOT EXISTS schema_version (id INTEGER PRIMARY KEY CHECK (id = 1), nr INTEGER NOT NULL)'
