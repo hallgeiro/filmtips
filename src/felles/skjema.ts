@@ -300,7 +300,12 @@ const ENDRING_11 = [
 	)`,
 ]
 
-export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4, ENDRING_5, ENDRING_6, ENDRING_7, ENDRING_8, ENDRING_9, ENDRING_10, ENDRING_11]
+// Endring 12 (punkt 501, eieren 2026-12-28: «Jeg har noen sesonger av serien Fargo, men de er i semi-offisielle utgaver fra
+// kina. Det burde vise et eller annet sted»; «Ny avkrysning (ny kolonne i D1)» på kortet). Ny kolonne i library_editions:
+// semi = 1 for en semi-offisiell utgave, ellers NULL. Rører ingen andre data.
+const ENDRING_12 = ['ALTER TABLE library_editions ADD COLUMN semi INTEGER']
+
+export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4, ENDRING_5, ENDRING_6, ENDRING_7, ENDRING_8, ENDRING_9, ENDRING_10, ENDRING_11, ENDRING_12]
 
 // Én rad som sier hvilket nummer databasen er kommet til
 const VERSJONSTABELL = 'CREATE TABLE IF NOT EXISTS schema_version (id INTEGER PRIMARY KEY CHECK (id = 1), nr INTEGER NOT NULL)'
