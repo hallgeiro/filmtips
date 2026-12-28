@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { libRowDenied, myLib } from '../felles/bibliotek'
 import type { Bindings, Ctx } from '../felles/typer'
 import { labelLenker } from '../felles/labelbutikk'
-import { FORMATS } from './legg-til'
+import { addToLibrary, FORMATS } from './legg-til'
 import { isAdmin } from '../felles/tilgang'
 import { fellesLabel } from '../felles/labelnavn'
 import { finnUtgivelser, oppdaterKatalog, type Treff } from '../felles/labelkatalog'
@@ -849,7 +849,55 @@ app.post('/api/library/:id/knytt', async (c) => {
 	const id = idOf(c.req.param('id'))
 	const denied = await libRowDenied(c, id)
 	if (denied) return denied
-	const eid = Math.trunc(Number((await c.req.json<any>().catch(() => null))?.edition_id)) || 0
+	return knytt(c, id, Math.trunc(Number((await c.req.json<any>().catch(() => null))?.edition_id)) || 0)
+})
+
+// «Legg i mitt bibliotek» i box set-vinduet (punkt 462, eieren 2026-12-28: «så hvis Odd Harald går gjennom min liste av
+// box set, og han ser noen han har, så kan han knytte dem til sitt bibliotek?», og «ja» til knappen): hele box setet til
+// en annen legges i ditt bibliotek. Filmene du mangler, legges inn fra TMDB med formatet til box setet (som «Legg til i mitt
+// bibliotek»), og så knyttes box setet som med «Knytt til min film». Filmer uten TMDB-id kan ikke legges inn og nevnes.
+app.post('/api/library/boxset/:eid/legg-i-mitt', async (c) => {
+	const owner = await myLib(c)
+	if (!owner) return c.json({ error: 'Logg inn med navn og PIN for å endre biblioteket ditt' }, 403)
+	const eid = idOf(c.req.param('eid'))
+	const src = eid > 0 ? await c.env.DB.prepare(`SELECT ${COLS} FROM library_editions WHERE id = ?`).bind(eid).first<Edition>() : null
+	if (!src) return c.json({ error: 'Fant ikke box setet' }, 404)
+	await attachFilms(c, [src])
+	if (!src.films) return c.json({ error: 'Utgaven er ikke et box set' }, 400)
+	const eier = await c.env.DB.prepare(`SELECT owner FROM library WHERE id = ?`).bind(src.library_id).first<string>('owner')
+	if (eier === owner) return c.json({ error: 'Box setet er allerede i ditt bibliotek' }, 400)
+	const fmts = src.format.split('|')
+	const utenTmdb: string[] = []
+	let anker = 0
+	let nye = 0
+	for (const f of src.films) {
+		if (!f.tmdb_id) {
+			utenTmdb.push(f.title)
+			continue
+		}
+		const mt = f.media_type === 'tv' ? 'tv' : 'movie'
+		let id = await c.env.DB.prepare(`SELECT id FROM library WHERE owner = ? AND tmdb_id = ? AND COALESCE(media_type, 'movie') = ? ORDER BY id LIMIT 1`)
+			.bind(owner, f.tmdb_id, mt)
+			.first<number>('id')
+		if (!id) {
+			const r = await addToLibrary(c, owner, f.tmdb_id, mt, fmts, '', { title: f.title, year: f.year, poster_path: f.poster_path })
+			if ('error' in r) {
+				utenTmdb.push(f.title)
+				continue
+			}
+			id = r.id
+			if (!r.existed) nye++
+		}
+		anker ||= id
+	}
+	if (!anker) return c.json({ error: 'Ingen av filmene i box setet kunne legges inn' }, 400)
+	const svar = await knytt(c, anker, eid)
+	const data = (await svar.clone().json()) as any
+	if (!data.ok) return svar
+	return c.json({ ...data, nye, mangler: [...new Set([...(data.mangler ?? []), ...utenTmdb])] })
+})
+
+async function knytt(c: Ctx, id: number, eid: number) {
 	const mine = (await c.env.DB.prepare(`SELECT owner, tmdb_id, media_type FROM library WHERE id = ?`).bind(id).first<{ owner: string; tmdb_id: number | null; media_type: string }>())!
 	const src = eid > 0 ? await c.env.DB.prepare(`SELECT ${COLS} FROM library_editions WHERE id = ?`).bind(eid).first<Edition>() : null
 	if (!src) return c.json({ error: 'Fant ikke utgaven' }, 404)
@@ -926,7 +974,7 @@ app.post('/api/library/:id/knytt', async (c) => {
 	}
 	if (!src.films) await syncLibrary(c, id)
 	return c.json({ ok: true, id: ny, boxset: !!src.films, bilder, mangler, editions: await editionsFor(c, id) })
-})
+}
 
 // …og legg den inn: én film gir en vanlig utgave, flere gir et box set. Lenken lagres i merknaden («Kilde: …»).
 app.post('/api/library/shop-add', async (c) => {

@@ -55,6 +55,10 @@ if (!process.env.FILMTIP_ADRESSE) {
 	// Knytt til min film (punkt 460): samme film hos Hallgeir (id 3, bare formatet) og Odd Harald (id 4, utgave med opplysninger)
 	d1('--command', "INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Felles film', 1982, 'Blu-ray', 'Hallgeir', 990001, 'movie'), ('Felles film', 1982, 'Blu-ray', 'Odd Harald', 990001, 'movie')")
 	d1('--command', "INSERT INTO library_editions (library_id, format, label, edition, description, extras, note) VALUES (4, 'Blu-ray', 'Arrow', 'Limited Edition', 'En omtale fra butikken.', 'Kommentarspor', 'Privat merknad\nKilde: https://www.arrowfilms.com/product/felles-film')")
+	// Legg i mitt bibliotek (punkt 462): Odd Haralds box set (utgave 2) med Felles film og Felles oppfølger (id 5), som Hallgeir ikke har
+	d1('--command', "INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Felles oppfølger', 1985, 'Blu-ray', 'Odd Harald', 990002, 'movie')")
+	d1('--command', "INSERT INTO library_editions (library_id, format, label, edition) VALUES (4, 'Blu-ray', 'Arrow', 'Felles-samlingen')")
+	d1('--command', 'INSERT INTO edition_films (edition_id, library_id, ord) VALUES (2, 4, 1), (2, 5, 2)')
 	start('npx', ['wrangler', 'dev', `--port=${PORT}`, `--persist-to=${DATA}`, '--var', 'APP_PASSWORD:test-signeringsnokkel', '--var', `ADMIN_PASSWORD:${ADMIN}`, '--var', 'TMDB_API_KEY:test'])
 }
 await vent(async () => (await fetch(`${BASE}/api/login-info`)).ok, 'serveren starter', 90_000)
@@ -249,6 +253,18 @@ await steg('«Knytt til min film» gir en kopi av utgaven Odd Harald har (punkt 
 	await til(`document.querySelector('#editions').textContent.includes('Du har denne utgaven')`, '«Du har denne utgaven»')
 	await bilde('knytt-utgave-etter')
 	await ev(`document.querySelector('#editions').remove()`)
+	ingenProblemer()
+})
+
+await steg('«Legg i mitt bibliotek» i box set-vinduet legger inn settet og filmen som mangler (punkt 462)', async () => {
+	await ev('openBoxSet(2)')
+	await til(synlig('[data-box-mitt]'), 'knappen Legg i mitt bibliotek')
+	await bilde('boxset-legg-i-mitt')
+	await trykk('[data-box-mitt]')
+	await til(`!document.querySelector('[data-box-mitt]') && document.querySelector('#modal-body').textContent.includes('Rediger box set og filmene')`, 'box setet er Hallgeirs')
+	const rader = await ev(`api('/api/library?tmdb_id=990002&media_type=movie&all=1').then((d) => d.results.map((r) => r.owner).sort().join(','))`)
+	assert.equal(rader, 'Hallgeir,Odd Harald')
+	await ev('closeModal(true)')
 	ingenProblemer()
 })
 
