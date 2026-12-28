@@ -1,6 +1,6 @@
 // Strekkodeoppslag (punkt 427): eget bibliotek, andres bibliotek, UPCitemdb, Open Products Facts, så tittelsøk
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { barcodeVariants, cleanProductTitle, formatFromTitle, lesBiblioteksentralen, lesRarewaves, tittelvarianter } from '../src/ruter/legg-til'
+import { barcodeVariants, cleanProductTitle, rettTegn, formatFromTitle, lesBiblioteksentralen, lesRarewaves, tittelvarianter } from '../src/ruter/legg-til'
 import { api, DB, lagSkjema, loggInn } from './hjelp'
 
 let roy = ''
@@ -70,6 +70,13 @@ describe('hjelpere', () => {
 		expect(formatFromTitle('Heat - DVD')).toBe('DVD')
 		expect(formatFromTitle('Heat')).toBeNull()
 		expect(cleanProductTitle('Heat (Blu-ray) [1995]')).toBe('Heat')
+		// Punkt 482: feil tegnsett og språkmerknader hos Rarewaves
+		const dansk = 'De Gr°nne Slagtere - Danske Tale Og Tekst - Notice Only Danish Subtitles And Lyrics [EU Import]'
+		expect(cleanProductTitle(dansk)).toBe('De Grønne Slagtere')
+		expect(tittelvarianter(dansk)).toEqual(['De Grønne Slagtere'])
+		expect(rettTegn('Bl°dt µble σlen')).toBe('Blødt æble ålen')
+		expect(rettTegn('Lyd 360° og 5 µm')).toBe('Lyd 360° og 5 µm')
+		expect(tittelvarianter('Ellos eatnu - La elva leve')).toEqual(['Ellos eatnu - La elva leve', 'Ellos eatnu', 'La elva leve'])
 	})
 	it('UPC-A og EAN-13 er samme kode', () => {
 		expect(barcodeVariants('012345678905')).toEqual(['012345678905', '0012345678905'])

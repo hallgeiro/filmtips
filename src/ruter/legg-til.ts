@@ -17,9 +17,25 @@ const app = new Hono<{ Bindings: Bindings }>()
 // ---------- Strekkode: legg til enkeltfilmer ----------
 export const FORMATS = ['4K UHD', 'Blu-ray', 'DVD', 'Digital']
 
+// Tegn som er lest med feil tegnsett i butikkdata (punkt 483, eieren 2026-12-28: «De Gr°nne Slagtere» hos Rarewaves).
+// Windows-1252 lest som CP437/CP850 gjør ø til «°», æ til «µ» og å til «σ». Rettes bare inne i et ord, så ekte tegn står.
+const FEILTEGN: Record<string, string> = { '°': 'ø', µ: 'æ', σ: 'å', '┼': 'Å' }
+export function rettTegn(t: string): string {
+	return t.replace(/(?<=\p{L})[°µσ┼](?=\p{L})|(?<=\p{L})[°µσ](?=\s|$)|(?<=^|\s)[µσ┼](?=\p{L}{2})/gu, (x) => FEILTEGN[x] ?? x)
+}
+
+// Butikkenes merknader om språk, tekst og import («Danske Tale Og Tekst», «Notice Only Danish Subtitles», «[EU Import]»)
+const MERKNAD = /\b(import|tale og tekst|(norsk|dansk|svensk|danske|norske|svenske) (tale|tekst)|subtitles?|language|audio|dubbed|notice only|region \w+)\b/i
+export function utenMerknader(t: string): string {
+	const uten = t.replace(/\s*\[[^\]]*\]/g, (m) => (MERKNAD.test(m) ? ' ' : m))
+	const deler = uten.split(/\s[-–]\s/)
+	const beholdt = [deler[0], ...deler.slice(1).filter((d) => !MERKNAD.test(d))]
+	return beholdt.join(' - ').replace(/\s{2,}/g, ' ').trim()
+}
+
 // Rydd produkttittel fra butikkdatabasen ("Heat (Blu-ray) [1995]" -> "Heat")
 export function cleanProductTitle(t: string): string {
-	return t
+	return utenMerknader(rettTegn(t))
 		.replace(/[\[(][^\])]*(blu-?ray|dvd|4k|uhd|ultra hd|digital|edition|widescreen|steelbook|region|disc|\b(?:19|20)\d{2}\b)[^\])]*[\])]/gi, ' ')
 		.replace(/\b(blu-?ray|dvd|4k ultra hd|4k uhd|4k|uhd|ultra hd|steelbook|widescreen|collector'?s edition|special edition|limited edition|standard edition|combo pack|bluray)\b/gi, ' ')
 		.replace(/\s+[-–|:,+]+\s*$/, '')
@@ -349,7 +365,7 @@ app.get('/api/admin/barcode/:code', async (c) => {
 		code,
 		own: null,
 		known: null,
-		product_title: p.title,
+		product_title: p.title ? rettTegn(p.title) : null,
 		source: p.source,
 		clean_title: p.titles[0] ?? (p.title ? cleanProductTitle(p.title) : null),
 		format_guess: p.format,
