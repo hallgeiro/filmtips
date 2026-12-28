@@ -3,7 +3,7 @@
 import { env, SELF } from 'cloudflare:test'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { api, DB, lagSkjema, loggInn } from './hjelp'
-import { nattButikk } from '../src/ruter/utgaver'
+import { nattButikk, speilUtgaver } from '../src/ruter/utgaver'
 
 let roy = ''
 let daniel = ''
@@ -231,5 +231,28 @@ describe('utfylling fra blu-ray.com (punkt 445)', () => {
 		const d = await DB.prepare(`SELECT id, description FROM library_editions WHERE id IN (?, ?) ORDER BY id`).bind(a, b).all()
 		expect(d.results.map((x: any) => x.description)).toEqual([null, null])
 		expect(await DB.prepare(`SELECT count FROM app_errors WHERE source = 'butikk-blu-ray.com-http-403'`).first('count')).toBe(1)
+	})
+})
+
+describe('samme utgave i flere bibliotek (punkt 448)', () => {
+	it('hentet tekst og bilder vises hos alle med samme butikklenke, egne opplysninger står', async () => {
+		const note = 'Kilde: https://www.blu-ray.com/movies/Speil-Blu-ray/777/'
+		const a = await ny('S1', 9411)
+		const b = await ny('S2', 9412)
+		const c2 = await ny('S3', 9413)
+		const ea = (await DB.prepare(`INSERT INTO library_editions (library_id, format, note, description, extras) VALUES (?, 'Blu-ray', ?, 'Hentet omtale', 'Kommentarspor') RETURNING id`).bind(a, note).first<number>('id'))!
+		const eb = (await DB.prepare(`INSERT INTO library_editions (library_id, format, note, description) VALUES (?, 'Blu-ray', ?, '–') RETURNING id`).bind(b, note).first<number>('id'))!
+		const ec = (await DB.prepare(`INSERT INTO library_editions (library_id, format, note, description) VALUES (?, 'Blu-ray', ?, 'Egen tekst') RETURNING id`).bind(c2, note).first<number>('id'))!
+		await (env as any).IMAGES.put(`utgaver/${ea}/front-1700000000000.jpg`, new Uint8Array([1, 2, 3]), { httpMetadata: { contentType: 'image/jpeg' } })
+		expect(await speilUtgaver(env as any)).toBe(1)
+		const rad = (id: number) => DB.prepare(`SELECT description, extras FROM library_editions WHERE id = ?`).bind(id).first<any>()
+		expect(await rad(eb)).toEqual({ description: 'Hentet omtale', extras: 'Kommentarspor' })
+		expect(await rad(ec)).toEqual({ description: 'Egen tekst', extras: null })
+		const r = await api(`/api/library/${b}/editions`, { cookie: roy })
+		const e = r.data.editions.find((x: any) => x.id === eb)
+		expect(e.images.map((i: any) => i.url)).toEqual([`/api/library/edition-images/${ea}/front-1700000000000.jpg`])
+		const f = await SELF.fetch(`https://x/api/library/editions/${eb}/front`, { headers: { cookie: roy } })
+		expect(f.status).toBe(200)
+		await f.arrayBuffer()
 	})
 })
