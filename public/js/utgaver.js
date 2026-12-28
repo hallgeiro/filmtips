@@ -16,7 +16,7 @@ async function renderEditions(rows) {
 	const forFilm = box.dataset.for;
 	let lists;
 	try {
-		lists = await Promise.all(rows.map((r) => api(`/api/library/${r.id}/editions`).then((d) => ({ row: r, editions: d.editions, serie: d.serie || null }))));
+		lists = await Promise.all(rows.map((r) => api(`/api/library/${r.id}/editions`).then((d) => ({ row: r, editions: d.editions, serie: d.serie || null, utenDisk: d.uten_disk || [] }))));
 	} catch {
 		return (box.innerHTML = ''); // tabellen finnes ikke ennå, eller ingen tilgang
 	}
@@ -56,6 +56,7 @@ async function renderEditions(rows) {
 	// TV-serier (punkt 487): sesongene hver eier har, sendt og kommende. Trykk på en sesong du mangler legger den inn.
 	// Uten svar fra TMDB (ukjent) vises sesongene man har, pluss den neste
 	serieNå = rows[0].media_type === 'tv' ? lists.find((l) => l.serie)?.serie || { utgitt: 0, kommer: null, ukjent: true } : null;
+	if (serieNå) serieNå.utenDisk = new Set(lists.flatMap((l) => l.utenDisk)); // «Ikke utgitt på disk» (punkt 491)
 	if (serieNå) serieNå.maks = Math.max(serieNå.utgitt, ...lists.flatMap((l) => l.editions.flatMap((e) => sesongerI(e, serieNå.utgitt))), 0);
 	box.innerHTML = `
 		${serieNå ? sesongRad(lists, own) : ''}
@@ -116,15 +117,37 @@ async function renderEditions(rows) {
 				if (e && row) return (box.querySelector('details').open = true), visSkjema(box, row.id, e, row);
 				return;
 			}
-			if (ses.dataset.sure !== '1') return (ses.dataset.sure = '1'), (ses.textContent = `Legg inn sesong ${nr}?`);
+			// Sesong du mangler: legg den inn, eller merk at den ikke finnes på disk (punkt 491)
+			const meny = ses.parentElement.nextElementSibling;
+			const k = 'min-h-[40px] rounded-full border border-slate-600 px-3 text-sm text-slate-300 hover:border-amber-400';
+			meny.innerHTML = `<div class="mt-2 flex flex-wrap items-center gap-2 text-sm"><span class="text-slate-400">Sesong ${nr}:</span><button type="button" data-ses-legg="${nr}" data-lib="${lib}" class="${k}">${ik('plus')} Legg inn</button>${
+				ses.dataset.udisk ? `<button type="button" data-ses-udisk="${nr}" data-lib="${lib}" data-av="1" class="${k}">Finnes på disk</button>` : `<button type="button" data-ses-udisk="${nr}" data-lib="${lib}" class="${k}">Ikke utgitt på disk</button>`
+			}<button type="button" data-ses-lukk class="min-h-[40px] text-slate-400 underline">Avbryt</button></div>`;
+			return;
+		}
+		if (ev.target.closest('[data-ses-lukk]')) return (ev.target.closest('[data-ses-meny]').innerHTML = '');
+		const legg = ev.target.closest('[data-ses-legg]');
+		if (legg) {
+			const lib = Number(legg.dataset.lib);
 			const row = rows.find((r) => r.id === lib);
 			const format = String(row?.formats || '').split('|').filter((f) => ED_FORMATS.includes(f)).sort((a, b) => ED_FORMATS.indexOf(a) - ED_FORMATS.indexOf(b))[0] || 'Blu-ray';
-			ses.disabled = true;
+			legg.disabled = true;
 			try {
-				await api(`/api/library/${lib}/editions`, { method: 'POST', body: JSON.stringify({ format, edition: sesongNavn([nr]) }) });
+				await api(`/api/library/${lib}/editions`, { method: 'POST', body: JSON.stringify({ format, edition: sesongNavn([Number(legg.dataset.sesLegg)]) }) });
 				editionsChanged(rows);
 			} catch (err) {
-				ses.textContent = err.message;
+				legg.textContent = err.message;
+			}
+			return;
+		}
+		const ud = ev.target.closest('[data-ses-udisk]');
+		if (ud) {
+			ud.disabled = true;
+			try {
+				await api(`/api/library/${ud.dataset.lib}/sesong-uten-disk`, { method: 'POST', body: JSON.stringify({ season: Number(ud.dataset.sesUdisk), uten_disk: !ud.dataset.av }) });
+				editionsChanged(rows);
+			} catch (err) {
+				ud.textContent = err.message;
 			}
 			return;
 		}
@@ -341,13 +364,16 @@ function sesongRad(lists, own) {
 	}
 	const eiere = [...perEier.entries()].sort((a, b) => (b[0] === myLibrary) - (a[0] === myLibrary));
 	const linje = ([eier, p]) => {
-		const maks = Math.max(utgitt, ...p.har.keys(), 0) + (serieNå.ukjent && p.kan ? 1 : 0);
+		const utenDisk = serieNå.utenDisk || new Set();
+		const maks = Math.max(utgitt, ...p.har.keys(), ...[...utenDisk].filter((n) => n <= utgitt), 0) + (serieNå.ukjent && p.kan ? 1 : 0);
 		// Raden nye sesonger legges under: den uten sesong i tittelen, ellers den første
 		const hoved = p.rows.find((r) => !/\b(season|sesong)\b/i.test(r.title || '')) || p.rows[0];
 		const brikke = (n) => {
 			const e = p.har.get(n);
 			if (e)
 				return `<button type="button" ${p.kan ? `data-ses="${n}" data-lib="${hoved.id}" data-eid="${e.id}" data-fmt="${esc(e.format)}"` : 'disabled'} class="min-h-[32px] rounded-full border border-amber-400 bg-amber-400 px-3 text-sm font-semibold text-slate-900" title="${esc(e.edition || edFmt(e.format))}">${n} ✓</button>`;
+			if (utenDisk.has(n))
+				return `<${p.kan ? `button type="button" data-ses="${n}" data-lib="${hoved.id}" data-udisk="1"` : 'span'} class="inline-flex min-h-[32px] items-center rounded-full border border-slate-700 px-3 text-sm text-slate-500" style="border-style:dotted" title="Sesong ${n} er ikke utgitt på disk">${n} · ikke på disk</${p.kan ? 'button' : 'span'}>`;
 			return p.kan
 				? `<button type="button" data-ses="${n}" data-lib="${hoved.id}" class="min-h-[32px] rounded-full border border-slate-600 px-3 text-sm text-slate-300 hover:border-amber-400" title="Trykk for å legge inn sesong ${n}">${n}</button>`
 				: `<span class="inline-flex min-h-[32px] items-center rounded-full border border-slate-600 px-3 text-sm text-slate-500">${n}</span>`;
@@ -357,15 +383,17 @@ function sesongRad(lists, own) {
 				? `<span class="inline-flex min-h-[32px] items-center rounded-full border border-slate-700 px-3 text-sm text-slate-500" style="border-style:dashed">${kommer.nr} · ${kommer.dato ? `kommer ${esc(datoTekst(kommer.dato))}` : 'kommer'}</span>`
 				: '';
 		const antHar = [...p.har.keys()].filter((n) => n <= utgitt).length;
+		// Sesonger som bare er vist på TV, telles ikke med
+		const påDisk = utgitt - [...utenDisk].filter((n) => n <= utgitt && !p.har.has(n)).length;
 		const tekst = serieNå.ukjent
 			? `Har ${plural(p.har.size, 'sesong', 'sesonger')}.`
 			: !utgitt
 			? 'Ingen sesong er sendt ennå.'
-			: antHar >= utgitt
-				? utgitt === 1 ? 'Har sesongen som er sendt.' : `Har alle ${utgitt} sesongene som er sendt.`
-				: `Har ${antHar} av ${utgitt} ${utgitt === 1 ? 'sesong' : 'sesonger'} som er sendt.`;
+			: antHar >= påDisk
+				? påDisk === 1 ? 'Har sesongen som finnes.' : `Har alle ${påDisk} sesongene som finnes.`
+				: `Har ${antHar} av ${påDisk} ${påDisk === 1 ? 'sesong' : 'sesonger'} som er sendt${påDisk < utgitt ? ' og finnes på disk' : ''}.`;
 		const hvem = eier === myLibrary ? '' : `${esc(eier)}: `;
-		return `<div class="mt-2"><div class="flex flex-wrap items-center gap-1.5">${Array.from({ length: maks }, (_, i) => brikke(i + 1)).join('')}${kommerBrikke}</div><div class="mt-1 text-xs text-slate-400">${hvem}${tekst}${p.kan && (antHar < utgitt || serieNå.ukjent) ? ' Trykk på en sesong du har for å legge den inn.' : ''}</div></div>`;
+		return `<div class="mt-2"><div class="flex flex-wrap items-center gap-1.5">${Array.from({ length: maks }, (_, i) => brikke(i + 1)).join('')}${kommerBrikke}</div><div data-ses-meny></div><div class="mt-1 text-xs text-slate-400">${hvem}${tekst}${p.kan && (antHar < påDisk || serieNå.ukjent) ? ' Trykk på en sesong du har for å legge den inn.' : ''}</div></div>`;
 	};
 	return `<div class="mt-4"><div class="text-xs uppercase tracking-wide text-slate-400">Sesonger</div>${eiere.map(linje).join('')}</div>`;
 }

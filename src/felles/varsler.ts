@@ -13,10 +13,11 @@ import { peopleInRole, shownTitle, tmdb, asRole, type Role } from './tmdb'
 import type { Bindings, Ctx } from './typer'
 import { pushNyeVarsler, sisteVarselId } from './push'
 import { hentStrekkoder, oppdaterKatalog } from './labelkatalog'
+import { sendteSesonger } from './sesonger'
 
 export const VARSEL_CRON = '29 6 * * *' // 07.29 norsk vintertid; må være lik den fjerde cron-linjen i wrangler.jsonc
 
-export type Kind = 'edition' | 'film'
+export type Kind = 'edition' | 'film' | 'sesong'
 export type NyttVarsel = {
 	username: string
 	kind: Kind
@@ -320,10 +321,62 @@ export async function sjekkPersoner(env: Bindings, maks = 150, now = Date.now())
 	return { personer: results.length, varsler, feil }
 }
 
+// ---------- Nye sesonger (punkt 490) ----------
+// Hver natt: alle TV-serier i bibliotekene slås opp hos TMDB (svaret hurtigbufres ett døgn). Sesongene som er sendt,
+// huskes i `release_seen` (kilde `sesong:<tmdb-id>`). Første gang en serie sjekkes, lagres sesongene uten varsel. En sesong
+// som ikke er sett før, og som hadde premiere de siste 60 dagene, blir et varsel til hver som har serien i biblioteket.
+export async function sjekkSesonger(env: Bindings, maks = 400, idag = new Date().toISOString().slice(0, 10)): Promise<{ serier: number; varsler: number; feil: number }> {
+	const { results } = await env.DB.prepare(
+		`SELECT tmdb_id, group_concat(DISTINCT owner) AS eiere, MIN(COALESCE(tmdb_title, title)) AS tittel, MIN(year) AS year, MAX(poster_path) AS poster_path
+		 FROM library WHERE media_type = 'tv' AND tmdb_id IS NOT NULL GROUP BY tmdb_id ORDER BY tmdb_id LIMIT ?`,
+	)
+		.bind(maks)
+		.all<{ tmdb_id: number; eiere: string; tittel: string; year: number | null; poster_path: string | null }>()
+	const grense = new Date(Date.parse(idag) - 60 * DAG).toISOString().slice(0, 10)
+	let varsler = 0
+	let feil = 0
+	for (const r of results) {
+		const kilde = `sesong:${r.tmdb_id}`
+		try {
+			const d = await tmdb(envCtx(env), `/tv/${r.tmdb_id}`, {}, 86400)
+			const s = sendteSesonger(d, idag)
+			const sendte = ((d?.seasons ?? []) as any[]).filter((x) => Number(x?.season_number) > 0 && Number(x.season_number) <= s.utgitt)
+			const kjent = new Set((await env.DB.prepare(`SELECT key FROM release_seen WHERE source = ?`).bind(kilde).all<{ key: string }>()).results.map((k) => k.key))
+			const nye = sendte.filter((x) => !kjent.has(String(x.season_number)))
+			if (kjent.size) {
+				const varsle = nye.filter((x) => String(x.air_date || '') >= grense)
+				varsler += await lagVarsler(
+					env.DB,
+					varsle.flatMap((x) =>
+						r.eiere.split(',').map((u) => ({
+							username: u,
+							kind: 'sesong' as const,
+							key: `sesong:${r.tmdb_id}:${x.season_number}`,
+							media_type: 'tv' as const,
+							tmdb_id: r.tmdb_id,
+							title: String(d?.name || r.tittel),
+							year: r.year,
+							poster_path: d?.poster_path ?? r.poster_path,
+							detail: `Sesong ${x.season_number} hadde premiere på TV ${String(x.air_date).split('-').reverse().join('.')}`,
+						})),
+					),
+				)
+			}
+			const skriv = nye.map((x) => env.DB.prepare(`INSERT OR IGNORE INTO release_seen (source, key) VALUES (?, ?)`).bind(kilde, String(x.season_number)))
+			for (let i = 0; i < skriv.length; i += 50) await env.DB.batch(skriv.slice(i, i + 50))
+		} catch (e) {
+			feil++
+			console.error('Varsel: sesong', r.tmdb_id, (e as Error).message)
+		}
+	}
+	return { serier: results.length, varsler, feil }
+}
+
 export async function nattligeVarsler(env: Bindings) {
 	const før = await sisteVarselId(env.DB)
 	const utgaver = await sjekkUtgaver(env)
 	const personer = await sjekkPersoner(env)
+	const sesonger = await sjekkSesonger(env).catch((e) => ({ feil: (e as Error).message }))
 	// Labelkatalogen (punkt 423): hver kilde leses på nytt når den er en uke gammel
 	const katalog = await oppdaterKatalog(env).catch((e) => ({ feil: (e as Error).message }))
 	// Strekkodene i labelkatalogen (punkt 467): 200 nye varer per butikk hver natt (høyst 2 000 kall av 10 000 tillatte)
@@ -332,6 +385,6 @@ export async function nattligeVarsler(env: Bindings) {
 	const push = await pushNyeVarsler(env, før).catch((e) => (console.error('Push', (e as Error).message), 0))
 	// Leste varsler eldre enn et år ryddes bort
 	await env.DB.prepare(`DELETE FROM notices WHERE read_at IS NOT NULL AND created_at < datetime('now', '-365 days')`).run()
-	console.log('Varsler', JSON.stringify({ utgaver, personer, push, katalog, strekkoder }))
-	return { utgaver, personer, push, katalog, strekkoder }
+	console.log('Varsler', JSON.stringify({ utgaver, personer, sesonger, push, katalog, strekkoder }))
+	return { utgaver, personer, sesonger, push, katalog, strekkoder }
 }

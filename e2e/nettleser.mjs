@@ -273,12 +273,27 @@ await steg('TV-sesonger: sesongraden og avkrysning for sesonger (punkt 487)', as
 	const t = await ev(`document.querySelector('#editions').textContent`)
 	assert.ok(t.includes('Har 2 av 3 sesonger som er sendt') && t.includes('kommer 1. juni 2027'), t)
 	await bilde('tv-sesonger-rad')
-	// Sesong 3 legges inn med to trykk
+	// Sesong 3 merkes «Ikke utgitt på disk» (punkt 491), og så tilbake
 	await trykk('#editions [data-ses="3"]:not([data-eid])')
+	await til(synlig('#editions [data-ses-udisk="3"]'), 'valgene for sesong 3')
+	await trykk('#editions [data-ses-udisk="3"]')
+	await vent(async () => (await ev(`ektApi('/api/library/6/editions').then((d) => d.uten_disk.join(','))`)) === '3', 'merket i databasen')
+	await tegn()
+	await til(`document.querySelector('#editions').textContent.includes('3 · ikke på disk') && document.querySelector('#editions').textContent.includes('Har alle 2 sesongene som finnes')`, 'sesong 3 ikke på disk')
+	await bilde('tv-sesonger-ikke-pa-disk')
+	await trykk('#editions [data-ses="3"][data-udisk]')
+	await til(synlig('#editions [data-ses-udisk="3"][data-av]'), 'valget Finnes på disk')
+	await trykk('#editions [data-ses-udisk="3"][data-av]')
+	await vent(async () => (await ev(`ektApi('/api/library/6/editions').then((d) => d.uten_disk.length)`)) === 0, 'merket er borte')
+	await tegn()
+	// Sesong 3 legges inn
+	await til(synlig('#editions [data-ses="3"]:not([data-eid])'), 'sesong 3 igjen')
 	await trykk('#editions [data-ses="3"]:not([data-eid])')
+	await til(synlig('#editions [data-ses-legg="3"]'), 'Legg inn')
+	await trykk('#editions [data-ses-legg="3"]')
 	await vent(async () => (await ev(`ektApi('/api/library/6/editions').then((d) => d.editions.length)`)) === 2, 'utgaven for sesong 3')
 	await tegn() // utenfor filmvinduet tegnes boksen ikke på nytt av seg selv
-	await til(`document.querySelector('#editions').textContent.includes('Har alle 3 sesongene som er sendt')`, 'sesong 3 lagt inn')
+	await til(`document.querySelector('#editions').textContent.includes('Har alle 3 sesongene som finnes')`, 'sesong 3 lagt inn')
 	const e = await ev(`ektApi('/api/library/6/editions').then((d) => d.editions.map((x) => x.edition).join(','))`)
 	assert.equal(e, 'Sesong 1,Sesong 3')
 	// Skjemaet: kryss av for sesonger, navnet fylles inn
