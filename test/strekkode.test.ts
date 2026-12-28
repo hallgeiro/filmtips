@@ -15,13 +15,19 @@ beforeAll(async () => {
 })
 
 // UPCitemdb og Open Products Facts byttes ut; TMDB svarer med ett treff på det som søkes
-function falskeKilder(upc: Record<string, string>, opf: Record<string, string>, opptatt = false) {
+// proxy: 'ny' (har /upc/-ruten), 'gammel' (avviser adressen med 400) eller 'nede'
+function falskeKilder(upc: Record<string, string>, opf: Record<string, string>, opptatt = false, proxy: 'ny' | 'gammel' | 'nede' = 'ny') {
 	const spurt: string[] = []
-	vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any) => {
+	vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
 		const url = new URL(typeof input === 'string' ? input : input.url)
 		spurt.push(url.hostname)
 		const json = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json' } })
-		if (url.hostname === 'api.upcitemdb.com') {
+		if (url.hostname === 'discogs-proxy.samler.fun') {
+			if (new Headers(init?.headers).get('x-proxy-key') !== 'test-proxynokkel') return json({ error: 'Feil nøkkel.' }, 401)
+			if (proxy === 'nede') throw new Error('nede')
+			if (proxy === 'gammel' || !url.pathname.startsWith('/upc/prod/trial/lookup')) return json({ error: 'Ikke tillatt adresse.' }, 400)
+		}
+		if (url.hostname === 'api.upcitemdb.com' || url.hostname === 'discogs-proxy.samler.fun') {
 			if (opptatt) return json({}, 429)
 			const t = upc[url.searchParams.get('upc') ?? '']
 			return json({ items: t ? [{ title: t }] : [] })
@@ -83,12 +89,23 @@ describe('oppslag av strekkode', () => {
 		expect(r.data).toMatchObject({ product_title: 'Gladiator (Blu-ray) [2000]', source: 'UPCitemdb', clean_title: 'Gladiator', format_guess: 'Blu-ray' })
 		expect(r.data.results[0]).toMatchObject({ id: 4242 })
 		expect(spurt).not.toContain('world.openproductsfacts.org')
+		expect(spurt).toContain('discogs-proxy.samler.fun') // via proxyen med egen kvote
+		expect(spurt).not.toContain('api.upcitemdb.com')
 
 		vi.restoreAllMocks()
 		spurt = falskeKilder({}, { '7071234567897': 'Kon-Tiki 4K UHD' })
 		r = await api('/api/admin/barcode/7071234567897', { cookie: egil })
 		expect(r.data).toMatchObject({ product_title: 'Kon-Tiki 4K UHD', source: 'Open Products Facts', clean_title: 'Kon-Tiki', format_guess: '4K UHD' })
-		expect(spurt).toContain('api.upcitemdb.com')
+		expect(spurt).toContain('discogs-proxy.samler.fun')
+	})
+	it('gammel eller nede proxy: UPCitemdb spørres direkte', async () => {
+		for (const proxy of ['gammel', 'nede'] as const) {
+			vi.restoreAllMocks()
+			const spurt = falskeKilder({ '5051892123453': 'Alien (DVD)' }, {}, false, proxy)
+			const r = await api('/api/admin/barcode/5051892123453', { cookie: egil })
+			expect(r.data).toMatchObject({ product_title: 'Alien (DVD)', source: 'UPCitemdb', format_guess: 'DVD' })
+			expect(spurt).toEqual(expect.arrayContaining(['discogs-proxy.samler.fun', 'api.upcitemdb.com']))
+		}
 	})
 	it('ukjent kode og opptatt tjeneste gir hver sin merknad', async () => {
 		falskeKilder({}, {})

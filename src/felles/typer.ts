@@ -7,6 +7,8 @@ export type Bindings = {
 	ADMIN_PASSWORD?: string
 	TMDB_API_KEY: string
 	OMDB_API_KEY?: string
+	UPC_PROXY_URL?: string // Droplet-proxyen til Samler, for UPCitemdb (punkt 464)
+	UPC_PROXY_KEY?: string // hemmelighet: samme som PROXY_KEY på Droplet-en
 	USERS: string
 	INITIALS?: string
 	BACKUP?: R2Bucket // R2-bøtta filmtips-backup: nattlige sikkerhetskopier

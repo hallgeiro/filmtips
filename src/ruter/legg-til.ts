@@ -64,11 +64,30 @@ export type Kildestatus = 'funnet' | 'ukjent' | 'kvote' | 'feil'
 // dugnadsdatabase, ODbL). Gir navnet fra den første som kjenner koden, og hva hver tjeneste svarte.
 // UPCitemdb teller 100 oppslag per dag per IP-adresse. Workeren deler adresser med andre nettsteder hos Cloudflare,
 // så kvoten er ofte brukt opp av andre før vi spør (sett 2026-12-28: 429 med «EXCEED_LIMIT» uten egne oppslag).
-async function productTitle(code: string): Promise<{ title: string | null; source: string | null; status: Record<'upcitemdb' | 'openproductsfacts', Kildestatus> }> {
+// UPCitemdb via Droplet-proxyen til Samler (punkt 464, eieren valgte «Ja, lag det» 2026-12-28): egen IP-adresse og
+// dermed egen kvote. Brukes når UPC_PROXY_URL og UPC_PROXY_KEY er satt; svarer proxyen ikke eller avviser nøkkelen,
+// spørres UPCitemdb direkte som før.
+async function upcFetch(env: Bindings, code: string, cf: RequestInitCfProperties): Promise<Response> {
+	const direkte = () => fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`, { headers: { accept: 'application/json' }, cf })
+	if (!env.UPC_PROXY_URL || !env.UPC_PROXY_KEY) return direkte()
+	try {
+		const res = await fetch(`${env.UPC_PROXY_URL.replace(/\/+$/, '')}/upc/prod/trial/lookup?upc=${code}`, {
+			headers: { accept: 'application/json', 'user-agent': SHOP_UA, 'x-proxy-key': env.UPC_PROXY_KEY },
+			cf,
+		})
+		// Gammel proxykode (400 «Ikke tillatt adresse»), feil nøkkel (401) eller proxyen nede (5xx): direkte
+		if (res.status === 400 || res.status === 401 || res.status >= 500) return direkte()
+		return res
+	} catch {
+		return direkte()
+	}
+}
+
+async function productTitle(env: Bindings, code: string): Promise<{ title: string | null; source: string | null; status: Record<'upcitemdb' | 'openproductsfacts', Kildestatus> }> {
 	const status: Record<'upcitemdb' | 'openproductsfacts', Kildestatus> = { upcitemdb: 'feil', openproductsfacts: 'feil' }
 	const cf = { cacheTtlByStatus: { '200-299': 2592000, '404': 86400, '400-599': 0 } }
 	try {
-		const res = await fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`, { headers: { accept: 'application/json' }, cf })
+		const res = await upcFetch(env, code, cf)
 		if (res.status === 429) status.upcitemdb = 'kvote'
 		else if (res.ok || res.status === 400 || res.status === 404) {
 			const t = res.ok ? (await res.json<any>())?.items?.[0]?.title : null
@@ -125,7 +144,7 @@ app.get('/api/admin/barcode/:code', async (c) => {
 		return c.json({ code, own: null, known: hit, product_title: null, format_guess: known.format && FORMATS.includes(known.format) ? known.format : null, results: [hit] })
 	}
 
-	const p = await productTitle(code)
+	const p = await productTitle(c.env, code)
 	let note: string | null = null
 	if (!p.title) note = ingenTreffMerknad(p.status)
 	let results: Hit[] = []
