@@ -1,6 +1,6 @@
 // Strekkodeoppslag (punkt 427): eget bibliotek, andres bibliotek, UPCitemdb, Open Products Facts, så tittelsøk
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { barcodeVariants, cleanProductTitle, formatFromTitle, lesBiblioteksentralen, tittelvarianter } from '../src/ruter/legg-til'
+import { barcodeVariants, cleanProductTitle, formatFromTitle, lesBiblioteksentralen, lesRarewaves, tittelvarianter } from '../src/ruter/legg-til'
 import { api, DB, lagSkjema, loggInn } from './hjelp'
 
 let roy = ''
@@ -20,7 +20,7 @@ beforeAll(async () => {
 export const bibsentSide = (code: string, title: string, extra = '') =>
 	`<html><astro-island props="${`{"products":[1,[[0,{"type":[0,"regular_product"],"id":[0,"x"],"directors":[1,[[0,{"id":[0,"Ole Giæver"],"agent_type":[0,"person"],"name":[0,"Ole Giæver"],"role":[0,"director"]}]]],"sku":[0,"${code}"],"gtin13":[0,"${code}"],"material_type":[0,"movie"],"publication_year":[0,"2025"],"title":[0,"${title}"],"original_title":[0,"${title}"],"format":[0,{"code":[0,"bluray"],"name":[0,"Blu-ray"]}]${extra}}],[0,{"type":[0,"regular_product"],"sku":[0,"9780571381319"],"material_type":[0,"book"],"title":[0,"Feil bok"]}]]]}`.replace(/"/g, '&quot;')}"></astro-island></html>`
 
-function falskeKilder(upc: Record<string, string>, opf: Record<string, string>, opptatt = false, proxy: 'ny' | 'gammel' | 'nede' = 'ny', bibsent: Record<string, string> = {}) {
+function falskeKilder(upc: Record<string, string>, opf: Record<string, string>, opptatt = false, proxy: 'ny' | 'gammel' | 'nede' = 'ny', bibsent: Record<string, string> = {}, rarewaves: Record<string, string> = {}) {
 	const spurt: string[] = []
 	vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
 		const url = new URL(typeof input === 'string' ? input : input.url)
@@ -39,6 +39,11 @@ function falskeKilder(upc: Record<string, string>, opf: Record<string, string>, 
 		if (url.hostname === 'www.bibliotekenes.no') {
 			const q = url.searchParams.get('q') ?? ''
 			return new Response(bibsent[q] ? bibsentSide(q, bibsent[q]) : '<html>Ingen treff</html>', { headers: { 'content-type': 'text/html' } })
+		}
+		if (url.hostname === 'www.rarewaves.com') {
+			const q = url.searchParams.get('q') ?? ''
+			const products = rarewaves[q] ? [{ handle: `${q}-x`, title: rarewaves[q], type: '4K Ultra HD', tags: ['Arrow'] }, { handle: '9781915200952-bok', title: 'Feil' }] : []
+			return json({ resources: { results: { products } } })
 		}
 		if (url.hostname === 'world.openproductsfacts.org') {
 			const code = url.pathname.split('/').pop()!.replace('.json', '')
@@ -82,6 +87,22 @@ describe('Biblioteksentralen', () => {
 		const r = await api('/api/admin/barcode/7041889411528', { cookie: egil })
 		expect(r.data).toMatchObject({ product_title: 'Ellos eatnu - La elva leve', source: 'Biblioteksentralen', format_guess: 'Blu-ray', director: 'Ole Giæver', clean_title: 'Ellos eatnu - La elva leve' })
 		expect(r.data.results.map((h: any) => h.title).filter(Boolean)).toEqual(['Ellos eatnu - La elva leve', 'Ellos eatnu', 'La elva leve'])
+		expect(spurt).not.toContain('discogs-proxy.samler.fun')
+	})
+})
+
+describe('Rarewaves', () => {
+	it('godtar bare varen med nøyaktig strekkoden', () => {
+		const d = { resources: { results: { products: [{ handle: '50270350315071-annen', title: 'Feil' }, { handle: '5027035031507-the-omega-man', title: 'The Omega Man Limited Edition', type: '4K Ultra HD', tags: ['Arrow'] }] } } }
+		expect(lesRarewaves(d, '5027035031507')).toEqual({ title: 'The Omega Man Limited Edition', format: '4K UHD' })
+		expect(lesRarewaves(d, '5060974684519')).toBeNull()
+		expect(cleanProductTitle('The Omega Man Limited Edition')).toBe('The Omega Man')
+	})
+	it('spørres etter Biblioteksentralen og før UPCitemdb', async () => {
+		const spurt = falskeKilder({ '5027035031514': 'Feil' }, {}, false, 'ny', {}, { '5027035031514': 'The Omega Man Limited Edition' })
+		const r = await api('/api/admin/barcode/5027035031514', { cookie: egil })
+		expect(r.data).toMatchObject({ product_title: 'The Omega Man Limited Edition', source: 'Rarewaves', format_guess: '4K UHD', clean_title: 'The Omega Man' })
+		expect(spurt).toContain('www.bibliotekenes.no')
 		expect(spurt).not.toContain('discogs-proxy.samler.fun')
 	})
 })
@@ -136,7 +157,7 @@ describe('oppslag av strekkode', () => {
 		falskeKilder({}, {})
 		let r = await api('/api/admin/barcode/7071234567880', { cookie: egil })
 		expect(r.data.product_title).toBeNull()
-		expect(r.data.note).toBe('Fant ikke strekkoden: Biblioteksentralen kjenner den ikke, UPCitemdb kjenner den ikke og Open Products Facts kjenner den ikke. Søk på tittel under. Strekkoden lagres på filmen, så neste skanning treffer.')
+		expect(r.data.note).toBe('Fant ikke strekkoden: Biblioteksentralen kjenner den ikke, Rarewaves kjenner den ikke, UPCitemdb kjenner den ikke og Open Products Facts kjenner den ikke. Søk på tittel under. Strekkoden lagres på filmen, så neste skanning treffer.')
 		vi.restoreAllMocks()
 		falskeKilder({}, {}, true)
 		r = await api('/api/admin/barcode/7071234567873', { cookie: egil })
