@@ -82,10 +82,10 @@ function renderSeen() {
 		rows = rows.filter((r) => facetFits(r, f, (x) => x.rating));
 		$('#seen-facets').innerHTML = '<p class="col-span-full text-xs text-slate-500">Henter resten av filmene før sjanger-, regissør-, karakter- og språkfiltrene vises …</p>';
 	} else rows = renderFacets($('#seen-facets'), 'seen', rows, (r) => r.rating, 'Alle karakterer (min)');
-	const byTitle = (a, b) => a.title.localeCompare(b.title, 'nb');
-	if (seenState.sort === 'title') rows = [...rows].sort(byTitle);
-	else if (seenState.sort === 'rating') rows = [...rows].sort((a, b) => (b.rating || 0) - (a.rating || 0) || byTitle(a, b));
-	else if (seenState.sort === 'rating_asc') rows = [...rows].sort((a, b) => (a.rating || 99) - (b.rating || 99) || byTitle(a, b));
+	const byTitleOf = (a, b) => byTitle(a.title, b.title); // ordet etter «The» (2026-12-28)
+	if (seenState.sort === 'title') rows = [...rows].sort(byTitleOf);
+	else if (seenState.sort === 'rating') rows = [...rows].sort((a, b) => (b.rating || 0) - (a.rating || 0) || byTitleOf(a, b));
+	else if (seenState.sort === 'rating_asc') rows = [...rows].sort((a, b) => (a.rating || 99) - (b.rating || 99) || byTitleOf(a, b));
 
 	$('#seen-status').textContent = total
 		? `${seenState.user}: ${total} sette · ${ratedN} med karakter${avg ? ` · snitt ${avg}/10` : ''}` +
@@ -262,7 +262,7 @@ function renderWant() {
 	const q = wantState.q.toLowerCase();
 	let rows = q ? all.filter((r) => textMatch(`${r.title} ${r.director ?? ''}`, q)) : all;
 	rows = renderFacets($('#want-facets'), 'want', rows, (r) => r.avg_rating, 'Alle karakterer (snitt)');
-	if (wantState.sort === 'title') rows = [...rows].sort((a, b) => a.title.localeCompare(b.title, 'nb'));
+	if (wantState.sort === 'title') rows = [...rows].sort((a, b) => byTitle(a.title, b.title));
 	else if (wantState.sort === 'year') rows = [...rows].sort((a, b) => String(b.year ?? '').localeCompare(String(a.year ?? '')));
 	else if (wantState.sort === 'rating') rows = [...rows].sort((a, b) => (b.avg_rating || 0) - (a.avg_rating || 0));
 	wantState.shown = rows; // terningen trekker blant disse

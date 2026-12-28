@@ -1,3 +1,4 @@
+import { sortTitleSql } from './tittelsortering'
 import { idsOf, parseLabels } from './sjangergrupper'
 
 // Strømmekatalog (punkt 222): hele utvalget til én strømmetjeneste i Norge, fra TMDB discover (data fra JustWatch).
@@ -179,5 +180,5 @@ export const SORT_SQL: Record<StreamSort, string> = {
 	rating: 'CASE WHEN votes >= 200 THEN 0 ELSE 1 END, vote DESC',
 	new: 'release_date IS NULL, release_date DESC',
 	old: 'release_date IS NULL, release_date ASC',
-	title: 'title COLLATE NOCASE ASC',
+	title: `${sortTitleSql('title')} COLLATE NOCASE ASC`, // ordet etter «The» (2026-12-28)
 }

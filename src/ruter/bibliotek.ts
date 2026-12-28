@@ -10,6 +10,7 @@ const genreWhere = (col: string, label: string) => ({ sql: `(${namesOf(label).ma
 import { asRole, IMDB_RE, plainQuery, searchTmdb } from '../felles/tmdb'
 import type { Hit } from '../felles/tmdb'
 import { ALLE_TAGGER, harTagg, taggerKolonne } from '../felles/alletagger'
+import { sortTitleSql } from '../felles/tittelsortering'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -34,21 +35,23 @@ export const GROUP_KEYS: Record<string, string> = {
 // Tittelen som vises (eieren 2026-12-28: A–Å fulgte CLZ-tittelen, mens Bibliotek viser TMDB-tittelen, så «Wings of Desire»
 // sto under D for «Der Himmel über Berlin»). I Box set-filteret er det navnet på box setet som vises, så det sorteres på det.
 const SHOWN = "COALESCE(NULLIF(tmdb_title, ''), title)"
+// Sortert på ordet etter en ledende «The» (2026-12-28, src/felles/tittelsortering.ts)
+const SORT_TITLE = `${sortTitleSql(SHOWN)} COLLATE NOCASE`
 const BOX_NAME = '(SELECT e.edition FROM library_editions e WHERE e.library_id = library.id AND e.id IN (SELECT edition_id FROM edition_films) ORDER BY e.id LIMIT 1)'
 
 export const LIB_SORTS: Record<string, string> = {
-	title: `${SHOWN} COLLATE NOCASE`,
-	year_desc: `(year = 0), year DESC, ${SHOWN} COLLATE NOCASE`,
-	year_asc: `(year = 0), year ASC, ${SHOWN} COLLATE NOCASE`,
-	director: `(director_sort IS NULL OR director_sort = ''), director_sort COLLATE NOCASE, year, ${SHOWN} COLLATE NOCASE`,
+	title: `${SORT_TITLE}`,
+	year_desc: `(year = 0), year DESC, ${SORT_TITLE}`,
+	year_asc: `(year = 0), year ASC, ${SORT_TITLE}`,
+	director: `(director_sort IS NULL OR director_sort = ''), director_sort COLLATE NOCASE, year, ${SORT_TITLE}`,
 	// «Lagt til» (CLZ-ideene 2026-12-15): datoene står både som «2024-06-10» og «Jan 24, 2024» (CLZ), så de gjøres om til ÅÅÅÅ-MM-DD
 	// Uten dato (f.eks. hele Odd Haralds bibliotek, 2026-12-24) eller samme dato: rekkefølgen filmene kom inn i (id), så nyest og eldst ikke blir like
 	added_desc: `(added_date IS NULL OR added_date = ''), ${ADDED_ISO} DESC, id DESC`,
 	added_asc: `(added_date IS NULL OR added_date = ''), ${ADDED_ISO} ASC, id ASC`,
-	runtime_desc: `(runtime IS NULL OR runtime = 0), runtime DESC, ${SHOWN} COLLATE NOCASE`,
-	label: `(${FIRST_LABEL} IS NULL), ${FIRST_LABEL} COLLATE NOCASE, ${SHOWN} COLLATE NOCASE`,
-	decade: `(year = 0), year ASC, ${SHOWN} COLLATE NOCASE`,
-	format: `${BEST_FORMAT}, ${SHOWN} COLLATE NOCASE`,
+	runtime_desc: `(runtime IS NULL OR runtime = 0), runtime DESC, ${SORT_TITLE}`,
+	label: `(${FIRST_LABEL} IS NULL), ${FIRST_LABEL} COLLATE NOCASE, ${SORT_TITLE}`,
+	decade: `(year = 0), year ASC, ${SORT_TITLE}`,
+	format: `${BEST_FORMAT}, ${SORT_TITLE}`,
 }
 
 // Hvor-delen av bibliotekspørringen. folders = true (mappene etter format) tar ikke med format, box set, TV og «Å sjekke»,
@@ -63,7 +66,7 @@ async function libQuery(c: Context<{ Bindings: Bindings }>, folders = false) {
 	const ids = (c.req.query('ids') ?? '').split(',').map((x) => Math.trunc(Number(x))).filter((x) => x > 0).slice(0, 500)
 	const unmatched = c.req.query('unmatched') === '1'
 	let orderBy = LIB_SORTS[c.req.query('sort') ?? ''] ?? LIB_SORTS.title
-	if (!folders && c.req.query('box') === '1') orderBy = orderBy.replaceAll(SHOWN, `COALESCE(${BOX_NAME}, ${SHOWN})`)
+	if (!folders && c.req.query('box') === '1') orderBy = orderBy.replaceAll(SORT_TITLE, `${sortTitleSql(`COALESCE(${BOX_NAME}, ${SHOWN})`)} COLLATE NOCASE`)
 	const orderArgs: string[] = []
 	const limit = Math.min(Math.max(Number(c.req.query('limit')) || 60, 1), 200)
 	const offset = Math.max(Number(c.req.query('offset')) || 0, 0)
@@ -335,7 +338,7 @@ app.get('/api/library/export', async (c) => {
 	const owner = await myLib(c)
 	if (!owner) return c.json({ error: 'Logg inn med navn og PIN' }, 403)
 	const cols = ['title', 'year', 'formats', 'director', 'runtime', 'genres', 'media_type', 'tmdb_id', 'tmdb_title', 'episode', 'barcode', 'added_date', 'source_title'] as const
-	const { results } = await c.env.DB.prepare(`SELECT ${cols.join(', ')} FROM library WHERE owner = ? ORDER BY title COLLATE NOCASE, year`).bind(owner).all<Record<string, unknown>>()
+	const { results } = await c.env.DB.prepare(`SELECT ${cols.join(', ')} FROM library WHERE owner = ? ORDER BY ${sortTitleSql('title')} COLLATE NOCASE, year`).bind(owner).all<Record<string, unknown>>()
 	const cell = (v: unknown) => {
 		const t = v == null ? '' : String(v)
 		return /[";\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t
