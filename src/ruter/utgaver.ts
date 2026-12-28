@@ -547,11 +547,31 @@ async function listImages(c: Ctx, eid: number): Promise<EditionImage[]> {
 		.sort((a, b) => IMG_KINDS.indexOf(a.split('-')[0] as any) - IMG_KINDS.indexOf(b.split('-')[0] as any) || a.localeCompare(b))
 		.map((name) => ({ name, kind: name.split('-')[0] as EditionImage['kind'], url: `/api/library/edition-images/${eid}/${name}` }))
 }
+// Samme utgave i flere bibliotek (punkt 448, eieren 2026-12-28: «sjekk at alle opplysninger som er hentet speiles hos
+// alle»): utgaver med samme butikklenke (hovedkilden i merknaden) er samme utgave. Har en utgave ingen egne bilder,
+// vises bildene til en annen utgave med samme lenke. Egne bilder går alltid foran.
+async function søsken(env: Bindings, e: Pick<Edition, 'id' | 'note'>): Promise<number[]> {
+	const link = storeLinkIn(e.note)
+	if (!link) return []
+	const { results } = await env.DB.prepare(`SELECT id, note FROM library_editions WHERE id <> ? AND note LIKE ? ORDER BY id`)
+		.bind(e.id, `%${link.hostname}${link.pathname.replace(/\/$/, '')}%`)
+		.all<{ id: number; note: string }>()
+	return results.filter((r) => storeLinkIn(r.note)?.href === link.href).map((r) => r.id)
+}
+async function søskenBilder(c: Ctx, e: Pick<Edition, 'id' | 'note'>): Promise<EditionImage[]> {
+	if (!c.env.IMAGES) return []
+	for (const id of await søsken(c.env, e)) {
+		const imgs = await listImages(c, id)
+		if (imgs.length) return imgs
+	}
+	return []
+}
 async function attachImages(c: Ctx, eds: Edition[]) {
 	if (!c.env.IMAGES) return
 	await Promise.all(
 		eds.map(async (e) => {
-			const imgs = await listImages(c, e.id).catch(() => [])
+			let imgs = await listImages(c, e.id).catch(() => [])
+			if (!imgs.length) imgs = await søskenBilder(c, e).catch(() => [])
 			if (imgs.length) e.images = imgs
 		}),
 	)
@@ -821,7 +841,16 @@ app.post('/api/library/shop-add', async (c) => {
 app.get('/api/library/editions/:eid/front', async (c) => {
 	const eid = idOf(c.req.param('eid'))
 	if (!c.env.IMAGES || eid <= 0) return c.json({ error: 'Ikke funnet' }, 404)
-	const { objects } = await c.env.IMAGES.list({ prefix: `${imgPrefix(eid)}front-` })
+	let { objects } = await c.env.IMAGES.list({ prefix: `${imgPrefix(eid)}front-` })
+	// Ingen egen forside: bruk forsiden til samme utgave i et annet bibliotek (punkt 448)
+	if (!objects.length) {
+		const e = await c.env.DB.prepare(`SELECT id, note FROM library_editions WHERE id = ?`).bind(eid).first<{ id: number; note: string }>()
+		if (e && !(await c.env.IMAGES.list({ prefix: imgPrefix(eid) })).objects.some((o) => IMG_NAME.test(o.key.slice(imgPrefix(eid).length))))
+			for (const id of await søsken(c.env, e)) {
+				objects = (await c.env.IMAGES.list({ prefix: `${imgPrefix(id)}front-` })).objects
+				if (objects.length) break
+			}
+	}
 	const key = objects.map((o) => o.key).sort().pop()
 	const obj = key ? await c.env.IMAGES.get(key) : null
 	if (!obj) return c.json({ error: 'Ikke funnet' }, 404)
@@ -972,11 +1001,38 @@ app.post('/api/library/:id/to-boxset', async (c) => {
 // merkes som prøvd («–»), slik som før.
 // Grenser (punkt 444): 80 utgaver og 8 minutter per natt, med 1 sekund pause mellom hver utgave så butikkene ikke får mange
 // kall på kort tid. Nattjobben er en daglig cron og har 15 minutter CPU og 10 000 underforespørsler hos Cloudflare.
+// Hentet tekst speiles til samme utgave i andre bibliotek (punkt 448): en utgave uten omtale (tom eller «–») får omtalen
+// og de tomme feltene fra en utgave med samme butikklenke som er hentet. Det brukeren har skrevet selv, endres ikke.
+// Bare D1, ingen kall til butikkene. Kjøres før og etter hentingen i nattjobben.
+export async function speilUtgaver(env: Bindings) {
+	const { results } = await env.DB.prepare(`SELECT ${COLS} FROM library_editions WHERE note LIKE '%https://%'`).all<Edition>()
+	const grupper = new Map<string, Edition[]>()
+	for (const e of results) {
+		const l = storeLinkIn(e.note)?.href
+		if (l) grupper.set(l, [...(grupper.get(l) ?? []), e])
+	}
+	let speilet = 0
+	for (const g of grupper.values()) {
+		const kilde = g.find((e) => e.description && e.description !== '–')
+		if (!kilde) continue
+		for (const e of g) {
+			if (e === kilde || (e.description && e.description !== '–')) continue
+			const keys = SHOP_FIELDS.filter((k) => (kilde as any)[k] && !(e as any)[k])
+			await env.DB.prepare(`UPDATE library_editions SET ${[...keys.map((k) => `${k} = ?`), 'description = ?'].join(', ')} WHERE id = ?`)
+				.bind(...keys.map((k) => (kilde as any)[k]), kilde.description, e.id)
+				.run()
+			speilet++
+		}
+	}
+	return speilet
+}
 export async function nattButikk(env: Bindings, max = 80, budsjettMs = 480_000, pauseMs = 1000) {
 	const c = { env } as unknown as Ctx
 	const start = Date.now()
 	// Labelens egen nettside går foran blu-ray.com (punkt 440): legg inn lenker for utgaver som ikke er hentet ennå
 	const labeler = await labelLenker(env).catch((e) => (console.error('Labelbutikk', e), {}))
+	// Samme utgave hentet i et annet bibliotek: kopier teksten i stedet for å hente den på nytt (punkt 448)
+	let speilet = await speilUtgaver(env).catch((e) => (console.error('Speiling', e), 0))
 	const { results } = await env.DB.prepare(`SELECT ${COLS} FROM library_editions WHERE description IS NULL AND note LIKE '%https://%' ORDER BY id`).all<Edition>()
 	// Utfylling fra blu-ray.com (punkt 445) for utgaver som er hentet fra en annen kilde før: tomme felt og bildetyper som mangler
 	const { results: hentet } = await env.DB.prepare(
@@ -1028,7 +1084,8 @@ export async function nattButikk(env: Bindings, max = 80, budsjettMs = 480_000, 
 		if (r === true) utfylt++
 		else if (r) stengt.add(host(ekstra))
 	}
-	return { editions: done, utfylt, errors, labeler }
+	speilet += await speilUtgaver(env).catch((e) => (console.error('Speiling', e), 0))
+	return { editions: done, utfylt, speilet, errors, labeler }
 }
 
 // Merket i R2 betyr at utfyllingen fra blu-ray.com er gjort (ingen D1-endring); listImages ser bort fra den.
