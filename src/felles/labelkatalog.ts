@@ -8,6 +8,7 @@
 //    automatiske besøk, og Letterboxd gir ikke API-tilgang til private prosjekter.
 //  - Labelenes egne nettbutikker (Shopify og WooCommerce), hele katalogen. De viser bare det som er i salg nå.
 import { SHOP_UA } from './butikk'
+import { CRITERION_LETTERBOXD } from './criterion-letterboxd'
 import type { Bindings } from './typer'
 import { filmtittel, formatAv, tittelNokkel } from './varsler'
 
@@ -194,6 +195,20 @@ export function lesCriterionWiki(tekst: string): Utgivelse[] {
 	return [...ut.values()]
 }
 
+// Punkt 473: Criterion-filmene fra eierens Letterboxd-liste som Wikipedia mangler, uten spine-nummer. En film som
+// Wikipedia har fått med (samme tittel, året innenfor ett år), tas ikke med, så katalogen ikke får dubletter.
+export function medLetterboxd(wiki: Utgivelse[], liste: [string, number | null][] = CRITERION_LETTERBOXD): Utgivelse[] {
+	const finnes = new Map<string, (number | null)[]>()
+	for (const u of wiki) finnes.set(tittelNokkel(u.title), [...(finnes.get(tittelNokkel(u.title)) ?? []), u.year])
+	const ut = [...wiki]
+	for (const [title, year] of liste) {
+		const k = tittelNokkel(title)
+		if (!k || (finnes.get(k) ?? []).some((y) => !y || !year || Math.abs(y - year) <= 1)) continue
+		ut.push({ key: `l:${k}:${year ?? ''}`, label: 'The Criterion Collection', title, year, director: null, catalog: null, box: null, format: null, url: null, image: null })
+	}
+	return ut
+}
+
 // ---------- Nettbutikkene ----------
 
 const bilde = (s: unknown) => (typeof s === 'string' && s.startsWith('https://') ? s.slice(0, 500) : null)
@@ -250,7 +265,11 @@ const shopify = (id: string, host: string, label: string): Kilde => ({
 	varekode: (key) => `https://${host}/products/${encodeURIComponent(key)}.js`,
 })
 export const KATALOGER: Kilde[] = [
-	{ id: 'criterion', navn: 'The Criterion Collection (Wikipedia)', sider: (n) => (n === 1 ? WIKI : null), les: lesCriterionWiki },
+	{ id: 'criterion', navn: 'The Criterion Collection (Wikipedia)', sider: (n) => (n === 1 ? WIKI : null), les: (b) => {
+		// Uten Wikipedia-rader (feil side) gis 0 rader, så kilden beholder det den hadde
+		const wiki = lesCriterionWiki(b)
+		return wiki.length ? medLetterboxd(wiki) : []
+	} },
 	{ id: 'eureka', navn: 'Eureka', sider: (n) => (n <= 20 ? `https://www.eurekavideo.co.uk/wp-json/wc/store/v1/products?per_page=100&page=${n}` : null), les: (b) => lesWooKatalog(json(b), 'Eureka') },
 	shopify('radiance', 'www.radiancefilms.co.uk', 'Radiance Films'),
 	// 88films.co.uk er bare en ramme rundt butikken på myshopify.com (sett 2026-12-28; kilden ga 0 rader før det)
@@ -395,7 +414,8 @@ export async function finnUtgivelser(db: D1Database, titler: (string | null | un
 		)
 		.bind(...keys)
 		.all<Treff & { tkey: string }>()
-	return results
-		.filter((r) => (r.year && year ? Math.abs(r.year - year) <= 1 : r.year ? true : r.tkey.replace(/ /g, '').length >= 6))
-		.map(({ tkey: _t, ...r }) => r)
+	const treff = results.filter((r) => (r.year && year ? Math.abs(r.year - year) <= 1 : r.year ? true : r.tkey.replace(/ /g, '').length >= 6))
+	// Punkt 473: en rad fra Letterboxd-listen (uten spine) vises ikke når Wikipedia har filmen under en annen tittel
+	const wikiCriterion = treff.some((r) => r.source === 'criterion' && !r.key.startsWith('l:'))
+	return treff.filter((r) => !(wikiCriterion && r.source === 'criterion' && r.key.startsWith('l:'))).map(({ tkey: _t, ...r }) => r)
 }

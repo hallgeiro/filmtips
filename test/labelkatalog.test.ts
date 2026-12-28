@@ -1,7 +1,7 @@
 // Utgaver fra labelkatalogen (punkt 423): Criterion fra Wikipedia, labelenes nettbutikker, oppslag og «Fra label»
 import { env } from 'cloudflare:test'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { finnStrekkode, hentStrekkoder, lesCriterionWiki, lesShopifyKatalog, lesVarekoder, lesWooKatalog, oppdaterKatalog, wikiTekst } from '../src/felles/labelkatalog'
+import { finnStrekkode, finnUtgivelser, hentStrekkoder, lesCriterionWiki, medLetterboxd, lesShopifyKatalog, lesVarekoder, lesWooKatalog, oppdaterKatalog, wikiTekst } from '../src/felles/labelkatalog'
 import type { Bindings } from '../src/felles/typer'
 import { api, DB, lagSkjema, loggInn, loggInnAdmin } from './hjelp'
 
@@ -116,6 +116,15 @@ describe('kildene', () => {
 			['Crisis', 1946, 'Eclipse 1', 'Early Bergman', 'Ingmar Bergman', 'Eclipse (Criterion)'],
 		])
 	})
+	it('legger til filmene fra Letterboxd-listen som Wikipedia mangler, uten dubletter (punkt 473)', () => {
+		const wiki = lesCriterionWiki(WIKI)
+		const u = medLetterboxd(wiki, [['Grand Illusion', 1938], ['The Shining', 1997], ['Zero for Conduct', 1933], ['Life of Brian', 1979]])
+		expect(u.slice(wiki.length).map((x) => [x.key, x.title, x.year, x.catalog, x.label])).toEqual([
+			['l:shining:1997', 'The Shining', 1997, null, 'The Criterion Collection'],
+			['l:zero for conduct:1933', 'Zero for Conduct', 1933, null, 'The Criterion Collection'],
+			['l:life of brian:1979', 'Life of Brian', 1979, null, 'The Criterion Collection'],
+		])
+	})
 	it('leser butikkene og hopper over t-skjorter', () => {
 		const s = lesShopifyKatalog(
 			{ products: [{ handle: 'the-shining-le', title: 'The Shining (Limited Edition) 4K UHD', variants: [{ sku: 'RAD999' }], images: [{ src: 'https://cdn.shopify.com/x.jpg' }] }, { handle: 't', title: 'Logo T-Shirt' }] },
@@ -167,6 +176,17 @@ describe('katalogen og «Fra label»', () => {
 		expect((await api(`/api/library/${libId}/label-releases/${crit.id}`, { cookie: roy, body: { format: '4K UHD' } })).data.error).toBe('Utgaven ligger allerede under filmen')
 	})
 
+	it('en rad fra Letterboxd-listen vises ikke når Wikipedia har filmen under en annen tittel (punkt 473)', async () => {
+		await DB.prepare(
+			`INSERT INTO label_releases (source, key, label, title, tkey, year) VALUES
+			 ('criterion', 's:46:x:zero de conduite', 'The Criterion Collection', 'Zéro de conduite', 'zero de conduite', 1933),
+			 ('criterion', 'l:zero for conduct:1933', 'The Criterion Collection', 'Zero for Conduct', 'zero for conduct', 1933),
+			 ('criterion', 'l:life of brian:1979', 'The Criterion Collection', 'Life of Brian', 'life of brian', 1979)`,
+		).run()
+		expect((await finnUtgivelser(DB, ['Zero for Conduct', 'Zéro de conduite'], 1933)).map((r) => r.key)).toEqual(['s:46:x:zero de conduite'])
+		expect((await finnUtgivelser(DB, ['Life of Brian'], 1979)).map((r) => r.key)).toEqual(['l:life of brian:1979'])
+		await DB.prepare(`DELETE FROM label_releases WHERE key IN ('s:46:x:zero de conduite', 'l:zero for conduct:1933', 'l:life of brian:1979')`).run()
+	})
 	it('bare admin kan lese kildene på nytt', async () => {
 		expect((await api('/api/admin/labels/run', { cookie: roy, body: {} })).status).toBe(403)
 		expect((await api('/api/admin/labels', { cookie: roy })).status).toBe(403)
