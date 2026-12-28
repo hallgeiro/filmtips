@@ -56,6 +56,13 @@ brukermasse. Det er grunnen til at nye utgivelser «allerede er på plass»: noe
 Steg 1 under er bygget uten EAN-Search (betalt): eget og andres bibliotek først, UPCitemdb, så Open Products Facts,
 så tittelsøk. Leseren er byttet til den fra Samler. Neste mulige steg er strekkoder i labelkatalogen (D1-endring).
 
+**Funnet 2026-12-28 (punkt 463):** UPCitemdb gir 100 oppslag per dag *per IP-adresse*. Cloudflare-Workeren deler
+adresser med mange andre nettsteder, så kvoten er som regel brukt opp før vi spør (429 `EXCEED_LIMIT`). Den norske
+utgaven av «La elva leve» (7041889411528) finnes verken i Open Products Facts eller i vanlig nettsøk. Mulige veier videre:
+(1) sende UPCitemdb-kallet via Droplet-proxyen til Samler, slik MusicBrainz gjøres, for egen kvote (eieren må lime inn
+ny proxykode i DigitalOcean-konsollen; hjelper mest for britiske og amerikanske utgaver), og (2) at strekkoden lagres når
+filmen legges til med tittelsøk, som appen allerede gjør, slik at biblioteket i Filmtip blir den beste kilden for norske utgaver.
+
 ## Anbefaling
 
 - **Steg 1 (gratis):** Ved ukjent strekkode i UPCitemdb, prøv flere gratis kilder etter hverandre
