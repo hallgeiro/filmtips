@@ -94,6 +94,32 @@ describe('Søk', () => {
 		expect(asked).toEqual(["Gavin O'Connor"])
 	})
 
+	it('Bibliotek: personene med flest filmer i biblioteket først, også når TMDB har dem lenger ned (2026-12-28)', async () => {
+		await DB.batch([
+			...[88001, 88002, 88003].map((id) =>
+				DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Film ${'$'}{id}', 1980, 'Blu-ray', 'Daniel', ?, 'movie')`).bind(id),
+			),
+			...[88001, 88002, 88003].map((id) =>
+				DB.prepare(`INSERT INTO library_people (tmdb_id, media_type, person_id, name, role, ord) VALUES (?, 'movie', 906, 'John Carpenter', 'director', 0)`).bind(id),
+			),
+			DB.prepare(`INSERT INTO library_people (tmdb_id, media_type, person_id, name, role, ord) VALUES (88001, 'movie', 901, 'Jennifer Carpenter', 'actor', 1)`),
+		])
+		const real = globalThis.fetch
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+			const url = new URL(typeof input === 'string' ? input : input.url)
+			if (url.hostname !== 'api.themoviedb.org') return real(input, init)
+			if (url.pathname !== '/3/search/person') return new Response('{}', { headers: { 'content-type': 'application/json' } })
+			const navn = ['Jennifer', 'Sabrina', 'Charisma', 'Russell', 'Karen', 'John']
+			const results = navn.map((n, i) => ({ id: 901 + i, name: `${'$'}{n} Carpenter`, known_for_department: n === 'John' ? 'Directing' : 'Acting', known_for: [] }))
+			return new Response(JSON.stringify({ results }), { headers: { 'content-type': 'application/json' } })
+		})
+		const ids = async (qs: string) => (await api('/api/search/people?q=carpenter' + qs, { cookie: daniel })).data.results.map((p: any) => p.id)
+		// Søk: TMDB-rekkefølgen, de fem første (John kommer ikke med)
+		expect(await ids('')).toEqual([901, 902, 903, 904, 905])
+		// Bibliotek: John (3 filmer), Jennifer (1), så resten i TMDB-rekkefølgen
+		expect(await ids('&sort=bibliotek')).toEqual([906, 901, 902, 903, 904])
+	})
+
 	it('treffene får sjangre fra TMDB og tagger fra appen, til nedtrekkene i Søk (punkt 284)', async () => {
 		await DB.prepare(`INSERT INTO film_tags (media_type, tmdb_id, tag, added_by) VALUES ('movie', 11, 'Criterion', 'Daniel'), ('movie', 11, '4K', 'Daniel')`).run()
 		const real = globalThis.fetch

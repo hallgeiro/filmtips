@@ -806,10 +806,10 @@ $('#lib-q').addEventListener('input', (e) => {
 			lib.director = '';
 		}
 		loadLibrary(true);
-		// Personer med navnet (regissør, skuespiller, foto, manus) øverst, som i Søk
+		// Personer med navnet (regissør, skuespiller, foto, manus) øverst, som i Søk, men flest filmer i biblioteket først (2026-12-28)
 		const seq = ++libPeopleSeq;
 		if (lib.q.length < 3) return renderSearchPeople([], '#lib-people');
-		api('/api/search/people?q=' + encodeURIComponent(lib.q))
+		api('/api/search/people?sort=bibliotek&q=' + encodeURIComponent(lib.q))
 			.then(({ results }) => seq === libPeopleSeq && renderSearchPeople(results, '#lib-people'))
 			.catch(() => {});
 	}, 300);

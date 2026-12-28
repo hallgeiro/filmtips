@@ -1,6 +1,6 @@
 import type { Bindings } from '../felles/typer'
 import { Hono } from 'hono'
-import { searchKey, withLibrary } from '../felles/bibliotek'
+import { searchKey, viewLib, withLibrary } from '../felles/bibliotek'
 import { fillDirectors } from '../felles/filminfo'
 import { ratingsFor, type ImdbRating } from '../felles/imdb'
 import { norm } from '../felles/matching'
@@ -237,7 +237,24 @@ app.get('/api/search/people', async (c) => {
 	if (q.length < 3 || IMDB_RE.test(q)) return c.json({ results: [] })
 	try {
 		const d = await tmdb(c, '/search/person', { query: q, language: 'en-US', include_adult: 'false' }, 3600)
-		const people = ((d.results ?? []) as any[]).filter((p) => DEPT_ROLE[p.known_for_department]).slice(0, 5)
+		let people = ((d.results ?? []) as any[]).filter((p) => DEPT_ROLE[p.known_for_department])
+		// Bibliotek (sort=bibliotek, eieren 2026-12-28): personene med flest filmer i biblioteket man ser på først, så TMDB-rekkefølgen
+		// (popularitet nå). «Carpenter» ga ellers Jennifer og Sabrina før John med 17 filmer. Sorteres før de fem velges, så de tre
+		// som får filmografien slått opp, er de med flest filmer. Tellingen her er fra medvirkende i biblioteket («Hent medvirkende»).
+		const libOwner = c.req.query('sort') === 'bibliotek' ? await viewLib(c) : ''
+		if (libOwner && people.length > 1) {
+			const { results: cnt } = await c.env.DB.prepare(
+				`SELECT lp.person_id, COUNT(DISTINCT lp.media_type || lp.tmdb_id) AS n FROM library_people lp JOIN library lo
+				  ON ((lp.media_type = 'episode' AND lo.id = lp.tmdb_id) OR (lp.media_type <> 'episode' AND lo.tmdb_id = lp.tmdb_id AND lo.media_type = lp.media_type))
+				 WHERE lp.person_id IN (SELECT value FROM json_each(?)) AND lo.owner = ? GROUP BY lp.person_id`,
+			)
+				.bind(JSON.stringify(people.map((p) => p.id)), libOwner)
+				.all<{ person_id: number; n: number }>()
+				.catch(() => ({ results: [] as { person_id: number; n: number }[] }))
+			const n = new Map(cnt.map((r) => [r.person_id, r.n]))
+			people = people.map((p, i) => ({ p, i })).sort((a, b) => (n.get(b.p.id) ?? 0) - (n.get(a.p.id) ?? 0) || a.i - b.i).map((x) => x.p)
+		}
+		people = people.slice(0, 5)
 		// Én rad per rolle personen har (f.eks. Clint Eastwood: skuespiller, regissør), flest filmer først.
 		// Filmografien slås opp for de tre første treffene; resten får bare hovedrollen sin.
 		const filmIds = new Map<PersonHit, number[]>()
@@ -340,6 +357,19 @@ app.get('/api/search/people', async (c) => {
 					}
 				} catch {}
 			}
+		}
+		// Bibliotek: endelig rekkefølge etter tallet for biblioteket man ser på (det samme som vises i kortet), radene til
+		// én person holdes samlet («alle bidrag» og rollene under), og ellers rekkefølgen over
+		if (libOwner) {
+			const best = new Map<number, number>()
+			for (const r of results) best.set(r.id, Math.max(best.get(r.id) ?? 0, r.in_library_by?.[libOwner] ?? 0))
+			const first = new Map<number, number>()
+			results.forEach((r, i) => first.has(r.id) || first.set(r.id, i))
+			const sorted = results
+				.map((r, i) => ({ r, i }))
+				.sort((a, b) => (best.get(b.r.id) ?? 0) - (best.get(a.r.id) ?? 0) || (first.get(a.r.id) ?? 0) - (first.get(b.r.id) ?? 0) || a.i - b.i)
+				.map((x) => x.r)
+			return c.json({ results: sorted })
 		}
 		return c.json({ results })
 	} catch {
