@@ -48,4 +48,5 @@ Fra punkt 371 (satt opp og bekreftet av eieren 2026-12-15) henter Droplet-en hos
 - **Full øvelse (punkt 408, 2026-12-22):** `npm run prove:gjenoppretting` fyller en prøvedatabase på størrelse med den
   ekte, tømmer den og gjenoppretter alt fra en kopi, og krever at alt er likt etterpå. Sist kjørt 2026-12-22: 28
   tabeller, 141 582 rader, 9 sekunder. En liten utgave kjøres i «Tester» på hver pull request. Den ekte
-  databasen røres ikke. Ikke prøvd: en ekte nattkopi fra R2 lest inn i en tom database.
+  databasen røres ikke.
+- **Ekte nattkopi (2026-12-28):** Droplet-en la nattkopien fra 2026-12-28 inn i en tom SQLite-fil (35 tabeller), og tallene stemte med D1 (karakterer 8 380, sett 8 392, listeoppføringer 1 054 lagt til før kopien). Samme dag ble en feil på Droplet-en rettet: omgjøringen gikk tom for minne fra 2026-12-25 og loggen sa likevel at det gikk bra (se `docs/kopi-utenfor-cloudflare.md` i `hallgeiro/cd-samling`, PR #128 og #129 der). Ikke prøvd: å legge en ekte nattkopi tilbake i D1 med «Gjenopprett» (det gjøres bare ved behov).
