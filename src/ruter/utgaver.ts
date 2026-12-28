@@ -1103,7 +1103,8 @@ app.post('/api/library/:id/label-releases/:rid', async (c) => {
 		catalog: t.catalog,
 		edition: t.box,
 		years: t.year ? String(t.year) : null,
-		note: `Kilde: ${t.url ?? WIKI_KILDE}`,
+		// Rader fra Letterboxd-listen (punkt 473) har ingen kilde å lenke til
+		note: t.url ? `Kilde: ${t.url}` : t.key.startsWith('l:') ? null : `Kilde: ${WIKI_KILDE}`,
 	})
 	if (!e) return c.json({ error: 'Velg et format' }, 400)
 	await materialize(c, id, { onlyIfInfo: true })
