@@ -1365,7 +1365,7 @@ app.get('/api/admin/labels', async (c) => {
 		kilder: KATALOGER.map((k) => ({
 			id: k.id,
 			navn: k.navn,
-			strekkoder: !!k.varekode,
+			strekkoder: !!(k.varekode || k.kodesok),
 			utgivelser: per.get(k.id)?.n ?? 0,
 			sjekket: per.get(k.id)?.sjekket ?? 0,
 			med_kode: per.get(k.id)?.med_kode ?? 0,
@@ -1382,7 +1382,7 @@ app.post('/api/admin/labels/run', async (c) => {
 	const valgt = b.kilde ? KATALOGER.filter((k) => k.id === b.kilde) : KATALOGER
 	if (b.kilde && !valgt.length) return c.json({ error: 'Ukjent kilde' }, 400)
 	const katalog = await oppdaterKatalog(c.env, { alle: true, kilder: valgt })
-	const koder = await hentStrekkoder(c.env, { kilder: valgt, per: b.kilde ? 150 : 40 }).catch((e) => ({ feil: (e as Error).message }) as Record<string, string>)
+	const koder = await hentStrekkoder(c.env, { kilder: valgt, per: b.kilde && !valgt[0].kodesok ? 150 : 40 }).catch((e) => ({ feil: (e as Error).message }) as Record<string, string>)
 	return c.json({ ...katalog, ...Object.fromEntries(Object.entries(koder).map(([k, v]) => [`${k} strekkoder`, v])) })
 })
 

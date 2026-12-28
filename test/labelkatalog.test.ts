@@ -1,7 +1,7 @@
 // Utgaver fra labelkatalogen (punkt 423): Criterion fra Wikipedia, labelenes nettbutikker, oppslag og «Fra label»
 import { env } from 'cloudflare:test'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { finnStrekkode, finnUtgivelser, hentStrekkoder, lesCriterionWiki, medLetterboxd, lesShopifyKatalog, lesVarekoder, lesWooKatalog, oppdaterKatalog, wikiTekst } from '../src/felles/labelkatalog'
+import { finnStrekkode, arrowListe, finnUtgivelser, indicatorListe, KATALOGER, lesArrowKoder, hentStrekkoder, lesCriterionWiki, medEurekaLister, medLetterboxd, lesShopifyKatalog, lesVarekoder, lesWooKatalog, oppdaterKatalog, wikiTekst } from '../src/felles/labelkatalog'
 import type { Bindings } from '../src/felles/typer'
 import { api, DB, lagSkjema, loggInn, loggInnAdmin } from './hjelp'
 
@@ -125,6 +125,29 @@ describe('kildene', () => {
 			['l:life of brian:1979', 'Life of Brian', 1979, null, 'The Criterion Collection'],
 		])
 	})
+	it('Eurekas lister gir butikkvarene år og MoC-nummer, og filmene som mangler blir egne rader (punkt 474)', () => {
+		const butikk = lesWooKatalog(
+			[
+				{ slug: 'metropolis', name: 'Metropolis', sku: 'EKA70001', permalink: 'https://eurekavideo.co.uk/movie/metropolis/' },
+				{ slug: 'suntan', name: 'Suntan (Dual format)', sku: 'MON70276', permalink: 'https://eurekavideo.co.uk/movie/suntan/' },
+			],
+			'Eureka',
+		)
+		const u = medEurekaLister(butikk, [
+			{ serie: 'moc', label: 'Masters of Cinema', rader: [['Metropolis', 1927, 'MoC Blu-ray #001', null], ['Tartuffe', 1925, 'MoC DVD #004', 'Early Murnau']] },
+			{ serie: 'mon', label: 'Eureka', rader: [['Suntan', 2016, null, null]] },
+		])
+		expect(u.map((x) => [x.key, x.label, x.title, x.year, x.catalog, x.box, x.url])).toEqual([
+			['metropolis', 'Eureka', 'Metropolis', 1927, 'EKA70001 · MoC Blu-ray #001', null, 'https://eurekavideo.co.uk/movie/metropolis/'],
+			['suntan', 'Eureka', 'Suntan (Dual format)', 2016, 'MON70276', null, 'https://eurekavideo.co.uk/movie/suntan/'],
+			['l:moc:tartuffe:1925', 'Masters of Cinema', 'Tartuffe', 1925, 'MoC DVD #004', 'Early Murnau', null],
+		])
+		// En ny lesing legger ikke nummeret til to ganger
+		expect(medEurekaLister(u.slice(0, 1), [{ serie: 'moc', label: 'Masters of Cinema', rader: [['Metropolis', 1927, 'MoC Blu-ray #001', null]] }])[0].catalog).toBe('EKA70001 · MoC Blu-ray #001')
+		expect(indicatorListe()[0]).toMatchObject({ key: 'l:indicator:christine:1983', label: 'Powerhouse Films', catalog: 'Indicator #001', format: null })
+		expect(arrowListe().length).toBeGreaterThan(1000)
+		expect(arrowListe()[0]).toMatchObject({ key: 'l:arrow:cocoanuts:1929', label: 'Arrow', title: 'The Cocoanuts', year: 1929, format: null, url: null })
+	})
 	it('leser butikkene og hopper over t-skjorter', () => {
 		const s = lesShopifyKatalog(
 			{ products: [{ handle: 'the-shining-le', title: 'The Shining (Limited Edition) 4K UHD', variants: [{ sku: 'RAD999' }], images: [{ src: 'https://cdn.shopify.com/x.jpg' }] }, { handle: 't', title: 'Logo T-Shirt' }] },
@@ -187,14 +210,53 @@ describe('katalogen og «Fra label»', () => {
 		expect((await finnUtgivelser(DB, ['Life of Brian'], 1979)).map((r) => r.key)).toEqual(['l:life of brian:1979'])
 		await DB.prepare(`DELETE FROM label_releases WHERE key IN ('s:46:x:zero de conduite', 'l:zero for conduct:1933', 'l:life of brian:1979')`).run()
 	})
+	it('en kilde som bare er en liste, fylles uten nett, og en listerad skjules når butikken har filmen (punkt 474)', async () => {
+		const liste = { id: 'arrow', navn: 'Arrow', sider: () => null, les: () => [], etter: () => [{ key: 'l:arrow:tabu:1931', label: 'Arrow', title: 'Tabu', year: 1931, director: null, catalog: null, box: null, format: null, url: null, image: null }] }
+		expect(await oppdaterKatalog(E, { alle: true, kilder: [liste], hent: (async () => { throw new Error('ikke nett') }) as any })).toEqual({ arrow: '1 utgivelser' })
+		await DB.prepare(`INSERT INTO label_releases (source, key, label, title, tkey, year) VALUES ('arrow', 'tabu-vare', 'Arrow', 'Tabu', 'tabu', 1931)`).run()
+		expect((await finnUtgivelser(DB, ['Tabu'], 1931)).filter((r) => r.source === 'arrow').map((r) => r.key)).toEqual(['tabu-vare'])
+		await DB.prepare(`DELETE FROM label_releases WHERE source = 'arrow'`).run()
+	})
+	it('Arrow-strekkodene hentes fra Rarewaves på tittel, bare sikre treff (punkt 474)', async () => {
+		const svar = {
+			resources: {
+				results: {
+					products: [
+						{ title: 'Blood and Black Lace', handle: '5027035026442-blood-and-black-lace', type: '4K Ultra HD', tags: ['Arrow', 'Arrow Films'] },
+						{ title: 'Blood and Black Lace Limited Edition', handle: '5027035018836-blood-and-black-lace', type: 'Blu-ray', tags: ['Arrow Video'] },
+						{ title: 'Blood and Black Lace', handle: '1234567890123-blood-and-black-lace', type: 'Blu-ray', tags: ['Severin'] },
+						{ title: 'Rampo Noir Limited Edition', handle: '5027035027180-rampo-noir', type: 'Blu-ray', tags: ['Arrow'] },
+						{ title: 'Blood and Black Lace', handle: '5027035000000-blood-and-black-lace-poster', type: 'Poster', tags: ['Arrow'] },
+					],
+				},
+			},
+		}
+		expect(lesArrowKoder(svar, 'Blood and Black Lace')).toEqual({ '5027035026442': '4K UHD', '5027035018836': 'Blu-ray' })
+		await DB.prepare(
+			`INSERT INTO label_releases (source, key, label, title, tkey, year) VALUES ('arrow', 'l:arrow:blood and black lace:1964', 'Arrow', 'Blood and Black Lace', 'blood and black lace', 1964),
+			 ('arrow', 'l:arrow:ukjent:2000', 'Arrow', 'Ukjent', 'ukjent', 2000)`,
+		).run()
+		const kall: string[] = []
+		const hent = (async (url: string) => {
+			kall.push(url)
+			return new Response(JSON.stringify(url.includes('Blood') ? svar : { resources: { results: { products: [] } } }))
+		}) as any
+		const arrow = KATALOGER.filter((k) => k.id === 'arrow')
+		expect(await hentStrekkoder(E, { kilder: arrow, hent, pause: 0 })).toEqual({ arrow: '2 sjekket, 1 med strekkode' })
+		expect(kall[0]).toContain('rarewaves.com/search/suggest.json?q=Blood+and+Black+Lace+Arrow')
+		expect((await finnStrekkode(DB, ['5027035018836']))?.barcode_format).toBe('Blu-ray')
+		expect(await hentStrekkoder(E, { kilder: arrow, hent, pause: 0 })).toEqual({ arrow: '0 sjekket, 0 med strekkode' })
+		await DB.prepare(`DELETE FROM label_releases WHERE source = 'arrow'`).run()
+	})
 	it('bare admin kan lese kildene på nytt', async () => {
 		expect((await api('/api/admin/labels/run', { cookie: roy, body: {} })).status).toBe(403)
 		expect((await api('/api/admin/labels', { cookie: roy })).status).toBe(403)
 		const admin = await loggInnAdmin()
 		const r = await api('/api/admin/labels', { cookie: admin })
-		expect(r.data.kilder.map((k: any) => k.id)).toEqual(['criterion', 'eureka', 'radiance', '88films', 'vinegar', 'severin', 'secondsight'])
+		expect(r.data.kilder.map((k: any) => k.id)).toEqual(['criterion', 'eureka', 'arrow', 'indicator', 'radiance', '88films', 'vinegar', 'severin', 'secondsight'])
 		expect(r.data.kilder.find((k: any) => k.id === 'criterion')).toMatchObject({ strekkoder: false })
 		expect(r.data.kilder.find((k: any) => k.id === 'radiance')).toMatchObject({ strekkoder: true })
+		expect(r.data.kilder.find((k: any) => k.id === 'arrow')).toMatchObject({ strekkoder: true })
 		expect((await api('/api/admin/labels/run', { cookie: admin, body: { kilde: 'finnes-ikke' } })).status).toBe(400)
 	})
 })
