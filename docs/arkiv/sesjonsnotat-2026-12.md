@@ -1,6 +1,29 @@
 # Sesjonsnotat, arkiv desember 2026
 
-Flyttet uendret fra [../sesjonsnotat.md](../sesjonsnotat.md) 2026-12-22, 2026-12-23 og 2026-12-27. Lenker i teksten er skrevet ut fra `docs/`.
+Flyttet uendret fra [../sesjonsnotat.md](../sesjonsnotat.md) 2026-12-22, 2026-12-23, 2026-12-27 og 2026-12-28. Lenker i teksten er skrevet ut fra `docs/`.
+
+## Oppsummering 2026-12-23 kveld (punkt 425, ny bruksanvisning)
+
+**Punkt 438 (2026-12-28):** seks av de ti samlingene ble box set natt til 28.12. Herzog, Fritt vilt, Samurai Trilogy og Female Prisoner Scorpion fant ikke alle filmene hos TMDB; søket godtar nå treff på nøkkelord og regissør. Sjekk natt til 29.12 at radene 1720, 2482, 2030 og 2063 er borte fra `library`.
+
+**De andre CLZ-samlingene (punkt 437, 2026-12-27):** ti av de 14 gamle CLZ-samlingene gjøres om til ekte box set i nattjobben, og filmene som mangler (28) legges i biblioteket. Kortfilmsamlingene (Looney Tunes, Tom and Jerry, Keaton-kortfilmene) og Sherlock Holmes (TV) er ikke med. Endrer data i D1, så eieren må si ja før sammenslåing. Sjekk morgenen etter i D1 at settene er borte fra `library` med `collection = 1`, ellers står feilen i loggen.
+
+**Odd Haralds bibliotek (punkt 436, egen tråd 2026-12-27):** gjennomgått mot Hallgeirs bibliotek, CLZ-eksporten og Criterion-katalogen. Treffene hans er gode (ingen dubletter, ingen feile filmer funnet). 15 box set (81 filmer) lagt inn som data i D1 etter eierens valg på kort, med label der den er kjent; angre-SQL i `filmtips/odd-harald/for-box-set.sql`. De rundt 25 mulige settene (`filmtips/odd-harald/mulige-box-set.md`) skal Odd Harald få spørsmål om via box set-forslagene (punkt 435). Ikke sett i appen. Småfunn: to like tomme Blu-ray-utgaver på The Fog og Conan the Barbarian, 53 filmer uten medvirkende, Ashes of Time Redux bør sjekkes.
+
+
+**Utgaver og box set forenklet (punkt 433, egen tråd 2026-12-25 kveld):** eieren ba om fem forslag og svarte «Gjør alt». (1) Én knapp «Legg til utgave» med Fra label, Fra butikklenke, Skriv selv og Box set du har. (2) Ett skjema for utgaver og box set, vanlige felt øverst og resten under «Flere detaljer», butikklenke som eget felt. (3) Ingen nye tomme utgaver: formater uten utgave vises som virtuelle utgaver. (4) Filmene i et box set endres i box set-vinduet; box setet flyttes i stedet for å forsvinne når filmen det står under fjernes; gamle CLZ-box set kan gjøres om til ekte box set. (5) Tekst og bilder fra butikkene hentes om natten. Ingen D1-endring i denne delen. PR #413, live 2026-12-26 natt. Oppryddingen av de gamle tomme radene (3 630) og de fire CLZ-box settene der alle filmene finnes, er egen pull request (punkt 434) som endrer data i D1 og venter på eierens ja; den kjøres i nattjobben etter sikkerhetskopien. Sikkerhetskopi: `filmtips/utgaver/for-opprydding-434.sql` i prosjektmappen. Testet med Vitest og i Chromium på iPhone-bredde mot lokal Worker; ikke på ekte iPhone.
+
+**Like labels slått sammen (punkt 432, egen tråd 2026-12-25):** Criterion, Criterion Collection og The Criterion Collection er nå én label «Criterion», og likt for Warner, Universal, Arrow, Radiance m.fl. (24 grupper pluss de usikre eieren sa ja til). Lista står i `src/felles/labelnavn.ts`; nye labels gjøres om når de lagres. **D1-endring 6** skriver om eksisterende labels (bare UPDATE). Kopi av de gamle verdiene i prosjektmappen (`filmtips/labels/for-endring-6.sql`). Samler endres ikke. Ikke prøvd live ennå. Ny variant dukker opp: legg den i `LABEL_GRUPPER` og en ny D1-endring for gamle rader.
+
+**«Lagt til» nyest/eldst (punkt 431, egen tråd 2026-12-24):** i Odd Haralds bibliotek ga begge samme rekkefølge fordi ingen av filmene hans har dato for «Lagt til». Nå avgjør rekkefølgen filmene kom inn i biblioteket når datoen mangler eller er lik. Ingen D1-endring.
+
+**Sammenfoldede tiår raske i Bibliotek (punkt 430, egen tråd 2026-12-23):** med **Fold sammen alle** vises nå alle overskriftene (tiår, regissør, label, format, år i liste) med antall med en gang, og filmene hentes først når en overskrift åpnes. Før måtte eieren trykke «Vis flere» mange ganger for hvert nytt tiår. Pilene ved «Mitt bibliotek» er også lyse i mørkt utseende. Ingen D1-endring. Live 2026-12-23 (PR #409). **Eieren bekreftet 2026-12-23 kl. 19.23: «Sammenfoldede tiår er bra nå».**
+
+**Tastaturet dekket chatten (punkt 428 og 429, egen tråd 2026-12-23):** første rettelse (PR #406) holdt ikke på eierens iPhone. Nå legges chatten som et fast lag over det synlige området over tastaturet mens man skriver (fanelinjen, sidetittelen, «Ny her?» og «Til toppen» skjult). Ingen D1-endring. Live 2026-12-23 kl. 18.32 (PR #407). **Eieren bekreftet på iPhone 2026-12-23 kl. 18.43: «Chat virker fint nå».**
+
+**Strekkodeleseren som i Samler (punkt 427, egen tråd 2026-12-23):** «Skann strekkode» i Legg til film bruker nå samme leser som Samler (bedre på iPhone, fokus og zoom, råd etter 8 sekunder, feillesinger forkastes). Oppslaget prøver først alle bibliotekene i Filmtip, så UPCitemdb og Open Products Facts, og formatet velges fra produktnavnet. Ingen D1-endring. Testet med Vitest, nettlesertesten og falskt kamerabilde i Chromium. **Ikke testet på telefon eller med ekte plater.** Steg 2 (strekkoder i labelkatalogen) er en D1-endring og venter på eierens ja.
+
+**Ny bruksanvisning med skjermbilder (punkt 425, likt i Samler, egen tråd):** `public/hjelp.html` skrevet om med søk, ruter og ett kort per tema med nummererte steg og merkede iPhone-bilder (14 bilder i `public/hjelp/`, laget med `scripts/hjelpebilder/bilder.mjs` og oppdiktede filmer). **?** ved sidetittelen åpner riktig del, og «Ny her?» vises til den lukkes. Ingen D1-endring. Testet med Vitest, typecheck og nettlesertesten. **Live 2026-12-23** (PR #402, eieren sa ja). Oppfølging punkt 426: eget kort «Utgaver fra labels» med bilde (`fra-label.jpg`); Samler fikk bilder av albumvinduet og «Lån ut» (cd-samling PR #123). Ikke testet på ekte iPhone.
 
 ## Oppsummering 2026-12-23 ettermiddag (punkt 420, utlån)
 
