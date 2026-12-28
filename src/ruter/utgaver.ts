@@ -6,7 +6,7 @@ import { FORMATS } from './legg-til'
 import { isAdmin } from '../felles/tilgang'
 import { fellesLabel } from '../felles/labelnavn'
 import { finnUtgivelser, oppdaterKatalog, type Treff } from '../felles/labelkatalog'
-import { fetchProduct, guessEdition, labelFor, type Product, SHOP_UA, storeLinkIn, storeUrl, utfyllLenkeIn } from '../felles/butikk'
+import { fetchProduct, guessEdition, labelFor, type Product, rarewavesLenke, SHOP_UA, storeLinkIn, storeUrl, utfyllLenkeIn } from '../felles/butikk'
 export { parseShop } from '../felles/butikk'
 
 const app = new Hono<{ Bindings: Bindings }>()
@@ -1084,12 +1084,49 @@ export async function nattButikk(env: Bindings, max = 80, budsjettMs = 480_000, 
 		if (r === true) utfylt++
 		else if (r) stengt.add(host(ekstra))
 	}
+	// Rarewaves som supplement (punkt 450): etter labelen og blu-ray.com, for utgaver med strekkode som fortsatt mangler
+	// omtale, ekstramateriale eller forside. Høyst 20 per natt i tillegg, og bare én gang per utgave (merke i R2).
+	let rarewaves = 0
+	if (env.IMAGES && !stengt.has('rarewaves.com')) {
+		const { results: mangler } = await env.DB.prepare(
+			`SELECT ${COLS} FROM library_editions WHERE description IS NOT NULL AND length(barcode) >= 8 ORDER BY id`,
+		).all<Edition>()
+		let prøvd = 0
+		const pause = () => (pauseMs ? new Promise((r) => setTimeout(r, pauseMs)) : Promise.resolve())
+		for (const e of mangler) {
+			if (prøvd >= RAREWAVES_MAX || Date.now() - start > budsjettMs) break
+			if (await env.IMAGES.head(utfyltNøkkel(e.id, 'rarewaves'))) continue
+			const kinds = new Set((await listImages(c, e.id)).map((i) => i.kind))
+			if (e.description && e.description !== '–' && e.extras && kinds.has('front')) continue
+			prøvd++
+			await pause()
+			let link: URL | null
+			try {
+				link = await rarewavesLenke(e.barcode)
+			} catch (err) {
+				const msg = (err as Error).message
+				errors.push(`${e.id} (rarewaves.com): ${msg}`)
+				await meldButikkFeil(env, 'rarewaves.com', msg)
+				if (avvist(msg)) break
+				continue
+			}
+			if (!link) {
+				await env.IMAGES.put(utfyltNøkkel(e.id, 'rarewaves'), '0')
+				continue
+			}
+			await pause()
+			const r = await utfyll(c, e.id, link, errors, 'rarewaves')
+			if (r === true) rarewaves++
+			else if (r) break
+		}
+	}
 	speilet += await speilUtgaver(env).catch((e) => (console.error('Speiling', e), 0))
-	return { editions: done, utfylt, speilet, errors, labeler }
+	return { editions: done, utfylt, rarewaves, speilet, errors, labeler }
 }
 
-// Merket i R2 betyr at utfyllingen fra blu-ray.com er gjort (ingen D1-endring); listImages ser bort fra den.
-const utfyltNøkkel = (eid: number) => `${imgPrefix(eid)}utfylt-bluray`
+// Merket i R2 betyr at utfyllingen fra blu-ray.com (eller Rarewaves, punkt 450) er gjort (ingen D1-endring); listImages ser bort fra den.
+const utfyltNøkkel = (eid: number, kilde: 'bluray' | 'rarewaves' = 'bluray') => `${imgPrefix(eid)}utfylt-${kilde}`
+const RAREWAVES_MAX = 20
 // Avvist av butikken (ikke en feil i siden): prøv igjen neste natt
 const avvist = (msg: string) => /HTTP (403|429|503)|stopper automatisk/.test(msg)
 // Teller feilen per butikk og dag i app_errors (vises under Feil for admin), f.eks. «butikk-blu-ray.com-http-403»
@@ -1102,21 +1139,21 @@ async function meldButikkFeil(env: Bindings, host: string, msg: string) {
 }
 // Fyll inn fra blu-ray.com: bare tomme felt (omtalen fra hovedkilden står) og bildetyper utgaven ikke har ennå.
 // Gir true når det gikk, 'avvist' når butikken stoppet oss (da settes ikke merket), ellers false.
-async function utfyll(c: Ctx, eid: number, link: URL, errors: string[]): Promise<boolean | 'avvist'> {
+async function utfyll(c: Ctx, eid: number, link: URL, errors: string[], kilde: 'bluray' | 'rarewaves' = 'bluray'): Promise<boolean | 'avvist'> {
 	const e = await c.env.DB.prepare(`SELECT ${COLS} FROM library_editions WHERE id = ?`).bind(eid).first<Edition>()
 	if (!e) return false
 	try {
 		const have = [...new Set((await listImages(c, eid)).map((i) => i.kind))]
 		await applyProduct(c, { ...e, description: e.description === '–' ? null : e.description }, await fetchProduct(link), { text: true, images: !!c.env.IMAGES, have })
-		await c.env.IMAGES?.put(utfyltNøkkel(eid), '1')
+		await c.env.IMAGES?.put(utfyltNøkkel(eid, kilde), '1')
 		return true
 	} catch (err) {
 		const msg = (err as Error).message
-		errors.push(`${eid} (blu-ray.com): ${msg}`)
+		errors.push(`${eid} (${link.hostname.replace(/^www\./, '')}): ${msg}`)
 		await meldButikkFeil(c.env, link.hostname.replace(/^www\./, ''), msg)
 		if (avvist(msg)) return 'avvist'
 		// Siden kunne ikke leses: merket settes likevel, slik som «–» for hovedkilden, så den ikke prøves hver natt
-		await c.env.IMAGES?.put(utfyltNøkkel(eid), '1')
+		await c.env.IMAGES?.put(utfyltNøkkel(eid, kilde), '1')
 		return false
 	}
 }
