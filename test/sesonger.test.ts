@@ -45,13 +45,13 @@ const knight = {
 
 describe('sesonger som er sendt', () => {
 	it('teller ikke en annonsert sesong', () => {
-		expect(sendteSesonger(knight, '2026-12-28')).toEqual({ utgitt: 1, episoder: 6, kommer: { nr: 2, dato: null } })
+		expect(sendteSesonger(knight, '2026-12-28')).toMatchObject({ utgitt: 1, episoder: 6, kommer: { nr: 2, dato: null } })
 	})
 	it('sesong med dato fram i tid kommer, og telles når datoen er passert', () => {
 		const d = { ...knight, seasons: knight.seasons.map((s) => (s.season_number === 2 ? { ...s, air_date: '2027-06-01' } : s)) }
 		expect(sendteSesonger(d, '2026-12-28').kommer).toEqual({ nr: 2, dato: '2027-06-01' })
 		const etter = { ...d, last_episode_to_air: { season_number: 2, episode_number: 3 } }
-		expect(sendteSesonger(etter, '2027-06-20')).toEqual({ utgitt: 2, episoder: 9, kommer: null })
+		expect(sendteSesonger(etter, '2027-06-20')).toMatchObject({ utgitt: 2, episoder: 9, kommer: null })
 	})
 	it('uten sesongliste brukes antallet fra TMDB som før', () => {
 		expect(sendteSesonger({ number_of_seasons: 3, number_of_episodes: 24 })).toEqual({ utgitt: 3, episoder: 24, kommer: null })
@@ -102,5 +102,52 @@ describe('utgaver for TV-serier', () => {
 		expect(r.data.editions[0]).toMatchObject({ virtual: true, sesonger: { alle: false, nr: [2] } })
 		expect(r.data.serie).toMatchObject({ utgitt: 3, kommer: null })
 		vi.restoreAllMocks()
+	})
+})
+
+// Varsel om ny sesong (punkt 490): nattjobben husker sesongene som er sendt, og varsler eierne om en ny
+describe('varsel om ny sesong', () => {
+	it('første gang huskes sesongene, en ny sesong gir varsel til hver eier', async () => {
+		await DB.batch([
+			DB.prepare(`DELETE FROM library`),
+			DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Knight', 2026, 'Blu-ray', 'Roy', 224372, 'tv'), ('Knight', 2026, 'DVD', 'Daniel', 224372, 'tv')`),
+		])
+		let svar: any = knight
+		const real = globalThis.fetch
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+			const url = new URL(typeof input === 'string' ? input : input.url)
+			if (url.hostname !== 'api.themoviedb.org') return real(input, init)
+			return new Response(JSON.stringify({ name: 'A Knight of the Seven Kingdoms', poster_path: '/k.jpg', ...svar }), { headers: { 'content-type': 'application/json' } })
+		})
+		const { sjekkSesonger } = await import('../src/felles/varsler')
+		const { env } = await import('cloudflare:test')
+		expect(await sjekkSesonger(env as any, 400, '2026-12-28')).toEqual({ serier: 1, varsler: 0, feil: 0 })
+		// Sesong 2 hadde premiere
+		svar = { ...knight, last_episode_to_air: { season_number: 2, episode_number: 1 }, seasons: knight.seasons.map((s) => (s.season_number === 2 ? { ...s, air_date: '2027-06-01' } : s)) }
+		expect(await sjekkSesonger(env as any, 400, '2027-06-02')).toEqual({ serier: 1, varsler: 2, feil: 0 })
+		const v = await DB.prepare(`SELECT username, kind, media_type, title, detail FROM notices WHERE kind = 'sesong' ORDER BY username`).all()
+		expect(v.results).toEqual([
+			{ username: 'Daniel', kind: 'sesong', media_type: 'tv', title: 'A Knight of the Seven Kingdoms', detail: 'Sesong 2 hadde premiere på TV 01.06.2027' },
+			{ username: 'Roy', kind: 'sesong', media_type: 'tv', title: 'A Knight of the Seven Kingdoms', detail: 'Sesong 2 hadde premiere på TV 01.06.2027' },
+		])
+		// Neste natt: ingen nye
+		expect((await sjekkSesonger(env as any, 400, '2027-06-03')).varsler).toBe(0)
+		vi.restoreAllMocks()
+	})
+})
+
+// «Ikke utgitt på disk» (punkt 491): felles for serien, bare eieren av raden kan merke
+describe('sesong ikke utgitt på disk', () => {
+	it('eieren merker og fjerner, andre kan ikke', async () => {
+		const roy = await loggInn('Roy')
+		const daniel = await loggInn('Daniel')
+		await DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Dag', 2010, 'Blu-ray', 'Roy', 37016, 'tv')`).run()
+		const id = (await DB.prepare(`SELECT id FROM library WHERE tmdb_id = 37016`).first<number>('id'))!
+		expect((await api(`/api/library/${id}/sesong-uten-disk`, { cookie: daniel, body: { season: 4 } })).status).toBe(403)
+		const r = await api(`/api/library/${id}/sesong-uten-disk`, { cookie: roy, body: { season: 4, uten_disk: true } })
+		expect(r.data).toEqual({ ok: true, uten_disk: [4] })
+		expect((await api(`/api/library/${id}/editions`, { cookie: daniel })).data.uten_disk).toEqual([4])
+		expect((await api(`/api/library/${id}/sesong-uten-disk`, { cookie: roy, body: { season: 4, uten_disk: false } })).data.uten_disk).toEqual([])
+		expect((await api(`/api/library/${id}/sesong-uten-disk`, { cookie: roy, body: { season: 0 } })).status).toBe(400)
 	})
 })

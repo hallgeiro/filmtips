@@ -109,7 +109,7 @@ export async function fillDirectors(c: Ctx, rows: any[], idKey: 'id' | 'tmdb_id'
 	// Først fra film_info for rader som ikke er slått sammen med tabellen i spørringen (søk, personsider, anbefalinger)
 	const unjoined = rows.filter((r) => lacks(r) && !('info_at' in r) && !infoCache.has(`${kindOf(r)}:${r[idKey]}`))
 	for (const kind of ['movie', 'tv'] as const) {
-		const ids = [...new Set(unjoined.filter((r) => kindOf(r) === kind).map((r) => r[idKey] as number))].slice(0, 500)
+		const ids = [...new Set(unjoined.filter((r) => kindOf(r) === kind).map((r) => r[idKey] as number))].slice(0, 2000)
 		if (!ids.length) continue
 		const { results } = await c.env.DB.prepare(`SELECT tmdb_id, genres, director, runtime, seasons, episodes FROM film_info WHERE media_type = ? AND tmdb_id IN (SELECT value FROM json_each(?))`)
 			.bind(kind, JSON.stringify(ids))
