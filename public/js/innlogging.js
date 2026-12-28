@@ -85,6 +85,15 @@ let nattkopiSjekket = false;
 async function sjekkNattkopi() {
 	if (!isAdmin || nattkopiSjekket) return;
 	nattkopiSjekket = true;
+	// Nattrapporten (punkt 508): knappen blir rød når siste natt hadde feil
+	api('/api/admin/nattrapport').then(({ linjer }) => {
+		const siste = linjer?.length ? osloDag(linjer[0].start) : null;
+		const feil = (linjer || []).filter((l) => !l.ok && osloDag(l.start) === siste).length;
+		if (!feil) return;
+		const knapp = $('#show-night');
+		knapp.classList.add('text-rose-500', 'border-rose-500');
+		knapp.lastChild.textContent = ` Nattrapport (${feil} feil)`;
+	}).catch(() => {});
 	const r = await api('/api/admin/backups').catch(() => null);
 	if (!r || !r.late) return;
 	const el = $('#backup-warn');
@@ -121,6 +130,48 @@ $('#show-errors').addEventListener('click', async () => {
 		}
 	}
 })
+// Nattrapport (punkt 508): én linje per nattjobb, gruppert per natt, nyeste først. Trykk en gang til for å lukke.
+const NATTJOBB = {
+	sikkerhetskopi: 'Sikkerhetskopi', butikk: 'Tekst fra butikkene', opprydding: 'Opprydding i utgavene', imdb: 'IMDb-karakterer',
+	strom: 'Strømmekatalogene', originaltitler: 'Originaltitler', varsler: 'Varsler om nytt', kopivakt: 'Sjekk av sikkerhetskopiene',
+};
+const osloDag = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Europe/Oslo' });
+const osloTid = (iso) => new Date(iso).toLocaleTimeString('nb-NO', { timeZone: 'Europe/Oslo', hour: '2-digit', minute: '2-digit' });
+const varighet = (ms) => (ms < 1000 ? `${ms} ms` : ms < 120000 ? `${Math.round(ms / 1000)} s` : `${Math.round(ms / 60000)} min`);
+function visNattrapport(linjer, dager) {
+	if (!linjer.length) return `Ingen nattjobber er logget ennå. Den første rapporten kommer i natt (rapporten tar vare på ${dager} netter).`;
+	const netter = new Map();
+	for (const l of linjer) {
+		const d = osloDag(l.start);
+		if (!netter.has(d)) netter.set(d, []);
+		netter.get(d).push(l);
+	}
+	const sist = Date.now() - Date.parse(linjer[0].start);
+	const advarsel = sist > 36 * 3600 * 1000 ? `<div class="mb-2 font-semibold text-rose-500">${ik('triangle-alert')} Ingen nattjobber har kjørt de siste 36 timene. Si fra til Claude.</div>` : '';
+	return (
+		advarsel +
+		[...netter].map(([dag, ls]) => {
+			const feil = ls.filter((l) => !l.ok).length;
+			const tittel = new Date(`${dag}T12:00:00`).toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long' });
+			const rader = ls.slice().reverse().map((l) =>
+				`<li class="flex gap-2 py-0.5 ${l.ok ? '' : 'text-rose-500'}"><span class="shrink-0">${ik(l.ok ? 'circle-check' : 'triangle-alert')}</span><span class="shrink-0 tabular-nums text-slate-400">${osloTid(l.start)}</span><span><b>${esc(NATTJOBB[l.jobb] || l.jobb)}</b> · ${esc(l.tekst)} <span class="text-slate-500">(${varighet(l.ms)})</span></span></li>`,
+			).join('');
+			return `<details class="mb-2" ${dag === osloDag(linjer[0].start) || feil ? 'open' : ''}><summary class="cursor-pointer font-semibold">${esc(tittel)} · ${feil ? `<span class="text-rose-500">${feil} feil</span>` : 'alt i orden'}</summary><ul class="mt-1">${rader}</ul></details>`;
+		}).join('')
+	);
+}
+$('#show-night').addEventListener('click', async () => {
+	const boks = $('#night-box');
+	if (!boks.classList.toggle('hidden')) {
+		boks.textContent = 'Henter …';
+		try {
+			const { dager, linjer, error } = await api('/api/admin/nattrapport');
+			boks.innerHTML = error ? esc(error) : visNattrapport(linjer, dager);
+		} catch (e) {
+			boks.textContent = e.message;
+		}
+	}
+});
 $('#admin-logout').addEventListener('click', () => adminChange(() => api('/api/admin/logout', { method: 'POST' })));
 
 async function adminChange(fn) {

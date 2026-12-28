@@ -4,6 +4,8 @@ Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) ka
 
 ## Start her neste sesjon: Oppsummering 2026-12-28 kveld (eieren tar kveld)
 
+**Nattrapport i Admin (punkt 508, 2026-12-28 kveld, egen tråd):** knappen «Nattrapport» i admin-linjen viser hva nattjobbene gjorde de siste 14 nettene, grønt eller rødt. Lagres i R2 (`filmtips-backup/rapport/`), ingen D1-endring. Første ekte rapport kommer natten etter publisering; sjekk den 29.12 eller 30.12. Samme knapp lages i Samler. Ikke testet mot ekte R2 eller på iPhone.
+
 **«Legg til tagg» på iPhone (punkt 507, 2026-12-28 kveld, egen tråd):** velgeren åpnet seg langt nede i filmvinduet, under medvirkende og omtale, så det så ut som ingenting skjedde. Nå ruller vinduet ned til velgeren (tagger og sjangre). Ingen D1-endring. Ikke testet på iPhone.
 
 **Live i dag (PR #428–#494, alle slått sammen, ingen åpne):** strekkodeoppslaget (Biblioteksentralen, Rarewaves, «Norske filmer på disk», strekkoder i labelkatalogen, UPCitemdb via Droplet-proxyen), labelkatalogen utvidet (Criterion, Eureka, Arrow, Indicator, BFI, Kino Lorber, Warner Archive), «Knytt til min film» og «Legg i mitt bibliotek», «Hent nå», sortering (Å–A, uten The/A/An, tegn først, huskes), originaltitler og bedre søk, Wikipedia-omtale, personsiden (alle filmer, TV-serier, «Sett»-linjen), TV-sesonger som utgaver med varsel om ny sesong, «Ikke utgitt på disk», semi-offisielle utgaver og «Har alle», «Om listen», omslag i 40-tallsstil, filmer uten TMDB i lister, og varsel når sikkerhetskopien svikter. D1-endring 9–13 er kjørt.
