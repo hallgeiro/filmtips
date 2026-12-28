@@ -4,6 +4,7 @@ Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) ka
 
 ## Start her neste sesjon: Oppsummering 2026-12-27 (punkt 435, CLZ-eksporten)
 
+- **Knytt til min film (punkt 460, egen tråd 2026-12-28):** under Utgaver vises utgavene andre har av filmen («Finnes hos Odd Harald») med knappen **Knytt til min film** når du har filmen selv. Du får en egen kopi med opplysninger, bilder (kopiert i R2) og butikklenken; merknad og utlån følger ikke med. Et tomt format fylles inn; box set får filmene du har. Ingen D1-endring. Testet med Vitest og nettlesertesten; ikke testet live eller på iPhone.
 - **«Hent nå» speiles med en gang (punkt 457, 2026-12-28):** teksten som hentes, kopieres straks til samme utgave (samme butikklenke) i andre bibliotek; bildene gjorde det fra før. Eieren bekreftet at «Hent nå» virket på Ghosts of Mars (kl. 13.17). Ikke testet live med to bibliotek.
 - **Box set-forsiden i Bibliotek etter henting (punkt 456, 2026-12-28):** Bibliotek viste plakaten til den første filmen etter «Hent nå» fordi Safari husket «ingen forside». Nå hentes forsiden på nytt etter endring (`bildeVer`), og «–» som omtale vises ikke. Hitchcock Volume Two fikk rettet navn i D1 (eierens ja). Ikke testet på iPhone.
 - **Blank side etter oppdatering (punkt 459, samme tråd):** punkt 453 holdt ikke (iPhone også). Nå skal ikke nettleseren huske rulleposisjonen ved omlasting (`history.scrollRestoration = 'manual'`). Kunne ikke gjenskapes i WebKitGTK; ikke testet på iPhone/iPad. Eieren sjekker ved neste «Ny versjon».
