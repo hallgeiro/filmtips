@@ -15,6 +15,8 @@ Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) ka
 
 **«Lagt til» og sortering (punkt 484–485, 2026-12-28, strekkodetråden):** en ny strekkode på en film man har fra før gir en utgaverad med dagens dato, og «Lagt til» sorterer på det nyeste av filmens og utgavenes dato. Sorteringen i Bibliotek huskes på enheten. «De grønne slagtere» (4211) kommer øverst når eieren skanner og legger den til én gang til.
 
+**Omslagene i 40-tallsstil (punkt 497):** papir, solstråler, skrå tittel med 3D-skygge, skriften Oswald i `public/vendor/fonter/`. Eieren: «ja, bedre». Neste i samme tråd: filmer uten TMDB i lister (eieren valgte «Ja, ny D1-endring»), venter på ledig plass i køen.
+
 **Omslag i stil med gamle filmplakater (punkt 494, 2026-12-28, samme tråd):** filmer uten plakat får farge, motiv og sjangernavn etter sjanger (14 stiler), tittel og år, overalt der plakaten vises, også i filmvinduet. Ingen D1-endring. Filmer som ikke finnes på TMDB, kan fortsatt ikke legges i lister (det krever en D1-endring, ikke bestemt). Ikke sett på iPhone. Samme idé kan passe i Samler for album uten omslag.
 
 **«Om listen» i referanselistene (punkt 486 og 493, 2026-12-28, egen tråd):** listesiden har et nedtrekk «Om listen» med forklaring og kilde; «Rediger» har feltene og «Hent fra Wikipedia». **D1-endring 10** (kolonnene `about` og `about_url`) er live (PR 473, D1 på nr. 10). Forklaringer lagt inn på Sight & Sound (begge), IMDb 250 og Letterboxd Top 500; Scorsese-noirlisten har ingen (ingen sikker kilde). **Aurum-westernlisten** er låst under «Bøker og kritikere» med 1780 filmer: 1719 fra Letterboxd (alle kontrollert, 0 feil) og 61 fra TMDB via Wikidata; 10 filmer ikke funnet (se arbeidsloggen punkt 493). Ikke bekreftet i appen av eieren.
