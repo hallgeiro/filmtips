@@ -30,9 +30,9 @@ describe('mapper etter format', () => {
 })
 
 describe('sortering på «Lagt til»', () => {
-	it('nyest først, med «Jan 24, 2024» og «2024-06-10» om hverandre; uten dato sist', async () => {
+	it('nyest først, med «Jan 24, 2024» og «2024-06-10» om hverandre; uten dato: etter nyeste dato før den (2026-12-28)', async () => {
 		const r = await api('/api/library?owner=Roy&sort=added_desc', { cookie: roy })
-		expect(r.data.results.map((m: any) => m.title)).toEqual(['Brazil', 'Akira', 'Cure', 'Dark'])
+		expect(r.data.results.map((m: any) => m.title)).toEqual(['Dark', 'Brazil', 'Akira', 'Cure'])
 	})
 	it('eldst først', async () => {
 		const r = await api('/api/library?owner=Roy&sort=added_asc', { cookie: roy })

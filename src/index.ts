@@ -37,13 +37,14 @@ import tagger from './ruter/tagger'
 import imdb from './ruter/imdb'
 import utgaver, { nattButikk } from './ruter/utgaver'
 import { nattOpprydding } from './felles/opprydding'
+import { fyllOriginaltitler } from './felles/originaltitler'
 import kjopeonsker from './ruter/kjopeonsker'
 import utlan from './ruter/utlan'
 import feil from './ruter/feil'
 import varsler from './ruter/varsler'
 import push from './ruter/push'
 import { IMDB_CRON, nightlyImdb } from './felles/imdb'
-import { nightlyStream, STREAM_CRON } from './felles/strom-henting'
+import { NIGHT_PAGES_PER_RUN, nightlyStream, STREAM_CRON } from './felles/strom-henting'
 import { nattligeVarsler, VARSEL_CRON } from './felles/varsler'
 
 export { ChatRoom }
@@ -123,7 +124,14 @@ export default {
 				event.cron === IMDB_CRON
 					? nightlyImdb(env)
 					: event.cron === STREAM_CRON
-						? nightlyStream(env).then((r) => console.log('Stream-natt', r), (e) => console.error('Stream-natt', e))
+						? nightlyStream(env)
+								.then(
+									(r) => (console.log('Stream-natt', r), r.pages),
+									(e) => (console.error('Stream-natt', e), NIGHT_PAGES_PER_RUN),
+								)
+								// Originaltitler fra TMDB (2026-12-28): opptil 400 per timekjøring, innenfor 1000 deloppslag sammen med strømmesidene
+								.then((pages) => fyllOriginaltitler(env, Math.min(400, Math.max(0, 900 - pages))))
+								.then((r) => console.log('Originaltitler', r), (e) => console.error('Originaltitler', e))
 						: event.cron === VARSEL_CRON
 							? nattligeVarsler(env).catch((e) => console.error('Varsler', e))
 							: nightlyBackup(env).finally(() =>

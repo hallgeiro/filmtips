@@ -4,7 +4,7 @@ import { Hono } from 'hono'
 import { libRowDenied, myLib, peopleSoon } from '../felles/bibliotek'
 import { directorSortKey, matchTitle } from '../felles/matching'
 import type { Match } from '../felles/matching'
-import { IMDB_RE, searchTmdb, tmdb } from '../felles/tmdb'
+import { IMDB_RE, searchTmdb, shownTitle, tmdb } from '../felles/tmdb'
 import type { Hit } from '../felles/tmdb'
 import { removeEditionFormat } from './utgaver'
 import { SHOP_UA } from '../felles/butikk'
@@ -352,7 +352,9 @@ export async function addToLibrary(
 		if (!fallback) return { error: 'Fant ikke tittelen i TMDB', status: 404 }
 		m = mt === 'tv' ? { name: fallback.title, first_air_date: `${fallback.year}`, poster_path: fallback.poster_path } : { title: fallback.title, release_date: `${fallback.year}`, poster_path: fallback.poster_path }
 	}
-	const title = String((mt === 'tv' ? m.name : m.title) ?? '').slice(0, 200)
+	// Nordiske filmer med originaltittelen (punkt 163), og originaltittelen lagret så den kan søkes på (2026-12-28)
+	const title = shownTitle(m, mt).slice(0, 200)
+	const orig = String((mt === 'tv' ? m.original_name : m.original_title) ?? '').trim().slice(0, 200)
 	const year = Number(String((mt === 'tv' ? m.first_air_date : m.release_date) ?? '').slice(0, 4)) || 0
 	const director =
 		(mt === 'tv'
@@ -371,19 +373,20 @@ export async function addToLibrary(
 	if (row) {
 		const merged = [...new Set([...row.formats.split('|'), ...formats])].filter(Boolean).sort().join('|')
 		await c.env.DB.prepare(
-			`UPDATE library SET formats = ?, barcode = COALESCE(?, barcode), tmdb_id = ?, tmdb_title = ?, poster_path = COALESCE(?, poster_path), media_type = ?, director = COALESCE(NULLIF(director, ''), ?), director_sort = COALESCE(NULLIF(director_sort, ''), ?), match = 'exact' WHERE id = ?`,
+			`UPDATE library SET formats = ?, barcode = COALESCE(?, barcode), tmdb_id = ?, tmdb_title = ?, poster_path = COALESCE(?, poster_path), media_type = ?, director = COALESCE(NULLIF(director, ''), ?), director_sort = COALESCE(NULLIF(director_sort, ''), ?), match = 'exact', original_title = COALESCE(NULLIF(original_title, ''), ?) WHERE id = ?`,
 		)
-			.bind(merged, code, tmdbId, title, m.poster_path ?? null, mt, director, directorSortKey(director), row.id)
+			.bind(merged, code, tmdbId, title, m.poster_path ?? null, mt, director, directorSortKey(director), orig, row.id)
 			.run()
 		peopleSoon(c, tmdbId, mt)
 		return { id: row.id, title, year, formats: merged, existed: true }
 	}
 	const merged = formats.sort().join('|')
 	const ins = await c.env.DB.prepare(
-		`INSERT INTO library (title, year, formats, genres, runtime, director, director_sort, tmdb_id, tmdb_title, poster_path, barcode, media_type, match, owner)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'exact', ?)`,
+		// Dagens dato som «Lagt til» (2026-12-28: nye filmer manglet dato og havnet nederst i «Lagt til (nyest)»)
+		`INSERT INTO library (title, year, formats, genres, runtime, director, director_sort, tmdb_id, tmdb_title, poster_path, barcode, media_type, match, owner, added_date, original_title)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'exact', ?, date('now'), ?)`,
 	)
-		.bind(title, year, merged, (m.genres ?? []).map((g: any) => g.name).join(' | ') || null, runtime, director, directorSortKey(director), tmdbId, title, m.poster_path ?? null, code, mt, owner)
+		.bind(title, year, merged, (m.genres ?? []).map((g: any) => g.name).join(' | ') || null, runtime, director, directorSortKey(director), tmdbId, title, m.poster_path ?? null, code, mt, owner, orig)
 		.run()
 	await applyGenreEdits(c) // rettede sjangre (punkt 246)
 	peopleSoon(c, tmdbId, mt)
@@ -461,7 +464,7 @@ app.post('/api/admin/library/plex', async (c) => {
 			// 3) Ny film
 			if (!tmdbId) {
 				await c.env.DB.prepare(
-					`INSERT INTO library (title, source_title, year, formats, runtime, director, director_sort, added_date, media_type, match, owner) VALUES (?, ?, ?, 'Digital', ?, ?, ?, ?, 'movie', 'none', ?)`,
+					`INSERT INTO library (title, source_title, year, formats, runtime, director, director_sort, added_date, media_type, match, owner) VALUES (?, ?, ?, 'Digital', ?, ?, ?, COALESCE(?, date('now')), 'movie', 'none', ?)`,
 				)
 					.bind(i.title, i.title, i.year, i.runtime, i.director, directorSortKey(i.director), i.added_date, owner)
 					.run()
@@ -470,7 +473,7 @@ app.post('/api/admin/library/plex', async (c) => {
 				continue
 			}
 			const d = await tmdb(c, `/movie/${tmdbId}`, { language: 'en-US', append_to_response: 'credits' }, 86400)
-			const title = String(d.title ?? i.title).slice(0, 200)
+			const title = (shownTitle(d, 'movie') || i.title).slice(0, 200)
 			const year = Number(String(d.release_date ?? '').slice(0, 4)) || i.year
 			const director = ((d.credits?.crew ?? []) as any[]).filter((p) => p.job === 'Director').map((p) => p.name).join(' | ') || i.director
 			// Tittel + år kan finnes fra før med en annen TMDB-id (sjeldent): da legges «Digital» til der i stedet
@@ -485,8 +488,8 @@ app.post('/api/admin/library/plex', async (c) => {
 				continue
 			}
 			await c.env.DB.prepare(
-				`INSERT INTO library (title, source_title, year, formats, genres, runtime, director, director_sort, added_date, tmdb_id, tmdb_title, poster_path, media_type, match, owner)
-				 VALUES (?, ?, ?, 'Digital', ?, ?, ?, ?, ?, ?, ?, ?, 'movie', ?, ?)`,
+				`INSERT INTO library (title, source_title, year, formats, genres, runtime, director, director_sort, added_date, tmdb_id, tmdb_title, poster_path, media_type, match, owner, original_title)
+				 VALUES (?, ?, ?, 'Digital', ?, ?, ?, COALESCE(?, date('now')), ?, ?, ?, ?, 'movie', ?, ?, ?)`,
 			)
 				.bind(
 					title,
@@ -502,6 +505,7 @@ app.post('/api/admin/library/plex', async (c) => {
 					d.poster_path ?? null,
 					match,
 					owner,
+					String(d.original_title ?? '').trim().slice(0, 200) || null,
 				)
 				.run()
 			peopleSoon(c, tmdbId, 'movie')

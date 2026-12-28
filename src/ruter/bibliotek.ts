@@ -18,6 +18,22 @@ const app = new Hono<{ Bindings: Bindings }>()
 const ADDED_ISO = `CASE WHEN added_date LIKE '____-__-__%' THEN substr(added_date, 1, 10)
 	ELSE substr(added_date, -4) || '-' || printf('%02d', (instr('JanFebMarAprMayJunJulAugSepOctNovDec', substr(added_date, 1, 3)) + 2) / 3) || '-' || printf('%02d', CAST(substr(added_date, 5, 2) AS INTEGER)) END`
 
+const ADDED_KEY = `CASE WHEN added_date IS NULL OR added_date = '' THEN NULL ELSE ${ADDED_ISO} END`
+// ? er et JSON-objekt {"i<id>": "ÅÅÅÅ-MM-DD"} for filmene uten dato, fra addedFill()
+const ADDED_EFF = `COALESCE(${ADDED_KEY}, json_extract(?, '$.i' || id))`
+
+// Datoen filmer uten «Lagt til» sorteres etter: den nyeste datoen blant filmene med lavere id i samme bibliotek
+async function addedFill(db: D1Database, owner: string) {
+	const { results } = await db
+		.prepare(
+			`SELECT id, eff FROM (SELECT id, added_date, MAX(${ADDED_KEY}) OVER (ORDER BY id ROWS UNBOUNDED PRECEDING) AS eff FROM library WHERE owner = ?)
+			 WHERE (added_date IS NULL OR added_date = '') AND eff IS NOT NULL`,
+		)
+		.bind(owner)
+		.all<{ id: number; eff: string }>()
+	return JSON.stringify(Object.fromEntries(results.map((r) => [`i${r.id}`, r.eff])))
+}
+
 // Tittelen som vises (eieren 2026-12-28: A–Å fulgte CLZ-tittelen, mens Bibliotek viser TMDB-tittelen, så «Wings of Desire»
 // sto under D for «Der Himmel über Berlin»). I Box set-filteret er det navnet på box setet som vises, så det sorteres på det.
 const SHOWN = "COALESCE(NULLIF(tmdb_title, ''), title)"
@@ -52,8 +68,10 @@ export const LIB_SORTS: Record<string, string> = {
 	director: `(director_sort IS NULL OR director_sort = ''), director_sort COLLATE NOCASE, year, ${SORT_TITLE}`,
 	// «Lagt til» (CLZ-ideene 2026-12-15): datoene står både som «2024-06-10» og «Jan 24, 2024» (CLZ), så de gjøres om til ÅÅÅÅ-MM-DD
 	// Uten dato (f.eks. hele Odd Haralds bibliotek, 2026-12-24) eller samme dato: rekkefølgen filmene kom inn i (id), så nyest og eldst ikke blir like
-	added_desc: `(added_date IS NULL OR added_date = ''), ${ADDED_ISO} DESC, id DESC`,
-	added_asc: `(added_date IS NULL OR added_date = ''), ${ADDED_ISO} ASC, id ASC`,
+	// Filmer uten dato (2026-12-28) får datoen til den nyeste filmen med lavere id (se addedFill), så en film lagt inn i appen
+	// står over CLZ-filmene fra før; har ingen film dato (Odd Harald), står de sist i rekkefølgen de kom inn. Lik dato: id.
+	added_desc: `COALESCE(${ADDED_EFF}, '') DESC, id DESC`,
+	added_asc: `COALESCE(${ADDED_EFF}, '9999') ASC, id ASC`,
 	runtime_desc: `(runtime IS NULL OR runtime = 0), runtime DESC, ${SORT_TITLE}`,
 	label: `(${FIRST_LABEL} IS NULL), ${FIRST_LABEL} COLLATE NOCASE, ${SORT_TITLE}`,
 	decade: `(year = 0), year ASC, ${SORT_TITLE}`,
@@ -188,6 +206,9 @@ async function libQuery(c: Context<{ Bindings: Bindings }>, folders = false) {
 	if (groupExpr && c.req.query('group_null') === '1') where.push(`(${groupExpr}) IS NULL`)
 	else if (groupExpr && c.req.query('group') !== undefined) (where.push(`CAST(${groupExpr} AS TEXT) = ?`), args.push(String(c.req.query('group'))))
 	const w = where.length ? 'WHERE ' + where.join(' AND ') : ''
+	// «Lagt til»: siste ? i orderBy (søket over legger sin CASE foran, så argumentene står i riktig rekkefølge)
+	const sort = c.req.query('sort') ?? ''
+	if (sort === 'added_desc' || sort === 'added_asc') orderArgs.push(allLibs ? '{}' : await addedFill(c.env.DB, String(args[0])))
 	return { w, args, orderBy, orderArgs, limit, offset }
 }
 
