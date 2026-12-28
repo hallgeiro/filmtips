@@ -113,21 +113,43 @@ async function libQuery(c: Context<{ Bindings: Bindings }>, folders = false) {
 			// Tittel, regissør, eller en person i medvirkende (skuespiller, foto, manus) fra `library_people`. I tillegg søkenøklene:
 			// hvert ord i søket (uten aksenter og tegn) må finnes i tittel/regissør, eller i navnet til én og samme person.
 			await fillSearchKeys(c.env.DB, 200, 500).catch(() => 0) // nye og endrede rader; resten fylles av «Hent medvirkende»
-			const words = [...new Set(q.split(/\s+/).map(searchKey).filter(Boolean))].slice(0, 6)
-			const all = (col: string) => words.map(() => `${col} LIKE ?`).join(' AND ')
+			const raw = [...new Set(q.toLowerCase().split(/\s+/).filter(Boolean))].slice(0, 6)
+			const words = [...new Set(raw.map(searchKey).filter(Boolean))]
+			// Flere ord (2026-12-28: «la elva» traff «El vampiro negro / The Black Vampire», fordi søkenøkkelen er uten mellomrom
+			// og «elva» står i «elvampiro» og «la» i «black»): enten står ordene etter hverandre i nøkkelen («de toth»), eller hvert
+			// ord står først i et ord i tittel, regissør eller originaltittel (eller i navnet til én person). Ett ord: som før, hvor
+			// som helst i nøkkelen, så «koreeda», «detoth» og titler skrevet uten mellomrom fortsatt gir treff.
+			const multi = words.length > 1
+			const keyArgs: string[] = []
+			const keyCond = (keyCol: string, text: string) => {
+				if (!multi) {
+					keyArgs.push(...words.map((w) => `%${w}%`))
+					return words.map(() => `${keyCol} LIKE ?`).join(' AND ')
+				}
+				const ws = `(' ' || lower(replace(replace(replace(replace(${text}, '-', ' '), ':', ' '), '|', ' '), '(', ' ')))`
+				keyArgs.push(`%${words.join('')}%`)
+				const starts = raw.map((r) => {
+					const k = searchKey(r)
+					keyArgs.push(`% ${r}%`, `% ${k || r}%`)
+					return `(${ws} LIKE ? OR ${ws} LIKE ?)`
+				})
+				return `${keyCol} LIKE ? OR (${starts.join(' AND ')})`
+			}
+			const libText = "COALESCE(title, '') || ' ' || COALESCE(tmdb_title, '') || ' ' || COALESCE(director, '') || ' ' || COALESCE(original_title, '')"
+			const libKeyCond = words.length ? keyCond('search_key', libText) : ''
+			const libKeyArgs = keyArgs.splice(0)
+			const pKeyCond = words.length ? keyCond('p.name_key', "COALESCE(p.name, '')") : ''
+			const pKeyArgs = keyArgs.splice(0)
 			// Medvirkende sjekkes i ett EXISTS (navn eller søkenøkkel), så hver film leser sine medvirkende bare én gang.
 			// Lasttesten 2026-12-11: to EXISTS og egen telling ga ca. 500 000 leste D1-rader per søk (gratisplanen: 5 mill. per døgn).
 			where.push(
 				`(title LIKE ? OR tmdb_title LIKE ? OR director LIKE ? OR original_title LIKE ?` +
-					(words.length ? ` OR (${all('search_key')})` : '') +
+					(words.length ? ` OR (${libKeyCond})` : '') +
 					` OR EXISTS (SELECT 1 FROM library_people p WHERE ${LP_MATCH} AND (p.name LIKE ?` +
-					(words.length ? ` OR (${all('p.name_key')})` : '') +
+					(words.length ? ` OR (${pKeyCond})` : '') +
 					')))',
 			)
-			args.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`)
-			for (const w of words) args.push(`%${w}%`)
-			args.push(`%${q}%`)
-			for (const w of words) args.push(`%${w}%`)
+			args.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`, ...libKeyArgs, `%${q}%`, ...pKeyArgs)
 		}
 		// Treff i tittelen først, så regissør, så treff via medvirkende; valgt sortering innenfor hver gruppe (eieren 2026-12-15:
 		// «mulholland» ga Bad Boys og Crimes of the Future, med skuespilleren Declan Mulholland, før Mulholland Drive)
