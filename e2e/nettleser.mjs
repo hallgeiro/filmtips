@@ -64,6 +64,8 @@ if (!process.env.FILMTIP_ADRESSE) {
 	d1('--command', "INSERT INTO library_editions (library_id, format, label, edition) VALUES (6, 'Blu-ray', 'HBO', 'Sesong 1')")
 	// Serie uten registrerte sesonger (punkt 501): «Har alle»
 	d1('--command', "INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Tomserien', 2015, 'Blu-ray', 'Hallgeir', 990011, 'tv')")
+	// Referanselister med nivå under kategorien (punkt 512): Den Norske Filmfestivalen → 1996, og en vanlig referanseliste
+	d1('--command', "INSERT INTO film_lists (username, title, ranked, locked, category) VALUES ('Hallgeir', 'Den Norske Filmfestivalen 1996: Hovedprogram', 0, 1, 'Den Norske Filmfestivalen / 1996'), ('Hallgeir', 'Den Norske Filmfestivalen 1996: Barnefilmfest', 0, 1, 'Den Norske Filmfestivalen / 1996'), ('Hallgeir', 'IMDb 250', 1, 1, 'Nettsteder')")
 	start('npx', ['wrangler', 'dev', `--port=${PORT}`, `--persist-to=${DATA}`, '--var', 'APP_PASSWORD:test-signeringsnokkel', '--var', `ADMIN_PASSWORD:${ADMIN}`, '--var', 'TMDB_API_KEY:test'])
 }
 await vent(async () => (await fetch(`${BASE}/api/login-info`)).ok, 'serveren starter', 90_000)
@@ -400,6 +402,22 @@ await steg('film uten TMDB kan legges i en liste og åpnes med omslaget (punkt 5
 	assert.ok(t.includes('Harry Webb') && t.includes('finnes ikke på TMDB'), t)
 	await bilde('film-uten-tmdb')
 	await trykk('#modal-close')
+	ingenProblemer()
+})
+
+await steg('Referanselister: kategori med nivå (år) og forsidebilde, korte navn under året (punkt 512)', async () => {
+	await trykk('[data-tab="lists"]')
+	if (await ev(synlig('#list-back'))) await trykk('#list-back')
+	await til(synlig('[data-lists-section="ref"]'), 'knappen Referanselister')
+	await trykk('[data-lists-section="ref"]')
+	await til(synlig('[data-ref-cat="Den Norske Filmfestivalen / 1996"] summary img'), 'året med forsiden')
+	await til(`!!document.querySelector('[data-ref-cat="Den Norske Filmfestivalen / 1996"]')`, 'året under festivalen')
+	const r = await ev(`(() => { const top = document.querySelector('[data-ref-cat="Den Norske Filmfestivalen"]'); const aar = top.querySelector('[data-ref-cat="Den Norske Filmfestivalen / 1996"]'); const img = aar.querySelector('summary img'); return { topp: top.querySelector('summary').textContent, aar: aar.querySelector('summary').textContent, kort: aar.textContent.includes('Hovedprogram') && !aar.textContent.includes('Den Norske Filmfestivalen 1996:'), bilde: img && img.getAttribute('src'), nettsteder: !!document.querySelector('[data-ref-cat="Nettsteder"]') } })()`)
+	assert.ok(r.topp.includes('(2)') && r.aar.includes('1996') && r.kort && r.nettsteder, JSON.stringify(r))
+	assert.equal(await ev(`fetch('${r.bilde}').then((x) => x.status)`), 200, 'forsidebildet finnes')
+	await ev(`document.querySelector('[data-ref-cat="Den Norske Filmfestivalen"]').scrollIntoView()`)
+	await bilde('referanser-festival')
+	await trykk('[data-lists-section="lists"]')
 	ingenProblemer()
 })
 
