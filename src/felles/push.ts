@@ -100,7 +100,7 @@ export async function pushNyeVarsler(env: Bindings, etterId: number): Promise<nu
 		const innhold: PushInnhold =
 			r.n === 1
 				? { title: r.title, body: r.detail || 'Nytt varsel i Filmtip', url: '/?vis=varsler', tag: 'varsler' }
-				: { title: `${r.n} nye varsler`, body: 'Nye utgaver og filmer fra dem du følger', url: '/?vis=varsler', tag: 'varsler' }
+				: { title: `${r.n} nye varsler`, body: 'Nye utgaver, filmer fra dem du følger og nye sesonger', url: '/?vis=varsler', tag: 'varsler' }
 		sendt += (await pushTil(env, [r.username], 'notice', innhold)).sendt
 	}
 	return sendt
