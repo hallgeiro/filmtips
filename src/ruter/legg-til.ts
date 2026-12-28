@@ -9,6 +9,7 @@ import type { Hit } from '../felles/tmdb'
 import { removeEditionFormat } from './utgaver'
 import { SHOP_UA } from '../felles/butikk'
 import { finnStrekkode } from '../felles/labelkatalog'
+import { fellesLabel, kjentLabel } from '../felles/labelnavn'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -61,20 +62,21 @@ async function knownBarcode(c: Ctx, codes: string[]): Promise<Known | null> {
 // Svaret fra én oppslagstjeneste: fant navnet, kjenner ikke koden, dagskvoten er brukt opp, eller feil/nede
 export type Kildestatus = 'funnet' | 'ukjent' | 'kvote' | 'feil'
 type Kilde = 'biblioteksentralen' | 'rarewaves' | 'upcitemdb' | 'openproductsfacts'
-type Produkt = { title: string | null; source: string | null; format: string | null; director: string | null; titles: string[]; status: Record<Kilde, Kildestatus> }
+type Produkt = { title: string | null; source: string | null; format: string | null; director: string | null; label?: string | null; utgave?: Skannutgave | null; titles: string[]; status: Record<Kilde, Kildestatus> }
 
 // Biblioteksentralen (punkt 465, 2026-12-28): søket på bibliotekenes.no finner norske film- og musikkutgaver på
 // strekkoden (det bibliotekene kjøper, f.eks. Norske Filmklassikere), med tittel, originaltittel, regi, utgivelsesår
 // og format. Ingen åpen API; søkesiden har dataene som JSON i siden. robots.txt tillater alt og har
 // «Content-Signal: search=yes, ai-train=no». Vi gjør ett søk per skanning, hurtigbufret, og lagrer bare tittelen
 // og koden på filmen eieren velger. Britiske og amerikanske utgaver finnes sjelden der.
-export function lesBiblioteksentralen(html: string, code: string): { title: string; original_title: string | null; director: string | null; year: number | null; format: string | null } | null {
+// Serien varen er utgitt i (f.eks. «Norske filmklassikere (Film)», punkt 470) blir labelen når den er en kjent label.
+export function lesBiblioteksentralen(html: string, code: string): { title: string; original_title: string | null; director: string | null; year: number | null; format: string | null; label: string | null; catalog: string | null; released: string | null } | null {
 	const s = html.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
 	const i = s.search(new RegExp(`"(?:sku|gtin13)":\\[0,"${code}"\\]`))
 	if (i < 0) return null
 	const start = s.lastIndexOf('"type":[0,"regular_product"]', i)
 	const slutt = s.indexOf('"type":[0,"regular_product"]', i)
-	const blokk = s.slice(Math.max(0, start), slutt > 0 ? slutt : i + 6000)
+	const blokk = s.slice(Math.max(0, start), slutt > 0 ? slutt : i + 20000)
 	const felt = (k: string) => new RegExp(`"${k}":\\[0,"([^"]*)"\\]`).exec(blokk)?.[1]?.trim() || null
 	if (felt('material_type') && felt('material_type') !== 'movie') return null
 	const title = felt('title')
@@ -88,8 +90,24 @@ export function lesBiblioteksentralen(html: string, code: string): { title: stri
 		director: regi,
 		year: år > 1880 ? år : null,
 		format: /uhd|4k/.test(fmt) ? '4K UHD' : /blu/.test(fmt) ? 'Blu-ray' : /dvd/.test(fmt) ? 'DVD' : null,
+		...serie(blokk),
+		released: /^\d{4}-\d{2}-\d{2}$/.test(felt('publication_date') ?? '') ? felt('publication_date') : null,
 	}
 }
+
+// Seriene står som samlinger med «collection_category» og tittel; den første som er en kjent label gjelder
+// Nummeret i serien («NFK0061», punkt 470) blir katalognummeret på utgaven. Omtale og omslag fra Biblioteksentralen
+// lagres ikke: filmdataene er Bibbi-data for bibliotek med abonnement, og siden sier ingenting om bruk av omslagene.
+function serie(blokk: string): { label: string | null; catalog: string | null } {
+	for (const m of blokk.matchAll(/"collection_category":\[0,"[^"]*"\].{0,400}?"title":\[0,"([^"]+)"\](?:,"number_in_series":\[0,"([^"]{1,30})"\])?/g)) {
+		const l = kjentLabel(m[1].replace(/\s*\((?:film|musikk|spill)\)\s*$/i, ''))
+		if (l) return { label: l, catalog: m[2]?.trim() || null }
+	}
+	return { label: null, catalog: null }
+}
+
+/** Utgaven skanningen fant (punkt 470): legges inn sammen med filmen når den ikke finnes fra før. */
+export type Skannutgave = { label: string; format: string | null; catalog: string | null; released: string | null }
 
 // Rarewaves (punkt 466, 2026-12-28): stor britisk nettbutikk (Shopify) med utgavene fra Arrow, Radiance, BFI, Criterion
 // og mange andre. Søkeforslagene (`/search/suggest.json`) finner varen på strekkoden, og varens adresse begynner med
@@ -142,7 +160,7 @@ async function productTitle(env: Bindings, code: string): Promise<Produkt> {
 		const res = await fetch(`https://www.bibliotekenes.no/sok?q=${code}`, { headers: { accept: 'text/html', 'user-agent': SHOP_UA }, cf })
 		if (res.ok) {
 			const b = lesBiblioteksentralen(await res.text(), code)
-			if (b) return { title: b.title, source: 'Biblioteksentralen', format: b.format, director: b.director, titles: tittelvarianter(b.original_title, b.title), status: { ...status, biblioteksentralen: 'funnet' } }
+			if (b) return { title: b.title, source: 'Biblioteksentralen', format: b.format, director: b.director, label: b.label, utgave: b.label ? { label: b.label, format: b.format, catalog: b.catalog, released: b.released } : null, titles: tittelvarianter(b.original_title, b.title), status: { ...status, biblioteksentralen: 'funnet' } }
 			status.biblioteksentralen = 'ukjent'
 		} else if (res.status === 404) status.biblioteksentralen = 'ukjent'
 		else if (res.status === 429) status.biblioteksentralen = 'kvote'
@@ -276,6 +294,8 @@ app.get('/api/admin/barcode/:code', async (c) => {
 		clean_title: p.titles[0] ?? (p.title ? cleanProductTitle(p.title) : null),
 		format_guess: p.format,
 		director: p.director,
+		label: p.label ?? null,
+		utgave: p.utgave ?? null,
 		results,
 		note,
 	})
@@ -320,12 +340,35 @@ app.post('/api/admin/library/remove', async (c) => {
 app.post('/api/admin/library/add', async (c) => {
 	const owner = await myLib(c)
 	if (!owner) return c.json({ error: 'Logg inn med navn og PIN for å endre biblioteket ditt' }, 403)
-	const b = await c.req.json<{ tmdb_id?: number; media_type?: string; formats?: string[]; barcode?: string }>().catch(() => null)
-	const r = await addToLibrary(c, owner, Number(b?.tmdb_id), b?.media_type === 'tv' ? 'tv' : 'movie', b?.formats ?? [], String(b?.barcode ?? ''))
+	const b = await c.req.json<{ tmdb_id?: number; media_type?: string; formats?: string[]; barcode?: string; label?: string; utgave?: any }>().catch(() => null)
+	// label: fra strekkodeoppslaget (labelkatalogen eller serien hos Biblioteksentralen, punkt 470)
+	const label = typeof b?.label === 'string' ? (kjentLabel(b.label.slice(0, 100)) ?? fellesLabel(b.label.slice(0, 100))) : null
+	const r = await addToLibrary(c, owner, Number(b?.tmdb_id), b?.media_type === 'tv' ? 'tv' : 'movie', b?.formats ?? [], String(b?.barcode ?? ''), undefined, label, rensUtgave(b?.utgave))
 	if ('error' in r) return c.json({ error: r.error }, r.status)
 	const { id, ...out } = r
 	return c.json({ ok: true, ...out, library_id: id }) // library_id: til box set-velgeren (punkt 433)
 })
+
+// Utgaven fra skanningen slik nettleseren sender den tilbake: bare kjente felt, korte og i riktig form
+function rensUtgave(u: any): Skannutgave | null {
+	if (!u || typeof u !== 'object' || typeof u.label !== 'string') return null
+	const label = kjentLabel(u.label.slice(0, 100)) ?? fellesLabel(u.label.slice(0, 100))
+	if (!label) return null
+	const tekst = (v: unknown, n: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null)
+	const released = tekst(u.released, 10)
+	return { label, format: FORMATS.includes(u.format) ? u.format : null, catalog: tekst(u.catalog, 30), released: released && /^\d{4}(-\d{2}(-\d{2})?)?$/.test(released) ? released : null }
+}
+
+// Legger utgaven fra skanningen på filmen hvis filmen ikke har en utgave med samme strekkode (punkt 470)
+async function leggInnSkannutgave(c: Ctx, libraryId: number, code: string | null, u: Skannutgave | null | undefined, formats: string[]) {
+	if (!u || !code) return
+	const finnes = await c.env.DB.prepare(`SELECT 1 FROM library_editions WHERE library_id = ? AND barcode = ? LIMIT 1`).bind(libraryId, code).first()
+	if (finnes) return
+	const format = u.format && formats.includes(u.format) ? u.format : formats[0]
+	await c.env.DB.prepare(`INSERT INTO library_editions (library_id, format, label, barcode, catalog, released, added_date) VALUES (?, ?, ?, ?, ?, ?, date('now'))`)
+		.bind(libraryId, format, u.label, code, u.catalog, u.released)
+		.run()
+}
 
 export type AddResult = { id: number; title: string; year: number; formats: string; existed: boolean } | { error: string; status: 400 | 404 }
 
@@ -339,6 +382,8 @@ export async function addToLibrary(
 	fmts: string[],
 	barcodeIn = '',
 	fallback?: { title: string; year: number; poster_path: string | null },
+	label: string | null = null,
+	utgave: Skannutgave | null = null,
 ): Promise<AddResult> {
 	const formats = [...new Set(fmts.filter((f) => FORMATS.includes(f)))]
 	const barcode = barcodeIn.replace(/\D/g, '')
@@ -373,21 +418,23 @@ export async function addToLibrary(
 	if (row) {
 		const merged = [...new Set([...row.formats.split('|'), ...formats])].filter(Boolean).sort().join('|')
 		await c.env.DB.prepare(
-			`UPDATE library SET formats = ?, barcode = COALESCE(?, barcode), tmdb_id = ?, tmdb_title = ?, poster_path = COALESCE(?, poster_path), media_type = ?, director = COALESCE(NULLIF(director, ''), ?), director_sort = COALESCE(NULLIF(director_sort, ''), ?), match = 'exact', original_title = COALESCE(NULLIF(original_title, ''), ?) WHERE id = ?`,
+			`UPDATE library SET formats = ?, barcode = COALESCE(?, barcode), tmdb_id = ?, tmdb_title = ?, poster_path = COALESCE(?, poster_path), media_type = ?, director = COALESCE(NULLIF(director, ''), ?), director_sort = COALESCE(NULLIF(director_sort, ''), ?), match = 'exact', original_title = COALESCE(NULLIF(original_title, ''), ?), distributor = COALESCE(NULLIF(distributor, ''), ?) WHERE id = ?`,
 		)
-			.bind(merged, code, tmdbId, title, m.poster_path ?? null, mt, director, directorSortKey(director), orig, row.id)
+			.bind(merged, code, tmdbId, title, m.poster_path ?? null, mt, director, directorSortKey(director), orig, label, row.id)
 			.run()
+		await leggInnSkannutgave(c, row.id, code, utgave, formats)
 		peopleSoon(c, tmdbId, mt)
 		return { id: row.id, title, year, formats: merged, existed: true }
 	}
 	const merged = formats.sort().join('|')
 	const ins = await c.env.DB.prepare(
 		// Dagens dato som «Lagt til» (2026-12-28: nye filmer manglet dato og havnet nederst i «Lagt til (nyest)»)
-		`INSERT INTO library (title, year, formats, genres, runtime, director, director_sort, tmdb_id, tmdb_title, poster_path, barcode, media_type, match, owner, added_date, original_title)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'exact', ?, date('now'), ?)`,
+		`INSERT INTO library (title, year, formats, genres, runtime, director, director_sort, tmdb_id, tmdb_title, poster_path, barcode, media_type, match, owner, added_date, original_title, distributor)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'exact', ?, date('now'), ?, ?)`,
 	)
-		.bind(title, year, merged, (m.genres ?? []).map((g: any) => g.name).join(' | ') || null, runtime, director, directorSortKey(director), tmdbId, title, m.poster_path ?? null, code, mt, owner, orig)
+		.bind(title, year, merged, (m.genres ?? []).map((g: any) => g.name).join(' | ') || null, runtime, director, directorSortKey(director), tmdbId, title, m.poster_path ?? null, code, mt, owner, orig, label)
 		.run()
+	await leggInnSkannutgave(c, Number(ins.meta.last_row_id), code, utgave, formats)
 	await applyGenreEdits(c) // rettede sjangre (punkt 246)
 	peopleSoon(c, tmdbId, mt)
 	return { id: Number(ins.meta.last_row_id), title, year, formats: merged, existed: false }
