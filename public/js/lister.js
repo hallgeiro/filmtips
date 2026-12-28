@@ -144,7 +144,24 @@ $('#lists-list').addEventListener(
 	true,
 );
 
-// Referanselister: låste lister for alle, gruppert etter kategori (punkt 279)
+// Bilde for et nivå under en kategori i Referanselister (punkt 512), f.eks. forsiden av festivalkatalogen for et år.
+// Nøkkelen er hele kategorien slik den står på listene («Kategori / nivå»).
+const REF_BILDER = { 'Den Norske Filmfestivalen / 1996': '/bilder/referanser/den-norske-filmfestivalen-1996.jpg' };
+// «Den Norske Filmfestivalen / 1996» → kategori «Den Norske Filmfestivalen», nivå «1996» (punkt 512). Uten « / » er det ingen nivåer.
+const refDel = (k) => {
+	const i = k.indexOf(' / ');
+	return i < 0 ? [k, ''] : [k.slice(0, i).trim(), k.slice(i + 3).trim()];
+};
+// Under et nivå er «Den Norske Filmfestivalen 1996: » overflødig foran navnet på listen
+const refKortTittel = (title, top, sub) => {
+	const m = title.match(/^(.*?):\s+(.+)$/);
+	return m && m[1].toLowerCase() === `${top} ${sub}`.toLowerCase() ? m[2] : title;
+};
+function refDetails(key, label, count, open, inner, extra = '') {
+	return `<details data-ref-cat="${esc(key)}" ${open ? 'open' : ''}><summary class="mb-2 flex cursor-pointer list-none select-none items-center gap-1 text-sm font-semibold text-slate-300">${ik(open ? 'chevron-down' : 'chevron-right')} ${extra}${esc(label)} <span class="font-normal text-slate-500">(${count})</span></summary>${inner}</details>`;
+}
+
+// Referanselister: låste lister for alle, gruppert etter kategori (punkt 279), med nivåer under en kategori (punkt 512)
 function renderRefLists() {
 	const q = listsUi.q.toLowerCase();
 	let items = listsUi.items.filter((it) => it.groups.includes('ref'));
@@ -152,16 +169,31 @@ function renderRefLists() {
 	if (q) items = items.filter((it) => textMatch(it.search, q));
 	items = sortListItems(items);
 	$('#lists-status').textContent = items.length ? '' : total ? 'Ingen referanselister passer søket.' : 'Ingen referanselister ennå. Åpne en liste under «Mine lister», trykk «Rediger» og kryss av for «Lås som referanseliste».';
-	const cats = [...new Set(items.map((it) => it.category))].sort((a, b) => catRank(a) - catRank(b) || a.localeCompare(b, 'nb'));
+	const cats = [...new Set(items.map((it) => refDel(it.category)[0]))].sort((a, b) => catRank(a) - catRank(b) || a.localeCompare(b, 'nb'));
 	const rows = lib.view === 'list';
+	const grid = (these) => `<div class="${rows ? 'flex flex-col rounded-xl overflow-hidden border border-slate-700' : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3'}">${these.map(rows ? listRowHtml : listCard).join('')}</div>`;
+	// Hver kategori og hvert nivå kan foldes sammen (punkt 285); sammenfoldede huskes i nettleseren. Under søk vises alle treff åpne.
+	const isOpen = (k) => q || !refClosed().includes(k);
 	$('#lists-list').className = 'space-y-4';
 	$('#lists-list').innerHTML = cats
 		.map((k) => {
-			const these = items.filter((it) => it.category === k);
-			// Hver kategori kan foldes sammen (punkt 285); sammenfoldede huskes i nettleseren. Under søk vises alle treff åpne.
-			const open = q || !refClosed().includes(k);
-			return `<details data-ref-cat="${esc(k)}" ${open ? 'open' : ''}><summary class="mb-2 flex cursor-pointer list-none select-none items-center gap-1 text-sm font-semibold text-slate-300">${ik(open ? 'chevron-down' : 'chevron-right')} ${esc(k)} <span class="font-normal text-slate-500">(${these.length})</span></summary>
-				<div class="${rows ? 'flex flex-col rounded-xl overflow-hidden border border-slate-700' : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3'}">${these.map(rows ? listRowHtml : listCard).join('')}</div></details>`;
+			const these = items.filter((it) => refDel(it.category)[0] === k);
+			const flat = these.filter((it) => !refDel(it.category)[1]);
+			// Nivåer (f.eks. årstall) med de nyeste først
+			const subs = [...new Set(these.map((it) => refDel(it.category)[1]).filter(Boolean))].sort((a, b) => b.localeCompare(a, 'nb', { numeric: true }));
+			const nivaer = subs
+				.map((sub) => {
+					const key = `${k} / ${sub}`;
+					const del = these.filter((it) => refDel(it.category)[1] === sub).map((it) => ({ ...it, title: refKortTittel(it.title, k, sub) }));
+					const bilde = REF_BILDER[key];
+					const forside = bilde
+						? `<img src="${bilde}" alt="Forsiden for ${esc(key)}" loading="lazy" class="h-20 w-14 shrink-0 rounded object-cover ring-1 ring-slate-600" />`
+						: '';
+					return `<div class="ml-3 border-l border-slate-700 pl-3">${refDetails(key, sub, del.length, isOpen(key), grid(del), forside ? `${forside} ` : '')}</div>`;
+				})
+				.join('');
+			const inner = `<div class="space-y-3">${nivaer}${flat.length ? grid(flat) : ''}</div>`;
+			return refDetails(k, k, these.length, isOpen(k), inner);
 		})
 		.join('');
 }
