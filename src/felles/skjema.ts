@@ -300,7 +300,7 @@ const ENDRING_11 = [
 	)`,
 ]
 
-// Endring 12 (punkt 499, eieren 2026-12-28: «Ja, ny D1-endring» på kortet «Skal filmer som ikke finnes på TMDB kunne stå i
+// Endring 12 (punkt 501, eieren 2026-12-28: «Ja, ny D1-endring» på kortet «Skal filmer som ikke finnes på TMDB kunne stå i
 // lister?»). To nye kolonner i film_list_items: genres og director for filmer uten TMDB (tmdb_id under 0). Filmer fra TMDB
 // har NULL og henter sjanger og regissør som før. Rører ingen andre data.
 const ENDRING_12 = ['ALTER TABLE film_list_items ADD COLUMN genres TEXT', 'ALTER TABLE film_list_items ADD COLUMN director TEXT']

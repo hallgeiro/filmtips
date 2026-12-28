@@ -2,6 +2,10 @@
 
 Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
+**TV-seriene i årslisten (punkt 500, 2026-12-28, samme tråd):** eieren lette etter Messiah under 2001; seriene sto i en egen del nederst. Nå står de i årslisten med filmene, og knappene Filmer / TV-serier filtrerer. Ingen D1-endring.
+
+**Film/TV-valget i Søk gjelder personsiden (punkt 499, 2026-12-28, samme tråd):** med bare TV-serier valgt i Søk viser personsiden bare seriene (og omvendt), med en lenke for å vise alt. Ingen D1-endring.
+
 **Serier fra bibliotekene på personsiden (punkt 498, 2026-12-28, samme tråd):** «Messiah» kom ikke opp under Ken Stott etter punkt 495. Seriene i bibliotekene sjekkes nå mot seriens egne medvirkende (person-id eller navn). Ikke testet mot ekte TMDB; eieren sjekker Ken Stott. Er Messiah fortsatt borte, mangler Ken Stott trolig helt i TMDBs rolleliste for serien.
 
 **Alle på «Sett»-linjen (punkt 496, 2026-12-28, samme tråd):** alle som har registrert sette filmer, står på linjen, også med 0. Eieren så telleren på Mitchum etter omlasting (18.07). Ingen D1-endring.
@@ -17,7 +21,7 @@ Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) ka
 
 **«Lagt til» og sortering (punkt 484–485, 2026-12-28, strekkodetråden):** en ny strekkode på en film man har fra før gir en utgaverad med dagens dato, og «Lagt til» sorterer på det nyeste av filmens og utgavenes dato. Sorteringen i Bibliotek huskes på enheten. «De grønne slagtere» (4211) kommer øverst når eieren skanner og legger den til én gang til.
 
-**Filmer uten TMDB i lister (punkt 499, D1-endring 12, to nye kolonner i film_list_items):** skjema under søkefeltet i en liste, «＋ Uten TMDB» for biblioteksfilmer uten treff, eget enkelt filmvindu. Etter sammenslåing: legg de 10 Aurum-filmene som mangler, inn i liste 16 på bokens plasser.
+**Filmer uten TMDB i lister (punkt 501, D1-endring 12, to nye kolonner i film_list_items):** skjema under søkefeltet i en liste, «＋ Uten TMDB» for biblioteksfilmer uten treff, eget enkelt filmvindu. Etter sammenslåing: legg de 10 Aurum-filmene som mangler, inn i liste 16 på bokens plasser.
 
 **Omslagene i 40-tallsstil (punkt 497):** papir, solstråler, skrå tittel med 3D-skygge, skriften Oswald i `public/vendor/fonter/`. Eieren: «ja, bedre». Neste i samme tråd: filmer uten TMDB i lister (eieren valgte «Ja, ny D1-endring»), venter på ledig plass i køen.
 

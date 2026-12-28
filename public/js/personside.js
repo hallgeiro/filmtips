@@ -2,17 +2,18 @@
 // Del av appen (punkt 210): vanlige skriptfiler som lastes i rekkefølge fra index.html og deler globale navn.
 
 /* ---------- Regissørside: filmene til én regissør, etter år ---------- */
-const dirState = { data: null, sort: 'desc', back: null, role: 'director', only: '', seenBy: '' }; // seenBy: vis bare filmene én bruker har sett (punkt 492) // only: én rolle valgt på siden for alle roller
+const dirState = { data: null, sort: 'desc', back: null, role: 'director', only: '', seenBy: '', kinds: null }; // kinds: ['movie'] eller ['tv'] når valget i Søk er bare én av dem (punkt 499) // seenBy: vis bare filmene én bruker har sett (punkt 492) // only: én rolle valgt på siden for alle roller
 
 function renderDirector() {
-	const { person, films } = dirState.data;
+	const { person } = dirState.data;
+	// Valget Filmer/TV-serier i Søk gjelder personsiden som ble åpnet derfra (punkt 499)
+	const { films, tv: tvAll } = dirKinds();
 	// Alle bidrag, men bare ett (f.eks. en ren skuespiller): vis som den rollen, uten knappene for bidrag
-	const present = ROLE_ORDER.filter((r) => [...films, ...(dirState.data.tv || [])].some((f) => (f.roles || []).includes(r)));
+	const present = ROLE_ORDER.filter((r) => [...films, ...tvAll].some((f) => (f.roles || []).includes(r)));
 	const isAll = dirState.role === 'all' && present.length > 1;
 	const label = dirState.role === 'all' && present.length === 1 ? present[0] : dirState.role;
 	const byRole = isAll && dirState.only ? films.filter((f) => (f.roles || []).includes(dirState.only)) : films;
 	// TV-serier (punkt 495) i egen del, med samme rollevalg
-	const tvAll = dirState.data.tv || [];
 	const tvByRole = isAll && dirState.only ? tvAll.filter((f) => (f.roles || []).includes(dirState.only)) : tvAll;
 	// Sett (punkt 492): antall av filmene og seriene i valgt rolle hver bruker har sett; trykk viser bare de sette
 	const seenCount = {};
@@ -27,9 +28,10 @@ function renderDirector() {
 				.map((u) => `<button data-dir-seen="${esc(u)}" ${seenCount[u] ? '' : 'disabled '}title="${!seenCount[u] ? `${esc(u)} har ikke sett noen av disse` : dirState.seenBy === u ? 'Vis alle filmene' : `Vis bare filmene ${esc(u)} har sett`}" class="rounded-full px-2.5 py-0.5 ${dirState.seenBy === u ? 'bg-amber-400 text-slate-900' : seenCount[u] ? 'bg-slate-800 text-slate-300 hover:text-white' : 'bg-slate-800 text-slate-500 opacity-60'}">${esc(ownerIni(u))} ${seenCount[u]}</button>`)
 				.join('')}</div>`
 		: '';
-	const rows = dirState.sort === 'asc' ? [...shown].reverse() : shown;
-	const tvShown = dirState.seenBy ? tvByRole.filter((f) => (f.seen_by || []).includes(dirState.seenBy)) : tvByRole;
-	const tvRows = dirState.sort === 'asc' ? [...tvShown].reverse() : tvShown;
+	const tvShown0 = dirState.seenBy ? tvByRole.filter((f) => (f.seen_by || []).includes(dirState.seenBy)) : tvByRole;
+	// Filmer og TV-serier i samme årsliste (punkt 500), så «Messiah» står under 2001; seriene merkes «TV-serie»
+	const merged = [...shown, ...tvShown0].sort((a, b) => (b.year ?? '').localeCompare(a.year ?? '') || byTitle(a.title, b.title));
+	const rows = dirState.sort === 'asc' ? [...merged].reverse() : merged;
 	const inLib = films.filter((f) => f.library_formats).length;
 	// Per bibliotek (punkt 165): antall og én «Vis i …»-knapp per eier; ditt eget først.
 	// Knappene følger bidraget som er valgt på siden (punkt 172): «Regi» for en ren skuespiller gir ingen knapp.
@@ -42,10 +44,22 @@ function renderDirector() {
 	const onlyBtn = (r, label, n) => `<button data-dir-only="${r}" class="rounded-full px-3 py-1 text-xs ${dirState.only === r ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300'}">${label} (${n})</button>`;
 	const roleChips = isAll
 		? `<div class="mt-3 flex flex-wrap gap-2">${onlyBtn('', 'Alle', films.length + tvAll.length)}${ROLE_ORDER.map((r) => {
-				const n = [...films, ...(dirState.data.tv || [])].filter((f) => (f.roles || []).includes(r)).length;
+				const n = [...films, ...tvAll].filter((f) => (f.roles || []).includes(r)).length;
 				return n ? onlyBtn(r, `${ROLE_ICON[r]} ${ROLE_SHORT[r]}`, n) : '';
 			}).join('')}</div>`
 		: '';
+	// Filmer / TV-serier (punkt 500): egne valg når personen har begge, så seriene ikke blir borte nederst under filmene.
+	// Valget i Søk (bare Filmer eller bare TV-serier) er valgt fra start (punkt 499).
+	const rawF = dirState.data.films || [];
+	const rawT = dirState.data.tv || [];
+	const kindBtn = (k, label) => {
+		const on = (dirState.kinds?.[0] ?? '') === k;
+		return `<button data-dir-kind="${k}" class="rounded-full px-3 py-1 text-xs ${on ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300'}">${label}</button>`;
+	};
+	const kindChips =
+		rawF.length && rawT.length
+			? `<div class="mt-3 flex flex-wrap gap-2">${kindBtn('', 'Filmer og TV-serier')}${kindBtn('movie', `${ik('film')} Filmer (${rawF.length})`)}${kindBtn('tv', `${ik('tv')} TV-serier (${rawT.length})`)}</div>`
+			: '';
 	let lastYear = null;
 	const grid = lib.view !== 'list'; // samme valg (▦/☰) som Søk, Bibliotek og lister
 	// Kortene for filmene og TV-seriene (punkt 495), med årsoverskrifter i listevisning
@@ -88,6 +102,7 @@ function renderDirector() {
 							formats: f.library_formats,
 							runtime: f.runtime,
 							notes:
+								(f.media_type === 'tv' ? `<div class="text-xs text-amber-300">${ik('tv')} TV-serie</div>` : '') +
 								(dirState.role === 'all' ? `<div>${roleBadges(f)}</div>` : '') +
 								(f.as ? `<div class="text-xs text-slate-400">${dirState.role === 'actor' ? 'som ' : ''}${esc(f.as)}</div>` : '') +
 								(f.original_title && f.original_title !== f.title ? `<div class="text-xs text-slate-500">${esc(f.original_title)}</div>` : ''),
@@ -102,11 +117,12 @@ function renderDirector() {
 			<div class="h-20 w-20 shrink-0 overflow-hidden rounded-full bg-slate-700">${person.profile_path ? `<img src="${IMG}w185${esc(person.profile_path)}" alt="" class="h-full w-full object-cover" />` : ''}</div>
 			<div class="min-w-0">
 				<h2 class="text-xl font-bold leading-tight">${esc(person.name)}</h2>
-				<div class="text-sm text-slate-400">${(ROLE_LABEL[label] || 'regissør').replace(/^./, (ch) => ch.toUpperCase())} · ${films.length} ${films.length === 1 ? 'film' : 'filmer'}${tvAll.length ? ` · ${tvAll.length} TV-${tvAll.length === 1 ? 'serie' : 'serier'}` : ''}${inLib ? ` · ${ownerCounts(Object.fromEntries(libOwnersHere.map((o) => [o, libBy[o].length])))}` : ''}</div>
+				<div class="text-sm text-slate-400">${(ROLE_LABEL[label] || 'regissør').replace(/^./, (ch) => ch.toUpperCase())} · ${[dirState.kinds?.includes('movie') !== false ? `${films.length} ${films.length === 1 ? 'film' : 'filmer'}` : '', tvAll.length ? `${tvAll.length} TV-${tvAll.length === 1 ? 'serie' : 'serier'}` : ''].filter(Boolean).join(' · ')}${inLib ? ` · ${ownerCounts(Object.fromEntries(libOwnersHere.map((o) => [o, libBy[o].length])))}` : ''}</div>
 				${person.born ? `<div class="text-xs text-slate-500">Født ${esc(person.born)}${person.place ? `, ${esc(person.place)}` : ''}</div>` : ''}
 				<div id="dir-follow"></div>
 			</div>
 		</div>
+		${kindChips}
 		${roleChips}
 		${seenRow}
 		<div id="dir-stream">${dirStreamHtml()}</div>
@@ -128,8 +144,7 @@ function renderDirector() {
 		<div class="${grid ? 'mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3' : 'mt-3 overflow-hidden rounded-xl border border-slate-700'}">
 			${cards(rows)}
 		</div>
-		${tvRows.length ? `<h3 class="mt-6 text-base font-semibold">${ik('tv')} TV-serier (${tvRows.length})</h3>
-		<div class="${grid ? 'mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3' : 'mt-3 overflow-hidden rounded-xl border border-slate-700'}">${cards(tvRows)}</div>` : ''}`;
+`;
 	loadFollowButton(); // «Følg» (punkt 421, varsler.js)
 }
 
@@ -178,7 +193,7 @@ async function loadDirStream() {
 // Rollen «Vis i biblioteket» gjelder, og personens filmer i den rollen (samme regel for knappene og filteret).
 // Alle bidrag: rollen som er valgt på siden, eller den ene rollen personen har.
 function dirLibFilms() {
-	const all = dirState.data.films;
+	const all = dirKinds().films;
 	const present = ROLE_ORDER.filter((r) => all.some((f) => (f.roles || []).includes(r)));
 	const role = dirState.role !== 'all' ? dirState.role : dirState.only || (present.length === 1 ? present[0] : 'all');
 	const films = all.filter((f) => role === 'all' || !f.roles || f.roles.includes(role));
@@ -193,7 +208,13 @@ function returnToDirector() {
 }
 
 // film: { id, media_type } for filmen navnet ble trykket fra; da finner serveren regissøren i filmens medvirkende
-async function openDirector(name, personId, back, film, role = 'director', hint = '') {
+// Filmene og seriene som vises, etter valget i Søk (punkt 499)
+function dirKinds() {
+	const k = dirState.kinds;
+	return { films: !k || k.includes('movie') ? dirState.data.films || [] : [], tv: !k || k.includes('tv') ? dirState.data.tv || [] : [] };
+}
+
+async function openDirector(name, personId, back, film, role = 'director', hint = '', kinds = null) {
 	filmFromDirector = false;
 	currentModalMovie = null;
 	$('#modal').classList.remove('hidden');
@@ -209,6 +230,7 @@ async function openDirector(name, personId, back, film, role = 'director', hint 
 		dirState.sort = 'desc';
 		dirState.only = '';
 		dirState.seenBy = '';
+		dirState.kinds = kinds?.length === 1 ? [...kinds] : null;
 		renderDirector();
 		loadDirStream();
 	} catch (err) {
@@ -236,7 +258,7 @@ document.addEventListener(
 		// Navn i filmvinduet og lister åpner alle bidrag; rollen navnet stod med, hjelper serveren å finne personen.
 		// Personkortene i søket har person-id og egen rolle (eller «alle bidrag»).
 		const role = el.dataset.personId ? el.dataset.role || 'director' : 'all';
-		openDirector(el.dataset.director, el.dataset.personId || '', inModal ? currentModalMovie : null, film, role, el.dataset.role || 'director');
+		openDirector(el.dataset.director, el.dataset.personId || '', inModal ? currentModalMovie : null, film, role, el.dataset.role || 'director', el.closest('#search-people') ? searchKinds : null);
 	},
 	true,
 );
@@ -254,6 +276,12 @@ $('#modal-body').addEventListener('click', (e) => {
 	}
 	if (e.target.closest('[data-dir-view]')) {
 		toggleView(); // lagrer valget og oppdaterer knappene i de andre fanene
+		return renderDirector();
+	}
+	const kind = e.target.closest('[data-dir-kind]');
+	if (kind) {
+		dirState.kinds = kind.dataset.dirKind ? [kind.dataset.dirKind] : null;
+		dirState.only = '';
 		return renderDirector();
 	}
 	const seenBtn = e.target.closest('[data-dir-seen]');

@@ -151,7 +151,7 @@ app.get('/api/lists/:id', async (c) => {
 	)
 		.bind(id)
 		.all<Record<string, unknown>>()
-	// Filmer uten TMDB (punkt 499, tmdb_id under 0) har sjanger og regissør i selve listeraden
+	// Filmer uten TMDB (punkt 501, tmdb_id under 0) har sjanger og regissør i selve listeraden
 	for (const r of results) {
 		if (Number(r.tmdb_id) < 0) Object.assign(r, { genres: r.egen_genres ?? null, director: r.egen_director ?? null })
 		delete r.egen_genres
@@ -222,7 +222,7 @@ app.post('/api/lists/:id/items', async (c) => {
 	if (!(await canEditItems(c, list))) return c.json({ error: 'Bare eieren og medlemmene kan legge til filmer' }, 403)
 	const b = await c.req.json<any>().catch(() => null)
 	if (!b) return c.json({ error: 'Ugyldig JSON' }, 400)
-	// Film uten TMDB (punkt 499): `egen: true` med tittel, år, regissør og sjanger. Den får et negativt tmdb_id, så den aldri
+	// Film uten TMDB (punkt 501): `egen: true` med tittel, år, regissør og sjanger. Den får et negativt tmdb_id, så den aldri
 	// slås opp hos TMDB og ikke kolliderer med ekte filmer (UNIQUE list_id, tmdb_id, media_type).
 	const egen = b.egen === true
 	const title = String(b.title ?? '').trim().replace(/\s+/g, ' ')
