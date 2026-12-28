@@ -2,7 +2,7 @@
 // navnet på box setet, ikke CLZ-tittelen til filmen box setet står under. En ledende «The» hoppes over (samme dag).
 import { beforeAll, describe, expect, it } from 'vitest'
 import { api, DB, lagSkjema, loggInn } from './hjelp'
-import { byTitle, sortTitle, titleLetterSql } from '../src/felles/tittelsortering'
+import { byTitle, sortTitle, sortTitleSql, titleLetterSql } from '../src/felles/tittelsortering'
 
 let roy = ''
 beforeAll(async () => {
@@ -57,7 +57,14 @@ describe('Tittel A–Å i Bibliotek', () => {
 		expect(sortTitle('A Clockwork Orange')).toBe('Clockwork Orange')
 		expect(sortTitle('An Autumn Afternoon')).toBe('Autumn Afternoon')
 		expect(sortTitle('Amadeus')).toBe('Amadeus')
-		expect(await DB.prepare(`SELECT ${titleLetterSql('t')} AS k FROM (SELECT ? AS t)`).bind('“Bad Taste”').first('k')).toBe('#')
+		// Tegn først hoppes over, tall ikke (eieren 2026-12-28)
+		for (const [t, k] of [["The 'Burbs", 'Burbs'], ['"G" Men', 'G" Men'], ["'Round Midnight", 'Round Midnight'], ['& Sons', 'Sons'], ['“The Thing”', 'Thing”'], ["'71", '71'], ['2001: A Space Odyssey', '2001: A Space Odyssey']]) {
+			expect(sortTitle(t)).toBe(k)
+			expect(await DB.prepare(`SELECT ${sortTitleSql('t')} AS k FROM (SELECT ? AS t)`).bind(t).first('k')).toBe(k)
+		}
+		expect(await DB.prepare(`SELECT ${titleLetterSql('t')} AS k FROM (SELECT ? AS t)`).bind("The 'Burbs").first('k')).toBe('B')
+		expect(await DB.prepare(`SELECT ${titleLetterSql('t')} AS k FROM (SELECT ? AS t)`).bind("'71").first('k')).toBe('#')
+		expect(await DB.prepare(`SELECT ${titleLetterSql('t')} AS k FROM (SELECT ? AS t)`).bind('“Bad Taste”').first('k')).toBe('B')
 		expect(await DB.prepare(`SELECT ${titleLetterSql('t')} AS k FROM (SELECT ? AS t)`).bind('ødeland').first('k')).toBe('Ø')
 		expect(['The Zoo', 'Alien', 'The Birds'].sort(byTitle)).toEqual(['Alien', 'The Birds', 'The Zoo'])
 	})

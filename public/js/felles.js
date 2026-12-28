@@ -7,7 +7,15 @@ const posterSrc = (path, size = 'w342') => (String(path).startsWith('/api/') ? e
 const $ = (s) => document.querySelector(s);
 // Titler sorteres på ordet etter en ledende «The», «A» eller «An» (eieren 2026-12-28), men vises som de er. Samme regel i Workeren
 // (src/felles/tittelsortering.ts).
-const sortTitle = (t) => String(t ?? '').trim().replace(/^(the|an|a)\s+/i, '');
+// Tegn først i tittelen hoppes også over (The 'Burbs under B, & Sons under S), men ikke tall. Samme liste som PUNKT i
+// src/felles/tittelsortering.ts (SQL-ens ltrim), så bokstavoverskriftene blir like.
+const PUNKT = ` \t'"&‘’“”«»„()[]{}.,-–—!?¡¿*@…/\\:;~_+=\`^|<>%$#`;
+const utenPunkt = (s) => {
+	let i = 0;
+	while (i < s.length && PUNKT.includes(s[i])) i++;
+	return s.slice(i);
+};
+const sortTitle = (t) => utenPunkt(utenPunkt(String(t ?? '')).replace(/^(the|an|a) /i, ''));
 const byTitle = (a, b) => sortTitle(a).localeCompare(sortTitle(b), 'nb');
 // Ikoner (punkt 184): Lucide-ikoner fra public/ikoner.svg, arver tekstfargen. Størrelse og strek står i ikoner.css.
 // ik('eye') gir et linjeikon; ik('star', 'ik-fylt') et fylt.
