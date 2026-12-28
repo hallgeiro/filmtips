@@ -101,4 +101,23 @@ describe('knytt andres utgave til min film', () => {
 		expect(await fmt(m2)).toBe('Blu-ray') // står ikke uten format
 		expect((await api(`/api/library/${m1}/editions`, { cookie: daniel })).data.editions.map((e: any) => e.format)).toEqual(['Digital'])
 	})
+
+	it('«Legg i mitt bibliotek» fra box set-vinduet legger inn filmene som mangler (punkt 462)', async () => {
+		const a = await ny('Roy', 'Saga 1', 7301)
+		const b = await ny('Roy', 'Saga 2', 7302)
+		const c = await ny('Roy', 'Saga 3', 7303)
+		const box = (await api(`/api/library/${a}/boxset`, { cookie: roy, body: { edition: 'Sagaen', format: 'Blu-ray', library_ids: [a, b, c] } })).data.id
+		expect((await api(`/api/library/boxset/${box}/legg-i-mitt`, { cookie: roy, body: {} })).status).toBe(400) // eget box set
+		const m2 = await ny('Daniel', 'Saga 2', 7302, 'DVD')
+		const r = await api(`/api/library/boxset/${box}/legg-i-mitt`, { cookie: daniel, body: {} })
+		expect(r.status).toBe(200)
+		expect(r.data.nye).toBe(2)
+		expect(r.data.mangler).toEqual([])
+		const bx = (await api(`/api/library/boxset/${r.data.id}`, { cookie: daniel })).data
+		expect(bx.owner).toBe('Daniel')
+		expect(bx.boxset.films.map((f: any) => f.title)).toEqual(['Saga 1', 'Saga 2', 'Saga 3'])
+		expect(bx.boxset.films.map((f: any) => f.library_id)).toContain(m2)
+		const fmt = await DB.prepare(`SELECT formats FROM library WHERE id = ?`).bind(m2).first<string>('formats')
+		expect(fmt).toBe('Blu-ray|DVD')
+	})
 })

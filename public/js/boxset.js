@@ -119,6 +119,12 @@ function renderBoxSet(d) {
 		${venterPåHenting(e) ? venterHtml(e, can_edit) : ''}
 		${noteHtml(e.note, 'mt-2', { utenKilder: venterPåHenting(e) })}
 		${
+			// «Legg i mitt bibliotek» (punkt 462): box set i en annens bibliotek, med filmene du mangler
+			owner && myLibrary && owner !== myLibrary
+				? `<div class="mt-4 rounded-lg border border-slate-700 bg-slate-800 p-3"><button type="button" data-box-mitt class="min-h-[40px] rounded-full bg-amber-400 px-4 text-sm font-semibold text-slate-900">${ik('plus')} Legg i mitt bibliotek</button><p class="mt-1 text-xs text-slate-400">Har du dette box setet? Du får en egen kopi med opplysninger og bilder, og filmene du mangler, legges inn i biblioteket ditt.</p></div>`
+				: ''
+		}
+		${
 			can_edit
 				? `<div class="mt-4"><button type="button" data-box-edit class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('pencil')} Rediger box set og filmene</button></div>
 					<div id="box-form"></div>`
@@ -132,6 +138,20 @@ function renderBoxSet(d) {
 			return;
 		}
 		if (ev.target.closest('[data-box-edit]') && can_edit) return showBoxForm(d);
+		const mitt = ev.target.closest('[data-box-mitt]');
+		if (mitt) {
+			mitt.disabled = true;
+			mitt.textContent = 'Legger inn …';
+			try {
+				const r = await api(`/api/library/boxset/${e.id}/legg-i-mitt`, { method: 'POST' });
+				if (r.mangler?.length) alertLite(`Box setet er lagt inn. Disse filmene kunne ikke legges inn: ${r.mangler.join(', ')}.`);
+				return boxSetChanged(r.id);
+			} catch (err) {
+				mitt.disabled = false;
+				mitt.textContent = err.message;
+			}
+			return;
+		}
 		const hent = ev.target.closest('[data-ed-hent]');
 		if (hent && can_edit) return hentNå(hent, e.id, () => boxSetChanged(e.id));
 		const up = ev.target.closest('[data-img-up]');
