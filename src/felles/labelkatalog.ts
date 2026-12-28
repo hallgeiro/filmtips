@@ -232,7 +232,8 @@ export function lesWooKatalog(data: any, label: string): Utgivelse[] {
 		}))
 }
 
-type Kilde = { id: string; navn: string; sider: (side: number) => string | null; les: (body: string) => Utgivelse[] }
+// varekode: adressen til én vare med strekkodene (Shopify `/products/<handle>.js`, punkt 467)
+type Kilde = { id: string; navn: string; sider: (side: number) => string | null; les: (body: string) => Utgivelse[]; varekode?: (key: string) => string }
 const json = (s: string) => {
 	try {
 		return JSON.parse(s)
@@ -246,12 +247,14 @@ const shopify = (id: string, host: string, label: string): Kilde => ({
 	navn: label,
 	sider: (n) => (n <= 20 ? `https://${host}/products.json?limit=250&page=${n}` : null),
 	les: (b) => lesShopifyKatalog(json(b), `https://${host}`, label),
+	varekode: (key) => `https://${host}/products/${encodeURIComponent(key)}.js`,
 })
 export const KATALOGER: Kilde[] = [
 	{ id: 'criterion', navn: 'The Criterion Collection (Wikipedia)', sider: (n) => (n === 1 ? WIKI : null), les: lesCriterionWiki },
 	{ id: 'eureka', navn: 'Eureka', sider: (n) => (n <= 20 ? `https://www.eurekavideo.co.uk/wp-json/wc/store/v1/products?per_page=100&page=${n}` : null), les: (b) => lesWooKatalog(json(b), 'Eureka') },
 	shopify('radiance', 'www.radiancefilms.co.uk', 'Radiance Films'),
-	shopify('88films', '88films.co.uk', '88 Films'),
+	// 88films.co.uk er bare en ramme rundt butikken på myshopify.com (sett 2026-12-28; kilden ga 0 rader før det)
+	shopify('88films', '88-films.myshopify.com', '88 Films'),
 	shopify('vinegar', 'vinegarsyndrome.com', 'Vinegar Syndrome'),
 	shopify('severin', 'severinfilms.com', 'Severin Films'),
 	shopify('secondsight', 'secondsightfilms.co.uk', 'Second Sight'),
@@ -311,6 +314,71 @@ export async function oppdaterKatalog(env: Bindings, opt: { alle?: boolean; kild
 		}
 	}
 	return svar
+}
+
+// ---------- Strekkoder (punkt 467) ----------
+
+// Strekkodene i én Shopify-vare (`/products/<handle>.js`): { strekkode: format }. Formatet fra variantnavnet
+// («4K UHD», «Blu-ray»), ellers fra varenavnet.
+export function lesVarekoder(data: any): Record<string, string | null> {
+	const ut: Record<string, string | null> = {}
+	for (const v of (data?.variants ?? []) as any[]) {
+		const kode = String(v?.barcode ?? '').replace(/\D/g, '')
+		if (![8, 12, 13, 14].includes(kode.length)) continue
+		ut[kode] = formatAv(`${v?.title ?? ''} ${v?.name ?? ''}`) ?? formatAv(`${data?.title ?? ''} ${data?.type ?? ''}`)
+	}
+	return ut
+}
+
+// Henter strekkodene for varer som ikke er sjekket ennå, høyst `per` varer per kilde (nattjobben tar 200 per butikk hver natt,
+// så hele katalogen er sjekket etter rundt en uke). En vare uten strekkode får '{}' og hentes ikke igjen.
+export async function hentStrekkoder(env: Bindings, opt: { per?: number; kilder?: Kilde[]; hent?: typeof fetch } = {}): Promise<Record<string, string>> {
+	const hent = opt.hent ?? fetch
+	const per = opt.per ?? 200
+	const svar: Record<string, string> = {}
+	for (const k of (opt.kilder ?? KATALOGER).filter((x) => x.varekode)) {
+		const { results } = await env.DB.prepare(`SELECT id, key FROM label_releases WHERE source = ? AND barcodes IS NULL ORDER BY id LIMIT ?`)
+			.bind(k.id, per)
+			.all<{ id: number; key: string }>()
+		let med = 0
+		let feil = 0
+		for (const r of results) {
+			try {
+				const res = await hent(k.varekode!(r.key), { headers: { 'user-agent': SHOP_UA, accept: 'application/json' } })
+				if (res.status === 429) break // prøv resten neste natt
+				const koder = res.ok ? lesVarekoder(json(await res.text())) : res.status === 404 ? {} : null
+				if (!koder) {
+					feil++
+					continue
+				}
+				if (Object.keys(koder).length) med++
+				await env.DB.prepare(`UPDATE label_releases SET barcodes = ? WHERE id = ?`).bind(JSON.stringify(koder), r.id).run()
+			} catch {
+				feil++
+			}
+		}
+		svar[k.id] = `${results.length} sjekket, ${med} med strekkode${feil ? `, ${feil} feil` : ''}`
+	}
+	return svar
+}
+
+// Utgivelsen med denne strekkoden (eller samme kode som UPC-A/EAN-13), med formatet for akkurat den koden
+export async function finnStrekkode(db: D1Database, koder: string[]): Promise<(Treff & { barcode_format: string | null }) | null> {
+	for (const kode of koder) {
+		const r = await db
+			.prepare(
+				`SELECT id, source, key, label, title, year, director, catalog, box, format, url, image, barcodes FROM label_releases
+				 WHERE barcodes LIKE ? LIMIT 1`,
+			)
+			.bind(`%"${kode}"%`)
+			.first<Treff & { barcodes: string }>()
+		if (r) {
+			const { barcodes, ...rest } = r
+			const f = (json(barcodes) ?? {})[kode]
+			return { ...rest, barcode_format: typeof f === 'string' ? f : r.format }
+		}
+	}
+	return null
 }
 
 export type Treff = Utgivelse & { id: number; source: string }

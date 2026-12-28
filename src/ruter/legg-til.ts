@@ -8,6 +8,7 @@ import { IMDB_RE, searchTmdb, tmdb } from '../felles/tmdb'
 import type { Hit } from '../felles/tmdb'
 import { removeEditionFormat } from './utgaver'
 import { SHOP_UA } from '../felles/butikk'
+import { finnStrekkode } from '../felles/labelkatalog'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -210,6 +211,40 @@ app.get('/api/admin/barcode/:code', async (c) => {
 	if (known) {
 		const hit = { id: known.tmdb_id, media_type: known.media_type === 'tv' ? 'tv' : 'movie', title: known.title, year: known.year ? String(known.year) : null, poster_path: known.poster_path }
 		return c.json({ code, own: null, known: hit, product_title: null, format_guess: known.format && FORMATS.includes(known.format) ? known.format : null, results: [hit] })
+	}
+
+	// Labelkatalogen (punkt 467): strekkodene fra labelenes nettbutikker
+	const lab = await finnStrekkode(c.env.DB, codes).catch(() => null)
+	if (lab) {
+		const titles = tittelvarianter(lab.title)
+		const results: Hit[] = []
+		const sett = new Set<string>()
+		try {
+			for (const t of titles) {
+				for (const h of await searchTmdb(c, t, 'movie')) {
+					if (!sett.has(`${h.media_type}:${h.id}`)) (sett.add(`${h.media_type}:${h.id}`), results.push(h))
+				}
+				if (results.length >= 8) break
+			}
+		} catch {}
+		// Året fra Criterion-listen skiller nyinnspillinger fra originalen
+		if (lab.year) {
+			const avstand = (h: Hit) => Math.abs((Number(h.year) || 9999) - lab.year!)
+			results.sort((a, b) => avstand(a) - avstand(b))
+		}
+		return c.json({
+			code,
+			own: null,
+			known: null,
+			product_title: lab.title,
+			source: lab.label,
+			label: lab.label,
+			clean_title: titles[0] ?? lab.title,
+			format_guess: lab.barcode_format,
+			director: lab.director,
+			results: results.slice(0, 8),
+			note: results.length ? null : 'TMDB fant ikke filmen. Søk på tittel under.',
+		})
 	}
 
 	const p = await productTitle(c.env, code)

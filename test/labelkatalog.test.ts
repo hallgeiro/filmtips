@@ -1,7 +1,7 @@
 // Utgaver fra labelkatalogen (punkt 423): Criterion fra Wikipedia, labelenes nettbutikker, oppslag og «Fra label»
 import { env } from 'cloudflare:test'
-import { beforeAll, describe, expect, it } from 'vitest'
-import { lesCriterionWiki, lesShopifyKatalog, lesWooKatalog, oppdaterKatalog, wikiTekst } from '../src/felles/labelkatalog'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { finnStrekkode, hentStrekkoder, lesCriterionWiki, lesShopifyKatalog, lesVarekoder, lesWooKatalog, oppdaterKatalog, wikiTekst } from '../src/felles/labelkatalog'
 import type { Bindings } from '../src/felles/typer'
 import { api, DB, lagSkjema, loggInn } from './hjelp'
 
@@ -171,3 +171,44 @@ describe('katalogen og «Fra label»', () => {
 		expect((await api('/api/admin/labels/run', { cookie: roy, body: {} })).status).toBe(403)
 	})
 })
+
+describe('strekkoder i labelkatalogen (punkt 467)', () => {
+	it('leser strekkodene og formatet per variant', () => {
+		expect(lesVarekoder({ title: 'Xtro', variants: [{ title: '4K UHD', barcode: '5028836043256' }, { title: 'Blu-ray', barcode: '5028836043249' }, { title: 'T-skjorte', barcode: '' }] })).toEqual({
+			'5028836043256': '4K UHD',
+			'5028836043249': 'Blu-ray',
+		})
+		expect(lesVarekoder({ title: 'Eyes of Fire 4K UHD', variants: [{ title: 'Default Title', barcode: '760137232612' }] })).toEqual({ '760137232612': '4K UHD' })
+	})
+	it('nattjobben henter strekkoder for varer som ikke er sjekket, og oppslaget finner dem', async () => {
+		const radiance = {
+			id: 'radiance',
+			navn: 'Radiance',
+			sider: () => null,
+			les: () => [],
+			varekode: (key: string) => `https://shop/products/${key}.js`,
+		}
+		const spurt: string[] = []
+		const hent = (async (url: string) => {
+			spurt.push(url)
+			if (url.endsWith('/shining.js')) return new Response(JSON.stringify({ title: 'The Shining', variants: [{ title: '4K UHD', barcode: '5060974689999' }] }))
+			return new Response(JSON.stringify({ title: 'Tabu', variants: [{ title: 'Default Title', barcode: null }] }))
+		}) as any
+		const r = await hentStrekkoder(E, { kilder: [radiance] as any, hent })
+		expect(r.radiance).toMatch(/sjekket, 1 med strekkode/)
+		const n = spurt.length
+		await hentStrekkoder(E, { kilder: [radiance] as any, hent })
+		expect(spurt.length).toBe(n) // sjekket én gang
+		expect(await finnStrekkode(E.DB, ['5060974689999'])).toMatchObject({ label: 'Radiance Films', title: 'The Shining', barcode_format: '4K UHD' })
+		expect(await finnStrekkode(E.DB, ['5060974680000'])).toBeNull()
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any) => {
+			const q = new URL(typeof input === 'string' ? input : input.url).searchParams.get('query')
+			return new Response(JSON.stringify({ page: 1, total_pages: 1, results: q ? [{ id: 694, title: 'The Shining', release_date: '1980-05-23' }] : [] }), { headers: { 'content-type': 'application/json' } })
+		})
+		const svar = await api('/api/admin/barcode/5060974689999', { cookie: roy })
+		vi.restoreAllMocks()
+		expect(svar.data.results[0]).toMatchObject({ id: 694, title: 'The Shining' })
+		expect(svar.data).toMatchObject({ product_title: 'The Shining', source: 'Radiance Films', label: 'Radiance Films', format_guess: '4K UHD' })
+	})
+})
+

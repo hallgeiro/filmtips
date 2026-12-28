@@ -5,7 +5,7 @@ import { labelLenker } from '../felles/labelbutikk'
 import { addToLibrary, FORMATS } from './legg-til'
 import { isAdmin } from '../felles/tilgang'
 import { fellesLabel } from '../felles/labelnavn'
-import { finnUtgivelser, oppdaterKatalog, type Treff } from '../felles/labelkatalog'
+import { finnUtgivelser, hentStrekkoder, oppdaterKatalog, type Treff } from '../felles/labelkatalog'
 import { fetchProduct, guessEdition, labelFor, type Product, rarewavesLenke, SHOP_UA, storeLinkIn, storeUrl, utfyllLenkeIn } from '../felles/butikk'
 export { parseShop } from '../felles/butikk'
 
@@ -1354,7 +1354,10 @@ async function utfyll(c: Ctx, eid: number, link: URL, errors: string[], kilde: '
 // Admin: les alle kildene i labelkatalogen nå (ellers en gang i uken i nattjobben kl. 07.29)
 app.post('/api/admin/labels/run', async (c) => {
 	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
-	return c.json(await oppdaterKatalog(c.env, { alle: true }))
+	const katalog = await oppdaterKatalog(c.env, { alle: true })
+	// Strekkoder for 40 varer til per butikk (punkt 467); resten tar nattjobben
+	const koder = await hentStrekkoder(c.env, { per: 40 }).catch((e) => ({ feil: (e as Error).message }) as Record<string, string>)
+	return c.json({ ...katalog, ...Object.fromEntries(Object.entries(koder).map(([k, v]) => [`${k} strekkoder`, v])) })
 })
 
 export default app
