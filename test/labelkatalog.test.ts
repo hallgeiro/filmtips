@@ -1,7 +1,7 @@
 // Utgaver fra labelkatalogen (punkt 423): Criterion fra Wikipedia, labelenes nettbutikker, oppslag og «Fra label»
 import { env } from 'cloudflare:test'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { finnStrekkode, arrowListe, finnUtgivelser, indicatorListe, KATALOGER, lesArrowKoder, hentStrekkoder, lesCriterionWiki, medEurekaLister, medLetterboxd, lesShopifyKatalog, lesVarekoder, lesWooKatalog, oppdaterKatalog, wikiTekst } from '../src/felles/labelkatalog'
+import { finnStrekkode, arrowListe, bfiListe, finnUtgivelser, indicatorListe, KATALOGER, lesArrowKoder, hentStrekkoder, lesCriterionWiki, medEurekaLister, medLetterboxd, lesShopifyKatalog, lesVarekoder, lesWooKatalog, oppdaterKatalog, wikiTekst } from '../src/felles/labelkatalog'
 import type { Bindings } from '../src/felles/typer'
 import { api, DB, lagSkjema, loggInn, loggInnAdmin } from './hjelp'
 
@@ -145,6 +145,8 @@ describe('kildene', () => {
 		// En ny lesing legger ikke nummeret til to ganger
 		expect(medEurekaLister(u.slice(0, 1), [{ serie: 'moc', label: 'Masters of Cinema', rader: [['Metropolis', 1927, 'MoC Blu-ray #001', null]] }])[0].catalog).toBe('EKA70001 · MoC Blu-ray #001')
 		expect(indicatorListe()[0]).toMatchObject({ key: 'l:indicator:christine:1983', label: 'Powerhouse Films', catalog: 'Indicator #001', format: null })
+		expect(bfiListe().find((u) => u.title === 'Full Circle')).toMatchObject({ label: 'BFI', year: 1977 })
+		expect(bfiListe()).toHaveLength(822)
 		expect(arrowListe().length).toBeGreaterThan(1000)
 		expect(arrowListe()[0]).toMatchObject({ key: 'l:arrow:cocoanuts:1929', label: 'Arrow', title: 'The Cocoanuts', year: 1929, format: null, url: null })
 	})
@@ -253,7 +255,7 @@ describe('katalogen og «Fra label»', () => {
 		expect((await api('/api/admin/labels', { cookie: roy })).status).toBe(403)
 		const admin = await loggInnAdmin()
 		const r = await api('/api/admin/labels', { cookie: admin })
-		expect(r.data.kilder.map((k: any) => k.id)).toEqual(['criterion', 'eureka', 'arrow', 'indicator', 'radiance', '88films', 'vinegar', 'severin', 'secondsight'])
+		expect(r.data.kilder.map((k: any) => k.id)).toEqual(['criterion', 'eureka', 'arrow', 'indicator', 'bfi', 'radiance', '88films', 'vinegar', 'severin', 'secondsight'])
 		expect(r.data.kilder.find((k: any) => k.id === 'criterion')).toMatchObject({ strekkoder: false })
 		expect(r.data.kilder.find((k: any) => k.id === 'radiance')).toMatchObject({ strekkoder: true })
 		expect(r.data.kilder.find((k: any) => k.id === 'arrow')).toMatchObject({ strekkoder: true })
