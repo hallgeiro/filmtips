@@ -31,19 +31,24 @@ export const GROUP_KEYS: Record<string, string> = {
 	format: BEST_FORMAT,
 }
 
+// Tittelen som vises (eieren 2026-12-28: A–Å fulgte CLZ-tittelen, mens Bibliotek viser TMDB-tittelen, så «Wings of Desire»
+// sto under D for «Der Himmel über Berlin»). I Box set-filteret er det navnet på box setet som vises, så det sorteres på det.
+const SHOWN = "COALESCE(NULLIF(tmdb_title, ''), title)"
+const BOX_NAME = '(SELECT e.edition FROM library_editions e WHERE e.library_id = library.id AND e.id IN (SELECT edition_id FROM edition_films) ORDER BY e.id LIMIT 1)'
+
 export const LIB_SORTS: Record<string, string> = {
-	title: 'title COLLATE NOCASE',
-	year_desc: '(year = 0), year DESC, title COLLATE NOCASE',
-	year_asc: '(year = 0), year ASC, title COLLATE NOCASE',
-	director: "(director_sort IS NULL OR director_sort = ''), director_sort COLLATE NOCASE, year, title COLLATE NOCASE",
+	title: `${SHOWN} COLLATE NOCASE`,
+	year_desc: `(year = 0), year DESC, ${SHOWN} COLLATE NOCASE`,
+	year_asc: `(year = 0), year ASC, ${SHOWN} COLLATE NOCASE`,
+	director: `(director_sort IS NULL OR director_sort = ''), director_sort COLLATE NOCASE, year, ${SHOWN} COLLATE NOCASE`,
 	// «Lagt til» (CLZ-ideene 2026-12-15): datoene står både som «2024-06-10» og «Jan 24, 2024» (CLZ), så de gjøres om til ÅÅÅÅ-MM-DD
 	// Uten dato (f.eks. hele Odd Haralds bibliotek, 2026-12-24) eller samme dato: rekkefølgen filmene kom inn i (id), så nyest og eldst ikke blir like
 	added_desc: `(added_date IS NULL OR added_date = ''), ${ADDED_ISO} DESC, id DESC`,
 	added_asc: `(added_date IS NULL OR added_date = ''), ${ADDED_ISO} ASC, id ASC`,
-	runtime_desc: '(runtime IS NULL OR runtime = 0), runtime DESC, title COLLATE NOCASE',
-	label: `(${FIRST_LABEL} IS NULL), ${FIRST_LABEL} COLLATE NOCASE, title COLLATE NOCASE`,
-	decade: '(year = 0), year ASC, title COLLATE NOCASE',
-	format: `${BEST_FORMAT}, title COLLATE NOCASE`,
+	runtime_desc: `(runtime IS NULL OR runtime = 0), runtime DESC, ${SHOWN} COLLATE NOCASE`,
+	label: `(${FIRST_LABEL} IS NULL), ${FIRST_LABEL} COLLATE NOCASE, ${SHOWN} COLLATE NOCASE`,
+	decade: `(year = 0), year ASC, ${SHOWN} COLLATE NOCASE`,
+	format: `${BEST_FORMAT}, ${SHOWN} COLLATE NOCASE`,
 }
 
 // Hvor-delen av bibliotekspørringen. folders = true (mappene etter format) tar ikke med format, box set, TV og «Å sjekke»,
@@ -58,6 +63,7 @@ async function libQuery(c: Context<{ Bindings: Bindings }>, folders = false) {
 	const ids = (c.req.query('ids') ?? '').split(',').map((x) => Math.trunc(Number(x))).filter((x) => x > 0).slice(0, 500)
 	const unmatched = c.req.query('unmatched') === '1'
 	let orderBy = LIB_SORTS[c.req.query('sort') ?? ''] ?? LIB_SORTS.title
+	if (!folders && c.req.query('box') === '1') orderBy = orderBy.replaceAll(SHOWN, `COALESCE(${BOX_NAME}, ${SHOWN})`)
 	const orderArgs: string[] = []
 	const limit = Math.min(Math.max(Number(c.req.query('limit')) || 60, 1), 200)
 	const offset = Math.max(Number(c.req.query('offset')) || 0, 0)

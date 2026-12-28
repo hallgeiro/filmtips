@@ -404,8 +404,8 @@ function renderDirChip() {
 	$('#lib-people').classList.toggle('hidden', !!label);
 }
 
-// Første bokstav i tittelen slik biblioteket sorteres (library.title, COLLATE NOCASE: Æ, Ø, Å og É kommer etter Z);
-// tall og tegn samles under «#» først
+// Første bokstav i tittelen slik biblioteket sorteres (tittelen som vises, SHOWN i src/ruter/bibliotek.ts, COLLATE NOCASE:
+// Æ, Ø, Å og É kommer etter Z); tall og tegn samles under «#» først
 function titleLetter(t) {
 	const c = String(t ?? '').trim().charAt(0).toUpperCase();
 	return /\p{L}/u.test(c) ? c : '#';
@@ -447,7 +447,8 @@ function groupHeading(m) {
 	// årstallet står i stedet som merke på hver plakat (se libItemHtml)
 	if (byYear && lib.view !== 'list') return '';
 	if (GROUP_SORTS.includes(lib.sort)) key = groupKeyOf(m);
-	else if (lib.sort === 'title' && !lib.q && !lib.box) key = titleLetter(m.title); // A–Z-overskrifter som i CLZ (2026-12-15)
+	// A–Z-overskrifter som i CLZ (2026-12-15); etter tittelen som vises, og i Box set etter navnet på box setet (2026-12-28)
+	else if (lib.sort === 'title' && !lib.q) key = titleLetter((lib.box && m.box_name) || m.tmdb_title || m.title);
 	if (key === null) return '';
 	lib.groupOf = key;
 	if (key === lib.lastKey) return '';
