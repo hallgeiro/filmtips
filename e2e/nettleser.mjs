@@ -142,7 +142,11 @@ for (const [skjerm, width, height, mobile] of [['mobil', 390, 844, true], ['bred
 		await ev(`(() => { const n = document.querySelector('#login-user'); n.value = 'Hallgeir'; n.dispatchEvent(new Event('change'))
 			for (const s of ['#login-pin', '#login-pin2']) document.querySelector(s).value = '123456' })()`)
 		await trykk('#login-btn')
-		await til(synlig('#app'), 'appen åpnes')
+		// Feiler dette av og til i GitHub (bred, punkt 500): skriv ut hva innloggingen viser, så årsaken kan finnes
+		await til(synlig('#app'), 'appen åpnes').catch(async (e) => {
+			const tilstand = await ev(`JSON.stringify({ feil: document.querySelector('#pin-login-error')?.textContent, login: !document.querySelector('#login').classList.contains('hidden'), app: !document.querySelector('#app').classList.contains('hidden'), bruker: document.querySelector('#login-user').value, pin: document.querySelector('#login-pin').value.length, knapp: document.querySelector('#login-btn').textContent, url: location.href })`).catch(() => '?')
+			throw new Error(`${e.message} ${tilstand}`)
+		})
 	})
 
 	for (const fane of FANER) {
