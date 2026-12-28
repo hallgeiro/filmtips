@@ -694,6 +694,14 @@ function libParams() {
 }
 
 let libLoadSeq = 0; // bare det siste kallet får skrive til listen (to samtidige innlastinger ga dobbel liste)
+// Safari på iPad (punkt 453): etter at lista er tømt og fylt på nytt, ble siden stående blank til man rullet. Et eget
+// tegnelag i ett bilde tvinger Safari til å tegne lista på nytt; det merkes ikke i andre nettlesere.
+function tegnPaNytt() {
+	const el = $('#lib-list');
+	el.style.transform = 'translateZ(0)';
+	requestAnimationFrame(() => requestAnimationFrame(() => (el.style.transform = '')));
+}
+
 async function loadLibrary(reset) {
 	const seq = ++libLoadSeq;
 	$('#lib-add').classList.toggle('hidden', !canEditLib());
@@ -738,6 +746,7 @@ async function loadLibrary(reset) {
 			$('#lib-more').classList.add('hidden');
 			renderFoldedHeads(groups);
 			paintFolds();
+			tegnPaNytt();
 			return;
 		}
 	}
@@ -781,6 +790,7 @@ async function loadLibrary(reset) {
 		$('#lib-more').classList.toggle('hidden', lib.offset >= lib.total);
 		paintFolds();
 		velgTegn();
+		if (reset) tegnPaNytt();
 	} catch (err) {
 		if (seq === libLoadSeq) $('#lib-status').textContent = err.message;
 	}
