@@ -20,7 +20,10 @@ const ADDED_ISO = `CASE WHEN added_date LIKE '____-__-__%' THEN substr(added_dat
 
 const ADDED_KEY = `CASE WHEN added_date IS NULL OR added_date = '' THEN NULL ELSE ${ADDED_ISO} END`
 // ? er et JSON-objekt {"i<id>": "ÅÅÅÅ-MM-DD"} for filmene uten dato, fra addedFill()
-const ADDED_EFF = `COALESCE(${ADDED_KEY}, json_extract(?, '$.i' || id))`
+// En ny utgave av en film man har fra før (nytt format eller ny strekkode) teller som lagt til den dagen (punkt 484,
+// eieren 2026-12-28: «De grønne slagtere» på Blu-ray kom ikke øverst fordi filmen lå der som fil fra 2024). Filmens egen dato beholdes.
+const NEWEST_EDITION = `(SELECT MAX(substr(e.added_date, 1, 10)) FROM library_editions e WHERE e.library_id = library.id AND e.added_date LIKE '____-__-__%')`
+const ADDED_EFF = `NULLIF(MAX(COALESCE(${ADDED_KEY}, json_extract(?, '$.i' || id), ''), COALESCE(${NEWEST_EDITION}, '')), '')`
 
 // Datoen filmer uten «Lagt til» sorteres etter: den nyeste datoen blant filmene med lavere id i samme bibliotek
 async function addedFill(db: D1Database, owner: string) {

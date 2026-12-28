@@ -2,6 +2,8 @@
 
 Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
+**«Lagt til» og sortering (punkt 484–485, 2026-12-28, strekkodetråden):** en ny strekkode på en film man har fra før gir en utgaverad med dagens dato, og «Lagt til» sorterer på det nyeste av filmens og utgavenes dato. Sorteringen i Bibliotek huskes på enheten. «De grønne slagtere» (4211) kommer øverst når eieren skanner og legger den til én gang til.
+
 **Butikktitler renses før søket (punkt 483, 2026-12-28, strekkodetråden):** feil tegnsett («Gr°nne» → «Grønne») og merknader om språk og import fjernes før TMDB-søket, for alle kildene. Ikke testet mot ekte TMDB herfra.
 **Bruksanvisningen gjennomgått (punkt 482, 2026-12-28):** hjelp.html dekket dagens endringer; bare «Hent labelkatalogen» under «For admin» manglet og er lagt til. Samlers hjelp var allerede oppdatert (PR 126 og 127).
 

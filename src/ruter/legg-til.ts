@@ -435,14 +435,16 @@ function rensUtgave(u: any): Skannutgave | null {
 	return { label, format: FORMATS.includes(u.format) ? u.format : null, catalog: tekst(u.catalog, 30), released: released && /^\d{4}(-\d{2}(-\d{2})?)?$/.test(released) ? released : null }
 }
 
-// Legger utgaven fra skanningen på filmen hvis filmen ikke har en utgave med samme strekkode (punkt 470)
-async function leggInnSkannutgave(c: Ctx, libraryId: number, code: string | null, u: Skannutgave | null | undefined, formats: string[]) {
-	if (!u || !code) return
+// Legger utgaven fra skanningen på filmen hvis filmen ikke har en utgave med samme strekkode (punkt 470).
+// `ny`: filmen fantes fra før og fikk en ny strekkode; da lages utgaven også uten opplysninger fra kilden, med format,
+// strekkode og label, så den får dagens dato og kommer øverst i «Lagt til» (punkt 484).
+async function leggInnSkannutgave(c: Ctx, libraryId: number, code: string | null, u: Skannutgave | null | undefined, formats: string[], ny = false, label: string | null = null) {
+	if (!code || (!u && !ny)) return
 	const finnes = await c.env.DB.prepare(`SELECT 1 FROM library_editions WHERE library_id = ? AND barcode = ? LIMIT 1`).bind(libraryId, code).first()
 	if (finnes) return
-	const format = u.format && formats.includes(u.format) ? u.format : formats[0]
+	const format = u?.format && formats.includes(u.format) ? u.format : formats[0]
 	await c.env.DB.prepare(`INSERT INTO library_editions (library_id, format, label, barcode, catalog, released, added_date) VALUES (?, ?, ?, ?, ?, ?, date('now'))`)
-		.bind(libraryId, format, u.label, code, u.catalog, u.released)
+		.bind(libraryId, format, u?.label ?? label, code, u?.catalog ?? null, u?.released ?? null)
 		.run()
 }
 
@@ -498,7 +500,7 @@ export async function addToLibrary(
 		)
 			.bind(merged, code, tmdbId, title, m.poster_path ?? null, mt, director, directorSortKey(director), orig, label, row.id)
 			.run()
-		await leggInnSkannutgave(c, row.id, code, utgave, formats)
+		await leggInnSkannutgave(c, row.id, code, utgave, formats, true, label)
 		peopleSoon(c, tmdbId, mt)
 		return { id: row.id, title, year, formats: merged, existed: true }
 	}

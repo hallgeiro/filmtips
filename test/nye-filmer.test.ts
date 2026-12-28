@@ -69,6 +69,25 @@ describe('legg til i biblioteket', () => {
 	})
 })
 
+describe('ny utgave av en film man har (punkt 484)', () => {
+	it('får en utgave med dagens dato og kommer øverst i «Lagt til», men filmen beholder sin dato', async () => {
+		const id = Number((await DB.prepare(`INSERT INTO library (title, tmdb_title, tmdb_id, year, formats, owner, media_type, added_date) VALUES ('Seven Samurai', 'Seven Samurai', 11, 1954, 'Digital', 'Hallgeir', 'movie', '2001-06-11')`).run()).meta.last_row_id)
+		falskTmdb()
+		const body = { tmdb_id: 11, media_type: 'movie', formats: ['Blu-ray'], barcode: '5709165567421' }
+		await api('/api/admin/library/add', { cookie: ho, body })
+		await api('/api/admin/library/add', { cookie: ho, body })
+		const { results } = await DB.prepare(`SELECT format, barcode, added_date FROM library_editions WHERE library_id = ?`).bind(id).all<any>()
+		expect(results).toHaveLength(1)
+		expect(results[0]).toMatchObject({ format: 'Blu-ray', barcode: '5709165567421' })
+		expect(results[0].added_date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+		expect((await DB.prepare(`SELECT added_date FROM library WHERE id = ?`).bind(id).first<any>()).added_date).toBe('2001-06-11')
+		const r = await api('/api/library?owner=Hallgeir&sort=added_desc', { cookie: ho })
+		expect(r.data.results[0].id).toBe(id)
+		const a = await api('/api/library?owner=Hallgeir&sort=added_asc', { cookie: ho })
+		expect(a.data.results.at(-1).id).toBe(id)
+	})
+})
+
 describe('utfylling av originaltitler', () => {
 	it('fyller originaltittel, bytter vist tittel bare for nordiske filmer og ikke for rader rettet for hånd', async () => {
 		await DB.batch([
