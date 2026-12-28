@@ -45,14 +45,26 @@ export function storeUrl(raw: string): URL | null {
 	u.hash = ''
 	return u
 }
-// Første butikklenke i en merknad: en kjent butikk, en Shopify-produktsti eller en lenke etter «Kilde:» (fra
+// Butikklenkene i en merknad: en kjent butikk, en Shopify-produktsti eller en lenke etter «Kilde:» (fra
 // «Utgave fra butikklenke»). Andre lenker i merknader hentes ikke.
-export function storeLinkIn(note: string | null): URL | null {
+function storeLinks(note: string | null): URL[] {
+	const out: URL[] = []
 	for (const m of (note ?? '').matchAll(/(kilde:\s*)?(https:\/\/[^\s"'<>]+)/gi)) {
 		const u = storeUrl(m[2].replace(/[).,;]+$/, ''))
-		if (u && (m[1] || bare(u.hostname) in STORES || SHOPIFY_PATH.test(u.pathname))) return u
+		if (u && (m[1] || bare(u.hostname) in STORES || SHOPIFY_PATH.test(u.pathname))) out.push(u)
 	}
-	return null
+	return out
+}
+const erBluray = (u: URL) => bare(u.hostname) === 'blu-ray.com'
+// Hovedkilden: første lenke som ikke er blu-ray.com (labelens egen side går foran, punkt 443), ellers blu-ray.com
+export function storeLinkIn(note: string | null): URL | null {
+	const alle = storeLinks(note)
+	return alle.find((u) => !erBluray(u)) ?? alle[0] ?? null
+}
+// Utfylling (punkt 445): har utgaven en annen hovedkilde, fyller blu-ray.com inn det som mangler (tomme felt og bildetyper)
+export function utfyllLenkeIn(note: string | null): URL | null {
+	const alle = storeLinks(note)
+	return alle.some((u) => !erBluray(u)) ? (alle.find(erBluray) ?? null) : null
 }
 export const labelFor = (u: URL) => STORES[bare(u.hostname)] ?? bare(u.hostname)
 
