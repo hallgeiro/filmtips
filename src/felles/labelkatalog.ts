@@ -260,7 +260,7 @@ export const bfiListe = (): Utgivelse[] => BFI.map(([t, y, , f]) => ({ ...listeR
 export const kinoLorberListe = (): Utgivelse[] =>
 	KINO_LORBER.map(([t, y, label, serie, box, format]) => ({ ...listeRad('kino', label, [t, y, serie, box]), format }))
 // Warner Archive fra eierens Letterboxd-liste (punkt 478)
-export const warnerArchiveListe = (): Utgivelse[] => WARNER_ARCHIVE.map(([t, y, format]) => ({ ...listeRad('warner', 'Warner Archive', [t, y, null, null]), format }))
+export const warnerArchiveListe = (): Utgivelse[] => WARNER_ARCHIVE.map(([t, y, box]) => listeRad('warner', 'Warner Archive', [t, y, null, box]))
 export const arrowListe = (): Utgivelse[] => ARROW.map(([t, y, serie]) => listeRad('arrow', 'Arrow', [t, y, serie, null]))
 
 // Punkt 474 (eieren 2026-12-28: «ja lag oppslag mot rarewaves»): strekkodene til Arrow-filmene fra Rarewaves (Shopify).
