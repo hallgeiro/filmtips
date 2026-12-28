@@ -30,7 +30,7 @@ async function checkNotices() {
 
 function noticeRow(n) {
 	const movie = n.tmdb_id ? esc(JSON.stringify({ id: n.tmdb_id, media_type: n.media_type || 'movie', title: n.title, year: n.year, poster_path: n.poster_path })) : '';
-	const icon = n.kind === 'film' ? 'clapperboard' : n.kind === 'sesong' ? 'tv' : 'disc-3';
+	const icon = n.kind === 'film' ? 'clapperboard' : n.kind === 'sesong' ? 'tv' : n.kind === 'kopi' ? 'triangle-alert' : 'disc-3';
 	return `
 		<li class="varsel-rad flex gap-3 border-b border-slate-700 py-3 last:border-0 ${n.read_at ? '' : 'varsel-ny'}">
 			<button type="button" ${movie ? `data-notice-movie='${movie}'` : 'disabled'} class="h-20 w-14 shrink-0 overflow-hidden rounded bg-slate-700" aria-label="Åpne ${esc(n.title)}">

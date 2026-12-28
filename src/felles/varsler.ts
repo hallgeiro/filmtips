@@ -17,7 +17,7 @@ import { sendteSesonger } from './sesonger'
 
 export const VARSEL_CRON = '29 6 * * *' // 07.29 norsk vintertid; må være lik den fjerde cron-linjen i wrangler.jsonc
 
-export type Kind = 'edition' | 'film' | 'sesong'
+export type Kind = 'edition' | 'film' | 'sesong' | 'kopi' // kopi: sikkerhetskopien trenger tilsyn (kopivakt.ts)
 export type NyttVarsel = {
 	username: string
 	kind: Kind

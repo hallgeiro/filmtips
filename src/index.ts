@@ -7,6 +7,7 @@
 // - ruter/apne (innlogging, versjon) kommer før kravet om innlogging (kreverInnlogging)
 // - chat, innlogging og statistikk kommer før engelske titler (engelskeTitler), som før oppdelingen
 // - resten kommer i samme rekkefølge som i den gamle filen
+import { kopiVakt } from './felles/kopivakt'
 import { Hono } from 'hono'
 import { ChatRoom } from './chat'
 import { kreverInnlogging, lastBrukere } from './felles/tilgang'
@@ -133,7 +134,11 @@ export default {
 								.then((pages) => fyllOriginaltitler(env, Math.min(400, Math.max(0, 900 - pages))))
 								.then((r) => console.log('Originaltitler', r), (e) => console.error('Originaltitler', e))
 						: event.cron === VARSEL_CRON
-							? nattligeVarsler(env).catch((e) => console.error('Varsler', e))
+							? nattligeVarsler(env)
+									.catch((e) => console.error('Varsler', e))
+									// Vakt for sikkerhetskopiene (2026-12-28): varsel til eieren når en kopi mangler eller har feilet
+									.then(() => kopiVakt(env))
+									.then((r) => console.log('Kopivakt', JSON.stringify(r)), (e) => console.error('Kopivakt', e))
 							: nightlyBackup(env).finally(() =>
 									// Tekst og bilder fra butikkene for nye utgaver med butikklenke (punkt 433)
 									nattButikk(env)

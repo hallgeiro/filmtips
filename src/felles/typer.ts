@@ -8,6 +8,7 @@ export type Bindings = {
 	TMDB_API_KEY: string
 	OMDB_API_KEY?: string
 	UPC_PROXY_URL?: string // Droplet-proxyen til Samler, for UPCitemdb (punkt 464)
+	KOPI_VARSEL_TIL?: string // hvem som får varsel når sikkerhetskopien svikter (kopivakt.ts); standard Hallgeir
 	UPC_PROXY_KEY?: string // hemmelighet: samme som PROXY_KEY på Droplet-en
 	USERS: string
 	INITIALS?: string
