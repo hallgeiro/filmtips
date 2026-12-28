@@ -13,6 +13,11 @@ function setTab(tab) {
 	// Stream (punkt 225) åpnes fra Søk og er en egen visning, med Søk markert i fanelinjen
 	const stream = tab === 'stream';
 	if (stream) tab = 'search';
+	// Blank side på iPad (punkt 453, eieren 2026-12-28): byttes fanen mens siden er rullet ned, tømmes den nye siden
+	// (Bibliotek viser bare «Henter…» et øyeblikk) og blir kortere enn der man sto. Safari på iPad tegnet da ikke det
+	// nye innholdet før man rullet. En ny fane starter derfor alltid øverst.
+	const forrige = !$('#tab-stream').classList.contains('hidden') ? 'stream' : document.querySelector('.tab.bg-amber-400')?.dataset.tab;
+	if (forrige && forrige !== (stream ? 'stream' : tab)) window.scrollTo(0, 0);
 	document.querySelectorAll('.tab').forEach((b) => {
 		const on = b.dataset.tab === tab;
 		b.classList.toggle('bg-amber-400', on);

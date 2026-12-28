@@ -792,7 +792,7 @@ app.post('/api/library/editions/:eid/shop', async (c) => {
 	return c.json({ ok: true, title: p.title, fields, images: res.saved, had_images: hasImages, errors, unchanged: before === JSON.stringify(after) })
 })
 
-// «Hent nå» (punkt 453, eieren 2026-12-28: «en kort forklaring om hvordan den straks kan hentes»): det nattjobben gjør
+// «Hent nå» (punkt 454, eieren 2026-12-28: «en kort forklaring om hvordan den straks kan hentes»): det nattjobben gjør
 // for én utgave som venter på henting, med en gang. Hovedkilden (labelens side før blu-ray.com), og blu-ray.com som
 // utfylling når utgaven har begge. En side som ikke kan leses, gir «–» som i nattjobben; en butikk som avviser oss gir
 // bare feilmeldingen, så nattjobben prøver igjen.

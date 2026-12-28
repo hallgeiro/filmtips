@@ -413,7 +413,7 @@ describe('hopp over utgave etter feil (punkt 388)', () => {
 })
 
 // Punkt 453: «Hent nå» på en utgave som venter på henting (labelens side først, blu-ray.com som utfylling)
-describe('hent nå (punkt 453)', () => {
+describe('hent nå (punkt 454)', () => {
 	it('henter tekst og bilder for én utgave med en gang, bare for eieren', async () => {
 		await DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Ghosts of Mars', 2001, 'Blu-ray', 'Roy', 10016, 'movie')`).run()
 		const lid = (await DB.prepare(`SELECT id FROM library WHERE tmdb_id = 10016`).first<number>('id'))!

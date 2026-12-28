@@ -159,7 +159,7 @@ function extrasList(text) {
 }
 
 // Merknaden (punkt 387): «Kilde: <lenke>»-linjer, «Indicator: <lenke>»-linjer fra nattjobben og rene lenker legges i en
-// egen nedtrekksmeny «Kilde» med korte butikknavn (punkt 453) i stedet for hele lenken.
+// egen nedtrekksmeny «Kilde» med korte butikknavn (punkt 454) i stedet for hele lenken.
 const KORT_BUTIKK = {
 	'powerhousefilms.co.uk': 'Indicator',
 	'powerhouse-films.co.uk': 'Indicator',
@@ -204,7 +204,7 @@ function noteHtml(note, cls = 'mt-1', opt = {}) {
 	}`;
 }
 
-// Venter på henting (punkt 453, eieren 2026-12-28): utgaven har butikklenke, men omtale, ekstramateriale og bilder er
+// Venter på henting (punkt 454, eieren 2026-12-28): utgaven har butikklenke, men omtale, ekstramateriale og bilder er
 // ikke hentet ennå (description er tom; «–» betyr prøvd uten omtale). Vis det, med korte butikknavn og «Hent nå».
 function venterPåHenting(e) {
 	return !!e.id && !e.description && splittKilder(e.note).kilder.some((k) => !/wikipedia\.org/.test(k.url));
