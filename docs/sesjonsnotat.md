@@ -2,6 +2,8 @@
 
 Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
+**Varsel når sikkerhetskopien svikter (punkt 504, 2026-12-28, tråden om gjenoppretting):** hver morgen kl. 07.29 sjekkes Filmtips nattkopi i R2 og statusen fra Droplet-en (begge appene og ledig plass). Er noe galt, får Hallgeir ett varsel i bjella og på telefonen. Ingen D1-endring. Krever at Droplet-blokken er limt inn (ny rute `/kopi-status` i proxyen) og at `UPC_PROXY_KEY` er satt i Filmtip. Ikke testet mot den ekte Droplet-en.
+
 **Semi-offisiell utgave og «Har alle» (punkt 501, 2026-12-28, sesongtråden):** **D1-endring 12, ny kolonne `library_editions.semi`** (venter på eierens ja før sammenslåing). Avkrysning i utgaveskjemaet, merket «Semi-offisiell» på kortet og «semi» i sesongraden. Serier uten registrerte sesonger får knappen «Har alle». Justified (6 sesonger) er lagt inn hos Odd Harald. Fargo (rad 9373) er lagt inn hos Hallgeir med sesong 1–3 på Blu-ray, semi-offisielle fra Kina (utgave 4541–4543). Sesong 4 er usikker og ikke lagt inn. Ikke testet live.
 **TV-seriene i årslisten (punkt 500, 2026-12-28, samme tråd):** eieren lette etter Messiah under 2001; seriene sto i en egen del nederst. Nå står de i årslisten med filmene, og knappene Filmer / TV-serier filtrerer. Ingen D1-endring.
 
