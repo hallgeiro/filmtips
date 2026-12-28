@@ -453,6 +453,12 @@ await steg('personsiden viser TV-serier i egen del og «Sett» per bruker (punkt
 	await trykk('[data-dir-seen="Odd Harald"]')
 	await til(`${tekst}.includes('TV-serier (1)') && ${tekst}.includes('Messiah') && !${tekst}.includes('Rebus') && !${tekst}.includes('Shallow Grave')`, 'bare det Odd Harald har sett')
 	await bilde('personside-sett')
+	// Bare TV-serier valgt i Søk (punkt 499): filmene vises ikke før man trykker «Vis filmer og TV-serier»
+	await ev(`(() => { dirState.kinds = ['tv']; dirState.seenBy = ''; renderDirector() })()`)
+	await til(`${tekst}.includes('Messiah') && !${tekst}.includes('The Hobbit') && ${tekst}.includes('Viser bare TV-serier')`, 'bare TV-serier')
+	await bilde('personside-bare-tv')
+	await trykk('[data-dir-kinds]')
+	await til(`${tekst}.includes('The Hobbit') && ${tekst}.includes('Messiah')`, 'filmer og TV-serier igjen')
 	await ev(`$('#modal').classList.add('hidden')`)
 	ingenProblemer()
 })
