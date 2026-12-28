@@ -17,7 +17,7 @@ const app = new Hono<{ Bindings: Bindings }>()
 // ---------- Strekkode: legg til enkeltfilmer ----------
 export const FORMATS = ['4K UHD', 'Blu-ray', 'DVD', 'Digital']
 
-// Tegn som er lest med feil tegnsett i butikkdata (punkt 482, eieren 2026-12-28: «De Gr°nne Slagtere» hos Rarewaves).
+// Tegn som er lest med feil tegnsett i butikkdata (punkt 483, eieren 2026-12-28: «De Gr°nne Slagtere» hos Rarewaves).
 // Windows-1252 lest som CP437/CP850 gjør ø til «°», æ til «µ» og å til «σ». Rettes bare inne i et ord, så ekte tegn står.
 const FEILTEGN: Record<string, string> = { '°': 'ø', µ: 'æ', σ: 'å', '┼': 'Å' }
 export function rettTegn(t: string): string {
