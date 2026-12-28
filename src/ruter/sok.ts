@@ -495,6 +495,57 @@ app.get('/api/director', async (c) => {
 				if (r === 'actor' && !h.character) h.character = t.character || null
 			}
 		}
+		// Seriene i bibliotekene sjekkes også mot seriens egne medvirkende (punkt 497): Ken Stott hadde ikke «Messiah»
+		// i sin TV-liste hos TMDB. Treff på person-id eller navn (TMDB har av og til samme person to ganger).
+		try {
+			const { results: libTv } = await c.env.DB.prepare(
+				`SELECT DISTINCT tmdb_id FROM library WHERE media_type = 'tv' AND tmdb_id IS NOT NULL ORDER BY tmdb_id LIMIT 300`,
+			).all<{ tmdb_id: number }>()
+			const pname = norm(p.name)
+			const todo = libTv.map((r) => r.tmdb_id).filter((t) => !tvById.has(t))
+			const found = await Promise.all(
+				todo.map((t) =>
+					tmdb(c, `/tv/${t}/aggregate_credits`, {}, 86400)
+						.then((d) => ({ t, d }))
+						.catch(() => null),
+				),
+			)
+			const me = (x: any) => x?.id === id || (!!pname && norm(x?.name) === pname)
+			const hits = found.filter((f): f is { t: number; d: any } => !!f)
+			const fromLib = new Map<number, { roles: Role[]; character: string | null }>()
+			for (const { t, d } of hits) {
+				const rs: Role[] = []
+				let character: string | null = null
+				const castHit = ((d.cast ?? []) as any[]).find(me)
+				if (castHit) {
+					character = castHit.roles?.[0]?.character || null
+					if (!selfRole.test(String(character ?? '').trim())) rs.push('actor')
+				}
+				const jobsOf = new Set(((d.crew ?? []) as any[]).filter(me).flatMap((x) => (x.jobs ?? []).map((j: any) => j.job)))
+				if (jobsOf.has('Director')) rs.push('director')
+				if (jobsOf.has('Director of Photography')) rs.push('photo')
+				if ([...WRITER_JOBS, 'Creator'].some((j) => jobsOf.has(j))) rs.push('writer')
+				const want = rs.filter((r) => roles.includes(r))
+				if (want.length) fromLib.set(t, { roles: want, character })
+			}
+			if (fromLib.size) {
+				const info = await Promise.all([...fromLib.keys()].map((t) => tmdb(c, `/tv/${t}`, { language: 'en-US' }, 86400).catch(() => null)))
+				;[...fromLib.entries()].forEach(([t, v], i) => {
+					const d = info[i] ?? {}
+					tvById.set(t, {
+						id: t,
+						media_type: 'tv',
+						title: shownTitle({ ...d, id: t }, 'tv') || String(d.name ?? ''),
+						original_title: d.original_name ?? null,
+						year: String(d.first_air_date ?? '').slice(0, 4) || null,
+						poster_path: d.poster_path ?? null,
+						overview: '',
+						roles: v.roles,
+						character: v.roles.includes('actor') ? v.character : null,
+					})
+				})
+			}
+		} catch {}
 		const tvHits = [...tvById.values()]
 		for (const h of tvHits) if (!all) h.as = role === 'actor' ? h.character ?? null : null
 		tvHits.sort((a, b) => (b.year ?? '').localeCompare(a.year ?? '') || byTitle(a.title, b.title))
