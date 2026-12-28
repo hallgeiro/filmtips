@@ -405,15 +405,15 @@ await steg('film uten TMDB kan legges i en liste og åpnes med omslaget (punkt 5
 	ingenProblemer()
 })
 
-await steg('Referanselister: kategori med nivå (år) og forsidebilde, korte navn under året (punkt 512)', async () => {
+await steg('Referanselister: kategori med nivå (år) og forsidebilde, korte navn under året (punkt 512), året lukket til det åpnes (punkt 514)', async () => {
 	await trykk('[data-tab="lists"]')
 	if (await ev(synlig('#list-back'))) await trykk('#list-back')
 	await til(synlig('[data-lists-section="ref"]'), 'knappen Referanselister')
 	await trykk('[data-lists-section="ref"]')
 	await til(synlig('[data-ref-cat="Den Norske Filmfestivalen / 1996"] summary img'), 'året med forsiden')
 	await til(`!!document.querySelector('[data-ref-cat="Den Norske Filmfestivalen / 1996"]')`, 'året under festivalen')
-	const r = await ev(`(() => { const top = document.querySelector('[data-ref-cat="Den Norske Filmfestivalen"]'); const aar = top.querySelector('[data-ref-cat="Den Norske Filmfestivalen / 1996"]'); const img = aar.querySelector('summary img'); return { topp: top.querySelector('summary').textContent, aar: aar.querySelector('summary').textContent, kort: aar.textContent.includes('Hovedprogram') && !aar.textContent.includes('Den Norske Filmfestivalen 1996:'), bilde: img && img.getAttribute('src'), nettsteder: !!document.querySelector('[data-ref-cat="Nettsteder"]') } })()`)
-	assert.ok(r.topp.includes('(2)') && r.aar.includes('1996') && r.kort && r.nettsteder, JSON.stringify(r))
+	const r = await ev(`(() => { const top = document.querySelector('[data-ref-cat="Den Norske Filmfestivalen"]'); const aar = top.querySelector('[data-ref-cat="Den Norske Filmfestivalen / 1996"]'); const img = aar.querySelector('summary img'); return { topp: top.querySelector('summary').textContent, aar: aar.querySelector('summary').textContent, kort: aar.textContent.includes('Hovedprogram') && !aar.textContent.includes('Den Norske Filmfestivalen 1996:'), bilde: img && img.getAttribute('src'), lukket: !aar.open, nettsteder: !!document.querySelector('[data-ref-cat="Nettsteder"]') } })()`)
+	assert.ok(r.topp.includes('(2)') && r.aar.includes('1996') && r.kort && r.lukket && r.nettsteder, JSON.stringify(r))
 	assert.equal(await ev(`fetch('${r.bilde}').then((x) => x.status)`), 200, 'forsidebildet finnes')
 	await ev(`document.querySelector('[data-ref-cat="Den Norske Filmfestivalen"]').scrollIntoView()`)
 	await bilde('referanser-festival')
