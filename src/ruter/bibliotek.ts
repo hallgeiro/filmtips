@@ -10,7 +10,7 @@ const genreWhere = (col: string, label: string) => ({ sql: `(${namesOf(label).ma
 import { asRole, IMDB_RE, plainQuery, searchTmdb } from '../felles/tmdb'
 import type { Hit } from '../felles/tmdb'
 import { ALLE_TAGGER, harTagg, taggerKolonne } from '../felles/alletagger'
-import { sortTitleSql } from '../felles/tittelsortering'
+import { sortTitleSql, titleLetterSql } from '../felles/tittelsortering'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -18,12 +18,24 @@ const app = new Hono<{ Bindings: Bindings }>()
 const ADDED_ISO = `CASE WHEN added_date LIKE '____-__-__%' THEN substr(added_date, 1, 10)
 	ELSE substr(added_date, -4) || '-' || printf('%02d', (instr('JanFebMarAprMayJunJulAugSepOctNovDec', substr(added_date, 1, 3)) + 2) / 3) || '-' || printf('%02d', CAST(substr(added_date, 5, 2) AS INTEGER)) END`
 
+// Tittelen som vises (eieren 2026-12-28: A–Å fulgte CLZ-tittelen, mens Bibliotek viser TMDB-tittelen, så «Wings of Desire»
+// sto under D for «Der Himmel über Berlin»). I Box set-filteret er det navnet på box setet som vises, så det sorteres på det.
+const SHOWN = "COALESCE(NULLIF(tmdb_title, ''), title)"
+// Sortert på ordet etter en ledende «The», «A» eller «An» (2026-12-28, src/felles/tittelsortering.ts)
+const SORT_TITLE = `${sortTitleSql(SHOWN)} COLLATE NOCASE`
+const BOX_NAME = '(SELECT e.edition FROM library_editions e WHERE e.library_id = library.id AND e.id IN (SELECT edition_id FROM edition_films) ORDER BY e.id LIMIT 1)'
+// I Box set-filteret (box=1) sorteres og grupperes det på navnet på box setet i stedet for tittelen
+const boxed = (c: Context<{ Bindings: Bindings }>, sql: string) => (c.req.query('box') === '1' ? sql.replaceAll(SHOWN, `COALESCE(${BOX_NAME}, ${SHOWN})`) : sql)
+
 // Overskrifter i Bibliotek (forslag F-C, 2026-12-15): nøkkelen hver film grupperes etter. Samme regel som i klienten
 // (groupKeyOf i public/js/bibliotek.js): første regissør, første label (utgiverne står som «A / B»), tiår, beste format.
 const FIRST_DIR = "NULLIF(trim(CASE WHEN instr(director, '|') > 0 THEN substr(director, 1, instr(director, '|') - 1) ELSE director END), '')"
 const FIRST_LABEL = "NULLIF(trim(CASE WHEN instr(distributor, ' / ') > 0 THEN substr(distributor, 1, instr(distributor, ' / ') - 1) ELSE distributor END), '')"
 const BEST_FORMAT = "CASE WHEN formats LIKE '%4K UHD%' THEN 1 WHEN formats LIKE '%Blu-ray%' THEN 2 WHEN formats LIKE '%DVD%' THEN 3 WHEN formats LIKE '%Digital%' THEN 4 ELSE 5 END"
 export const GROUP_KEYS: Record<string, string> = {
+	// Bokstavene i Tittel A–Å og Å–A (eieren 2026-12-28: «de bør kunne foldes sammen slik som tiår»)
+	title: titleLetterSql(SHOWN),
+	title_desc: titleLetterSql(SHOWN),
 	director: FIRST_DIR,
 	label: FIRST_LABEL,
 	decade: "CASE WHEN year > 0 THEN (year / 10) * 10 END",
@@ -32,15 +44,9 @@ export const GROUP_KEYS: Record<string, string> = {
 	format: BEST_FORMAT,
 }
 
-// Tittelen som vises (eieren 2026-12-28: A–Å fulgte CLZ-tittelen, mens Bibliotek viser TMDB-tittelen, så «Wings of Desire»
-// sto under D for «Der Himmel über Berlin»). I Box set-filteret er det navnet på box setet som vises, så det sorteres på det.
-const SHOWN = "COALESCE(NULLIF(tmdb_title, ''), title)"
-// Sortert på ordet etter en ledende «The» (2026-12-28, src/felles/tittelsortering.ts)
-const SORT_TITLE = `${sortTitleSql(SHOWN)} COLLATE NOCASE`
-const BOX_NAME = '(SELECT e.edition FROM library_editions e WHERE e.library_id = library.id AND e.id IN (SELECT edition_id FROM edition_films) ORDER BY e.id LIMIT 1)'
-
 export const LIB_SORTS: Record<string, string> = {
 	title: `${SORT_TITLE}`,
+	title_desc: `${SORT_TITLE} DESC`, // Tittel Å–A (2026-12-28)
 	year_desc: `(year = 0), year DESC, ${SORT_TITLE}`,
 	year_asc: `(year = 0), year ASC, ${SORT_TITLE}`,
 	director: `(director_sort IS NULL OR director_sort = ''), director_sort COLLATE NOCASE, year, ${SORT_TITLE}`,
@@ -66,7 +72,7 @@ async function libQuery(c: Context<{ Bindings: Bindings }>, folders = false) {
 	const ids = (c.req.query('ids') ?? '').split(',').map((x) => Math.trunc(Number(x))).filter((x) => x > 0).slice(0, 500)
 	const unmatched = c.req.query('unmatched') === '1'
 	let orderBy = LIB_SORTS[c.req.query('sort') ?? ''] ?? LIB_SORTS.title
-	if (!folders && c.req.query('box') === '1') orderBy = orderBy.replaceAll(SORT_TITLE, `${sortTitleSql(`COALESCE(${BOX_NAME}, ${SHOWN})`)} COLLATE NOCASE`)
+	if (!folders) orderBy = boxed(c, orderBy)
 	const orderArgs: string[] = []
 	const limit = Math.min(Math.max(Number(c.req.query('limit')) || 60, 1), 200)
 	const offset = Math.max(Number(c.req.query('offset')) || 0, 0)
@@ -178,7 +184,7 @@ async function libQuery(c: Context<{ Bindings: Bindings }>, folders = false) {
 	if (!folders && c.req.query('review') === '1') where.push("((tmdb_id IS NULL AND episode IS NULL AND collection = 0) OR match = 'fuzzy')")
 	// Én overskrift (punkt 430): filmene under én overskrift, så Bibliotek kan hente dem først når en sammenfoldet overskrift
 	// åpnes. group_by er nøkkelen fra GROUP_KEYS, group verdien fra /api/library/groups; group_null=1 er «Ukjent …»/«Uten label».
-	const groupExpr = GROUP_KEYS[c.req.query('group_by') ?? '']
+	const groupExpr = GROUP_KEYS[c.req.query('group_by') ?? ''] && boxed(c, GROUP_KEYS[c.req.query('group_by') ?? ''])
 	if (groupExpr && c.req.query('group_null') === '1') where.push(`(${groupExpr}) IS NULL`)
 	else if (groupExpr && c.req.query('group') !== undefined) (where.push(`CAST(${groupExpr} AS TEXT) = ?`), args.push(String(c.req.query('group'))))
 	const w = where.length ? 'WHERE ' + where.join(' AND ') : ''
@@ -223,7 +229,7 @@ app.get('/api/library', async (c) => {
 // key er null for «Ukjent regissør», «Uten label» og «Ukjent år». Høyst 5000 grupper. Overskriftene kommer i samme rekkefølge
 // som i listen (sorteringen i ?sort=), så Bibliotek kan vise alle sammenfoldede overskrifter uten å hente filmene (punkt 430).
 app.get('/api/library/groups', async (c) => {
-	const expr = GROUP_KEYS[c.req.query('by') ?? '']
+	const expr = GROUP_KEYS[c.req.query('by') ?? ''] && boxed(c, GROUP_KEYS[c.req.query('by') ?? ''])
 	if (!expr) return c.json({ error: 'Ukjent gruppering' }, 400)
 	const { w, args, orderBy, orderArgs } = await libQuery(c)
 	const { results } = await c.env.DB.prepare(
