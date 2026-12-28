@@ -553,8 +553,9 @@ async function listImages(c: Ctx, eid: number): Promise<EditionImage[]> {
 async function søsken(env: Bindings, e: Pick<Edition, 'id' | 'note'>): Promise<number[]> {
 	const link = storeLinkIn(e.note)
 	if (!link) return []
-	const { results } = await env.DB.prepare(`SELECT id, note FROM library_editions WHERE id <> ? AND note LIKE ? ORDER BY id`)
-		.bind(e.id, `%${link.hostname}${link.pathname.replace(/\/$/, '')}%`)
+	const { results } = await env.DB.prepare(`SELECT id, note FROM library_editions WHERE id <> ? AND instr(note, ?) > 0 ORDER BY id`)
+		// instr, ikke LIKE: D1 avviser LIKE-mønstre over 50 tegn («LIKE or GLOB pattern too complex», punkt 450)
+		.bind(e.id, `${link.hostname}${link.pathname.replace(/\/$/, '')}`)
 		.all<{ id: number; note: string }>()
 	return results.filter((r) => storeLinkIn(r.note)?.href === link.href).map((r) => r.id)
 }
@@ -570,8 +571,11 @@ async function attachImages(c: Ctx, eds: Edition[]) {
 	if (!c.env.IMAGES) return
 	await Promise.all(
 		eds.map(async (e) => {
-			let imgs = await listImages(c, e.id).catch(() => [])
-			if (!imgs.length) imgs = await søskenBilder(c, e).catch(() => [])
+			const egne = await listImages(c, e.id).catch(() => [])
+			// Bildetyper utgaven mangler (forside, bakside), hentes fra samme utgave i et annet bibliotek (punkt 448/450)
+			const kinds = new Set(egne.map((i) => i.kind))
+			const lån = kinds.has('front') && kinds.has('back') ? [] : (await søskenBilder(c, e).catch(() => [])).filter((i) => !egne.length || (i.kind !== 'other' && !kinds.has(i.kind)))
+			const imgs = [...lån.filter((i) => i.kind === 'front'), ...egne, ...lån.filter((i) => i.kind !== 'front')]
 			if (imgs.length) e.images = imgs
 		}),
 	)
@@ -842,10 +846,10 @@ app.get('/api/library/editions/:eid/front', async (c) => {
 	const eid = idOf(c.req.param('eid'))
 	if (!c.env.IMAGES || eid <= 0) return c.json({ error: 'Ikke funnet' }, 404)
 	let { objects } = await c.env.IMAGES.list({ prefix: `${imgPrefix(eid)}front-` })
-	// Ingen egen forside: bruk forsiden til samme utgave i et annet bibliotek (punkt 448)
+	// Ingen egen forside: bruk forsiden til samme utgave i et annet bibliotek (punkt 448), også når utgaven har andre bilder (punkt 450)
 	if (!objects.length) {
 		const e = await c.env.DB.prepare(`SELECT id, note FROM library_editions WHERE id = ?`).bind(eid).first<{ id: number; note: string }>()
-		if (e && !(await c.env.IMAGES.list({ prefix: imgPrefix(eid) })).objects.some((o) => IMG_NAME.test(o.key.slice(imgPrefix(eid).length))))
+		if (e)
 			for (const id of await søsken(c.env, e)) {
 				objects = (await c.env.IMAGES.list({ prefix: `${imgPrefix(id)}front-` })).objects
 				if (objects.length) break
