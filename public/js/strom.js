@@ -373,7 +373,7 @@ function streamItemHtml(m) {
 		});
 	}
 	return `<button data-stream-movie='${data}' class="relative flex flex-col justify-start text-left bg-slate-800 plakatkort overflow-hidden hover:ring-2 hover:ring-amber-400">
-			<div class="relative aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, m.title)}${marks ? `<div class="absolute left-1 top-1 flex flex-col items-start gap-1">${marks}</div>` : ''}</div>
+			<div class="relative aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, m.title, 'w342', { genres: m.genres, year: m.year })}${marks ? `<div class="absolute left-1 top-1 flex flex-col items-start gap-1">${marks}</div>` : ''}</div>
 			<div class="p-2">
 				${gridTitle(m.title, m.avg_rating)}
 				<div class="text-xs text-slate-400">${withRuntime(esc(m.year ?? ''), rtOf(m))}</div>

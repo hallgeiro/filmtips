@@ -11,7 +11,7 @@ function renderDirector() {
 	const isAll = dirState.role === 'all' && present.length > 1;
 	const label = dirState.role === 'all' && present.length === 1 ? present[0] : dirState.role;
 	const byRole = isAll && dirState.only ? films.filter((f) => (f.roles || []).includes(dirState.only)) : films;
-	// TV-serier (punkt 494) i egen del, med samme rollevalg
+	// TV-serier (punkt 495) i egen del, med samme rollevalg
 	const tvAll = dirState.data.tv || [];
 	const tvByRole = isAll && dirState.only ? tvAll.filter((f) => (f.roles || []).includes(dirState.only)) : tvAll;
 	// Sett (punkt 492): antall av filmene og seriene i valgt rolle hver bruker har sett; trykk viser bare de sette
@@ -46,7 +46,7 @@ function renderDirector() {
 		: '';
 	let lastYear = null;
 	const grid = lib.view !== 'list'; // samme valg (▦/☰) som Søk, Bibliotek og lister
-	// Kortene for filmene og TV-seriene (punkt 494), med årsoverskrifter i listevisning
+	// Kortene for filmene og TV-seriene (punkt 495), med årsoverskrifter i listevisning
 	const cards = (list) => {
 		lastYear = null;
 		return list

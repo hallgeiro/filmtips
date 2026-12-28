@@ -375,7 +375,7 @@ function listGridCard({ attr, cls = 'list-movie', poster, title, year, tv, ratin
 	const meta = `${esc(year ?? '')}${tv ? ' · TV' : ''}`;
 	return `<div class="flex flex-col">
 		<button ${attr} class="${cls} flex w-full flex-1 flex-col justify-start text-left bg-slate-800 plakatkort overflow-hidden hover:ring-2 hover:ring-amber-400">
-			<div class="relative aspect-[2/3] bg-slate-700">${posterTag(poster, title)}${rank ? `<span class="absolute left-1 top-1 rounded-full bg-slate-900/85 px-2 py-0.5 text-sm font-bold text-amber-300">${rank}</span>` : ''}</div>
+			<div class="relative aspect-[2/3] bg-slate-700">${posterTag(poster, title, 'w342', { genres, year })}${rank ? `<span class="absolute left-1 top-1 rounded-full bg-slate-900/85 px-2 py-0.5 text-sm font-bold text-amber-300">${rank}</span>` : ''}</div>
 			<div class="${bottom ? 'flex flex-1 flex-col ' : ''}p-2">
 				${gridTitle(title, rating)}
 				<div class="text-xs text-slate-400">${withRuntime(meta, runtime)}</div>

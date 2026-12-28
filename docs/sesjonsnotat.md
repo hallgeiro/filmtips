@@ -2,7 +2,7 @@
 
 Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
-**TV-serier på personsiden (punkt 494, 2026-12-28, samme tråd):** Ken Stott fant ikke «Messiah» fordi personsiden bare hentet filmer. Nå står seriene i en egen del under filmene (uten talkshow og «som seg selv»). Ingen D1-endring. Ikke testet mot ekte TMDB; sjekk Ken Stott etter publisering.
+**TV-serier på personsiden (punkt 495, 2026-12-28, samme tråd):** Ken Stott fant ikke «Messiah» fordi personsiden bare hentet filmer. Nå står seriene i en egen del under filmene (uten talkshow og «som seg selv»). Ingen D1-endring. Ikke testet mot ekte TMDB; sjekk Ken Stott etter publisering.
 
 **«Sett» på personsiden (punkt 492, 2026-12-28, samme tråd):** linjen «Sett» viser hvor mange av personens filmer (i valgt rolle) hver bruker har sett; trykk filtrerer. Ingen D1-endring. Ikke sett i nettleser; sjekk Robert Mitchum.
 
@@ -12,6 +12,8 @@ Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) ka
 **TV-sesonger som utgaver (punkt 487, 2026-12-28, egen tråd):** sesongen står i navnet på utgaven («Sesong 1–4»), ingen D1-endring. Raden «Sesonger» over Utgaver viser ✓ for sesonger man har, og neste sesong stiplet med dato; trykk to ganger på en som mangler for å legge den inn. Skjemaet har avkrysning for sesongene. Antallet følger sesonger TMDB har sendt (sjekket hvert døgn, `film_info` rettes), så A Knight of the Seven Kingdoms skal vise 1 sesong. CLZ-radene «X: Season N» telles med, men er ikke slått sammen til én serie (D1-data; eget steg hvis eieren vil). Ikke testet mot ekte TMDB eller på iPhone. Eieren spurte om varsel ved ny sesong; ikke bygget.
 
 **«Lagt til» og sortering (punkt 484–485, 2026-12-28, strekkodetråden):** en ny strekkode på en film man har fra før gir en utgaverad med dagens dato, og «Lagt til» sorterer på det nyeste av filmens og utgavenes dato. Sorteringen i Bibliotek huskes på enheten. «De grønne slagtere» (4211) kommer øverst når eieren skanner og legger den til én gang til.
+
+**Omslag i stil med gamle filmplakater (punkt 494, 2026-12-28, samme tråd):** filmer uten plakat får farge, motiv og sjangernavn etter sjanger (14 stiler), tittel og år, overalt der plakaten vises, også i filmvinduet. Ingen D1-endring. Filmer som ikke finnes på TMDB, kan fortsatt ikke legges i lister (det krever en D1-endring, ikke bestemt). Ikke sett på iPhone. Samme idé kan passe i Samler for album uten omslag.
 
 **«Om listen» i referanselistene (punkt 486 og 493, 2026-12-28, egen tråd):** listesiden har et nedtrekk «Om listen» med forklaring og kilde; «Rediger» har feltene og «Hent fra Wikipedia». **D1-endring 10** (kolonnene `about` og `about_url`) er live (PR 473, D1 på nr. 10). Forklaringer lagt inn på Sight & Sound (begge), IMDb 250 og Letterboxd Top 500; Scorsese-noirlisten har ingen (ingen sikker kilde). **Aurum-westernlisten** er låst under «Bøker og kritikere» med 1780 filmer: 1719 fra Letterboxd (alle kontrollert, 0 feil) og 61 fra TMDB via Wikidata; 10 filmer ikke funnet (se arbeidsloggen punkt 493). Ikke bekreftet i appen av eieren.
 

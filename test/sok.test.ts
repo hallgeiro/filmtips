@@ -292,7 +292,7 @@ describe('Søk', () => {
 		expect(seen(900000)).toEqual([])
 	})
 
-	it('personsiden tar med TV-serier, men ikke talkshow eller «som seg selv» (punkt 494)', async () => {
+	it('personsiden tar med TV-serier, men ikke talkshow eller «som seg selv» (punkt 495)', async () => {
 		const real = globalThis.fetch
 		const json = (d: unknown) => new Response(JSON.stringify(d), { headers: { 'content-type': 'application/json' } })
 		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {

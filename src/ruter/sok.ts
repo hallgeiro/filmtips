@@ -425,7 +425,7 @@ app.get('/api/director', async (c) => {
 			tmdb(c, `/person/${id}`, { language: 'en-US' }, 86400),
 			tmdb(c, `/person/${id}/movie_credits`, { language: 'en-US' }, 86400),
 		])
-		// TV-serier (punkt 494): egen del på personsiden. Talkshow og nyheter, og opptredener «som seg selv», tas ikke med.
+		// TV-serier (punkt 495): egen del på personsiden. Talkshow og nyheter, og opptredener «som seg selv», tas ikke med.
 		const tvCr = await tmdb(c, `/person/${id}/tv_credits`, { language: 'en-US' }, 86400).catch(() => ({}))
 		type PersonFilm = Hit & { as?: string | null; roles: Role[]; character?: string | null; jobs?: string | null }
 		const byId = new Map<number, PersonFilm>()
@@ -500,7 +500,7 @@ app.get('/api/director', async (c) => {
 		tvHits.sort((a, b) => (b.year ?? '').localeCompare(a.year ?? '') || byTitle(a.title, b.title))
 		const films = (await fillDirectors(c, await withLibrary(c, keep), 'id')) as unknown as (PersonFilm & { seen_by?: string[] })[]
 		const tv = (await withLibrary(c, tvHits.slice(0, 500))) as unknown as (PersonFilm & { seen_by?: string[] })[]
-		// Hvem har sett hver film og serie (punkt 492 og 494): avkrysset «sett» eller gitt karakter, som i filmvinduet
+		// Hvem har sett hver film og serie (punkt 492 og 495): avkrysset «sett» eller gitt karakter, som i filmvinduet
 		const alle = [...films, ...tv]
 		if (alle.length) {
 			const keys = JSON.stringify(alle.map((f) => `${f.media_type}:${f.id}`))
