@@ -789,6 +789,7 @@ app.post('/api/library/editions/:eid/shop', async (c) => {
 	const after = await c.env.DB.prepare(`SELECT ${COLS} FROM library_editions WHERE id = ?`).bind(e.id).first<Edition>()
 	const fields = SHOP_FIELDS.concat('description').filter((k) => !(e as any)[k] && (after as any)?.[k] && (after as any)[k] !== '–').length
 	await syncLibrary(c, row.library_id)
+	await speilUtgaver(c.env, storeLinkIn((after as Edition | null)?.note ?? null)?.href ?? u.href).catch(() => 0) // punkt 457
 	return c.json({ ok: true, title: p.title, fields, images: res.saved, had_images: hasImages, errors, unchanged: before === JSON.stringify(after) })
 })
 
@@ -819,7 +820,10 @@ app.post('/api/library/editions/:eid/hent', async (c) => {
 	const ekstra = utfyllLenkeIn(e.note)
 	if (ekstra && (await utfyll(c, e.id, ekstra, errors)) === true) hentet = true
 	await syncLibrary(c, row.library_id)
-	return c.json({ ok: hentet, errors })
+	// Samme utgave hos andre (samme butikklenke) får teksten med en gang, ikke først om natten (punkt 457, eieren 2026-12-28:
+	// «slike hentinger også skal speiles hos alle som har denne filmen»). Bildene vises allerede hos dem (punkt 448/451).
+	const speilet = await speilUtgaver(c.env, link.href).catch(() => 0)
+	return c.json({ ok: hentet, errors, speilet })
 })
 
 // …og legg den inn: én film gir en vanlig utgave, flere gir et box set. Lenken lagres i merknaden («Kilde: …»).
@@ -1039,8 +1043,12 @@ app.post('/api/library/:id/to-boxset', async (c) => {
 // Hentet tekst speiles til samme utgave i andre bibliotek (punkt 448): en utgave uten omtale (tom eller «–») får omtalen
 // og de tomme feltene fra en utgave med samme butikklenke som er hentet. Det brukeren har skrevet selv, endres ikke.
 // Bare D1, ingen kall til butikkene. Kjøres før og etter hentingen i nattjobben.
-export async function speilUtgaver(env: Bindings) {
-	const { results } = await env.DB.prepare(`SELECT ${COLS} FROM library_editions WHERE note LIKE '%https://%'`).all<Edition>()
+// Med `lenke` (punkt 457): bare utgavene med den butikklenken, rett etter «Hent nå» eller «Butikklenke» i skjemaet.
+export async function speilUtgaver(env: Bindings, lenke?: string) {
+	const { results } = await (lenke
+		? env.DB.prepare(`SELECT ${COLS} FROM library_editions WHERE instr(note, ?) > 0`).bind(lenke)
+		: env.DB.prepare(`SELECT ${COLS} FROM library_editions WHERE note LIKE '%https://%'`)
+	).all<Edition>()
 	const grupper = new Map<string, Edition[]>()
 	for (const e of results) {
 		const l = storeLinkIn(e.note)?.href

@@ -416,9 +416,13 @@ describe('hopp over utgave etter feil (punkt 388)', () => {
 describe('hent nå (punkt 454)', () => {
 	it('henter tekst og bilder for én utgave med en gang, bare for eieren', async () => {
 		await DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Ghosts of Mars', 2001, 'Blu-ray', 'Roy', 10016, 'movie')`).run()
-		const lid = (await DB.prepare(`SELECT id FROM library WHERE tmdb_id = 10016`).first<number>('id'))!
+		const lid = (await DB.prepare(`SELECT id FROM library WHERE tmdb_id = 10016 AND owner = 'Roy'`).first<number>('id'))!
 		const ind = 'https://www.powerhousefilms.co.uk/products/ghosts-of-mars-bd'
 		const ny = await api(`/api/library/${lid}/editions`, { method: 'POST', cookie: roy, body: { format: 'Blu-ray', label: 'Indicator', note: `Indicator: ${ind}` } })
+		// Daniel har samme utgave (samme lenke) og får teksten med en gang (punkt 457)
+		await DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Ghosts of Mars', 2001, 'Blu-ray', 'Daniel', 10016, 'movie')`).run()
+		const dlid = (await DB.prepare(`SELECT id FROM library WHERE tmdb_id = 10016 AND owner = 'Daniel'`).first<number>('id'))!
+		const dny = await api(`/api/library/${dlid}/editions`, { method: 'POST', cookie: daniel, body: { format: 'Blu-ray', note: `Indicator: ${ind}` } })
 		const real = globalThis.fetch
 		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
 			const url = new URL(typeof input === 'string' ? input : input.url)
@@ -434,6 +438,7 @@ describe('hent nå (punkt 454)', () => {
 		const ed = (await api(`/api/library/${lid}/editions`, { cookie: roy })).data.editions.find((e: any) => e.id === ny.data.id)
 		expect(ed.description).toBe('Carpenters Mars.')
 		expect(ed.images.length).toBeGreaterThan(0)
+		expect(await DB.prepare(`SELECT description FROM library_editions WHERE id = ?`).bind(dny.data.id).first('description')).toBe('Carpenters Mars.')
 		// Uten lenke: feilmelding
 		const uten = await api(`/api/library/${lid}/editions`, { method: 'POST', cookie: roy, body: { format: 'DVD' } })
 		expect((await api(`/api/library/editions/${uten.data.id}/hent`, { method: 'POST', cookie: roy })).status).toBe(400)
