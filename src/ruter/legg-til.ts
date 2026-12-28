@@ -232,7 +232,7 @@ app.get('/api/admin/barcode/:code', async (c) => {
 		return c.json({ code, own: null, known: hit, product_title: null, format_guess: known.format && FORMATS.includes(known.format) ? known.format : null, results: [hit] })
 	}
 
-	// «Norske filmer på disk» (punkt 479): IMDb-id gir riktig film direkte, ellers tittelsøk. En boks viser alle filmene.
+	// «Norske filmer på disk» (punkt 480): IMDb-id gir riktig film direkte, ellers tittelsøk. En boks viser alle filmene.
 	const disk = finnNorskDisk(codes)
 	if (disk.length) {
 		const filmer = filmerIDisken(disk)

@@ -177,7 +177,7 @@ describe('oppslag av strekkode', () => {
 	})
 })
 
-describe('Norske filmer på disk (punkt 479)', () => {
+describe('Norske filmer på disk (punkt 480)', () => {
 	it('IMDb-lenken gir riktig film uten eksterne oppslag', async () => {
 		const spurt = falskeKilder({}, {})
 		const r = await api('/api/admin/barcode/7090021100400', { cookie: egil })

@@ -1,4 +1,4 @@
-// «Norske filmer på disk» (oktober 2023): lista eieren fant 2026-12-28 (punkt 479). Laget fra PDF-en med
+// «Norske filmer på disk» (oktober 2023): lista eieren fant 2026-12-28 (punkt 480). Laget fra PDF-en med
 // /mnt/project-files/filmtips/strekkode/lag-norske-disker.py, og ligger som fast fil fordi den bare leses.
 // Nøkkel: EAN-13 (UPC-A med 0 foran). Verdi: én rad per utgave med [tittel, utgivelsesår, utgiver, regissør, format, IMDb-id].
 // Koder som ikke besto kontrollsifferet er utelatt. Flere rader på samme kode er som regel en boks.

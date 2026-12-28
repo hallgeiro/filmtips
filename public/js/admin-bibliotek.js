@@ -10,7 +10,7 @@ let scanStop = null;
 let addSel = null;
 let addFormats = new Set();
 let addTimer;
-let addBoks = null; // filmene i en boks fra «Norske filmer på disk» (punkt 479): blir stående til alle er valgt
+let addBoks = null; // filmene i en boks fra «Norske filmer på disk» (punkt 480): blir stående til alle er valgt
 let addUtgave = null; // utgaven skanningen fant (serien hos Biblioteksentralen, punkt 470), legges inn med filmen
 let addLabel = null; // labelen fra strekkoden (labelkatalogen eller serien hos Biblioteksentralen, punkt 470)
 let addFormatGuess = null; // formatet produktnavnet antyder («Blu-ray», «4K»), forhåndsvalgt når en film velges
