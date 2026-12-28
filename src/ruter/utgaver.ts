@@ -473,9 +473,11 @@ app.delete('/api/library/editions/:eid', async (c) => {
 	const denied = await libRowDenied(c, row.library_id)
 	if (denied) return denied
 	const members = await boxMembers(c, row.id)
-	// Et box set kan alltid slettes: filmene beholder formatene og får en vanlig (virtuell) utgave igjen. En vanlig utgave tar
-	// formatene sine ut av filmen, men ikke hvis filmen da står uten format.
-	const drop = members.length ? [] : row.format.split('|')
+	// Et box set kan alltid slettes. Fra punkt 461 (eieren 2026-12-28, etter «Knytt til min film»: Blu-ray ble stående på
+	// filmene som bare var digitale) tar det formatene sine ut av filmene, slik en vanlig utgave gjør: et format blir bare
+	// stående når en annen utgave av filmen har det, eller når filmen ellers ville stått uten format (da får den en vanlig,
+	// virtuell utgave igjen). En vanlig utgave tar formatene sine ut av filmen, men ikke hvis filmen da står uten format.
+	const drop = row.format.split('|')
 	if (!members.length) {
 		const lib = await c.env.DB.prepare(`SELECT formats FROM library WHERE id = ?`).bind(row.library_id).first<string>('formats')
 		const others = [...(await ownList(c, row.library_id)).filter((e) => e.id !== row.id), ...(await linkedList(c, row.library_id))].flatMap((e) => e.format.split('|'))
