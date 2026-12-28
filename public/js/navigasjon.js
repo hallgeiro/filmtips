@@ -189,6 +189,7 @@ $('#update-banner').addEventListener('click', async () => {
 		const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
 		if (reg) await reg.update();
 	} catch {}
+	window.scrollTo(0, 0); // ny versjon starter øverst (punkt 454)
 	location.reload();
 });
 
