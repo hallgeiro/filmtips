@@ -4,6 +4,7 @@ Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) ka
 
 ## Start her neste sesjon: Oppsummering 2026-12-27 (punkt 435, CLZ-eksporten)
 
+- **«Hent nå» speiles med en gang (punkt 457, 2026-12-28):** teksten som hentes, kopieres straks til samme utgave (samme butikklenke) i andre bibliotek; bildene gjorde det fra før. Eieren bekreftet at «Hent nå» virket på Ghosts of Mars (kl. 13.17). Ikke testet live med to bibliotek.
 - **Box set-forsiden i Bibliotek etter henting (punkt 456, 2026-12-28):** Bibliotek viste plakaten til den første filmen etter «Hent nå» fordi Safari husket «ingen forside». Nå hentes forsiden på nytt etter endring (`bildeVer`), og «–» som omtale vises ikke. Hitchcock Volume Two fikk rettet navn i D1 (eierens ja). Ikke testet på iPhone.
 - **Blank Bibliotek-side på iPad (punkt 453, egen tråd 2026-12-28):** ny fane starter øverst, og lista tegnes på nytt etter innlasting. Ingen D1-endring. Kunne ikke gjenskapes her (ingen Safari); ikke testet på iPad. Eieren må sjekke på iPad etter oppdatering.
 - **«Venter på henting» og «Hent nå» (punkt 454, egen tråd 2026-12-28):** utgaver med butikklenke uten hentet omtale viser «Venter på henting fra Indicator og Blu-ray.com» (korte butikknavn i stedet for rå lenker) og knappen **Hent nå** for eieren (ny `POST /api/library/editions/:eid/hent`). Blyanten + Lagre hentet ikke (skjemaet ser bare `Kilde:`-linjer, og bare når lenken er endret). Ingen D1-endring. Ikke testet mot ekte butikker fra Workeren eller bekreftet live av eieren.
