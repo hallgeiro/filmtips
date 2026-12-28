@@ -399,12 +399,36 @@ $('#lists-list').addEventListener('click', (e) => {
 	if (b) openList(Number(b.dataset.list));
 });
 
+// Tilbake fra en referanseliste under et nivå (f.eks. Hovedprogram 1996) går til året, åpent og synlig, ikke til toppen
+// av alle lister (punkt 517). Gjelder også telefonens tilbakebevegelse, som trykker på denne knappen (navigasjon.js).
+function aapneRefNiva(kat) {
+	const [top, sub] = refDel(kat);
+	try {
+		localStorage.setItem('filmtips_ref_closed', JSON.stringify(refClosed().filter((x) => x !== top)));
+		if (sub && !refOpened().includes(kat)) localStorage.setItem('filmtips_ref_open', JSON.stringify([...refOpened(), kat]));
+	} catch {}
+}
+function rullTilRef(kat) {
+	const d = [...document.querySelectorAll('#lists-list [data-ref-cat]')].find((x) => x.dataset.refCat === kat);
+	if (d) window.scrollTo({ top: Math.max(0, d.getBoundingClientRect().top + window.scrollY - 80) });
+}
 $('#list-back').addEventListener('click', () => {
+	const kat = listId && currentList?.locked && listsUi.section === 'ref' && !listsUi.q ? currentList.category : null;
 	listId = null;
 	combinedKey = null;
 	$('#list-results').innerHTML = '';
 	$('#list-q').value = '';
-	loadLists();
+	$('#list-back').textContent = '← Alle lister';
+	if (!kat) return loadLists();
+	aapneRefNiva(kat);
+	// Vis listene vi har fra før med en gang, så året står der mens listene hentes på nytt
+	if (listsUi.items.length) {
+		$('#lists-view').classList.remove('hidden');
+		$('#list-detail').classList.add('hidden');
+		renderLists();
+		rullTilRef(kat);
+	}
+	loadLists().then(() => rullTilRef(kat));
 });
 
 // Plakatvisning i lister (samme valg som Søk og Bibliotek): nummer i hjørnet, ◀ ▶ ✕ under kortet for dem som kan endre
@@ -456,6 +480,9 @@ async function openList(id) {
 	try {
 		const { list, items, can_edit, is_owner, members } = await api(`/api/lists/${id}`);
 		currentList = { ...list, members };
+		// Tilbakeknappen sier hvor den går: til året for en referanseliste med nivå (punkt 517)
+		const [refTop, refSub] = list.locked && list.category ? refDel(list.category) : ['', ''];
+		$('#list-back').textContent = refSub ? `← ${refTop} ${refSub}` : '← Alle lister';
 		listKeys = new Set(items.map((i) => `${i.media_type}:${i.tmdb_id}`));
 		$('#list-head').innerHTML = `
 			<h2 class="text-xl font-bold break-words">${esc(list.title)}</h2>
@@ -574,6 +601,7 @@ async function openCombined(key) {
 	combinedKey = key;
 	listId = null;
 	listShown = null;
+	$('#list-back').textContent = '← Alle lister';
 	$('#list-facets').innerHTML = ''; // nedtrekkene gjelder bare vanlige lister
 	$('#lists-view').classList.add('hidden');
 	$('#list-detail').classList.remove('hidden');
