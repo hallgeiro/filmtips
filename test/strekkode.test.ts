@@ -50,6 +50,8 @@ function falskeKilder(upc: Record<string, string>, opf: Record<string, string>, 
 			return opf[code] ? json({ status: 1, product: { product_name: opf[code] } }) : json({ status: 0 }, 404)
 		}
 		if (url.hostname === 'api.themoviedb.org') {
+			const tt = url.pathname.match(/\/find\/tt(\d+)/)
+			if (tt) return json({ movie_results: [{ id: Number(tt[1]), title: `IMDb ${tt[1]}`, release_date: '1960-01-01' }], tv_results: [] })
 			const q = url.searchParams.get('query') ?? ''
 			return json({ page: 1, total_pages: 1, results: q ? [{ id: 4000 + q.length, media_type: 'movie', title: q, release_date: '2001-01-01' }] : [] })
 		}
@@ -172,5 +174,23 @@ describe('oppslag av strekkode', () => {
 	it('krever innlogging og gyldig lengde', async () => {
 		expect((await api('/api/admin/barcode/123', { cookie: roy })).status).toBe(400)
 		expect((await api('/api/admin/barcode/7333018001234')).status).toBeGreaterThanOrEqual(401)
+	})
+})
+
+describe('Norske filmer på disk (punkt 479)', () => {
+	it('IMDb-lenken gir riktig film uten eksterne oppslag', async () => {
+		const spurt = falskeKilder({}, {})
+		const r = await api('/api/admin/barcode/7090021100400', { cookie: egil })
+		expect(r.data).toMatchObject({ product_title: '90 Minutter', source: 'Norske filmer på disk', format_guess: 'Blu-ray', director: 'Eva Sørhaug', boks: null })
+		expect(r.data.results.map((h: any) => h.id)).toEqual([2180277])
+		expect(spurt.every((h) => h === 'api.themoviedb.org')).toBe(true)
+	})
+	it('en boks viser filmene i den, én per film', async () => {
+		falskeKilder({}, {})
+		const r = await api('/api/admin/barcode/7036988041974', { cookie: egil })
+		expect(r.data.product_title).toBe('Arne Skouen - Den Komplette Filmsamlingen')
+		expect(r.data.boks).toBeGreaterThan(10)
+		expect(r.data.results.length).toBe(r.data.boks)
+		expect(r.data.results.map((h: any) => h.id)).toContain(64024) // An-Magritt, tt0064024
 	})
 })

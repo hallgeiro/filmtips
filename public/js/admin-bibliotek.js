@@ -10,6 +10,7 @@ let scanStop = null;
 let addSel = null;
 let addFormats = new Set();
 let addTimer;
+let addBoks = null; // filmene i en boks fra «Norske filmer på disk» (punkt 479): blir stående til alle er valgt
 let addUtgave = null; // utgaven skanningen fant (serien hos Biblioteksentralen, punkt 470), legges inn med filmen
 let addLabel = null; // labelen fra strekkoden (labelkatalogen eller serien hos Biblioteksentralen, punkt 470)
 let addFormatGuess = null; // formatet produktnavnet antyder («Blu-ray», «4K»), forhåndsvalgt når en film velges
@@ -252,6 +253,7 @@ async function lookupBarcode(code) {
 	addFormatGuess = null;
 	addLabel = null;
 	addUtgave = null;
+	addBoks = null;
 	$('#add-results').innerHTML = '';
 	if (code.length < 8 || code.length > 14) return addError('Strekkoden må være 8–14 siffer.');
 	$('#add-status').textContent = 'Slår opp…';
@@ -267,6 +269,10 @@ async function lookupBarcode(code) {
 		if (r.known) {
 			$('#add-status').textContent = `Strekkoden er kjent fra et bibliotek i Filmtip: ${r.known.title}${r.known.year ? ` (${r.known.year})` : ''}. Trykk på filmen for å legge den til:`;
 			renderAddResults(r.results);
+		} else if (r.boks) {
+			addBoks = r.results;
+			$('#add-status').textContent = `Strekkoden er en boks: «${r.product_title}» med ${r.boks} filmer (fra ${r.source}). Trykk på hver film du vil legge til:`;
+			renderAddResults(addBoks);
 		} else if (r.product_title) {
 			$('#add-status').textContent = `Strekkoden gir: «${r.product_title}»${r.director ? `, regi ${r.director}` : ''}${r.source ? ` (fra ${r.source})` : ''}${r.label && r.label !== r.source ? `, label ${r.label}` : ''}. Velg riktig film:`;
 			$('#add-q').value = r.clean_title || '';
@@ -286,6 +292,7 @@ async function searchAdd() {
 	const q = $('#add-q').value.trim();
 	if (q.length < 2) return;
 	$('#add-status').textContent = 'Søker…';
+	addBoks = null;
 	if (!$('#add-code').value.trim()) (addFormatGuess = null), (addLabel = null), (addUtgave = null);
 	try {
 		const { results } = await api('/api/search?type=multi&q=' + encodeURIComponent(q));
@@ -348,7 +355,18 @@ $('#add-save').addEventListener('click', async () => {
 			method: 'POST',
 			body: JSON.stringify({ tmdb_id: addSel.id, media_type: addSel.media_type, formats: [...addFormats], barcode: $('#add-code').value, label: $('#add-code').value.trim() ? addLabel : null, utgave: $('#add-code').value.trim() ? addUtgave : null }),
 		});
-		$('#add-status').textContent = `✓ ${r.existed ? 'Oppdatert' : 'Lagt til'}: ${r.title}${r.year ? ` (${r.year})` : ''} – ${r.formats.split('|').join(' · ')}. Klar for neste film.`;
+		const ferdig = `✓ ${r.existed ? 'Oppdatert' : 'Lagt til'}: ${r.title}${r.year ? ` (${r.year})` : ''} – ${r.formats.split('|').join(' · ')}.`;
+		// Boks: de andre filmene blir stående, med samme strekkode og format
+		addBoks = addBoks && addBoks.filter((m) => !(m.id === addSel.id && m.media_type === addSel.media_type));
+		if (addBoks && addBoks.length) {
+			$('#add-status').textContent = `${ferdig} ${addBoks.length} filmer igjen i boksen. Trykk på neste, eller skann en ny strekkode.`;
+			renderAddResults(addBoks);
+			resetAddPick();
+			if (!$('#tab-library').classList.contains('hidden')) loadLibrary(true);
+			return;
+		}
+		addBoks = null;
+		$('#add-status').textContent = `${ferdig} Klar for neste film.`;
 		$('#add-code').value = '';
 		addFormatGuess = null;
 		addLabel = null;

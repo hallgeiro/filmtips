@@ -9,6 +9,7 @@ import type { Hit } from '../felles/tmdb'
 import { removeEditionFormat } from './utgaver'
 import { SHOP_UA } from '../felles/butikk'
 import { finnStrekkode } from '../felles/labelkatalog'
+import { boksnavn, filmerIDisken, finnNorskDisk, rensDiskTittel } from '../felles/norske-disker'
 import { fellesLabel, kjentLabel } from '../felles/labelnavn'
 
 const app = new Hono<{ Bindings: Bindings }>()
@@ -229,6 +230,33 @@ app.get('/api/admin/barcode/:code', async (c) => {
 	if (known) {
 		const hit = { id: known.tmdb_id, media_type: known.media_type === 'tv' ? 'tv' : 'movie', title: known.title, year: known.year ? String(known.year) : null, poster_path: known.poster_path }
 		return c.json({ code, own: null, known: hit, product_title: null, format_guess: known.format && FORMATS.includes(known.format) ? known.format : null, results: [hit] })
+	}
+
+	// «Norske filmer på disk» (punkt 479): IMDb-id gir riktig film direkte, ellers tittelsøk. En boks viser alle filmene.
+	const disk = finnNorskDisk(codes)
+	if (disk.length) {
+		const filmer = filmerIDisken(disk)
+		const boks = filmer.length > 1
+		const results: Hit[] = []
+		const sett = new Set<string>()
+		const legg = (h: Hit) => !sett.has(`${h.media_type}:${h.id}`) && (sett.add(`${h.media_type}:${h.id}`), results.push(h))
+		// Alle filmene i boksen samtidig; rekkefølgen fra lista beholdes
+		const svar = await Promise.all(filmer.slice(0, 25).map((f) => searchTmdb(c, f.imdb ?? rensDiskTittel(f.title), 'multi').catch(() => [] as Hit[])))
+		svar.forEach((treff, i) => treff.slice(0, boks || filmer[i].imdb ? 1 : 8).forEach(legg))
+		const navn = boks ? (boksnavn(disk) ?? `boks med ${filmer.length} filmer`) : rensDiskTittel(disk[0].title)
+		return c.json({
+			code,
+			own: null,
+			known: null,
+			product_title: navn,
+			source: 'Norske filmer på disk',
+			clean_title: boks ? null : navn,
+			format_guess: disk[0].format && FORMATS.includes(disk[0].format) ? disk[0].format : null,
+			director: boks ? null : disk[0].director,
+			boks: boks ? filmer.length : null,
+			results,
+			note: results.length ? null : 'TMDB fant ikke filmen. Søk på tittel under.',
+		})
 	}
 
 	// Labelkatalogen (punkt 467): strekkodene fra labelenes nettbutikker
