@@ -10,6 +10,7 @@ let scanStop = null;
 let addSel = null;
 let addFormats = new Set();
 let addTimer;
+let addUtgave = null; // utgaven skanningen fant (serien hos Biblioteksentralen, punkt 470), legges inn med filmen
 let addLabel = null; // labelen fra strekkoden (labelkatalogen eller serien hos Biblioteksentralen, punkt 470)
 let addFormatGuess = null; // formatet produktnavnet antyder («Blu-ray», «4K»), forhåndsvalgt når en film velges
 
@@ -250,6 +251,7 @@ async function lookupBarcode(code) {
 	resetAddPick();
 	addFormatGuess = null;
 	addLabel = null;
+	addUtgave = null;
 	$('#add-results').innerHTML = '';
 	if (code.length < 8 || code.length > 14) return addError('Strekkoden må være 8–14 siffer.');
 	$('#add-status').textContent = 'Slår opp…';
@@ -261,6 +263,7 @@ async function lookupBarcode(code) {
 		}
 		addFormatGuess = r.format_guess || null;
 		addLabel = r.label || null;
+		addUtgave = r.utgave || null;
 		if (r.known) {
 			$('#add-status').textContent = `Strekkoden er kjent fra et bibliotek i Filmtip: ${r.known.title}${r.known.year ? ` (${r.known.year})` : ''}. Trykk på filmen for å legge den til:`;
 			renderAddResults(r.results);
@@ -283,7 +286,7 @@ async function searchAdd() {
 	const q = $('#add-q').value.trim();
 	if (q.length < 2) return;
 	$('#add-status').textContent = 'Søker…';
-	if (!$('#add-code').value.trim()) (addFormatGuess = null), (addLabel = null);
+	if (!$('#add-code').value.trim()) (addFormatGuess = null), (addLabel = null), (addUtgave = null);
 	try {
 		const { results } = await api('/api/search?type=multi&q=' + encodeURIComponent(q));
 		$('#add-status').textContent = results.length ? 'Velg riktig film:' : 'Ingen treff.';
@@ -343,12 +346,13 @@ $('#add-save').addEventListener('click', async () => {
 	try {
 		const r = await api('/api/admin/library/add', {
 			method: 'POST',
-			body: JSON.stringify({ tmdb_id: addSel.id, media_type: addSel.media_type, formats: [...addFormats], barcode: $('#add-code').value, label: $('#add-code').value.trim() ? addLabel : null }),
+			body: JSON.stringify({ tmdb_id: addSel.id, media_type: addSel.media_type, formats: [...addFormats], barcode: $('#add-code').value, label: $('#add-code').value.trim() ? addLabel : null, utgave: $('#add-code').value.trim() ? addUtgave : null }),
 		});
 		$('#add-status').textContent = `✓ ${r.existed ? 'Oppdatert' : 'Lagt til'}: ${r.title}${r.year ? ` (${r.year})` : ''} – ${r.formats.split('|').join(' · ')}. Klar for neste film.`;
 		$('#add-code').value = '';
 		addFormatGuess = null;
 		addLabel = null;
+		addUtgave = null;
 		$('#add-q').value = '';
 		$('#add-results').innerHTML = '';
 		resetAddPick();

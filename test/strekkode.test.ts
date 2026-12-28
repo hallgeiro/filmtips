@@ -77,14 +77,14 @@ describe('hjelpere', () => {
 describe('Biblioteksentralen', () => {
 	it('leser filmen med riktig strekkode, ikke boka ved siden av', () => {
 		const side = bibsentSide('7041889411528', 'Ellos eatnu - La elva leve')
-		expect(lesBiblioteksentralen(side, '7041889411528')).toEqual({ title: 'Ellos eatnu - La elva leve', original_title: 'Ellos eatnu - La elva leve', director: 'Ole Giæver', year: 2025, format: 'Blu-ray', label: null })
+		expect(lesBiblioteksentralen(side, '7041889411528')).toEqual({ title: 'Ellos eatnu - La elva leve', original_title: 'Ellos eatnu - La elva leve', director: 'Ole Giæver', year: 2025, format: 'Blu-ray', label: null, catalog: null, released: null })
 		expect(lesBiblioteksentralen(side, '9780571381319')).toBeNull() // bok
 		expect(lesBiblioteksentralen(side, '7041889411313')).toBeNull()
 		expect(tittelvarianter('Ellos eatnu - La elva leve')).toEqual(['Ellos eatnu - La elva leve', 'Ellos eatnu', 'La elva leve'])
 	})
 	it('serien blir labelen når den er en kjent label (punkt 470)', () => {
 		const serie = (t: string) => `,"series":[1,[[0,{"collection_category":[0,"bokserier"],"id":[0,"s"],"is_subscribable":[0,false],"title":[0,"${t}"],"number_in_series":[0,"NFK0061"]}]]]`
-		expect(lesBiblioteksentralen(bibsentSide('7041889411535', 'Armand', serie('Norske filmklassikere (Film)')), '7041889411535')?.label).toBe('Norske Filmklassikere')
+		expect(lesBiblioteksentralen(bibsentSide('7041889411535', 'Armand', serie('Norske filmklassikere (Film)') + ',"publication_date":[0,"2025-08-04"]'), '7041889411535')).toMatchObject({ label: 'Norske Filmklassikere', catalog: 'NFK0061', released: '2025-08-04' })
 		expect(lesBiblioteksentralen(bibsentSide('7041889411535', 'Armand', serie('Den norske filmarven')), '7041889411535')?.label).toBeNull()
 	})
 	it('blir spurt først og gir format og regi', async () => {

@@ -46,6 +46,17 @@ describe('legg til i biblioteket', () => {
 		expect(row.distributor).toBe('Norske Filmklassikere')
 		await DB.prepare(`DELETE FROM library WHERE tmdb_id = 15440 AND owner = 'Hallgeir'`).run()
 	})
+	it('utgaven fra skanningen legges på filmen, én gang (punkt 470)', async () => {
+		falskTmdb()
+		const utgave = { label: 'Norske Filmklassikere', format: 'Blu-ray', catalog: 'NFK0061', released: '2025-08-04' }
+		const body = { tmdb_id: 15440, media_type: 'movie', formats: ['Blu-ray'], barcode: '7041889411535', label: 'Norske Filmklassikere', utgave }
+		const r = await api('/api/admin/library/add', { cookie: ho, body })
+		await api('/api/admin/library/add', { cookie: ho, body })
+		const { results } = await DB.prepare(`SELECT format, label, barcode, catalog, released FROM library_editions WHERE library_id = ?`).bind(r.data.library_id).all<any>()
+		expect(results).toEqual([{ format: 'Blu-ray', label: 'Norske Filmklassikere', barcode: '7041889411535', catalog: 'NFK0061', released: '2025-08-04' }])
+		await DB.prepare(`DELETE FROM library_editions WHERE library_id = ?`).bind(r.data.library_id).run()
+		await DB.prepare(`DELETE FROM library WHERE id = ?`).bind(r.data.library_id).run()
+	})
 	it('ny film står øverst i «Lagt til (nyest)», også over filmer uten dato lagt inn før', async () => {
 		await DB.prepare(`INSERT INTO library (title, year, formats, owner, media_type, added_date) VALUES ('Gammel CLZ', 2000, 'DVD', 'Hallgeir', 'movie', 'Sep 30, 2022')`).run()
 		await DB.prepare(`INSERT INTO library (title, year, formats, owner, media_type) VALUES ('Uten dato', 2000, 'DVD', 'Hallgeir', 'movie')`).run()
