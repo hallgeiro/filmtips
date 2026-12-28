@@ -262,7 +262,7 @@ async function lookupBarcode(code) {
 			$('#add-status').textContent = `Strekkoden er kjent fra et bibliotek i Filmtip: ${r.known.title}${r.known.year ? ` (${r.known.year})` : ''}. Trykk på filmen for å legge den til:`;
 			renderAddResults(r.results);
 		} else if (r.product_title) {
-			$('#add-status').textContent = `Strekkoden gir: «${r.product_title}»${r.source ? ` (fra ${r.source})` : ''}. Velg riktig film:`;
+			$('#add-status').textContent = `Strekkoden gir: «${r.product_title}»${r.director ? `, regi ${r.director}` : ''}${r.source ? ` (fra ${r.source})` : ''}. Velg riktig film:`;
 			$('#add-q').value = r.clean_title || '';
 			renderAddResults(r.results);
 			if (!r.results.length) $('#add-status').textContent += ' (ingen treff i TMDB, prøv å søke selv)';

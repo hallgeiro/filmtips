@@ -1,6 +1,6 @@
 // Strekkodeoppslag (punkt 427): eget bibliotek, andres bibliotek, UPCitemdb, Open Products Facts, så tittelsøk
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { barcodeVariants, cleanProductTitle, formatFromTitle } from '../src/ruter/legg-til'
+import { barcodeVariants, cleanProductTitle, formatFromTitle, lesBiblioteksentralen, tittelvarianter } from '../src/ruter/legg-til'
 import { api, DB, lagSkjema, loggInn } from './hjelp'
 
 let roy = ''
@@ -16,7 +16,11 @@ beforeAll(async () => {
 
 // UPCitemdb og Open Products Facts byttes ut; TMDB svarer med ett treff på det som søkes
 // proxy: 'ny' (har /upc/-ruten), 'gammel' (avviser adressen med 400) eller 'nede'
-function falskeKilder(upc: Record<string, string>, opf: Record<string, string>, opptatt = false, proxy: 'ny' | 'gammel' | 'nede' = 'ny') {
+// Søkesiden til bibliotekenes.no slik den ser ut: produktene som Astro-data med &quot; i et attributt
+export const bibsentSide = (code: string, title: string, extra = '') =>
+	`<html><astro-island props="${`{"products":[1,[[0,{"type":[0,"regular_product"],"id":[0,"x"],"directors":[1,[[0,{"id":[0,"Ole Giæver"],"agent_type":[0,"person"],"name":[0,"Ole Giæver"],"role":[0,"director"]}]]],"sku":[0,"${code}"],"gtin13":[0,"${code}"],"material_type":[0,"movie"],"publication_year":[0,"2025"],"title":[0,"${title}"],"original_title":[0,"${title}"],"format":[0,{"code":[0,"bluray"],"name":[0,"Blu-ray"]}]${extra}}],[0,{"type":[0,"regular_product"],"sku":[0,"9780571381319"],"material_type":[0,"book"],"title":[0,"Feil bok"]}]]]}`.replace(/"/g, '&quot;')}"></astro-island></html>`
+
+function falskeKilder(upc: Record<string, string>, opf: Record<string, string>, opptatt = false, proxy: 'ny' | 'gammel' | 'nede' = 'ny', bibsent: Record<string, string> = {}) {
 	const spurt: string[] = []
 	vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
 		const url = new URL(typeof input === 'string' ? input : input.url)
@@ -32,13 +36,17 @@ function falskeKilder(upc: Record<string, string>, opf: Record<string, string>, 
 			const t = upc[url.searchParams.get('upc') ?? '']
 			return json({ items: t ? [{ title: t }] : [] })
 		}
+		if (url.hostname === 'www.bibliotekenes.no') {
+			const q = url.searchParams.get('q') ?? ''
+			return new Response(bibsent[q] ? bibsentSide(q, bibsent[q]) : '<html>Ingen treff</html>', { headers: { 'content-type': 'text/html' } })
+		}
 		if (url.hostname === 'world.openproductsfacts.org') {
 			const code = url.pathname.split('/').pop()!.replace('.json', '')
 			return opf[code] ? json({ status: 1, product: { product_name: opf[code] } }) : json({ status: 0 }, 404)
 		}
 		if (url.hostname === 'api.themoviedb.org') {
 			const q = url.searchParams.get('query') ?? ''
-			return json({ page: 1, total_pages: 1, results: q ? [{ id: 4242, media_type: 'movie', title: q, release_date: '2001-01-01' }] : [] })
+			return json({ page: 1, total_pages: 1, results: q ? [{ id: 4000 + q.length, media_type: 'movie', title: q, release_date: '2001-01-01' }] : [] })
 		}
 		return json({})
 	})
@@ -58,6 +66,23 @@ describe('hjelpere', () => {
 		expect(barcodeVariants('012345678905')).toEqual(['012345678905', '0012345678905'])
 		expect(barcodeVariants('0012345678905')).toEqual(['0012345678905', '012345678905'])
 		expect(barcodeVariants('7333018001234')).toEqual(['7333018001234'])
+	})
+})
+
+describe('Biblioteksentralen', () => {
+	it('leser filmen med riktig strekkode, ikke boka ved siden av', () => {
+		const side = bibsentSide('7041889411528', 'Ellos eatnu - La elva leve')
+		expect(lesBiblioteksentralen(side, '7041889411528')).toEqual({ title: 'Ellos eatnu - La elva leve', original_title: 'Ellos eatnu - La elva leve', director: 'Ole Giæver', year: 2025, format: 'Blu-ray' })
+		expect(lesBiblioteksentralen(side, '9780571381319')).toBeNull() // bok
+		expect(lesBiblioteksentralen(side, '7041889411313')).toBeNull()
+		expect(tittelvarianter('Ellos eatnu - La elva leve')).toEqual(['Ellos eatnu - La elva leve', 'Ellos eatnu', 'La elva leve'])
+	})
+	it('blir spurt først og gir format og regi', async () => {
+		const spurt = falskeKilder({ '7041889411528': 'Feil' }, {}, false, 'ny', { '7041889411528': 'Ellos eatnu - La elva leve' })
+		const r = await api('/api/admin/barcode/7041889411528', { cookie: egil })
+		expect(r.data).toMatchObject({ product_title: 'Ellos eatnu - La elva leve', source: 'Biblioteksentralen', format_guess: 'Blu-ray', director: 'Ole Giæver', clean_title: 'Ellos eatnu - La elva leve' })
+		expect(r.data.results.map((h: any) => h.title).filter(Boolean)).toEqual(['Ellos eatnu - La elva leve', 'Ellos eatnu', 'La elva leve'])
+		expect(spurt).not.toContain('discogs-proxy.samler.fun')
 	})
 })
 
@@ -87,7 +112,7 @@ describe('oppslag av strekkode', () => {
 		let spurt = falskeKilder({ '5051892123456': 'Gladiator (Blu-ray) [2000]' }, { '5051892123456': 'Feil' })
 		let r = await api('/api/admin/barcode/5051892123456', { cookie: egil })
 		expect(r.data).toMatchObject({ product_title: 'Gladiator (Blu-ray) [2000]', source: 'UPCitemdb', clean_title: 'Gladiator', format_guess: 'Blu-ray' })
-		expect(r.data.results[0]).toMatchObject({ id: 4242 })
+		expect(r.data.results[0]).toMatchObject({ title: 'Gladiator' })
 		expect(spurt).not.toContain('world.openproductsfacts.org')
 		expect(spurt).toContain('discogs-proxy.samler.fun') // via proxyen med egen kvote
 		expect(spurt).not.toContain('api.upcitemdb.com')
@@ -111,7 +136,7 @@ describe('oppslag av strekkode', () => {
 		falskeKilder({}, {})
 		let r = await api('/api/admin/barcode/7071234567880', { cookie: egil })
 		expect(r.data.product_title).toBeNull()
-		expect(r.data.note).toBe('Fant ikke strekkoden: UPCitemdb kjenner den ikke, og Open Products Facts kjenner den ikke. Søk på tittel under. Strekkoden lagres på filmen, så neste skanning treffer.')
+		expect(r.data.note).toBe('Fant ikke strekkoden: Biblioteksentralen kjenner den ikke, UPCitemdb kjenner den ikke og Open Products Facts kjenner den ikke. Søk på tittel under. Strekkoden lagres på filmen, så neste skanning treffer.')
 		vi.restoreAllMocks()
 		falskeKilder({}, {}, true)
 		r = await api('/api/admin/barcode/7071234567873', { cookie: egil })
