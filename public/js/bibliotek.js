@@ -321,6 +321,9 @@ function loadFormatCounts() {
 function loadLibView() {
 	try {
 		lib.view = localStorage.getItem('filmtips_lib_view') === 'list' ? 'list' : 'grid';
+		// Sorteringen du valgte sist, på denne enheten (punkt 485, eieren 2026-12-28: «slik at jeg ikke må endre det hele tiden»)
+		const sort = localStorage.getItem('filmtips_lib_sort');
+		if (sort && [...$('#lib-sort').options].some((o) => o.value === sort)) (lib.sort = sort), ($('#lib-sort').value = sort);
 	} catch {}
 }
 
@@ -864,6 +867,9 @@ loadLibView();
 applyLibView();
 $('#lib-sort').addEventListener('change', (e) => {
 	lib.sort = e.target.value;
+	try {
+		localStorage.setItem('filmtips_lib_sort', lib.sort);
+	} catch {}
 	libFold.all = false;
 	libFold.except.clear();
 	loadLibrary(true);
