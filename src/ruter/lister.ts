@@ -8,6 +8,7 @@ import type { ListRow } from '../felles/lister'
 import { actAs, getIdentity, getUsers } from '../felles/tilgang'
 import { POSTER_RE } from '../felles/tmdb'
 import type { Ctx } from '../felles/typer'
+import { lesWikiLenke, wikiFraLenke } from '../felles/wikipedia'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -163,10 +164,33 @@ app.patch('/api/lists/:id', async (c) => {
 	if (!b) return c.json({ error: 'Ugyldig JSON' }, 400)
 	const f = listFields(b)
 	if (typeof f === 'string') return c.json({ error: f }, 400)
-	await c.env.DB.prepare(`UPDATE film_lists SET title = ?, description = ?, ranked = ?, locked = ?, category = ?, updated_at = datetime('now') WHERE id = ?`)
-		.bind(f.title, f.description, f.ranked, f.locked, f.category, id)
+	// «Om listen» (punkt 486) endres bare når skjemaet sendte feltene, så eldre klienter ikke tømmer forklaringen
+	const om = 'about' in b || 'about_url' in b
+	await c.env.DB.prepare(
+		`UPDATE film_lists SET title = ?, description = ?, ranked = ?, locked = ?, category = ?${om ? ', about = ?, about_url = ?' : ''}, updated_at = datetime('now') WHERE id = ?`,
+	)
+		.bind(...[f.title, f.description, f.ranked, f.locked, f.category, ...(om ? [f.about, f.about_url] : []), id])
 		.run()
 	return c.json({ ok: true })
+})
+
+// «Hent fra Wikipedia» i skjemaet for «Om listen» (punkt 486): innledningen til artikkelen bak lenken i Kilde-feltet.
+// Bare den som kan endre listen; ingenting lagres før skjemaet lagres. Teksten er CC BY-SA, så klienten viser kilden.
+app.get('/api/lists/:id/wikipedia', async (c) => {
+	const id = Number(c.req.param('id'))
+	if (!Number.isInteger(id)) return c.json({ error: 'Ugyldig forespørsel' }, 400)
+	const list = await getList(c, id)
+	if (!list) return c.json({ error: 'Listen finnes ikke' }, 404)
+	if (!(await canEditList(c, list))) return c.json({ error: 'Bare eieren kan endre listen' }, 403)
+	const lenke = c.req.query('url') ?? ''
+	if (!lesWikiLenke(lenke)) return c.json({ error: 'Lim inn en lenke til en artikkel på Wikipedia, f.eks. https://en.wikipedia.org/wiki/IMDb' }, 400)
+	try {
+		const o = await wikiFraLenke(lenke)
+		if (!o) return c.json({ error: 'Fant ikke artikkelen på Wikipedia' }, 404)
+		return c.json(o)
+	} catch (e) {
+		return c.json({ error: e instanceof Error ? e.message : 'Kunne ikke hente fra Wikipedia' }, 502)
+	}
 })
 
 app.delete('/api/lists/:id', async (c) => {

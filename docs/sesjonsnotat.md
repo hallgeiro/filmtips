@@ -4,6 +4,8 @@ Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) ka
 
 **«Lagt til» og sortering (punkt 484–485, 2026-12-28, strekkodetråden):** en ny strekkode på en film man har fra før gir en utgaverad med dagens dato, og «Lagt til» sorterer på det nyeste av filmens og utgavenes dato. Sorteringen i Bibliotek huskes på enheten. «De grønne slagtere» (4211) kommer øverst når eieren skanner og legger den til én gang til.
 
+**«Om listen» i referanselistene (punkt 486, 2026-12-28, egen tråd):** listesiden får et nedtrekk «Om listen» med forklaring og kilde når listen har en; «Rediger» har feltene og «Hent fra Wikipedia». **D1-endring 10** (to nye kolonner `about` og `about_url` i `film_lists`), eieren sa ja på kort. Forklaringene til referanselistene legges inn som data etter publisering (SQL i prosjektmappen `filmtips/referanselister/om-listen.sql`); Scorsese-noirlisten får ingen, fordi det ikke fantes en sikker kilde. Ikke testet live. Neste: Aurum-westernlisten (1719 filmer fra Letterboxd + 71 som mangler der, se `filmtips/aurum-western/`).
+
 **Butikktitler renses før søket (punkt 483, 2026-12-28, strekkodetråden):** feil tegnsett («Gr°nne» → «Grønne») og merknader om språk og import fjernes før TMDB-søket, for alle kildene. Ikke testet mot ekte TMDB herfra.
 **Bruksanvisningen gjennomgått (punkt 482, 2026-12-28):** hjelp.html dekket dagens endringer; bare «Hent labelkatalogen» under «For admin» manglet og er lagt til. Samlers hjelp var allerede oppdatert (PR 126 og 127).
 

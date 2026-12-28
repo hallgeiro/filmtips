@@ -282,7 +282,12 @@ const ENDRING_8 = [
 // som JSON ({"5060974684519":"4K UHD"}); NULL = ikke sjekket ennå, '{}' = sjekket uten strekkode. Rører ingen andre data.
 const ENDRING_9 = ['ALTER TABLE label_releases ADD COLUMN barcodes TEXT']
 
-export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4, ENDRING_5, ENDRING_6, ENDRING_7, ENDRING_8, ENDRING_9]
+// Endring 10 (punkt 486, eieren 2026-12-28: «Under referanselister ønsker jeg en seksjon som gir en forklaring på listen»).
+// To nye kolonner i film_lists: about (forklaringen i «Om listen») og about_url (kilden, en lenke). Begge NULL til de fylles inn.
+// Rører ingen andre data.
+const ENDRING_10 = ['ALTER TABLE film_lists ADD COLUMN about TEXT', 'ALTER TABLE film_lists ADD COLUMN about_url TEXT']
+
+export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4, ENDRING_5, ENDRING_6, ENDRING_7, ENDRING_8, ENDRING_9, ENDRING_10]
 
 // Én rad som sier hvilket nummer databasen er kommet til
 const VERSJONSTABELL = 'CREATE TABLE IF NOT EXISTS schema_version (id INTEGER PRIMARY KEY CHECK (id = 1), nr INTEGER NOT NULL)'

@@ -279,6 +279,19 @@ await steg('en ny liste kan lages og åpnes', async () => {
 	ingenProblemer()
 })
 
+await steg('«Om listen» kan skrives under Rediger og vises med kilde (punkt 486)', async () => {
+	await til(synlig('[data-list-edit]'), 'knappen Rediger')
+	await trykk('[data-list-edit]')
+	await til(synlig('#list-edit [name=about]'), 'feltet Om listen')
+	await ev(`(() => { const f = document.querySelector('#list-edit form'); f.querySelector('[name=about]').value = 'Kritikere stemmer hvert tiende år.'; f.querySelector('[name=about_url]').value = 'https://en.wikipedia.org/wiki/Sight_and_Sound'; f.requestSubmit() })()`)
+	await til(synlig('[data-om-listen]'), 'Om listen')
+	await ev(`document.querySelector('[data-om-listen]').open = true`)
+	const t = await ev(`document.querySelector('[data-om-listen]').textContent`)
+	assert.ok(t.includes('hvert tiende år') && t.includes('Sight and Sound på Wikipedia'), t)
+	await bilde('om-listen')
+	ingenProblemer()
+})
+
 await steg('en filmkveld kan foreslås', async () => {
 	await trykk('[data-tab="nights"]')
 	await til(`${synlig('#night-new')} || ${synlig('#night-form')}`, 'Filmkveld')
