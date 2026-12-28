@@ -291,4 +291,31 @@ describe('Søk', () => {
 		expect(seen(910001)).toEqual(['Daniel', 'Roy'])
 		expect(seen(900000)).toEqual([])
 	})
+
+	it('personsiden tar med TV-serier, men ikke talkshow eller «som seg selv» (punkt 495)', async () => {
+		const real = globalThis.fetch
+		const json = (d: unknown) => new Response(JSON.stringify(d), { headers: { 'content-type': 'application/json' } })
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+			const url = new URL(typeof input === 'string' ? input : input.url)
+			if (url.hostname !== 'api.themoviedb.org') return real(input, init)
+			if (url.pathname === '/3/person/25136/movie_credits') return json({ cast: [{ id: 920001, title: 'The Hobbit', release_date: '2012-12-12', character: 'Balin' }], crew: [] })
+			if (url.pathname === '/3/person/25136/tv_credits')
+				return json({
+					cast: [
+						{ id: 13210, name: 'Messiah', first_air_date: '2001-05-27', character: 'DCI Red Metcalfe', genre_ids: [80, 18] },
+						{ id: 13299, name: 'Graham Norton', first_air_date: '2007-02-22', character: 'Self', genre_ids: [10767] },
+						{ id: 13298, name: 'Dokumentar', first_air_date: '2010-01-01', character: 'Himself', genre_ids: [99] },
+					],
+					crew: [],
+				})
+			if (url.pathname === '/3/person/25136') return json({ id: 25136, name: 'Ken Stott' })
+			return json({})
+		})
+		await DB.prepare(`INSERT INTO seen_films (tmdb_id, media_type, title, username) VALUES (13210, 'tv', 'Messiah', 'Daniel')`).run()
+		const r = await api('/api/director?role=all&hint=actor&id=25136&name=Ken%20Stott', { cookie: daniel })
+		expect(r.status).toBe(200)
+		expect(r.data.films.map((f: any) => f.id)).toEqual([920001])
+		expect(r.data.tv).toHaveLength(1)
+		expect(r.data.tv[0]).toMatchObject({ id: 13210, media_type: 'tv', title: 'Messiah', year: '2001', roles: ['actor'], seen_by: ['Daniel'] })
+	})
 })

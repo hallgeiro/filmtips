@@ -6,7 +6,7 @@ import { fillDirectors } from '../felles/filminfo'
 import { ratingsFor, type ImdbRating } from '../felles/imdb'
 import { norm } from '../felles/matching'
 import { wikiOmtale } from '../felles/wikipedia'
-import { asRole, plainQuery, credits, DEPT_ROLE, IMDB_RE, peopleInRole, providers, ROLE_DEPT, ROLES, hitFrom, searchTmdbKinds, searchTmdbPage, shownTitle, TMDB_GENRES, tmdb, trailer } from '../felles/tmdb'
+import { asRole, plainQuery, credits, DEPT_ROLE, IMDB_RE, peopleInRole, providers, ROLE_DEPT, ROLES, hitFrom, searchTmdbKinds, searchTmdbPage, shownTitle, TMDB_GENRES, tmdb, trailer, WRITER_JOBS } from '../felles/tmdb'
 import type { Hit, PersonHit, Role } from '../felles/tmdb'
 import type { Ctx } from '../felles/typer'
 import { groupOfId, idsOf, knownGroups, onlyFits, parseLabels } from '../felles/sjangergrupper'
@@ -425,6 +425,8 @@ app.get('/api/director', async (c) => {
 			tmdb(c, `/person/${id}`, { language: 'en-US' }, 86400),
 			tmdb(c, `/person/${id}/movie_credits`, { language: 'en-US' }, 86400),
 		])
+		// TV-serier (punkt 495): egen del på personsiden. Talkshow og nyheter, og opptredener «som seg selv», tas ikke med.
+		const tvCr = await tmdb(c, `/person/${id}/tv_credits`, { language: 'en-US' }, 86400).catch(() => ({}))
 		type PersonFilm = Hit & { as?: string | null; roles: Role[]; character?: string | null; jobs?: string | null }
 		const byId = new Map<number, PersonFilm>()
 		const jobs = new Map<number, string[]>() // manus: alle jobbene per film («Screenplay, Novel»)
@@ -467,21 +469,52 @@ app.get('/api/director', async (c) => {
 			let room = MAKS - hits.filter((h) => h.roles.some((r) => r !== 'actor')).length
 			keep = hits.filter((h) => h.roles.some((r) => r !== 'actor') || room-- > 0)
 		}
-		const films = (await fillDirectors(c, await withLibrary(c, keep), 'id')) as (PersonFilm & { seen_by?: string[] })[]
-		// Hvem har sett hver film (punkt 492): avkrysset «sett» eller gitt karakter, som i filmvinduet
-		if (films.length) {
-			const ids = JSON.stringify(films.map((f) => f.id))
-			const { results: seenRows } = await c.env.DB.prepare(
-				`SELECT tmdb_id, username FROM seen_films WHERE media_type = 'movie' AND tmdb_id IN (SELECT value FROM json_each(?1))
-				 UNION SELECT tmdb_id, username FROM ratings WHERE media_type = 'movie' AND tmdb_id IN (SELECT value FROM json_each(?1))`,
-			)
-				.bind(ids)
-				.all<{ tmdb_id: number; username: string }>()
-			const seenBy = new Map<number, string[]>()
-			for (const r of seenRows) seenBy.set(r.tmdb_id, [...(seenBy.get(r.tmdb_id) ?? []), r.username])
-			for (const f of films) f.seen_by = seenBy.get(f.id) ?? []
+		const tvById = new Map<number, PersonFilm>()
+		const SKIP_GENRES = [10763, 10767] // nyheter, talkshow
+		const selfRole = /^(self|himself|herself|themselves)\b/i
+		for (const r of roles) {
+			const list = r === 'writer' ? ((tvCr.crew ?? []) as any[]).filter((p) => [...WRITER_JOBS, 'Creator'].includes(p.job)) : peopleInRole(tvCr, r)
+			for (const t of list) {
+				if (!t?.id || (t.genre_ids ?? []).some((g: number) => SKIP_GENRES.includes(g))) continue
+				if (r === 'actor' && selfRole.test(String(t.character ?? '').trim())) continue
+				let h = tvById.get(t.id)
+				if (!h) {
+					h = {
+						id: t.id,
+						media_type: 'tv',
+						title: shownTitle(t, 'tv'),
+						original_title: t.original_name ?? null,
+						year: String(t.first_air_date ?? '').slice(0, 4) || null,
+						poster_path: t.poster_path ?? null,
+						overview: '',
+						roles: [],
+					}
+					tvById.set(t.id, h)
+				}
+				if (!h.roles.includes(r)) h.roles.push(r)
+				if (r === 'actor' && !h.character) h.character = t.character || null
+			}
 		}
-		return c.json({ role: all ? 'all' : role, person: { id, name: p.name, profile_path: p.profile_path ?? null, born: p.birthday ?? null, place: p.place_of_birth ?? null }, films })
+		const tvHits = [...tvById.values()]
+		for (const h of tvHits) if (!all) h.as = role === 'actor' ? h.character ?? null : null
+		tvHits.sort((a, b) => (b.year ?? '').localeCompare(a.year ?? '') || byTitle(a.title, b.title))
+		const films = (await fillDirectors(c, await withLibrary(c, keep), 'id')) as unknown as (PersonFilm & { seen_by?: string[] })[]
+		const tv = (await withLibrary(c, tvHits.slice(0, 500))) as unknown as (PersonFilm & { seen_by?: string[] })[]
+		// Hvem har sett hver film og serie (punkt 492 og 495): avkrysset «sett» eller gitt karakter, som i filmvinduet
+		const alle = [...films, ...tv]
+		if (alle.length) {
+			const keys = JSON.stringify(alle.map((f) => `${f.media_type}:${f.id}`))
+			const { results: seenRows } = await c.env.DB.prepare(
+				`SELECT media_type, tmdb_id, username FROM seen_films WHERE media_type || ':' || tmdb_id IN (SELECT value FROM json_each(?1))
+				 UNION SELECT media_type, tmdb_id, username FROM ratings WHERE media_type || ':' || tmdb_id IN (SELECT value FROM json_each(?1))`,
+			)
+				.bind(keys)
+				.all<{ media_type: string; tmdb_id: number; username: string }>()
+			const seenBy = new Map<string, string[]>()
+			for (const r of seenRows) seenBy.set(`${r.media_type}:${r.tmdb_id}`, [...(seenBy.get(`${r.media_type}:${r.tmdb_id}`) ?? []), r.username])
+			for (const f of alle) f.seen_by = seenBy.get(`${f.media_type}:${f.id}`) ?? []
+		}
+		return c.json({ role: all ? 'all' : role, person: { id, name: p.name, profile_path: p.profile_path ?? null, born: p.birthday ?? null, place: p.place_of_birth ?? null }, films, tv })
 	} catch {
 		return c.json({ error: 'Kunne ikke hente personen' }, 502)
 	}

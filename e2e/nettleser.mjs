@@ -348,7 +348,7 @@ await steg('«Om listen» kan skrives under Rediger og vises med kilde (punkt 48
 	ingenProblemer()
 })
 
-await steg('film uten plakat får omslag i stil med gamle filmplakater etter sjanger (punkt 494)', async () => {
+await steg('film uten plakat får omslag i stil med gamle filmplakater etter sjanger (punkt 495)', async () => {
 	const ut = await ev(`(() => { const d = document.createElement('div'); d.style.cssText = 'width:160px;aspect-ratio:2/3'; d.innerHTML = posterTag(null, 'Bride of the Desert', 'w342', { genres: 'Western|Drama', year: '1929' }); document.body.append(d); const r = { cls: d.firstElementChild.className, tittel: getComputedStyle(d.querySelector('.vp-tittel')).display, bredde: d.querySelector('.vp-motiv').getBoundingClientRect().width, ukjent: posterTag(null, 'X').includes('vp-film') }; d.remove(); return r })()`)
 	assert.ok(ut.cls.includes('vp-western'), JSON.stringify(ut))
 	assert.ok(ut.tittel !== 'none' && ut.bredde > 60 && ut.ukjent, JSON.stringify(ut))
@@ -434,6 +434,25 @@ await steg('en feil i appen gir melding og telles', async () => {
 	await til(`/· 1$/.test(document.querySelector('#errors-box').textContent.trim())`, 'tellingen')
 	await bilde('feil-i-appen')
 	problemer.length = 0 // prøvefeilen var ventet
+})
+
+await steg('personsiden viser TV-serier i egen del og «Sett» per bruker (punkt 492 og 495)', async () => {
+	// Personsiden trenger TMDB, så den tegnes med et ferdig svar fra /api/director
+	await ev(`(() => {
+		const f = (id, title, year, roles, seen, mt = 'movie') => ({ id, media_type: mt, title, year, poster_path: null, roles, seen_by: seen, library_formats: null })
+		dirState.data = { role: 'all', person: { id: 25136, name: 'Ken Stott' }, films: [f(1, 'The Hobbit', '2012', ['actor'], ['Hallgeir', 'Odd Harald']), f(2, 'Shallow Grave', '1994', ['actor'], ['Hallgeir'])],
+			tv: [f(13210, 'Messiah', '2001', ['actor'], ['Odd Harald'], 'tv'), f(13211, 'Rebus', '2006', ['actor'], [], 'tv')] }
+		dirState.role = 'all'; dirState.only = ''; dirState.seenBy = ''; dirState.back = null
+		$('#modal').classList.remove('hidden'); renderDirector()
+	})()`)
+	const tekst = `document.querySelector('#modal-body').textContent`
+	await til(`${tekst}.includes('TV-serier (2)') && ${tekst}.includes('Messiah') && ${tekst}.includes('2 TV-serier')`, 'TV-serier i egen del')
+	await bilde('personside-tv')
+	await trykk('[data-dir-seen="Odd Harald"]')
+	await til(`${tekst}.includes('TV-serier (1)') && ${tekst}.includes('Messiah') && !${tekst}.includes('Rebus') && !${tekst}.includes('Shallow Grave')`, 'bare det Odd Harald har sett')
+	await bilde('personside-sett')
+	await ev(`$('#modal').classList.add('hidden')`)
+	ingenProblemer()
 })
 
 await steg('Hjelp er lett å finne: «Ny her?» og ? ved sidetittelen (punkt 425)', async () => {
