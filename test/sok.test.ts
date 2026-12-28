@@ -320,7 +320,7 @@ describe('Søk', () => {
 		expect(r.data.tv[0]).toMatchObject({ id: 13210, media_type: 'tv', title: 'Messiah', year: '2001', roles: ['actor'], seen_by: ['Daniel'] })
 	})
 
-	it('serier i bibliotekene sjekkes mot seriens medvirkende når personens TV-liste mangler dem (punkt 498)', async () => {
+	it('serier i bibliotekene sjekkes mot seriens medvirkende når personens TV-liste mangler dem (punkt 499)', async () => {
 		const real = globalThis.fetch
 		const json = (d: unknown) => new Response(JSON.stringify(d), { headers: { 'content-type': 'application/json' } })
 		await DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Messiah', 2001, 'DVD', 'Odd Harald', 13210, 'tv'), ('Annen serie', 2005, 'DVD', 'Odd Harald', 13220, 'tv')`).run()

@@ -495,7 +495,7 @@ app.get('/api/director', async (c) => {
 				if (r === 'actor' && !h.character) h.character = t.character || null
 			}
 		}
-		// Seriene i bibliotekene sjekkes også mot seriens egne medvirkende (punkt 498): Ken Stott hadde ikke «Messiah»
+		// Seriene i bibliotekene sjekkes også mot seriens egne medvirkende (punkt 499): Ken Stott hadde ikke «Messiah»
 		// i sin TV-liste hos TMDB. Treff på person-id eller navn (TMDB har av og til samme person to ganger).
 		try {
 			const { results: libTv } = await c.env.DB.prepare(

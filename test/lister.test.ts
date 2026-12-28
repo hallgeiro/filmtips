@@ -128,3 +128,24 @@ describe('Om listen', () => {
 		expect((await api(`/api/lists/${r.data.id}/wikipedia?url=${encodeURIComponent('https://en.wikipedia.org/wiki/IMDb')}`, { cookie: roy })).status).toBe(403)
 	})
 })
+
+describe('Filmer uten TMDB (punkt 502)', () => {
+	it('legges til med negativt id, sjanger og regissør, uten dubletter', async () => {
+		const r = await api('/api/lists/import', { body: { username: 'Daniel', title: 'western uten tmdb', ranked: true, items: filmer(2) }, cookie: daniel })
+		const id = r.data.id
+		const ny = { egen: true, title: 'Phantom  of the Desert', year: '1930', director: 'Harry Webb', genres: 'Western', tmdb_id: 5, poster_path: '/x.jpg' }
+		const a = await api(`/api/lists/${id}/items`, { body: ny, cookie: daniel })
+		expect(a.status).toBe(201)
+		expect(a.data.added).toBe(1)
+		expect((await api(`/api/lists/${id}/items`, { body: { ...ny, title: 'phantom of the desert' }, cookie: daniel })).data.added).toBe(0)
+		expect((await api(`/api/lists/${id}/items`, { body: { egen: true, title: 'Ridin’ Law', year: '19x0' }, cookie: daniel })).status).toBe(400)
+		const b = await api(`/api/lists/${id}/items`, { body: { egen: true, title: "Ridin' Law" }, cookie: daniel })
+		expect(b.data.added).toBe(1)
+		const l = await api(`/api/lists/${id}`, { cookie: daniel })
+		const egne = (l.data.items as any[]).filter((m) => m.tmdb_id < 0)
+		expect(egne).toHaveLength(2)
+		expect(egne[0]).toMatchObject({ title: 'Phantom of the Desert', year: '1930', director: 'Harry Webb', genres: 'Western', poster_path: null, media_type: 'movie', position: 3 })
+		expect(egne[1].tmdb_id).toBeLessThan(egne[0].tmdb_id)
+		expect('egen_genres' in egne[0]).toBe(false)
+	})
+})

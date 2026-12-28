@@ -140,7 +140,7 @@ function filmRow(o) {
 	return `<div class="${o.flat ? ROW_CLS_FLAT : ROW_CLS}${o.dim ? ' opacity-70' : ''}">
 		${o.lead ?? ''}
 		<button ${o.attr} class="${o.cls ?? ''} flex min-w-0 flex-1 items-stretch text-left hover:bg-slate-700/60">
-			<div class="relative min-h-[7.5rem] w-20 shrink-0 overflow-hidden bg-slate-700"><div class="absolute inset-0">${o.img || posterTag(o.poster, o.title, 'w154', { genres: o.genres, year: o.year })}</div></div>
+			<div class="relative min-h-[7.5rem] w-20 shrink-0 overflow-hidden bg-slate-700"><div class="absolute inset-0">${o.img || posterTag(o.poster, o.title, 'w154', { tv: o.tv, genres: o.genres, year: o.year })}</div></div>
 			<div class="flex min-w-0 flex-1 flex-col justify-between gap-1 px-3 py-2">
 				<div class="flex items-start justify-between gap-2">
 					<div class="min-w-0">
@@ -607,7 +607,7 @@ function libItemHtml(m) {
 	const box = boxName && m.box_info ? JSON.parse(m.box_info) : null;
 	const boxId = box?.id || 0;
 	const attr = boxId ? `data-boxset="${esc(boxId)}"` : movieAttr;
-	const img = (size) => (boxId ? boxFrontTag(boxId, m.poster_path, title, size) : posterTag(m.poster_path, title, size, { genres: m.genres, year: m.year }));
+	const img = (size) => (boxId ? boxFrontTag(boxId, m.poster_path, title, size) : posterTag(m.poster_path, title, size, { genres: m.genres, year: m.year, tv: m.media_type === 'tv' }));
 	const dirTag = m.director
 		? `<span data-director="${esc(firstDirector(m.director))}" class="inline-block cursor-pointer text-xs text-slate-400 hover:text-amber-300 hover:underline">${esc(firstDirector(m.director))}</span>`
 		: '';
@@ -667,7 +667,7 @@ function libItemHtml(m) {
 			<div class="relative">
 			<button ${movieAttr}
 				class="lib-item flex h-full w-full flex-col justify-start text-left bg-slate-800 plakatkort overflow-hidden ${hover}">
-				<div class="relative aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, title, 'w342', { genres: m.genres, year: m.year })}${yearTag}${loanTag}</div>
+				<div class="relative aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, title, 'w342', { genres: m.genres, year: m.year, tv: m.media_type === 'tv' })}${yearTag}${loanTag}</div>
 				<div class="p-2">
 					${gridTitle(title, m.avg_rating)}
 					<div class="text-xs text-slate-400">${meta}</div>

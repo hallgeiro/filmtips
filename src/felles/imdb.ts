@@ -24,7 +24,7 @@ const IMDB_ID = /^tt\d{6,10}$/
 const APP_FILMS = `SELECT media_type, tmdb_id FROM seen_films UNION SELECT media_type, tmdb_id FROM watchlist
 	  UNION SELECT media_type, tmdb_id FROM film_list_items UNION SELECT 'movie', tmdb_id FROM recommendations
 	  UNION SELECT media_type, tmdb_id FROM library WHERE tmdb_id IS NOT NULL`
-export const IMDB_TODO = `FROM (${APP_FILMS}) x WHERE x.media_type IN ('movie', 'tv') AND x.tmdb_id IS NOT NULL
+export const IMDB_TODO = `FROM (${APP_FILMS}) x WHERE x.media_type IN ('movie', 'tv') AND x.tmdb_id > 0
 	AND NOT EXISTS (SELECT 1 FROM imdb_ids i WHERE i.media_type = x.media_type AND i.tmdb_id = x.tmdb_id)`
 
 type Kind = 'movie' | 'tv'

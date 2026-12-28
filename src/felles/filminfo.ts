@@ -98,7 +98,7 @@ export async function fillDirectors(c: Ctx, rows: any[], idKey: 'id' | 'tmdb_id'
 	const kindOf = (r: any): 'movie' | 'tv' => (r.media_type === 'tv' ? 'tv' : 'movie')
 	// TV-serier uten antall sesonger/episoder hentes også, selv om de er hentet før (punkt 248)
 	const lacksTv = (r: any) => kindOf(r) === 'tv' && r.seasons == null
-	const lacks = (r: any) => typeof r[idKey] === 'number' && (((!r.director || !r.runtime || ('genres' in r && !r.genres)) && !r.info_at) || lacksTv(r))
+	const lacks = (r: any) => typeof r[idKey] === 'number' && r[idKey] > 0 && (((!r.director || !r.runtime || ('genres' in r && !r.genres)) && !r.info_at) || lacksTv(r))
 	const apply = (r: any, v: FilmInfo) => {
 		if (kindOf(r) === 'tv' && r.seasons == null && v.seasons != null) Object.assign(r, { seasons: v.seasons, episodes: v.episodes ?? null })
 		if (!r.director && v.director) r.director = v.director

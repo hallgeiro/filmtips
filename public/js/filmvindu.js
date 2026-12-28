@@ -730,7 +730,28 @@ function initWikiOmtale(mt, id) {
 	});
 }
 
+// Film uten TMDB i en liste (punkt 502, tmdb_id under 0): et enkelt vindu med omslaget i 40-tallsstil, år, regissør og sjanger.
+// Ingenting hentes fra TMDB, og Sett, Vil se og bibliotek gjelder ikke.
+function openEgenFilm(movie) {
+	currentModalMovie = null;
+	$('#modal').classList.remove('hidden');
+	document.body.classList.add('overflow-hidden');
+	$('#modal-body').parentElement.scrollTop = 0;
+	const genres = genreGroups(movie.genres);
+	$('#modal-body').innerHTML = `
+		<div class="flex gap-4 pr-6">
+			<div class="w-28 shrink-0 self-start aspect-[2/3] overflow-hidden rounded">${vintagePoster(movie.title, { genres: movie.genres, year: movie.year, tv: movie.media_type === 'tv' })}</div>
+			<div class="min-w-0">
+				<h2 class="text-xl font-bold leading-tight pr-10">${esc(movie.title)}</h2>
+				<div class="text-slate-400 text-sm">${esc(movie.year ?? '')}${genres.length ? ` · ${esc(genres.join(', '))}` : ''}</div>
+				${movie.director ? `<div class="text-sm text-slate-300 mt-1">Regi: ${esc(String(movie.director).split('|').join(', '))}</div>` : ''}
+				<p class="text-sm text-slate-400 mt-3">Filmen finnes ikke på TMDB, så den står i listen med tittel, år, regissør og sjanger, men uten plakat, omtale og knappene for Sett og Vil se.</p>
+			</div>
+		</div>`;
+}
+
 async function openMovie(movie) {
+	if (Number(movie.id ?? movie.tmdb_id) < 0) return openEgenFilm(movie);
 	currentModalMovie = movie;
 	const mt = movie.media_type === 'tv' ? 'tv' : 'movie';
 	const isTv = mt === 'tv';
@@ -813,7 +834,7 @@ async function openMovie(movie) {
 		</form>`}`;
 	// Plakaten og bildene av utgavene som en stripe med prikker, trykk = stort bilde (som Samler, 2026-12-15).
 	// Bildene fra Utgaver kommer når de er hentet (setFilmImages, kalt fra renderEditions).
-	filmStripe = bildeStripe(movie.title, movie.poster_path ? '' : vintagePoster(movie.title, { genres: movie.genres, year: movie.year }));
+	filmStripe = bildeStripe(movie.title, movie.poster_path ? '' : vintagePoster(movie.title, { genres: movie.genres, year: movie.year, tv: movie.media_type === 'tv' }));
 	filmPoster = movie.poster_path ? { src: posterSrc(movie.poster_path, 'w342'), big: posterSrc(movie.poster_path, 'w780'), label: 'Plakat' } : null;
 	filmStripe.set([filmPoster]);
 	$('#film-bilder').append(filmStripe.node);
@@ -860,7 +881,7 @@ async function openMovie(movie) {
 			// «✎» retter sjangrene for alle (punkt 245, public/js/sjangre.js)
 			showModalGenres(movie, cr.genres ?? [], cr.genres_by);
 			// Uten plakat: omslaget får sjangeren når den er kjent (punkt 494)
-			if (!movie.poster_path && cr.genres?.length) filmStripe?.setTom(vintagePoster(movie.title, { genres: cr.genres.join('|'), year: movie.year }));
+			if (!movie.poster_path && cr.genres?.length) filmStripe?.setTom(vintagePoster(movie.title, { genres: cr.genres.join('|'), year: movie.year, tv: movie.media_type === 'tv' }));
 			// TV-serier (punkt 248): antall sesonger og episoder etter året, foran sjangrene
 			// Bare sesonger som er sendt, og neste sesong med dato når den er kjent (punkt 487)
 			const neste = mt === 'tv' && cr.next_season ? ` · sesong ${cr.next_season.nr} kommer${cr.next_season.dato ? ` ${datoTekst(cr.next_season.dato)}` : ''}` : '';

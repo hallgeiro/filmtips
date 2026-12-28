@@ -376,6 +376,19 @@ await steg('film uten plakat får omslag i stil med gamle filmplakater etter sja
 	ingenProblemer()
 })
 
+await steg('film uten TMDB kan legges i en liste og åpnes med omslaget (punkt 502)', async () => {
+	await til(synlig('#list-add'), 'Legg til film')
+	await ev(`(() => { document.querySelector('#list-egen').open = true; const el = document.querySelector('#list-egen-form').elements; el.title.value = 'Phantom of the Desert'; el.year.value = '1930'; el.genres.value = 'Western'; el.director.value = 'Harry Webb'; document.querySelector('#list-egen-form').requestSubmit() })()`)
+	await til(`[...document.querySelectorAll('#list-items .list-movie')].some((e) => e.textContent.includes('Phantom of the Desert'))`, 'filmen i listen')
+	await ev(`[...document.querySelectorAll('#list-items .list-movie')].find((e) => e.textContent.includes('Phantom of the Desert')).click()`)
+	await til(`${synlig('#modal')} && document.querySelector('#modal-body .vplakat.vp-western') !== null`, 'filmvinduet med omslag')
+	const t = await ev(`document.querySelector('#modal-body').textContent`)
+	assert.ok(t.includes('Harry Webb') && t.includes('finnes ikke på TMDB'), t)
+	await bilde('film-uten-tmdb')
+	await trykk('#modal-close')
+	ingenProblemer()
+})
+
 await steg('en filmkveld kan foreslås', async () => {
 	await trykk('[data-tab="nights"]')
 	await til(`${synlig('#night-new')} || ${synlig('#night-form')}`, 'Filmkveld')

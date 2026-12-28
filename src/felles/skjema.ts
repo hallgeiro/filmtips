@@ -305,7 +305,12 @@ const ENDRING_11 = [
 // semi = 1 for en semi-offisiell utgave, ellers NULL. Rører ingen andre data.
 const ENDRING_12 = ['ALTER TABLE library_editions ADD COLUMN semi INTEGER']
 
-export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4, ENDRING_5, ENDRING_6, ENDRING_7, ENDRING_8, ENDRING_9, ENDRING_10, ENDRING_11, ENDRING_12]
+// Endring 13 (punkt 502, eieren 2026-12-28: «Ja, ny D1-endring» på kortet «Skal filmer som ikke finnes på TMDB kunne stå i
+// lister?»). To nye kolonner i film_list_items: genres og director for filmer uten TMDB (tmdb_id under 0). Filmer fra TMDB
+// har NULL og henter sjanger og regissør som før. Rører ingen andre data.
+const ENDRING_13 = ['ALTER TABLE film_list_items ADD COLUMN genres TEXT', 'ALTER TABLE film_list_items ADD COLUMN director TEXT']
+
+export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4, ENDRING_5, ENDRING_6, ENDRING_7, ENDRING_8, ENDRING_9, ENDRING_10, ENDRING_11, ENDRING_12, ENDRING_13]
 
 // Én rad som sier hvilket nummer databasen er kommet til
 const VERSJONSTABELL = 'CREATE TABLE IF NOT EXISTS schema_version (id INTEGER PRIMARY KEY CHECK (id = 1), nr INTEGER NOT NULL)'
