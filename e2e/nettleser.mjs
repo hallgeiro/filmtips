@@ -348,6 +348,13 @@ await steg('«Om listen» kan skrives under Rediger og vises med kilde (punkt 48
 	ingenProblemer()
 })
 
+await steg('film uten plakat får omslag i stil med gamle filmplakater etter sjanger (punkt 494)', async () => {
+	const ut = await ev(`(() => { const d = document.createElement('div'); d.style.cssText = 'width:160px;aspect-ratio:2/3'; d.innerHTML = posterTag(null, 'Bride of the Desert', 'w342', { genres: 'Western|Drama', year: '1929' }); document.body.append(d); const r = { cls: d.firstElementChild.className, tittel: getComputedStyle(d.querySelector('.vp-tittel')).display, bredde: d.querySelector('.vp-motiv').getBoundingClientRect().width, ukjent: posterTag(null, 'X').includes('vp-film') }; d.remove(); return r })()`)
+	assert.ok(ut.cls.includes('vp-western'), JSON.stringify(ut))
+	assert.ok(ut.tittel !== 'none' && ut.bredde > 60 && ut.ukjent, JSON.stringify(ut))
+	ingenProblemer()
+})
+
 await steg('en filmkveld kan foreslås', async () => {
 	await trykk('[data-tab="nights"]')
 	await til(`${synlig('#night-new')} || ${synlig('#night-form')}`, 'Filmkveld')

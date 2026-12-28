@@ -142,3 +142,51 @@ html.lys .bg-emerald-900\/60.text-emerald-300, html.lys .bg-emerald-500\/20.text
 /* Eierinitialer i 📀-merket (punkt 151): andres biblioteker svarte som formatmerkene (punkt 396, før grønne), ditt eget i aksentfargen */
 html.lys .owner-chip { background-color: #111; color: #fff; }
 html.lys .owner-chip.owner-chip-mine, html.lys .lib-pill.lib-pill-mine { background-color: rgb(var(--aksent-tekst)); color: #ffffff; }
+
+/* Omslag i stil med gamle filmplakater for filmer uten plakat (punkt 494). Fargene hører til plakaten, ikke til temaet,
+   så de er like i lyst og mørkt utseende. Størrelsene følger bredden på plakaten (cqw), fra små rader til store kort. */
+.vplakat {
+	--vp-bg: #6e2b26; --vp-ink: #f4e7cc; --vp-acc: #d8b25a;
+	container-type: inline-size; position: relative; width: 100%; height: 100%; overflow: hidden;
+}
+.vplakat .vp-inni {
+	position: absolute; inset: 0;
+	display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+	padding: 9cqw 8cqw 8cqw; box-sizing: border-box; text-align: center;
+	color: var(--vp-ink);
+	background:
+		radial-gradient(ellipse at 50% 40%, transparent 45%, rgba(0, 0, 0, .45) 100%),
+		repeating-linear-gradient(0deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 3px),
+		var(--vp-bg);
+	box-shadow: inset 0 0 0 3cqw var(--vp-bg), inset 0 0 0 4cqw var(--vp-acc);
+	font-family: 'Rockwell', 'Roboto Slab', 'Georgia', 'Times New Roman', serif;
+}
+.vplakat .vp-topp { font-size: 8cqw; letter-spacing: .25em; text-transform: uppercase; color: var(--vp-acc); font-weight: 700; margin-top: 3cqw; white-space: nowrap; }
+.vplakat .vp-motiv { width: 52cqw; height: 52cqw; flex: none; color: var(--vp-acc); fill: currentColor; opacity: .95; }
+.vplakat .vp-tittel {
+	font-size: 12.5cqw; line-height: 1.02; font-weight: 800; text-transform: uppercase; letter-spacing: .02em;
+	text-shadow: .6cqw .6cqw 0 rgba(0, 0, 0, .45); overflow-wrap: break-word; hyphens: auto;
+	display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+.vplakat .vp-aar { font-size: 8cqw; letter-spacing: .2em; color: var(--vp-acc); margin-bottom: 2cqw; }
+.vp-western { --vp-bg: #a45a22; --vp-ink: #f6e7c8; --vp-acc: #2b1a10; }
+.vp-western .vp-topp, .vp-western .vp-aar { color: #f6e7c8; }
+.vp-skrekk { --vp-bg: #1a0f0f; --vp-ink: #e8d9b5; --vp-acc: #b3261e; }
+.vp-scifi { --vp-bg: #13284a; --vp-ink: #f2e6c4; --vp-acc: #e0a526; }
+.vp-krig { --vp-bg: #4b5320; --vp-ink: #efe4c6; --vp-acc: #d9b34a; }
+.vp-noir { --vp-bg: #1d1d1f; --vp-ink: #f0e6d0; --vp-acc: #c9a227; }
+.vp-fantasy { --vp-bg: #3d2a5c; --vp-ink: #f3e4c2; --vp-acc: #d4a640; }
+.vp-musikk { --vp-bg: #6b2d5c; --vp-ink: #f8e9cf; --vp-acc: #e3b23c; }
+.vp-animasjon { --vp-bg: #2f7d8c; --vp-ink: #fff4dc; --vp-acc: #f2c14e; }
+.vp-komedie { --vp-bg: #e0a92e; --vp-ink: #2a1c10; --vp-acc: #b8382a; }
+.vp-komedie .vp-tittel { text-shadow: .6cqw .6cqw 0 rgba(255, 255, 255, .35); }
+.vp-romantikk { --vp-bg: #a83f52; --vp-ink: #fbeedd; --vp-acc: #f3c9a8; }
+.vp-eventyr { --vp-bg: #a3341f; --vp-ink: #fbefd5; --vp-acc: #f0c24b; }
+.vp-dokumentar { --vp-bg: #55554d; --vp-ink: #f1ead8; --vp-acc: #c9b27c; }
+.vp-drama { --vp-bg: #6e2b26; --vp-ink: #f4e7cc; --vp-acc: #d8b25a; }
+.vp-film { --vp-bg: #3b3a36; --vp-ink: #f1e6cc; --vp-acc: #c9a95c; }
+/* Helt små plakater (rader i lister): bare farge og motiv */
+@container (max-width: 60px) { .vplakat .vp-topp, .vplakat .vp-tittel, .vplakat .vp-aar { display: none; } .vplakat .vp-motiv { width: 70cqw; height: 70cqw; margin: auto; } .vplakat .vp-inni { box-shadow: inset 0 0 0 3cqw var(--vp-acc); } }
+.bs-spor > .vplakat { flex: 0 0 100%; scroll-snap-align: start; }
+.vplakat.vp-lang .vp-tittel { font-size: 10.5cqw; }
+.vplakat.vp-xlang .vp-tittel { font-size: 8.5cqw; }

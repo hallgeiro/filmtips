@@ -813,7 +813,7 @@ async function openMovie(movie) {
 		</form>`}`;
 	// Plakaten og bildene av utgavene som en stripe med prikker, trykk = stort bilde (som Samler, 2026-12-15).
 	// Bildene fra Utgaver kommer når de er hentet (setFilmImages, kalt fra renderEditions).
-	filmStripe = bildeStripe(movie.title);
+	filmStripe = bildeStripe(movie.title, movie.poster_path ? '' : vintagePoster(movie.title, { genres: movie.genres, year: movie.year }));
 	filmPoster = movie.poster_path ? { src: posterSrc(movie.poster_path, 'w342'), big: posterSrc(movie.poster_path, 'w780'), label: 'Plakat' } : null;
 	filmStripe.set([filmPoster]);
 	$('#film-bilder').append(filmStripe.node);
@@ -859,6 +859,8 @@ async function openMovie(movie) {
 			// Sjangrene på norsk etter året (punkt 180)
 			// «✎» retter sjangrene for alle (punkt 245, public/js/sjangre.js)
 			showModalGenres(movie, cr.genres ?? [], cr.genres_by);
+			// Uten plakat: omslaget får sjangeren når den er kjent (punkt 494)
+			if (!movie.poster_path && cr.genres?.length) filmStripe?.setTom(vintagePoster(movie.title, { genres: cr.genres.join('|'), year: movie.year }));
 			// TV-serier (punkt 248): antall sesonger og episoder etter året, foran sjangrene
 			// Bare sesonger som er sendt, og neste sesong med dato når den er kjent (punkt 487)
 			const neste = mt === 'tv' && cr.next_season ? ` · sesong ${cr.next_season.nr} kommer${cr.next_season.dato ? ` ${datoTekst(cr.next_season.dato)}` : ''}` : '';

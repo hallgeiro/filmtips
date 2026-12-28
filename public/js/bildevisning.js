@@ -75,7 +75,8 @@ function visBilder(items, start = 0) {
 }
 
 // Stripe med bildene (sveip eller prikkene), trykk = stort bilde. slides: [{ src, big, label }] (big = større utgave).
-function bildeStripe(label = 'Bilder') {
+// tom: HTML som vises når det ikke er noen bilder (f.eks. omslaget i stil med gamle plakater, punkt 494); kan byttes med setTom
+function bildeStripe(label = 'Bilder', tom = '') {
 	const node = document.createElement('div');
 	node.className = 'bildestripe';
 	node.innerHTML = `<div class="bs-spor" tabindex="0" role="group" aria-label="${esc(label)}"></div><div class="bs-prikker" hidden></div>`;
@@ -111,11 +112,19 @@ function bildeStripe(label = 'Bilder') {
 		slides = list.filter((s) => s && s.src);
 		spor.innerHTML = slides.length
 			? slides.map((s, j) => `<button type="button" class="bs-bilde" data-bs="${j}" aria-label="${esc(s.label || 'Bilde')}: vis stort"><img src="${esc(s.src)}" alt="${esc(s.label || '')}" loading="${j ? 'lazy' : 'eager'}"></button>`).join('')
-			: `<div class="bs-tom">${esc(label)}</div>`;
+			: tom || `<div class="bs-tom">${esc(label)}</div>`;
 		prikker.hidden = slides.length < 2;
 		prikker.innerHTML = slides.length < 2 ? '' : slides.map((s, j) => `<button type="button" class="bs-prikk" data-prikk="${j}" aria-label="${esc(s.label || 'Bilde')} (${j + 1} av ${slides.length})"></button>`).join('');
 		spor.scrollLeft = Math.min(keep, Math.max(0, slides.length - 1)) * spor.clientWidth;
 		mark();
 	}
-	return { node, set };
+	let siste = [];
+	return {
+		node,
+		set: (list) => set((siste = list)),
+		setTom(html) {
+			tom = html;
+			set(siste);
+		},
+	};
 }
