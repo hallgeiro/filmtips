@@ -1,6 +1,6 @@
 // Nattrapport (eieren 2026-12-28, forslag 1: «én side i Admin som viser hva nattjobbene gjorde og hva som feilet»).
 // Hver nattjobb skriver én liten fil i R2-bøtta for sikkerhetskopiene (BACKUP), ikke i D1:
-//   rapport/ÅÅÅÅ-MM-DD/<starttid>-<jobb>.json   { jobb, start, ms, ok, tekst, resultat, feil }
+//   rapport/ÅÅÅÅ-MM-DD/<starttid>-<jobb>-<4 tegn>.json   { jobb, start, ms, ok, tekst, resultat, feil }
 // Det viktigste (ok, kort tekst, varighet) står også i filens customMetadata, så Admin leser hele rapporten med ett
 // list-kall. Filer eldre enn RAPPORT_DAGER slettes etter sikkerhetskopien hver natt. `natt/` (selve kopiene) røres ikke.
 import type { Bindings } from './typer'
@@ -63,7 +63,8 @@ export async function loggJobb<T>(env: Bindings, jobb: string, fn: () => Promise
 
 export async function skrivLinje(env: Bindings, l: Linje, resultat: unknown = null) {
 	if (!env.BACKUP) return
-	const key = `${PREFIKS}${l.start.slice(0, 10)}/${l.start.replace(/[:.]/g, '-')}-${l.jobb}.json`
+	// Et tilfeldig tillegg, så to kjøringer av samme jobb i samme millisekund ikke skriver over hverandre
+	const key = `${PREFIKS}${l.start.slice(0, 10)}/${l.start.replace(/[:.]/g, '-')}-${l.jobb}-${Math.random().toString(36).slice(2, 6)}.json`
 	// customMetadata kan være høyst 2 kB til sammen; teksten kuttes derfor
 	await env.BACKUP.put(key, JSON.stringify({ ...l, resultat }), {
 		httpMetadata: { contentType: 'application/json' },
