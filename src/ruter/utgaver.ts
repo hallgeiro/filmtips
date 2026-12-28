@@ -5,7 +5,7 @@ import { labelLenker } from '../felles/labelbutikk'
 import { addToLibrary, FORMATS } from './legg-til'
 import { isAdmin } from '../felles/tilgang'
 import { fellesLabel } from '../felles/labelnavn'
-import { finnUtgivelser, hentStrekkoder, oppdaterKatalog, type Treff } from '../felles/labelkatalog'
+import { finnUtgivelser, hentStrekkoder, KATALOGER, oppdaterKatalog, type Treff } from '../felles/labelkatalog'
 import { fetchProduct, guessEdition, labelFor, type Product, rarewavesLenke, SHOP_UA, storeLinkIn, storeUrl, utfyllLenkeIn } from '../felles/butikk'
 export { parseShop } from '../felles/butikk'
 
@@ -1351,12 +1351,37 @@ async function utfyll(c: Ctx, eid: number, link: URL, errors: string[], kilde: '
 	}
 }
 
-// Admin: les alle kildene i labelkatalogen nå (ellers en gang i uken i nattjobben kl. 07.29)
+// Admin: status for hver kilde i labelkatalogen (punkt 468): antall utgivelser, hvor mange som er sjekket for strekkode
+// og hvor mange som har en, og når kilden sist ble lest.
+app.get('/api/admin/labels', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	const { results } = await c.env.DB.prepare(
+		`SELECT source, COUNT(*) AS n, SUM(barcodes IS NOT NULL) AS sjekket, SUM(barcodes IS NOT NULL AND barcodes <> '{}') AS med_kode, MAX(seen_at) AS sist
+		 FROM label_releases GROUP BY source`,
+	).all<{ source: string; n: number; sjekket: number; med_kode: number; sist: string | null }>()
+	const per = new Map(results.map((r) => [r.source, r]))
+	return c.json({
+		kilder: KATALOGER.map((k) => ({
+			id: k.id,
+			navn: k.navn,
+			strekkoder: !!k.varekode,
+			utgivelser: per.get(k.id)?.n ?? 0,
+			sjekket: per.get(k.id)?.sjekket ?? 0,
+			med_kode: per.get(k.id)?.med_kode ?? 0,
+			sist: per.get(k.id)?.sist ?? null,
+		})),
+	})
+})
+
+// Admin: les kildene i labelkatalogen nå (ellers en gang i uken i nattjobben kl. 07.29). Med `kilde` bare den ene,
+// og da 150 strekkoder; uten alle kildene og 40 strekkoder per butikk (punkt 467–468).
 app.post('/api/admin/labels/run', async (c) => {
 	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
-	const katalog = await oppdaterKatalog(c.env, { alle: true })
-	// Strekkoder for 40 varer til per butikk (punkt 467); resten tar nattjobben
-	const koder = await hentStrekkoder(c.env, { per: 40 }).catch((e) => ({ feil: (e as Error).message }) as Record<string, string>)
+	const b = await c.req.json<{ kilde?: string }>().catch(() => ({}) as { kilde?: string })
+	const valgt = b.kilde ? KATALOGER.filter((k) => k.id === b.kilde) : KATALOGER
+	if (b.kilde && !valgt.length) return c.json({ error: 'Ukjent kilde' }, 400)
+	const katalog = await oppdaterKatalog(c.env, { alle: true, kilder: valgt })
+	const koder = await hentStrekkoder(c.env, { kilder: valgt, per: b.kilde ? 150 : 40 }).catch((e) => ({ feil: (e as Error).message }) as Record<string, string>)
 	return c.json({ ...katalog, ...Object.fromEntries(Object.entries(koder).map(([k, v]) => [`${k} strekkoder`, v])) })
 })
 

@@ -266,19 +266,52 @@ $('#fill-imdb').addEventListener('click', async () => {
 	}
 });
 
-/* ---------- Labelkatalogen (admin, punkt 423) ---------- */
-// Leses av seg selv en gang i uken i nattjobben. Knappen leser alle kildene nå.
-$('#fill-labels').addEventListener('click', async () => {
-	if (!confirm('Lese Criterion-listen på Wikipedia og labelenes nettbutikker nå? Det tar et halvt til ett minutt.')) return;
-	const status = $('#import-status');
-	status.textContent = 'Henter labelkatalogen…';
+/* ---------- Labelkatalogen (admin, punkt 423 og 468) ---------- */
+// Leses av seg selv om natten. Vinduet viser hver label med antall utgivelser og strekkoder, og henter én eller alle nå.
+async function renderLabels(melding = '') {
+	const box = $('#labels-box');
+	box.innerHTML = '<div class="mt-2 rounded-lg border border-slate-700 p-3 text-sm text-slate-400">Henter …</div>';
 	try {
-		const r = await api('/api/admin/labels/run', { method: 'POST', body: '{}' });
-		status.textContent = '';
-		alert('Labelkatalogen:\n' + Object.entries(r).map(([k, v]) => `${k}: ${v}`).join('\n'));
+		const { kilder } = await api('/api/admin/labels');
+		const btn = 'rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-200 hover:text-white';
+		const dato = (t) => (t ? new Date(t.replace(' ', 'T') + 'Z').toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' }) : 'aldri');
+		box.innerHTML = `
+			<div class="mt-2 rounded-lg border border-slate-700 p-3 text-sm text-slate-300 space-y-3">
+				<div class="flex items-baseline justify-between gap-2"><b class="text-slate-100">Labelkatalogen</b><button type="button" data-lb-close class="px-2 text-slate-500 hover:text-white" aria-label="Lukk">✕</button></div>
+				<p class="text-xs text-slate-500">Leses av seg selv om natten. Strekkodene hentes 200 per label hver natt; «Hent» tar 150 med en gang.</p>
+				${melding ? `<p class="text-xs text-slate-300">${esc(melding)}</p>` : ''}
+				${kilder
+					.map(
+						(k) => `<div class="flex flex-wrap items-center justify-between gap-2">
+					<div class="min-w-0"><div class="font-semibold text-slate-100">${esc(k.navn)}</div>
+					<div class="text-xs text-slate-500">${k.utgivelser} utgivelser · lest ${dato(k.sist)}${k.strekkoder ? ` · strekkode på ${k.med_kode} (${k.sjekket} av ${k.utgivelser} sjekket)` : ' · ingen strekkoder hos kilden'}</div></div>
+					<button type="button" data-lb-run="${esc(k.id)}" class="${btn}">Hent</button>
+				</div>`,
+					)
+					.join('')}
+				<button type="button" data-lb-run="" class="rounded-lg bg-amber-400 px-3 py-1.5 font-semibold text-slate-900">Hent alle</button>
+			</div>`;
 	} catch (err) {
-		status.textContent = '';
-		alert('Stoppet: ' + err.message);
+		box.innerHTML = `<div class="mt-2 rounded-lg border border-slate-700 p-3 text-sm text-red-300">${esc(err.message)}</div>`;
+	}
+}
+$('#fill-labels').addEventListener('click', () => {
+	const box = $('#labels-box');
+	box.classList.toggle('hidden');
+	if (!box.classList.contains('hidden')) renderLabels();
+});
+$('#labels-box').addEventListener('click', async (e) => {
+	if (e.target.closest('[data-lb-close]')) return $('#labels-box').classList.add('hidden');
+	const b = e.target.closest('[data-lb-run]');
+	if (!b) return;
+	const kilde = b.dataset.lbRun;
+	$('#labels-box').querySelectorAll('[data-lb-run]').forEach((x) => (x.disabled = true));
+	b.textContent = kilde ? 'Henter …' : 'Henter alle (opptil et par minutter) …';
+	try {
+		const r = await api('/api/admin/labels/run', { method: 'POST', body: JSON.stringify(kilde ? { kilde } : {}) });
+		renderLabels(Object.entries(r).map(([k, v]) => `${k}: ${v}`).join(' · '));
+	} catch (err) {
+		renderLabels('Stoppet: ' + err.message);
 	}
 });
 

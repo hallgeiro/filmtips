@@ -3,7 +3,7 @@ import { env } from 'cloudflare:test'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { finnStrekkode, hentStrekkoder, lesCriterionWiki, lesShopifyKatalog, lesVarekoder, lesWooKatalog, oppdaterKatalog, wikiTekst } from '../src/felles/labelkatalog'
 import type { Bindings } from '../src/felles/typer'
-import { api, DB, lagSkjema, loggInn } from './hjelp'
+import { api, DB, lagSkjema, loggInn, loggInnAdmin } from './hjelp'
 
 const E = env as unknown as Bindings
 
@@ -169,6 +169,13 @@ describe('katalogen og «Fra label»', () => {
 
 	it('bare admin kan lese kildene på nytt', async () => {
 		expect((await api('/api/admin/labels/run', { cookie: roy, body: {} })).status).toBe(403)
+		expect((await api('/api/admin/labels', { cookie: roy })).status).toBe(403)
+		const admin = await loggInnAdmin()
+		const r = await api('/api/admin/labels', { cookie: admin })
+		expect(r.data.kilder.map((k: any) => k.id)).toEqual(['criterion', 'eureka', 'radiance', '88films', 'vinegar', 'severin', 'secondsight'])
+		expect(r.data.kilder.find((k: any) => k.id === 'criterion')).toMatchObject({ strekkoder: false })
+		expect(r.data.kilder.find((k: any) => k.id === 'radiance')).toMatchObject({ strekkoder: true })
+		expect((await api('/api/admin/labels/run', { cookie: admin, body: { kilde: 'finnes-ikke' } })).status).toBe(400)
 	})
 })
 
