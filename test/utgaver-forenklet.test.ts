@@ -213,4 +213,23 @@ describe('utfylling fra blu-ray.com (punkt 445)', () => {
 		// Neste natt: utfyllingen er gjort og prøves ikke igjen
 		expect((await nattButikk(env as any, 80, 480_000, 0)).utfylt).toBe(0)
 	})
+	it('en butikk som avviser oss, prøves ikke mer den natten og får ikke «–» (punkt 447)', async () => {
+		await DB.prepare(`UPDATE library_editions SET description = 'x' WHERE description IS NULL`).run()
+		const a = (await api(`/api/library/${await ny('U2', 9312)}/editions`, { cookie: roy, body: { format: 'Blu-ray', note: 'Kilde: https://www.blu-ray.com/movies/A-Blu-ray/1/' } })).data.id
+		const b = (await api(`/api/library/${await ny('U3', 9313)}/editions`, { cookie: roy, body: { format: 'Blu-ray', note: 'Kilde: https://www.blu-ray.com/movies/B-Blu-ray/2/' } })).data.id
+		let kall = 0
+		const real = globalThis.fetch
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+			const url = new URL(typeof input === 'string' ? input : input.url)
+			if (url.hostname === 'www.blu-ray.com') return kall++, new Response('nei', { status: 403 })
+			return real(input, init)
+		})
+		const r = await nattButikk(env as any, 80, 480_000, 0)
+		vi.restoreAllMocks()
+		expect(kall).toBe(1)
+		expect(r.errors).toEqual([`${a}: HTTP 403`])
+		const d = await DB.prepare(`SELECT id, description FROM library_editions WHERE id IN (?, ?) ORDER BY id`).bind(a, b).all()
+		expect(d.results.map((x: any) => x.description)).toEqual([null, null])
+		expect(await DB.prepare(`SELECT count FROM app_errors WHERE source = 'butikk-blu-ray.com-http-403'`).first('count')).toBe(1)
+	})
 })

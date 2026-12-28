@@ -989,50 +989,78 @@ export async function nattButikk(env: Bindings, max = 80, budsjettMs = 480_000, 
 		if (done && pauseMs) await new Promise((r) => setTimeout(r, pauseMs))
 		done++
 	}
+	// En butikk som avviser oss (HTTP 403/429/503 eller sperreside), prøves ikke mer denne natten, og utgavene
+	// får verken «–» eller utfyllingsmerke, så de prøves igjen neste natt (punkt 447). Feilen telles i app_errors.
+	const stengt = new Set<string>()
+	const host = (u: URL) => u.hostname.replace(/^www\./, '')
 	for (const e of results) {
 		if (done >= max || Date.now() - start > budsjettMs) break
 		const link = storeLinkIn(e.note)
-		if (!link) continue
+		if (!link || stengt.has(host(link))) continue
 		await vent()
 		try {
 			const have = [...new Set((await listImages(c, e.id)).map((i) => i.kind))]
 			await applyProduct(c, e, await fetchProduct(link), { text: true, images: !!env.IMAGES && !have.length, have })
 		} catch (err) {
+			const msg = (err as Error).message
+			errors.push(`${e.id}: ${msg}`)
+			await meldButikkFeil(env, host(link), msg)
+			if (avvist(msg)) {
+				stengt.add(host(link))
+				continue
+			}
 			await env.DB.prepare(`UPDATE library_editions SET description = COALESCE(description, '–') WHERE id = ?`).bind(e.id).run()
-			errors.push(`${e.id}: ${(err as Error).message}`)
 		}
 		const ekstra = utfyllLenkeIn(e.note)
-		if (ekstra && !(done >= max || Date.now() - start > budsjettMs)) {
+		if (ekstra && !stengt.has(host(ekstra)) && !(done >= max || Date.now() - start > budsjettMs)) {
 			await vent()
-			if (await utfyll(c, e.id, ekstra, errors)) utfylt++
+			const r = await utfyll(c, e.id, ekstra, errors)
+			if (r === true) utfylt++
+			else if (r) stengt.add(host(ekstra))
 		}
 	}
 	for (const e of hentet) {
 		if (done >= max || Date.now() - start > budsjettMs) break
 		const ekstra = utfyllLenkeIn(e.note)
-		if (!ekstra || (env.IMAGES && (await env.IMAGES.head(utfyltNøkkel(e.id))))) continue
+		if (!ekstra || stengt.has(host(ekstra)) || (env.IMAGES && (await env.IMAGES.head(utfyltNøkkel(e.id))))) continue
 		await vent()
-		if (await utfyll(c, e.id, ekstra, errors)) utfylt++
+		const r = await utfyll(c, e.id, ekstra, errors)
+		if (r === true) utfylt++
+		else if (r) stengt.add(host(ekstra))
 	}
 	return { editions: done, utfylt, errors, labeler }
 }
 
 // Merket i R2 betyr at utfyllingen fra blu-ray.com er gjort (ingen D1-endring); listImages ser bort fra den.
 const utfyltNøkkel = (eid: number) => `${imgPrefix(eid)}utfylt-bluray`
+// Avvist av butikken (ikke en feil i siden): prøv igjen neste natt
+const avvist = (msg: string) => /HTTP (403|429|503)|stopper automatisk/.test(msg)
+// Teller feilen per butikk og dag i app_errors (vises under Feil for admin), f.eks. «butikk-blu-ray.com-http-403»
+async function meldButikkFeil(env: Bindings, host: string, msg: string) {
+	const kilde = `butikk-${host}-${msg}`.toLowerCase().replace(/[^a-z0-9.-]+/g, '-').slice(0, 60)
+	await env.DB.prepare(`INSERT INTO app_errors (day, source, count) VALUES (date('now'), ?, 1) ON CONFLICT(day, source) DO UPDATE SET count = count + 1`)
+		.bind(kilde)
+		.run()
+		.catch(() => null)
+}
 // Fyll inn fra blu-ray.com: bare tomme felt (omtalen fra hovedkilden står) og bildetyper utgaven ikke har ennå.
-async function utfyll(c: Ctx, eid: number, link: URL, errors: string[]) {
+// Gir true når det gikk, 'avvist' når butikken stoppet oss (da settes ikke merket), ellers false.
+async function utfyll(c: Ctx, eid: number, link: URL, errors: string[]): Promise<boolean | 'avvist'> {
 	const e = await c.env.DB.prepare(`SELECT ${COLS} FROM library_editions WHERE id = ?`).bind(eid).first<Edition>()
 	if (!e) return false
 	try {
 		const have = [...new Set((await listImages(c, eid)).map((i) => i.kind))]
 		await applyProduct(c, { ...e, description: e.description === '–' ? null : e.description }, await fetchProduct(link), { text: true, images: !!c.env.IMAGES, have })
+		await c.env.IMAGES?.put(utfyltNøkkel(eid), '1')
 		return true
 	} catch (err) {
-		errors.push(`${eid} (blu-ray.com): ${(err as Error).message}`)
-		return false
-	} finally {
-		// Også når siden ikke kunne leses, slik som «–» for hovedkilden, så den ikke prøves hver natt
+		const msg = (err as Error).message
+		errors.push(`${eid} (blu-ray.com): ${msg}`)
+		await meldButikkFeil(c.env, link.hostname.replace(/^www\./, ''), msg)
+		if (avvist(msg)) return 'avvist'
+		// Siden kunne ikke leses: merket settes likevel, slik som «–» for hovedkilden, så den ikke prøves hver natt
 		await c.env.IMAGES?.put(utfyltNøkkel(eid), '1')
+		return false
 	}
 }
 
