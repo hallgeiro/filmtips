@@ -61,7 +61,7 @@ adresser med mange andre nettsteder, så kvoten er som regel brukt opp før vi s
 utgaven av «La elva leve» (7041889411528) finnes verken i Open Products Facts eller i vanlig nettsøk. Mulige veier videre:
 (1) sende UPCitemdb-kallet via Droplet-proxyen til Samler, slik MusicBrainz gjøres, for egen kvote (eieren må lime inn
 ny proxykode i DigitalOcean-konsollen; hjelper mest for britiske og amerikanske utgaver), og (2) at strekkoden lagres når
-filmen legges til med tittelsøk, som appen allerede gjør, slik at biblioteket i Filmtip blir den beste kilden for norske utgaver. Eieren valgte (1) samme dag; bygget i punkt 464. I tillegg er **Biblioteksentralen** (søket på bibliotekenes.no) lagt inn som første kilde (punkt 465): den fant alle tre prøvde kodene fra Norske Filmklassikere, med tittel, regi og format. Platekompaniet er ikke brukt: sidene bygges i nettleseren, søket er stengt i robots.txt, og strekkoden vises ikke.
+filmen legges til med tittelsøk, som appen allerede gjør, slik at biblioteket i Filmtip blir den beste kilden for norske utgaver. Eieren valgte (1) samme dag; bygget i punkt 464. I tillegg er **Biblioteksentralen** (søket på bibliotekenes.no) lagt inn som første kilde (punkt 465): den fant alle tre prøvde kodene fra Norske Filmklassikere, med tittel, regi og format. Etter den kommer **Rarewaves** (punkt 466), som finner britiske og amerikanske labelutgaver på strekkoden. Platekompaniet er ikke brukt: sidene bygges i nettleseren, søket er stengt i robots.txt, og strekkoden vises ikke.
 
 ## Anbefaling
 
