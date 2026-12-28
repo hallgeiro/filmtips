@@ -887,7 +887,8 @@ app.get('/api/library/editions/:eid/front', async (c) => {
 	}
 	const key = objects.map((o) => o.key).sort().pop()
 	const obj = key ? await c.env.IMAGES.get(key) : null
-	if (!obj) return c.json({ error: 'Ikke funnet' }, 404)
+	// no-store (punkt 456): «ingen forside» skal ikke huskes, for forsiden kan komme i natt eller med «Hent nå»
+	if (!obj) return c.json({ error: 'Ikke funnet' }, 404, { 'cache-control': 'no-store' })
 	return new Response(obj.body, { headers: { 'content-type': obj.httpMetadata?.contentType ?? 'image/jpeg', 'cache-control': 'private, max-age=300' } })
 })
 

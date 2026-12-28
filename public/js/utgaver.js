@@ -263,7 +263,7 @@ function editionCard(e, canEdit, libId) {
 			}
 			${canEdit && e.films && e.films.length > 1 ? `<button type="button" data-ed-leave="${e.id}" data-lib="${libId}" class="mt-1 min-h-[40px] text-sm text-red-300 underline">Ta filmen ut av box set</button>` : ''}
 			${editionImages(e, canEdit)}
-			${block('Omtale', e.description)}
+			${block('Omtale', e.description === '–' ? '' : e.description)}
 			${block('Bilde og lyd', e.specs)}
 			${e.extras ? `<details class="mt-1"><summary class="text-sm text-amber-300 cursor-pointer">Ekstramateriale</summary>${extrasList(e.extras)}</details>` : ''}
 			${venterPåHenting(e) ? venterHtml(e, canEdit) : ''}
@@ -667,6 +667,7 @@ function filmVelger(el, opt) {
 
 // Etter endring: formatene i biblioteket kan ha endret seg, så merket og Bibliotek tegnes på nytt
 function editionsChanged() {
+	if (typeof bildeVer !== 'undefined') bildeVer = Date.now(); // ny forside vises i Bibliotek (punkt 456)
 	if (typeof currentModalMovie !== 'undefined' && currentModalMovie) {
 		const mt = currentModalMovie.media_type === 'tv' ? 'tv' : 'movie';
 		refreshLibBadge(currentModalMovie, mt);
