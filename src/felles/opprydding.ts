@@ -9,7 +9,7 @@
 import type { Bindings, Ctx } from './typer'
 import { convertCollection } from '../ruter/utgaver'
 import { addToLibrary } from '../ruter/legg-til'
-import { matchTitle } from './matching'
+import { matchTitle, norm } from './matching'
 import { tmdb } from './tmdb'
 
 const TOMME = `SELECT s.id FROM library_editions s JOIN library l ON l.id = s.library_id
@@ -55,7 +55,9 @@ export const KJENTE_BOXSET: [number, number[]][] = [
 // er en film som mangler og legges i biblioteket med box setets format. `id` er TMDB-id (sjekkes mot året), ellers søkes
 // tittel og år hos TMDB, og bare et eksakt treff godtas. Finnes ikke alle filmene, venter hele settet til neste natt
 // (feilen står i loggen), så ingenting blir halvveis. Innholdet er sjekket mot utgiverne 2026-12-27.
-export type BoxFilm = number | { t: string; y: number; id?: number }
+// `key` og `regi` (punkt 438): søk hos TMDB, og godta et treff fra året ±1 der tittelen eller originaltittelen inneholder
+// `key` og regissøren inneholder `regi` (begge som `norm`). Brukes der TMDB-tittelen ikke er kjent nøyaktig.
+export type BoxFilm = number | { t: string; y: number; id?: number; key?: string; regi?: string }
 export const FLERE_BOXSET: [number, BoxFilm[]][] = [
 	[2193, [2784, 2745, 2469]], // Buster Keaton: 3 Films (Eureka 2017): Sherlock Jr., The General, Steamboat Bill, Jr.
 	// Jim Jarmusch: The Complete Collection (Arthaus 2014, 12 filmer)
@@ -65,22 +67,22 @@ export const FLERE_BOXSET: [number, BoxFilm[]][] = [
 	[
 		1720,
 		[
-			{ t: 'The Unprecedented Defence of the Fortress Deutschkreuz', y: 1967 },
-			{ t: 'Last Words', y: 1968 },
-			{ t: 'Precautions Against Fanatics', y: 1969 },
-			{ t: 'Handicapped Future', y: 1971 },
+			{ t: 'The Unprecedented Defence of the Fortress Deutschkreuz', y: 1967, key: 'deutschkreuz', regi: 'herzog' },
+			{ t: 'Last Words', y: 1968, key: 'last words', regi: 'herzog' },
+			{ t: 'Precautions Against Fanatics', y: 1969, key: 'fanatics', regi: 'herzog' },
+			{ t: 'Handicapped Future', y: 1971, key: 'handicapped future', regi: 'herzog' },
 			1843, // Fata Morgana
 			2198, // Land of Silence and Darkness
 			2563, // Aguirre
-			{ t: 'The Great Ecstasy of Woodcarver Steiner', y: 1974 },
+			{ t: 'The Great Ecstasy of Woodcarver Steiner', y: 1974, key: 'steiner', regi: 'herzog' },
 			1990, // Kaspar Hauser
 			1681, // Heart of Glass
-			{ t: 'How Much Wood Would a Woodchuck Chuck', y: 1976 },
+			{ t: 'How Much Wood Would a Woodchuck Chuck', y: 1976, key: 'woodchuck', regi: 'herzog' },
 			2710, // Stroszek
 			2508, // Nosferatu
 			1722, // Woyzeck
-			{ t: "Huie's Sermon", y: 1981 },
-			{ t: "God's Angry Man", y: 1981 },
+			{ t: "Huie's Sermon", y: 1981, key: 'sermon', regi: 'herzog' },
+			{ t: "God's Angry Man", y: 1980, key: 'angry man', regi: 'herzog' },
 			2186, // Fitzcarraldo
 			2528, // Cobra Verde
 		],
@@ -110,32 +112,32 @@ export const FLERE_BOXSET: [number, BoxFilm[]][] = [
 	[
 		2482,
 		[
-			{ t: 'Cold Prey', y: 2006 },
-			{ t: 'Cold Prey II', y: 2008 },
-			{ t: 'Cold Prey III', y: 2010 },
+			{ t: 'Cold Prey', y: 2006, key: 'cold prey', regi: 'uthaug' },
+			{ t: 'Cold Prey 2', y: 2008, key: 'cold prey', regi: 'stenberg' },
+			{ t: 'Cold Prey 3', y: 2010, key: 'cold prey', regi: 'sandemose' },
 		],
 	],
 	[
 		2030,
 		[
-			{ t: 'Samurai I: Musashi Miyamoto', y: 1954 },
-			{ t: 'Samurai II: Duel at Ichijoji Temple', y: 1955 },
-			{ t: 'Samurai III: Duel at Ganryu Island', y: 1956 },
+			{ t: 'Samurai I Musashi Miyamoto', y: 1954, key: 'musashi', regi: 'inagaki' },
+			{ t: 'Samurai II Duel at Ichijoji Temple', y: 1955, key: 'ichijoji', regi: 'inagaki' },
+			{ t: 'Samurai III Duel at Ganryu Island', y: 1956, key: 'ganryu', regi: 'inagaki' },
 		],
 	],
 	[
 		2063,
 		[
-			{ t: 'Female Prisoner #701: Scorpion', y: 1972 },
-			{ t: 'Female Prisoner Scorpion: Jailhouse 41', y: 1972 },
-			{ t: 'Female Prisoner Scorpion: Beast Stable', y: 1973 },
-			{ t: "Female Prisoner Scorpion: #701's Grudge Song", y: 1973 },
+			{ t: 'Female Prisoner 701 Scorpion', y: 1972, key: '701 scorpion', regi: 'ito' },
+			{ t: 'Female Prisoner Scorpion Jailhouse 41', y: 1972, key: 'jailhouse 41', regi: 'ito' },
+			{ t: 'Female Prisoner Scorpion Beast Stable', y: 1973, key: 'beast stable', regi: 'ito' },
+			{ t: 'Female Prisoner Scorpion Grudge Song', y: 1973, key: 'grudge song', regi: 'hasebe' },
 		],
 	],
 ]
 
 // TMDB-id for en film som mangler, eller null når den ikke kan bekreftes
-export async function finnTmdb(c: Ctx, f: { t: string; y: number; id?: number }): Promise<number | null> {
+export async function finnTmdb(c: Ctx, f: Exclude<BoxFilm, number>): Promise<number | null> {
 	if (f.id) {
 		try {
 			const m = await tmdb(c, `/movie/${f.id}`, { language: 'en-US' })
@@ -146,7 +148,21 @@ export async function finnTmdb(c: Ctx, f: { t: string; y: number; id?: number })
 		}
 	}
 	const m = await matchTitle(c, f.t, f.y, false, true)
-	return m.match === 'exact' && m.tmdb_id ? m.tmdb_id : null
+	if (m.match === 'exact' && m.tmdb_id) return m.tmdb_id
+	if (!f.key || !f.regi) return null
+	const { key, regi } = f
+	try {
+		const sett = new Map<number, any>()
+		for (const q of [f.t, key])
+			for (const r of (await tmdb(c, '/search/movie', { query: q, language: 'en-US', include_adult: 'false' })).results ?? []) sett.set(r.id, r)
+		for (const r of sett.values()) {
+			const y = Number(String(r.release_date ?? '').slice(0, 4)) || 0
+			if (Math.abs(y - f.y) > 1 || !(norm(r.title ?? '').includes(key) || norm(r.original_title ?? '').includes(key))) continue
+			const d = await tmdb(c, `/movie/${r.id}/credits`, {})
+			if (((d.crew ?? []) as any[]).some((p) => p.job === 'Director' && norm(p.name ?? '').includes(regi))) return r.id
+		}
+	} catch {}
+	return null
 }
 
 export async function gjorOm(c: Ctx, row: number, films: BoxFilm[]): Promise<boolean> {
