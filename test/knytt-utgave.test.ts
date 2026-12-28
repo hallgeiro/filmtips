@@ -85,4 +85,20 @@ describe('knytt andres utgave til min film', () => {
 		expect(bx.edition).toBe('Trilogien')
 		expect(bx.films.map((f: any) => f.library_id)).toEqual([m1, m2])
 	})
+
+	it('slettes box setet igjen, forsvinner formatet fra filmene som ikke hadde det (punkt 461)', async () => {
+		const a = await ny('Roy', 'Spøkelse 1', 7201)
+		const b = await ny('Roy', 'Spøkelse 2', 7202)
+		const box = (await api(`/api/library/${a}/boxset`, { cookie: roy, body: { edition: 'Spøkelsessettet', format: 'Blu-ray', library_ids: [a, b] } })).data.id
+		const m1 = await ny('Daniel', 'Spøkelse 1', 7201, 'Digital')
+		const m2 = await ny('Daniel', 'Spøkelse 2', 7202, 'Blu-ray')
+		const k = await api(`/api/library/${m1}/knytt`, { cookie: daniel, body: { edition_id: box } })
+		expect(k.status).toBe(200)
+		const fmt = (id: number) => DB.prepare(`SELECT formats FROM library WHERE id = ?`).bind(id).first<string>('formats')
+		expect(await fmt(m1)).toBe('Blu-ray|Digital')
+		expect((await api(`/api/library/editions/${k.data.id}`, { method: 'DELETE', cookie: daniel })).status).toBe(200)
+		expect(await fmt(m1)).toBe('Digital') // bare digital igjen, som før
+		expect(await fmt(m2)).toBe('Blu-ray') // står ikke uten format
+		expect((await api(`/api/library/${m1}/editions`, { cookie: daniel })).data.editions.map((e: any) => e.format)).toEqual(['Digital'])
+	})
 })
