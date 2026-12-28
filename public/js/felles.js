@@ -5,9 +5,9 @@ const IMG = 'https://image.tmdb.org/t/p/';
 // Plakatadresse: TMDB-sti («/abc.jpg») eller eget opplastet cover («/api/cover/<id>?v=…», se «Eget cover» i src/index.ts)
 const posterSrc = (path, size = 'w342') => (String(path).startsWith('/api/') ? esc(path) : `${IMG}${size}${esc(path)}`);
 const $ = (s) => document.querySelector(s);
-// Titler sorteres på ordet etter en ledende «The» (eieren 2026-12-28), men vises med «The». Samme regel i Workeren
+// Titler sorteres på ordet etter en ledende «The», «A» eller «An» (eieren 2026-12-28), men vises som de er. Samme regel i Workeren
 // (src/felles/tittelsortering.ts).
-const sortTitle = (t) => String(t ?? '').trim().replace(/^the\s+/i, '');
+const sortTitle = (t) => String(t ?? '').trim().replace(/^(the|an|a)\s+/i, '');
 const byTitle = (a, b) => sortTitle(a).localeCompare(sortTitle(b), 'nb');
 // Ikoner (punkt 184): Lucide-ikoner fra public/ikoner.svg, arver tekstfargen. Størrelse og strek står i ikoner.css.
 // ik('eye') gir et linjeikon; ik('star', 'ik-fylt') et fylt.

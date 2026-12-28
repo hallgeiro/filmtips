@@ -405,15 +405,23 @@ function renderDirChip() {
 }
 
 // Første bokstav i tittelen slik biblioteket sorteres (tittelen som vises, SHOWN i src/ruter/bibliotek.ts, COLLATE NOCASE:
-// Æ, Ø, Å og É kommer etter Z; en ledende «The» hoppes over); tall og tegn samles under «#» først
+// Æ, Ø, Å og É kommer etter Z; en ledende «The», «A» eller «An» hoppes over); tall og tegn samles under «#» først.
+// Samme regel som titleLetterSql i src/felles/tittelsortering.ts: A–Z store, tegn utenfor ASCII som de er (de vanligste store).
+const STORE_BOKSTAVER = { æ: 'Æ', ø: 'Ø', å: 'Å', é: 'É', è: 'È', ä: 'Ä', ö: 'Ö', ü: 'Ü', ç: 'Ç', ñ: 'Ñ' };
 function titleLetter(t) {
-	const c = sortTitle(t).charAt(0).toUpperCase(); // «The Godfather» under G (2026-12-28)
-	return /\p{L}/u.test(c) ? c : '#';
+	const c = sortTitle(t).charAt(0); // «The Godfather» under G (2026-12-28)
+	if (/[a-z]/i.test(c)) return c.toUpperCase();
+	if (c && c.codePointAt(0) > 127 && !'“”‘’«»„¡¿…–—'.includes(c)) return STORE_BOKSTAVER[c] || c; // tegnene: TEGN i tittelsortering.ts
+	return '#';
 }
 
 // Overskrifter i Bibliotek (forslag F-C, eieren 2026-12-15): regissør, label, tiår, år og format, med antall filmer og
 // «Fold sammen». Nøkkelen er den samme som i /api/library/groups (GROUP_KEYS i src/ruter/bibliotek.ts).
-const GROUP_SORTS = ['director', 'label', 'decade', 'year_desc', 'year_asc', 'format'];
+// Tittel A–Å og Å–A har bokstavene som overskrifter som kan foldes sammen (eieren 2026-12-28), men ikke under et søk, der
+// treffene i tittelen kommer først.
+const GROUP_SORTS = ['title', 'title_desc', 'director', 'label', 'decade', 'year_desc', 'year_asc', 'format'];
+const TITLE_SORTS = ['title', 'title_desc'];
+const groupSort = () => GROUP_SORTS.includes(lib.sort) && !(lib.q && TITLE_SORTS.includes(lib.sort));
 const FORMAT_GROUP = { 1: '4K UHD', 2: 'Blu-ray', 3: 'DVD', 4: 'Fil', 5: 'Uten format' };
 // Navnet på overskriften ut fra nøkkelen fra serveren (null = ukjent)
 function groupName(sort, raw) {
@@ -428,6 +436,8 @@ function groupKeyOf(m) {
 		case 'label': return groupName('label', firstLabel(m.distributor));
 		case 'decade': return groupName('decade', m.year ? Math.floor(m.year / 10) * 10 : null);
 		case 'year_desc': case 'year_asc': return groupName('year', m.year || null);
+		// Etter tittelen som vises, og i Box set etter navnet på box setet (2026-12-28)
+		case 'title': case 'title_desc': return titleLetter((lib.box && m.box_name) || m.tmdb_title || m.title);
 		case 'format': {
 			const f = String(m.formats ?? '');
 			return groupName('format', f.includes('4K UHD') ? 1 : f.includes('Blu-ray') ? 2 : f.includes('DVD') ? 3 : f.includes('Digital') ? 4 : 5);
@@ -446,15 +456,11 @@ function groupHeading(m) {
 	// Plakatvisning sortert på år: ingen årsoverskrifter (med én film per år ble det én plakat per rad);
 	// årstallet står i stedet som merke på hver plakat (se libItemHtml)
 	if (byYear && lib.view !== 'list') return '';
-	if (GROUP_SORTS.includes(lib.sort)) key = groupKeyOf(m);
-	// A–Z-overskrifter som i CLZ (2026-12-15); etter tittelen som vises, og i Box set etter navnet på box setet (2026-12-28)
-	else if (lib.sort === 'title' && !lib.q) key = titleLetter((lib.box && m.box_name) || m.tmdb_title || m.title);
+	if (groupSort()) key = groupKeyOf(m);
 	if (key === null) return '';
 	lib.groupOf = key;
 	if (key === lib.lastKey) return '';
 	lib.lastKey = key;
-	if (lib.sort === 'title')
-		return `<div class="bokstav ${lib.view === 'list' ? '' : 'col-span-full'}" id="bokstav-${key === '#' ? 'tall' : esc(key)}">${esc(key)}</div>`;
 	return groupHeadHtml(key, lib.groupCounts?.get(key));
 }
 function groupHeadHtml(key, n) {
@@ -466,7 +472,7 @@ function groupHeadHtml(key, n) {
 function loadGroupCounts() {
 	lib.groupCounts = null;
 	lib.groupList = null;
-	if (!GROUP_SORTS.includes(lib.sort)) return Promise.resolve(null);
+	if (!groupSort()) return Promise.resolve(null);
 	const p = libParams();
 	p.set('by', lib.sort);
 	const key = p.toString();
@@ -490,7 +496,7 @@ function loadGroupCounts() {
 // så med 6718 filmer på tiår kom det bare ett nytt tiår per trykk. Nå vises alle overskriftene med antall med en gang, og
 // filmene under en overskrift hentes først når den åpnes (60 om gangen, med egen «Vis flere» under overskriften).
 const foldedMode = () =>
-	libFold.all && GROUP_SORTS.includes(lib.sort) && !(lib.view !== 'list' && (lib.sort === 'year_desc' || lib.sort === 'year_asc'));
+	libFold.all && groupSort() && !(lib.view !== 'list' && (lib.sort === 'year_desc' || lib.sort === 'year_asc'));
 const libGroupLoad = new Map(); // navnet på overskriften → { raw, n, offset, busy }
 function renderFoldedHeads(groups) {
 	libGroupLoad.clear();
@@ -550,7 +556,7 @@ function paintFolds() {
 	for (const h of $('#lib-list').querySelectorAll('[data-gruppe]')) h.setAttribute('aria-expanded', String(!isFolded(h.dataset.gruppe)));
 	for (const el of $('#lib-list').querySelectorAll('[data-g]')) el.hidden = isFolded(el.dataset.g);
 	const btn = $('#lib-fold');
-	btn.classList.toggle('hidden', !GROUP_SORTS.includes(lib.sort) || (lib.view !== 'list' && (lib.sort === 'year_desc' || lib.sort === 'year_asc')));
+	btn.classList.toggle('hidden', !groupSort() || (lib.view !== 'list' && (lib.sort === 'year_desc' || lib.sort === 'year_asc')));
 	btn.textContent = libFold.all && !libFold.except.size ? 'Åpne alle' : 'Fold sammen alle';
 }
 
@@ -783,7 +789,7 @@ async function loadLibrary(reset) {
 					const head = groupHeading(m);
 					const g = lib.groupOf;
 					// Filmen i en gruppe ligger i en usynlig ramme (display: contents), så den kan foldes sammen med overskriften
-					return head + (g && lib.sort !== 'title' ? `<div class="contents" data-g="${esc(g)}"${isFolded(g) ? ' hidden' : ''}>${libItemHtml(m)}</div>` : libItemHtml(m));
+					return head + (g ? `<div class="contents" data-g="${esc(g)}"${isFolded(g) ? ' hidden' : ''}>${libItemHtml(m)}</div>` : libItemHtml(m));
 				})
 				.join(''),
 		);
