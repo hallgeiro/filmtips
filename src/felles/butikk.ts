@@ -6,6 +6,8 @@
 //  3. Andre (Arrow): produktdata i <script type="application/ld+json">, og faktaboksen som «nøkkel / verdi» i siden.
 // Criterion stopper automatiske besøk (Cloudflare-utfordring), så der kommer det en feilmelding.
 
+import { kjentLabel } from './labelnavn'
+
 // Butikkene svarer 403 uten User-Agent, og fetch i Workers sender ingen (punkt 379)
 export const SHOP_UA = 'Filmtip/1.0 (+https://filmtip.fun)'
 const LIM = { description: 6000, extras: 6000 } as const
@@ -65,6 +67,17 @@ export function storeLinkIn(note: string | null): URL | null {
 export function utfyllLenkeIn(note: string | null): URL | null {
 	const alle = storeLinks(note)
 	return alle.some((u) => !erBluray(u)) ? (alle.find(erBluray) ?? null) : null
+}
+// Rarewaves (punkt 450) er en butikk, ikke en label: labelen står i tittelen («… (Criterion Collection») eller i taggene («Arrow Films»)
+export function rarewavesLabel(title: string, tags: unknown): string {
+	if (/criterion/i.test(title)) return 'Criterion'
+	if (/masters of cinema/i.test(title)) return 'Masters of Cinema'
+	const liste = Array.isArray(tags) ? tags : String(tags ?? '').split(',')
+	for (const t of liste) {
+		const l = kjentLabel(String(t).trim())
+		if (l) return l
+	}
+	return ''
 }
 export const labelFor = (u: URL) => STORES[bare(u.hostname)] ?? bare(u.hostname)
 
@@ -434,7 +447,7 @@ export async function fetchProduct(u: URL): Promise<Product> {
 			x.searchParams.set('width', '1600')
 			return x.toString()
 		})
-		return { title, info, images }
+		return { title, info, images, ...(bare(u.hostname) === 'rarewaves.com' ? { label: rarewavesLabel(title, p.tags) } : {}) }
 	}
 	const html = await (await get(u.toString(), 'text/html')).text()
 	const br = bare(u.hostname) === 'blu-ray.com' && /\/(\d+)\/?$/.exec(u.pathname)
@@ -489,4 +502,22 @@ export function guessEdition(title: string, boxset: boolean): { format: string; 
 	const kind = /limited|\(le\)/.test(t) ? 'Limited Edition' : /special/.test(t) ? 'Special Edition' : /collector/.test(t) ? "Collector's Edition" : /standard/.test(t) ? 'Standard Edition' : ''
 	const fmt = format === '4K UHD|Blu-ray' ? '4K UHD + Blu-ray' : format
 	return { format, edition: kind ? `${kind} (${fmt})` : fmt }
+}
+
+// ---------- Rarewaves som supplement (punkt 450) ----------
+// Eieren 2026-12-28: «Jeg vil ikke at rarewaves skal sjekkes før bluray.com, men være et supplement». Rarewaves er en
+// britisk Shopify-butikk der produktnavnet i lenken begynner med strekkoden (/products/0715515286619-seven-samurai-3pc).
+// Søket gir dermed et sikkert treff på strekkode; tittelsøk brukes ikke (for mange utgaver med samme navn).
+const RAREWAVES = 'https://www.rarewaves.com'
+const utenNuller = (s: string) => s.replace(/\D/g, '').replace(/^0+/, '')
+export async function rarewavesLenke(barcode: string | null): Promise<URL | null> {
+	const ean = utenNuller(barcode ?? '')
+	if (ean.length < 8) return null
+	const q = new URLSearchParams({ q: ean, 'resources[type]': 'product', 'resources[limit]': '5' })
+	const d = (await (await get(`${RAREWAVES}/search/suggest.json?${q}`, 'application/json')).json()) as any
+	for (const p of d?.resources?.results?.products ?? []) {
+		const handle = new URL(String(p?.url ?? ''), RAREWAVES).pathname.split('/').pop() ?? ''
+		if (/^[a-z0-9-]+$/i.test(handle) && utenNuller(handle.split('-')[0]) === ean) return new URL(`${RAREWAVES}/products/${handle}`)
+	}
+	return null
 }
