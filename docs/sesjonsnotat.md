@@ -2,6 +2,8 @@
 
 Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
+**TV-serier på personsiden (punkt 494, 2026-12-28, samme tråd):** Ken Stott fant ikke «Messiah» fordi personsiden bare hentet filmer. Nå står seriene i en egen del under filmene (uten talkshow og «som seg selv»). Ingen D1-endring. Ikke testet mot ekte TMDB; sjekk Ken Stott etter publisering.
+
 **«Sett» på personsiden (punkt 492, 2026-12-28, samme tråd):** linjen «Sett» viser hvor mange av personens filmer (i valgt rolle) hver bruker har sett; trykk filtrerer. Ingen D1-endring. Ikke sett i nettleser; sjekk Robert Mitchum.
 
 **Varsel om ny sesong og 33 serier samlet (punkt 490, 2026-12-28, samme tråd):** nattjobben varsler eierne når en ny sesong av en serie de har, har hatt premiere på TV (første natt huskes bare sesongene). Ingen D1-endring i koden. Data i D1 etter eierens ja (kort): Hallgeirs 33 serier med sesongen i tittelen er én rad hver med sesongene som utgaver (sikkerhetskopi `tv_samle_backup_*` i D1, angre-SQL i `filmtips/tv-sesonger/`). **«Ikke utgitt på disk» (punkt 491): D1-endring 11, ny tabell `sesong_uten_disk`** (eieren sa ja på kort). Trykk på en sesong man mangler gir «Legg inn» og «Ikke utgitt på disk»; merket gjelder serien for alle. Etter publisering: merk Dag sesong 4.

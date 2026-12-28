@@ -7,13 +7,16 @@ const dirState = { data: null, sort: 'desc', back: null, role: 'director', only:
 function renderDirector() {
 	const { person, films } = dirState.data;
 	// Alle bidrag, men bare ett (f.eks. en ren skuespiller): vis som den rollen, uten knappene for bidrag
-	const present = ROLE_ORDER.filter((r) => films.some((f) => (f.roles || []).includes(r)));
+	const present = ROLE_ORDER.filter((r) => [...films, ...(dirState.data.tv || [])].some((f) => (f.roles || []).includes(r)));
 	const isAll = dirState.role === 'all' && present.length > 1;
 	const label = dirState.role === 'all' && present.length === 1 ? present[0] : dirState.role;
 	const byRole = isAll && dirState.only ? films.filter((f) => (f.roles || []).includes(dirState.only)) : films;
-	// Sett (punkt 492): antall av filmene i valgt rolle hver bruker har sett; trykk viser bare de sette
+	// TV-serier (punkt 494) i egen del, med samme rollevalg
+	const tvAll = dirState.data.tv || [];
+	const tvByRole = isAll && dirState.only ? tvAll.filter((f) => (f.roles || []).includes(dirState.only)) : tvAll;
+	// Sett (punkt 492): antall av filmene og seriene i valgt rolle hver bruker har sett; trykk viser bare de sette
 	const seenCount = {};
-	for (const f of byRole) for (const u of f.seen_by || []) seenCount[u] = (seenCount[u] || 0) + 1;
+	for (const f of [...byRole, ...tvByRole]) for (const u of f.seen_by || []) seenCount[u] = (seenCount[u] || 0) + 1;
 	const seenUsers = Object.keys(seenCount).sort((a, b) => (a === me ? -1 : b === me ? 1 : seenCount[b] - seenCount[a] || a.localeCompare(b, 'nb')));
 	if (dirState.seenBy && !seenCount[dirState.seenBy]) dirState.seenBy = '';
 	const shown = dirState.seenBy ? byRole.filter((f) => (f.seen_by || []).includes(dirState.seenBy)) : byRole;
@@ -23,6 +26,8 @@ function renderDirector() {
 				.join('')}</div>`
 		: '';
 	const rows = dirState.sort === 'asc' ? [...shown].reverse() : shown;
+	const tvShown = dirState.seenBy ? tvByRole.filter((f) => (f.seen_by || []).includes(dirState.seenBy)) : tvByRole;
+	const tvRows = dirState.sort === 'asc' ? [...tvShown].reverse() : tvShown;
 	const inLib = films.filter((f) => f.library_formats).length;
 	// Per bibliotek (punkt 165): antall og én «Vis i …»-knapp per eier; ditt eget først.
 	// Knappene følger bidraget som er valgt på siden (punkt 172): «Regi» for en ren skuespiller gir ingen knapp.
@@ -34,49 +39,22 @@ function renderDirector() {
 	// Alle roller: knapper for å vise bare én rolle, med antall filmer
 	const onlyBtn = (r, label, n) => `<button data-dir-only="${r}" class="rounded-full px-3 py-1 text-xs ${dirState.only === r ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300'}">${label} (${n})</button>`;
 	const roleChips = isAll
-		? `<div class="mt-3 flex flex-wrap gap-2">${onlyBtn('', 'Alle', films.length)}${ROLE_ORDER.map((r) => {
-				const n = films.filter((f) => (f.roles || []).includes(r)).length;
+		? `<div class="mt-3 flex flex-wrap gap-2">${onlyBtn('', 'Alle', films.length + tvAll.length)}${ROLE_ORDER.map((r) => {
+				const n = [...films, ...(dirState.data.tv || [])].filter((f) => (f.roles || []).includes(r)).length;
 				return n ? onlyBtn(r, `${ROLE_ICON[r]} ${ROLE_SHORT[r]}`, n) : '';
 			}).join('')}</div>`
 		: '';
 	let lastYear = null;
 	const grid = lib.view !== 'list'; // samme valg (▦/☰) som Søk, Bibliotek og lister
-	$('#modal-body').innerHTML = `
-		${dirState.back ? `<button data-dir-back class="mb-3 text-sm text-slate-400 hover:text-white">← ${esc(dirState.back.title)}</button>` : ''}
-		<div class="flex items-center gap-4 pr-10">
-			<div class="h-20 w-20 shrink-0 overflow-hidden rounded-full bg-slate-700">${person.profile_path ? `<img src="${IMG}w185${esc(person.profile_path)}" alt="" class="h-full w-full object-cover" />` : ''}</div>
-			<div class="min-w-0">
-				<h2 class="text-xl font-bold leading-tight">${esc(person.name)}</h2>
-				<div class="text-sm text-slate-400">${(ROLE_LABEL[label] || 'regissør').replace(/^./, (ch) => ch.toUpperCase())} · ${films.length} ${films.length === 1 ? 'film' : 'filmer'}${inLib ? ` · ${ownerCounts(Object.fromEntries(libOwnersHere.map((o) => [o, libBy[o].length])))}` : ''}</div>
-				${person.born ? `<div class="text-xs text-slate-500">Født ${esc(person.born)}${person.place ? `, ${esc(person.place)}` : ''}</div>` : ''}
-				<div id="dir-follow"></div>
-			</div>
-		</div>
-		${roleChips}
-		${seenRow}
-		<div id="dir-stream">${dirStreamHtml()}</div>
-		<div class="mt-4 flex flex-wrap items-center gap-2">
-			${sortBtn('desc', 'Nyeste først')}${sortBtn('asc', 'Eldste først')}
-			<button data-dir-view type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 text-base leading-7" aria-label="${grid ? 'Vis som liste' : 'Vis som bildegalleri'}" title="${grid ? 'Vis som liste' : 'Vis som bildegalleri'}">${ik(grid ? 'list' : 'layout-grid')}</button>
-			${
-				libOwnersRole.length
-					? `<span class="ml-auto flex flex-wrap justify-end gap-1">${libOwnersRole
-							.map((o) => `<button data-dir-lib="${esc(o)}" title="Vis i ${esc(genitive(o))} bibliotek" class="whitespace-nowrap rounded-full px-3 py-1 text-xs ${o === myLibrary ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300 hover:text-white'}">${ik('disc-3')} Vis i ${esc(ownerIni(o))} (${libByRole[o].length})</button>`)
-							.join('')}</span>`
-					: isAll && dirState.only && libOwnersHere.length
-						? `<span class="ml-auto text-xs text-slate-500">Ingen filmer som ${esc({ director: 'regissør', actor: 'skuespiller', writer: 'manusforfatter', photo: 'fotograf' }[dirState.only] || dirState.only)} i biblioteket</span>`
-					: dirState.role === 'director' && kan('library')
-						? `<button data-dir-lib="${esc(libOwner)}" class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300 hover:text-white">${ik('disc-3')} Vis i biblioteket</button>`
-						: ''
-			}
-		</div>
-		<div class="${grid ? 'mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3' : 'mt-3 overflow-hidden rounded-xl border border-slate-700'}">
-			${rows
+	// Kortene for filmene og TV-seriene (punkt 494), med årsoverskrifter i listevisning
+	const cards = (list) => {
+		lastYear = null;
+		return list
 				.map((f) => {
 					// Årsoverskrifter bare i listevisning; i rutenettet står året på kortet (ellers blir det ofte én plakat per rad)
 					const head = !grid && f.year !== lastYear ? `<div class="bg-slate-900 px-3 py-1 text-sm font-semibold text-amber-300">${esc(f.year ?? 'Uten år')}</div>` : '';
 					lastYear = f.year;
-					const attr = `data-movie='${esc(JSON.stringify({ id: f.id, media_type: 'movie', title: f.title, year: f.year, poster_path: f.poster_path }))}'`;
+					const attr = `data-movie='${esc(JSON.stringify({ id: f.id, media_type: f.media_type === 'tv' ? 'tv' : 'movie', title: f.title, year: f.year, poster_path: f.poster_path }))}'`;
 					// Plakatvisning (punkt 174): samme kort som i lister, med bidrag og rollenavn under
 					if (grid)
 						return (
@@ -86,6 +64,7 @@ function renderDirector() {
 								poster: f.poster_path,
 								title: f.title,
 								year: f.year,
+								tv: f.media_type === 'tv',
 								rating: f.avg_rating,
 								formats: f.library_formats,
 								runtime: f.runtime,
@@ -113,8 +92,42 @@ function renderDirector() {
 						})
 					);
 				})
-				.join('')}
-		</div>`;
+			.join('');
+	};
+	$('#modal-body').innerHTML = `
+		${dirState.back ? `<button data-dir-back class="mb-3 text-sm text-slate-400 hover:text-white">← ${esc(dirState.back.title)}</button>` : ''}
+		<div class="flex items-center gap-4 pr-10">
+			<div class="h-20 w-20 shrink-0 overflow-hidden rounded-full bg-slate-700">${person.profile_path ? `<img src="${IMG}w185${esc(person.profile_path)}" alt="" class="h-full w-full object-cover" />` : ''}</div>
+			<div class="min-w-0">
+				<h2 class="text-xl font-bold leading-tight">${esc(person.name)}</h2>
+				<div class="text-sm text-slate-400">${(ROLE_LABEL[label] || 'regissør').replace(/^./, (ch) => ch.toUpperCase())} · ${films.length} ${films.length === 1 ? 'film' : 'filmer'}${tvAll.length ? ` · ${tvAll.length} TV-${tvAll.length === 1 ? 'serie' : 'serier'}` : ''}${inLib ? ` · ${ownerCounts(Object.fromEntries(libOwnersHere.map((o) => [o, libBy[o].length])))}` : ''}</div>
+				${person.born ? `<div class="text-xs text-slate-500">Født ${esc(person.born)}${person.place ? `, ${esc(person.place)}` : ''}</div>` : ''}
+				<div id="dir-follow"></div>
+			</div>
+		</div>
+		${roleChips}
+		${seenRow}
+		<div id="dir-stream">${dirStreamHtml()}</div>
+		<div class="mt-4 flex flex-wrap items-center gap-2">
+			${sortBtn('desc', 'Nyeste først')}${sortBtn('asc', 'Eldste først')}
+			<button data-dir-view type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 text-base leading-7" aria-label="${grid ? 'Vis som liste' : 'Vis som bildegalleri'}" title="${grid ? 'Vis som liste' : 'Vis som bildegalleri'}">${ik(grid ? 'list' : 'layout-grid')}</button>
+			${
+				libOwnersRole.length
+					? `<span class="ml-auto flex flex-wrap justify-end gap-1">${libOwnersRole
+							.map((o) => `<button data-dir-lib="${esc(o)}" title="Vis i ${esc(genitive(o))} bibliotek" class="whitespace-nowrap rounded-full px-3 py-1 text-xs ${o === myLibrary ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300 hover:text-white'}">${ik('disc-3')} Vis i ${esc(ownerIni(o))} (${libByRole[o].length})</button>`)
+							.join('')}</span>`
+					: isAll && dirState.only && libOwnersHere.length
+						? `<span class="ml-auto text-xs text-slate-500">Ingen filmer som ${esc({ director: 'regissør', actor: 'skuespiller', writer: 'manusforfatter', photo: 'fotograf' }[dirState.only] || dirState.only)} i biblioteket</span>`
+					: dirState.role === 'director' && kan('library')
+						? `<button data-dir-lib="${esc(libOwner)}" class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300 hover:text-white">${ik('disc-3')} Vis i biblioteket</button>`
+						: ''
+			}
+		</div>
+		<div class="${grid ? 'mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3' : 'mt-3 overflow-hidden rounded-xl border border-slate-700'}">
+			${cards(rows)}
+		</div>
+		${tvRows.length ? `<h3 class="mt-6 text-base font-semibold">${ik('tv')} TV-serier (${tvRows.length})</h3>
+		<div class="${grid ? 'mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3' : 'mt-3 overflow-hidden rounded-xl border border-slate-700'}">${cards(tvRows)}</div>` : ''}`;
 	loadFollowButton(); // «Følg» (punkt 421, varsler.js)
 }
 

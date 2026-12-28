@@ -429,6 +429,25 @@ await steg('en feil i appen gir melding og telles', async () => {
 	problemer.length = 0 // prøvefeilen var ventet
 })
 
+await steg('personsiden viser TV-serier i egen del og «Sett» per bruker (punkt 492 og 494)', async () => {
+	// Personsiden trenger TMDB, så den tegnes med et ferdig svar fra /api/director
+	await ev(`(() => {
+		const f = (id, title, year, roles, seen, mt = 'movie') => ({ id, media_type: mt, title, year, poster_path: null, roles, seen_by: seen, library_formats: null })
+		dirState.data = { role: 'all', person: { id: 25136, name: 'Ken Stott' }, films: [f(1, 'The Hobbit', '2012', ['actor'], ['Hallgeir', 'Odd Harald']), f(2, 'Shallow Grave', '1994', ['actor'], ['Hallgeir'])],
+			tv: [f(13210, 'Messiah', '2001', ['actor'], ['Odd Harald'], 'tv'), f(13211, 'Rebus', '2006', ['actor'], [], 'tv')] }
+		dirState.role = 'all'; dirState.only = ''; dirState.seenBy = ''; dirState.back = null
+		$('#modal').classList.remove('hidden'); renderDirector()
+	})()`)
+	const tekst = `document.querySelector('#modal-body').textContent`
+	await til(`${tekst}.includes('TV-serier (2)') && ${tekst}.includes('Messiah') && ${tekst}.includes('2 TV-serier')`, 'TV-serier i egen del')
+	await bilde('personside-tv')
+	await trykk('[data-dir-seen="Odd Harald"]')
+	await til(`${tekst}.includes('TV-serier (1)') && ${tekst}.includes('Messiah') && !${tekst}.includes('Rebus') && !${tekst}.includes('Shallow Grave')`, 'bare det Odd Harald har sett')
+	await bilde('personside-sett')
+	await ev(`$('#modal').classList.add('hidden')`)
+	ingenProblemer()
+})
+
 await steg('Hjelp er lett å finne: «Ny her?» og ? ved sidetittelen (punkt 425)', async () => {
 	await ev(`localStorage.removeItem('filmtip_hjelp_tips')`)
 	await send('Page.reload')
