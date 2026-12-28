@@ -62,7 +62,7 @@ if (!process.env.FILMTIP_ADRESSE) {
 	// TV-sesonger (punkt 487): Testserien (id 6) med sesong 1 som utgave, og sesong 2 som egen rad fra CLZ (id 7)
 	d1('--command', "INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Testserien', 2024, 'Blu-ray', 'Hallgeir', 990010, 'tv'), ('Testserien: Season 2', 2025, 'DVD', 'Hallgeir', 990010, 'tv')")
 	d1('--command', "INSERT INTO library_editions (library_id, format, label, edition) VALUES (6, 'Blu-ray', 'HBO', 'Sesong 1')")
-	// Serie uten registrerte sesonger (punkt 499): «Har alle»
+	// Serie uten registrerte sesonger (punkt 500): «Har alle»
 	d1('--command', "INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Tomserien', 2015, 'Blu-ray', 'Hallgeir', 990011, 'tv')")
 	start('npx', ['wrangler', 'dev', `--port=${PORT}`, `--persist-to=${DATA}`, '--var', 'APP_PASSWORD:test-signeringsnokkel', '--var', `ADMIN_PASSWORD:${ADMIN}`, '--var', 'TMDB_API_KEY:test'])
 }
@@ -309,7 +309,7 @@ await steg('TV-sesonger: sesongraden og avkrysning for sesonger (punkt 487)', as
 	assert.equal(await ev(`document.querySelector('[data-f="edition"]').value`), 'Sesong 1–3')
 	await ev(`document.querySelector('[data-ses-valg]').scrollIntoView()`)
 	await bilde('tv-sesonger-skjema')
-	// Semi-offisiell (punkt 499): kryss av og lagre, så får kortet merket og sesongen «semi»
+	// Semi-offisiell (punkt 500): kryss av og lagre, så får kortet merket og sesongen «semi»
 	await ev(`document.querySelector('[data-semi]').click()`)
 	await trykk('[data-fmt-knapp="Blu-ray"]')
 	await trykk('[data-sk-lagre]')
@@ -453,7 +453,7 @@ await steg('en feil i appen gir melding og telles', async () => {
 	problemer.length = 0 // prøvefeilen var ventet
 })
 
-await steg('personsiden viser TV-serier i egen del og «Sett» per bruker (punkt 499 og 495)', async () => {
+await steg('personsiden viser TV-serier i egen del og «Sett» per bruker (punkt 500 og 495)', async () => {
 	// Personsiden trenger TMDB, så den tegnes med et ferdig svar fra /api/director
 	await ev(`(() => {
 		const f = (id, title, year, roles, seen, mt = 'movie') => ({ id, media_type: mt, title, year, poster_path: null, roles, seen_by: seen, library_formats: null })
@@ -469,6 +469,12 @@ await steg('personsiden viser TV-serier i egen del og «Sett» per bruker (punkt
 	await trykk('[data-dir-seen="Odd Harald"]')
 	await til(`${tekst}.includes('TV-serier (1)') && ${tekst}.includes('Messiah') && !${tekst}.includes('Rebus') && !${tekst}.includes('Shallow Grave')`, 'bare det Odd Harald har sett')
 	await bilde('personside-sett')
+	// Bare TV-serier valgt i Søk (punkt 500): filmene vises ikke før man trykker «Vis filmer og TV-serier»
+	await ev(`(() => { dirState.kinds = ['tv']; dirState.seenBy = ''; renderDirector() })()`)
+	await til(`${tekst}.includes('Messiah') && !${tekst}.includes('The Hobbit') && ${tekst}.includes('Viser bare TV-serier')`, 'bare TV-serier')
+	await bilde('personside-bare-tv')
+	await trykk('[data-dir-kinds]')
+	await til(`${tekst}.includes('The Hobbit') && ${tekst}.includes('Messiah')`, 'filmer og TV-serier igjen')
 	await ev(`$('#modal').classList.add('hidden')`)
 	ingenProblemer()
 })

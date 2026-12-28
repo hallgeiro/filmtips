@@ -30,7 +30,7 @@ describe('rarewavesLenke', () => {
 })
 
 describe('Rarewaves i nattjobben', () => {
-	// Nattjobben kjøres her uten en forespørsel først; i drift kjører scheduled() skjemaKlart før jobben (punkt 499)
+	// Nattjobben kjøres her uten en forespørsel først; i drift kjører scheduled() skjemaKlart før jobben (punkt 500)
 	beforeAll(async () => (await lagSkjema(), await skjemaKlart(DB)))
 	it('fyller bare det som mangler etter de andre kildene, én gang per utgave', async () => {
 		const lib = (await DB.prepare(`INSERT INTO library (title, year, formats, owner, media_type) VALUES ('Seven Samurai', 1954, 'DVD', 'Roy', 'movie') RETURNING id`).first<number>('id'))!

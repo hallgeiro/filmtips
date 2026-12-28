@@ -398,7 +398,7 @@ function sesongRad(lists, own) {
 			kommer && kommer.nr > maks
 				? `<span class="inline-flex min-h-[32px] items-center rounded-full border border-slate-700 px-3 text-sm text-slate-500" style="border-style:dashed">${kommer.nr} · ${kommer.dato ? `kommer ${esc(datoTekst(kommer.dato))}` : 'kommer'}</span>`
 				: '';
-		// Ingen sesonger registrert (punkt 499): serien står i biblioteket uten utgaver med sesong. Da vises ikke «Har 0 av 6»,
+		// Ingen sesonger registrert (punkt 500): serien står i biblioteket uten utgaver med sesong. Da vises ikke «Har 0 av 6»,
 		// men «Sesongene er ikke registrert» og knappen «Har alle», som legger inn hver sesong som finnes på disk.
 		if (!p.har.size && utgitt && !serieNå.ukjent) {
 			const alle = Array.from({ length: utgitt }, (_, i) => i + 1).filter((n) => !utenDisk.has(n));
@@ -756,7 +756,7 @@ function utgaveSkjema(slot, opt) {
 		if (!valgt.size) return vis('Velg minst ett format.');
 		const body = { format: [...valgt].join('|') };
 		slot.querySelectorAll('[data-f]').forEach((el) => (body[el.dataset.f] = el.value));
-		body.semi = !!slot.querySelector('[data-semi]')?.checked; // punkt 499
+		body.semi = !!slot.querySelector('[data-semi]')?.checked; // punkt 500
 		const lenke = String(body.lenke || '').trim();
 		delete body.lenke;
 		// Endrede sesonger og et eget navn («Steelbook»): sesongene legges bak navnet, så de ikke blir borte

@@ -152,7 +152,7 @@ describe('sesong ikke utgitt på disk', () => {
 	})
 })
 
-// Semi-offisiell utgave (punkt 499): avkrysning lagres i library_editions.semi
+// Semi-offisiell utgave (punkt 500): avkrysning lagres i library_editions.semi
 describe('semi-offisiell utgave', () => {
 	it('lagres, endres og vises', async () => {
 		const roy = await loggInn('Roy')
