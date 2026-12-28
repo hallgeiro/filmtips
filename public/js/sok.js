@@ -150,7 +150,7 @@ function clearSearch() {
 }
 
 // Plakat fra TMDB, eller et eget omslag i stil med gamle filmplakater når filmen ikke har plakat (punkt 494, eieren 2026-12-28:
-// «et generisk cover … kanskje et for hver sjanger», «i stilen til gamle filmplakater»). opts: { genres: «Western | Drama», year }.
+// «et generisk cover … kanskje et for hver sjanger», «i stilen til gamle filmplakater»). opts: { genres: «Western | Drama», year, tv } (tv gir «En serie fra …»).
 function posterTag(path, title, size = 'w342', opts = {}) {
 	return path
 		? `<img src="${posterSrc(path, size)}" alt="${esc(title)}" loading="lazy" class="w-full h-full object-cover" />`
@@ -206,7 +206,7 @@ function vintagePoster(title, opts = {}) {
 		<div class="vp-topp">★ ${esc(label)} ★</div>
 		<div class="vp-kunst"><svg class="vp-motiv" viewBox="0 0 100 100" aria-hidden="true">${VPLAKAT_MOTIV[key]}</svg></div>
 		<div class="vp-tittel">${esc(title)}</div>
-		${year ? `<div class="vp-aar">En film fra ${esc(year)}</div>` : ''}
+		${year ? `<div class="vp-aar">${opts.tv ? 'En serie' : 'En film'} fra ${esc(year)}</div>` : ''}
 	</div></div>`;
 }
 
@@ -238,7 +238,7 @@ function searchItemHtml(m) {
 	return `
 			<button data-movie='${data}'
 				class="movie flex flex-col justify-start text-left bg-slate-800 plakatkort overflow-hidden hover:ring-2 hover:ring-amber-400">
-				<div class="aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, m.title, 'w342', { genres: m.genres, year: m.year })}</div>
+				<div class="aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, m.title, 'w342', { genres: m.genres, year: m.year, tv: m.media_type === 'tv' })}</div>
 				<div class="p-2">
 					${gridTitle(m.title, m.avg_rating)}
 					<div class="text-xs text-slate-400">${withRuntime(meta, rtOf(m))}</div>
