@@ -13,6 +13,7 @@ export type TingAProve = {
 }
 
 export const TING_A_PROVE: TingAProve[] = [
+	{ id: 'p510', punkt: '510', dato: '2026-12-28', tittel: '«Nytt i Filmtip» etter en ny versjon', prove: 'Etter neste oppdatering skal meldingen «Nytt siden sist» komme én gang på iPhone (trykk «Fint»), og ikke igjen etter omlasting. Profilmenyen → «Nytt i Filmtip» viser alt. Spør gjerne Odd Harald om han så den.' },
 	{ id: 'p508', punkt: '508', dato: '2026-12-28', tittel: 'Nattrapport i Admin', prove: 'Trykk «Nattrapport» i admin-linjen i morgen tidlig. Nattjobbene fra i natt skal stå der, og det som feilet, i rødt.' },
 	{ id: 'p504', punkt: '504', dato: '2026-12-28', tittel: 'Varsel når sikkerhetskopien svikter', prove: 'Se i bjella etter kl. 07.29. Ingen varsel betyr at kopiene er i orden. Kommer det et varsel, sier teksten hva som mangler.' },
 	{ id: 'p502', punkt: '502–503', dato: '2026-12-28', tittel: 'Filmer uten TMDB i lister', prove: 'Åpne Aurum-westernlisten og finn en av de 10 filmene uten TMDB. Prøv «＋ Uten TMDB» under søkefeltet i en egen liste, og åpne filmvinduet.' },

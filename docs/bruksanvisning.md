@@ -4,6 +4,8 @@ Bruksanvisningen ligger i appen som egen side: **[public/hjelp.html](../public/h
 <https://filmtip.fun/hjelp.html> (punkt 273, valgt av eieren 2026-12-15). Den lenkes fra innloggingen
 («Hjelp: slik bruker du Filmtip»), fra «Hjelp» i profilmenyen, fra **?** ved den store sidetittelen på hver fane (åpner riktig del), og fra «Ny her?» som vises til den lukkes (punkt 425).
 
+**«Nytt i Filmtip» (punkt 510):** etter en ny versjon viser appen én gang en kort melding med nyhetene siden sist (høyst 8, bare det brukeren har tilgang til; admin-nyheter bare for admin). «Nytt i Filmtip» i profilmenyen viser alle igjen. Listen står i `public/js/nytt.js`: legg til et punkt der når noe synlig for brukerne er nytt.
+
 `public/hjelp.html` er hovedversjonen. Rett teksten der når funksjoner endres. Siden bruker fargevariablene i
 `public/lys.css` og følger lyst/mørkt utseende.
 

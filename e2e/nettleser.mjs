@@ -553,6 +553,28 @@ await steg('personsiden viser TV-serier i årslisten, valg for film/TV og «Sett
 	ingenProblemer()
 })
 
+await steg('«Nytt i Filmtip» vises én gang etter en ny versjon, og igjen fra profilmenyen (punkt 510)', async () => {
+	// Ny bruker i en tom nettleser: ingen melding, bare husket
+	await til(`!(${synlig('#nytt-modal')}) && Number(localStorage.getItem('filmtip_nytt_sett')) >= 508`, 'første gang uten melding')
+	// Har sett punktene til og med 500: det som er nyere, vises
+	await ev(`localStorage.setItem('filmtip_nytt_sett', '500')`)
+	await send('Page.reload')
+	await til(synlig('#app'), 'appen')
+	await til(`${synlig('#nytt-modal')} && document.querySelectorAll('#nytt-liste li').length > 0 && !document.querySelector('#nytt-liste').textContent.includes('Omtale fra Wikipedia')`, 'bare det nye siden punkt 500')
+	await bilde('nytt-i-filmtip')
+	await trykk('#nytt-ok')
+	await til(`!(${synlig('#nytt-modal')}) && Number(localStorage.getItem('filmtip_nytt_sett')) >= 508`, 'lukket og husket')
+	await send('Page.reload')
+	await til(synlig('#app'), 'appen')
+	await sov(800)
+	assert.ok(!(await ev(synlig('#nytt-modal'))), 'meldingen vises ikke igjen')
+	await ev(`document.querySelector('#profile-menu').open = true`)
+	await trykk('#profile-nytt')
+	await til(`${synlig('#nytt-modal')} && document.querySelector('#nytt-liste').textContent.includes('Omtale fra Wikipedia')`, 'alt nytt fra profilmenyen')
+	await trykk('#nytt-ok')
+	ingenProblemer()
+})
+
 await steg('Hjelp er lett å finne: «Ny her?» og ? ved sidetittelen (punkt 425)', async () => {
 	await ev(`localStorage.removeItem('filmtip_hjelp_tips')`)
 	await send('Page.reload')
