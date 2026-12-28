@@ -62,7 +62,7 @@ if (!process.env.FILMTIP_ADRESSE) {
 	// TV-sesonger (punkt 487): Testserien (id 6) med sesong 1 som utgave, og sesong 2 som egen rad fra CLZ (id 7)
 	d1('--command', "INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Testserien', 2024, 'Blu-ray', 'Hallgeir', 990010, 'tv'), ('Testserien: Season 2', 2025, 'DVD', 'Hallgeir', 990010, 'tv')")
 	d1('--command', "INSERT INTO library_editions (library_id, format, label, edition) VALUES (6, 'Blu-ray', 'HBO', 'Sesong 1')")
-	// Serie uten registrerte sesonger (punkt 497): «Har alle»
+	// Serie uten registrerte sesonger (punkt 499): «Har alle»
 	d1('--command', "INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Tomserien', 2015, 'Blu-ray', 'Hallgeir', 990011, 'tv')")
 	start('npx', ['wrangler', 'dev', `--port=${PORT}`, `--persist-to=${DATA}`, '--var', 'APP_PASSWORD:test-signeringsnokkel', '--var', `ADMIN_PASSWORD:${ADMIN}`, '--var', 'TMDB_API_KEY:test'])
 }
@@ -309,7 +309,7 @@ await steg('TV-sesonger: sesongraden og avkrysning for sesonger (punkt 487)', as
 	assert.equal(await ev(`document.querySelector('[data-f="edition"]').value`), 'Sesong 1–3')
 	await ev(`document.querySelector('[data-ses-valg]').scrollIntoView()`)
 	await bilde('tv-sesonger-skjema')
-	// Semi-offisiell (punkt 497): kryss av og lagre, så får kortet merket og sesongen «semi»
+	// Semi-offisiell (punkt 499): kryss av og lagre, så får kortet merket og sesongen «semi»
 	await ev(`document.querySelector('[data-semi]').click()`)
 	await trykk('[data-fmt-knapp="Blu-ray"]')
 	await trykk('[data-sk-lagre]')
@@ -368,6 +368,7 @@ await steg('film uten plakat får omslag i stil med gamle filmplakater etter sja
 	const ut = await ev(`(() => { const d = document.createElement('div'); d.style.cssText = 'width:160px;aspect-ratio:2/3'; d.innerHTML = posterTag(null, 'Bride of the Desert', 'w342', { genres: 'Western|Drama', year: '1929' }); document.body.append(d); const r = { cls: d.firstElementChild.className, tittel: getComputedStyle(d.querySelector('.vp-tittel')).display, bredde: d.querySelector('.vp-motiv').getBoundingClientRect().width, ukjent: posterTag(null, 'X').includes('vp-film') }; d.remove(); return r })()`)
 	assert.ok(ut.cls.includes('vp-western'), JSON.stringify(ut))
 	assert.ok(ut.tittel !== 'none' && ut.bredde > 60 && ut.ukjent, JSON.stringify(ut))
+	assert.equal(await ev(`fetch('/vendor/fonter/oswald-700.woff2').then((r) => r.status)`), 200, 'plakatskriften ligger i appen')
 	ingenProblemer()
 })
 
@@ -452,7 +453,7 @@ await steg('en feil i appen gir melding og telles', async () => {
 	problemer.length = 0 // prøvefeilen var ventet
 })
 
-await steg('personsiden viser TV-serier i egen del og «Sett» per bruker (punkt 497 og 495)', async () => {
+await steg('personsiden viser TV-serier i egen del og «Sett» per bruker (punkt 499 og 495)', async () => {
 	// Personsiden trenger TMDB, så den tegnes med et ferdig svar fra /api/director
 	await ev(`(() => {
 		const f = (id, title, year, roles, seen, mt = 'movie') => ({ id, media_type: mt, title, year, poster_path: null, roles, seen_by: seen, library_formats: null })

@@ -39,7 +39,7 @@ export type Edition = {
 	cert: string | null // aldersgrense, f.eks. 18
 	years: string | null // år eller periode for filmene, f.eks. 1958–1964
 	limited: string | null // opplag, f.eks. Limited Edition of 5000 copies
-	semi?: number | null // punkt 497: 1 = semi-offisiell utgave (f.eks. fra Kina)
+	semi?: number | null // punkt 499: 1 = semi-offisiell utgave (f.eks. fra Kina)
 	added_date: string | null
 	images?: EditionImage[] // bilder i R2 (punkt 358)
 	films?: BoxFilm[] // box set (punkt 354): filmen utgaven står under først, så de andre i rekkefølge
@@ -81,7 +81,7 @@ export function cleanEdition(b: any): Omit<Edition, 'id' | 'library_id' | 'added
 		cert: txt('cert'),
 		years: txt('years'),
 		limited: txt('limited'),
-		semi: b?.semi === true || b?.semi === 1 || b?.semi === '1' ? 1 : null, // punkt 497
+		semi: b?.semi === true || b?.semi === 1 || b?.semi === '1' ? 1 : null, // punkt 499
 	}
 }
 

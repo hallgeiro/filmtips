@@ -319,4 +319,27 @@ describe('Søk', () => {
 		expect(r.data.tv).toHaveLength(1)
 		expect(r.data.tv[0]).toMatchObject({ id: 13210, media_type: 'tv', title: 'Messiah', year: '2001', roles: ['actor'], seen_by: ['Daniel'] })
 	})
+
+	it('serier i bibliotekene sjekkes mot seriens medvirkende når personens TV-liste mangler dem (punkt 498)', async () => {
+		const real = globalThis.fetch
+		const json = (d: unknown) => new Response(JSON.stringify(d), { headers: { 'content-type': 'application/json' } })
+		await DB.prepare(`INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Messiah', 2001, 'DVD', 'Odd Harald', 13210, 'tv'), ('Annen serie', 2005, 'DVD', 'Odd Harald', 13220, 'tv')`).run()
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+			const url = new URL(typeof input === 'string' ? input : input.url)
+			if (url.hostname !== 'api.themoviedb.org') return real(input, init)
+			if (url.pathname === '/3/person/25137/movie_credits') return json({ cast: [], crew: [] })
+			if (url.pathname === '/3/person/25137/tv_credits') return json({ cast: [], crew: [] })
+			if (url.pathname === '/3/person/25137') return json({ id: 25137, name: 'Ken Stott' })
+			// Samme navn, men en annen person-id hos TMDB
+			if (url.pathname === '/3/tv/13210/aggregate_credits') return json({ cast: [{ id: 99999, name: 'Ken Stott', roles: [{ character: 'DCI Red Metcalfe' }] }], crew: [] })
+			if (url.pathname === '/3/tv/13220/aggregate_credits') return json({ cast: [{ id: 5, name: 'Noen andre' }], crew: [] })
+			if (url.pathname === '/3/tv/13210') return json({ id: 13210, name: 'Messiah', original_name: 'Messiah', original_language: 'en', first_air_date: '2001-05-27', poster_path: '/m.jpg' })
+			return json({})
+		})
+		const r = await api('/api/director?role=all&hint=actor&id=25137&name=Ken%20Stott', { cookie: daniel })
+		expect(r.status).toBe(200)
+		expect(r.data.tv.map((t: any) => t.id)).toEqual([13210])
+		expect(r.data.tv[0]).toMatchObject({ title: 'Messiah', year: '2001', roles: ['actor'], poster_path: '/m.jpg' })
+		expect(r.data.tv[0].library_formats).toContain('Odd Harald')
+	})
 })

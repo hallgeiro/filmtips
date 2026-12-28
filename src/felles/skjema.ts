@@ -300,7 +300,7 @@ const ENDRING_11 = [
 	)`,
 ]
 
-// Endring 12 (punkt 497, eieren 2026-12-28: «Jeg har noen sesonger av serien Fargo, men de er i semi-offisielle utgaver fra
+// Endring 12 (punkt 499, eieren 2026-12-28: «Jeg har noen sesonger av serien Fargo, men de er i semi-offisielle utgaver fra
 // kina. Det burde vise et eller annet sted»; «Ny avkrysning (ny kolonne i D1)» på kortet). Ny kolonne i library_editions:
 // semi = 1 for en semi-offisiell utgave, ellers NULL. Rører ingen andre data.
 const ENDRING_12 = ['ALTER TABLE library_editions ADD COLUMN semi INTEGER']
