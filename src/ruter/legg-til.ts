@@ -59,20 +59,90 @@ async function knownBarcode(c: Ctx, codes: string[]): Promise<Known | null> {
 
 // Svaret fra én oppslagstjeneste: fant navnet, kjenner ikke koden, dagskvoten er brukt opp, eller feil/nede
 export type Kildestatus = 'funnet' | 'ukjent' | 'kvote' | 'feil'
+type Kilde = 'biblioteksentralen' | 'upcitemdb' | 'openproductsfacts'
+type Produkt = { title: string | null; source: string | null; format: string | null; director: string | null; titles: string[]; status: Record<Kilde, Kildestatus> }
+
+// Biblioteksentralen (punkt 465, 2026-12-28): søket på bibliotekenes.no finner norske film- og musikkutgaver på
+// strekkoden (det bibliotekene kjøper, f.eks. Norske Filmklassikere), med tittel, originaltittel, regi, utgivelsesår
+// og format. Ingen åpen API; søkesiden har dataene som JSON i siden. robots.txt tillater alt og har
+// «Content-Signal: search=yes, ai-train=no». Vi gjør ett søk per skanning, hurtigbufret, og lagrer bare tittelen
+// og koden på filmen eieren velger. Britiske og amerikanske utgaver finnes sjelden der.
+export function lesBiblioteksentralen(html: string, code: string): { title: string; original_title: string | null; director: string | null; year: number | null; format: string | null } | null {
+	const s = html.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+	const i = s.search(new RegExp(`"(?:sku|gtin13)":\\[0,"${code}"\\]`))
+	if (i < 0) return null
+	const start = s.lastIndexOf('"type":[0,"regular_product"]', i)
+	const slutt = s.indexOf('"type":[0,"regular_product"]', i)
+	const blokk = s.slice(Math.max(0, start), slutt > 0 ? slutt : i + 6000)
+	const felt = (k: string) => new RegExp(`"${k}":\\[0,"([^"]*)"\\]`).exec(blokk)?.[1]?.trim() || null
+	if (felt('material_type') && felt('material_type') !== 'movie') return null
+	const title = felt('title')
+	if (!title) return null
+	const fmt = /"format":\[0,\{"code":\[0,"([a-z0-9_-]+)"\]/.exec(blokk)?.[1] ?? ''
+	const regi = /"directors":\[1,\[\[0,\{[^}]*?"name":\[0,"([^"]+)"\]/.exec(blokk)?.[1] ?? null
+	const år = Number(felt('publication_year'))
+	return {
+		title,
+		original_title: felt('original_title'),
+		director: regi,
+		year: år > 1880 ? år : null,
+		format: /uhd|4k/.test(fmt) ? '4K UHD' : /blu/.test(fmt) ? 'Blu-ray' : /dvd/.test(fmt) ? 'DVD' : null,
+	}
+}
+
+// Titlene vi søker på i TMDB: «Ellos eatnu - La elva leve» gir også «La elva leve» og «Ellos eatnu»
+export function tittelvarianter(...titler: (string | null | undefined)[]): string[] {
+	const ut: string[] = []
+	for (const t of titler) {
+		if (!t) continue
+		const ren = cleanProductTitle(t)
+		for (const v of [ren, ...ren.split(/\s[-–]\s/)]) if (v.trim().length >= 2 && !ut.includes(v.trim())) ut.push(v.trim())
+	}
+	return ut.slice(0, 4)
+}
 
 // Produktnavn fra de gratis oppslagstjenestene, i rekkefølge: UPCitemdb (100/dag), så Open Products Facts (åpen
 // dugnadsdatabase, ODbL). Gir navnet fra den første som kjenner koden, og hva hver tjeneste svarte.
 // UPCitemdb teller 100 oppslag per dag per IP-adresse. Workeren deler adresser med andre nettsteder hos Cloudflare,
 // så kvoten er ofte brukt opp av andre før vi spør (sett 2026-12-28: 429 med «EXCEED_LIMIT» uten egne oppslag).
-async function productTitle(code: string): Promise<{ title: string | null; source: string | null; status: Record<'upcitemdb' | 'openproductsfacts', Kildestatus> }> {
-	const status: Record<'upcitemdb' | 'openproductsfacts', Kildestatus> = { upcitemdb: 'feil', openproductsfacts: 'feil' }
+// UPCitemdb via Droplet-proxyen til Samler (punkt 464, eieren valgte «Ja, lag det» 2026-12-28): egen IP-adresse og
+// dermed egen kvote. Brukes når UPC_PROXY_URL og UPC_PROXY_KEY er satt; svarer proxyen ikke eller avviser nøkkelen,
+// spørres UPCitemdb direkte som før.
+async function upcFetch(env: Bindings, code: string, cf: RequestInitCfProperties): Promise<Response> {
+	const direkte = () => fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`, { headers: { accept: 'application/json' }, cf })
+	if (!env.UPC_PROXY_URL || !env.UPC_PROXY_KEY) return direkte()
+	try {
+		const res = await fetch(`${env.UPC_PROXY_URL.replace(/\/+$/, '')}/upc/prod/trial/lookup?upc=${code}`, {
+			headers: { accept: 'application/json', 'user-agent': SHOP_UA, 'x-proxy-key': env.UPC_PROXY_KEY },
+			cf,
+		})
+		// Gammel proxykode (400 «Ikke tillatt adresse»), feil nøkkel (401) eller proxyen nede (5xx): direkte
+		if (res.status === 400 || res.status === 401 || res.status >= 500) return direkte()
+		return res
+	} catch {
+		return direkte()
+	}
+}
+
+async function productTitle(env: Bindings, code: string): Promise<Produkt> {
+	const status: Record<Kilde, Kildestatus> = { biblioteksentralen: 'feil', upcitemdb: 'feil', openproductsfacts: 'feil' }
+	const tom = { format: null, director: null, titles: [] as string[] }
 	const cf = { cacheTtlByStatus: { '200-299': 2592000, '404': 86400, '400-599': 0 } }
 	try {
-		const res = await fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`, { headers: { accept: 'application/json' }, cf })
+		const res = await fetch(`https://www.bibliotekenes.no/sok?q=${code}`, { headers: { accept: 'text/html', 'user-agent': SHOP_UA }, cf })
+		if (res.ok) {
+			const b = lesBiblioteksentralen(await res.text(), code)
+			if (b) return { title: b.title, source: 'Biblioteksentralen', format: b.format, director: b.director, titles: tittelvarianter(b.original_title, b.title), status: { ...status, biblioteksentralen: 'funnet' } }
+			status.biblioteksentralen = 'ukjent'
+		} else if (res.status === 404) status.biblioteksentralen = 'ukjent'
+		else if (res.status === 429) status.biblioteksentralen = 'kvote'
+	} catch {}
+	try {
+		const res = await upcFetch(env, code, cf)
 		if (res.status === 429) status.upcitemdb = 'kvote'
 		else if (res.ok || res.status === 400 || res.status === 404) {
 			const t = res.ok ? (await res.json<any>())?.items?.[0]?.title : null
-			if (typeof t === 'string' && t.trim()) return { title: t.trim(), source: 'UPCitemdb', status: { ...status, upcitemdb: 'funnet' } }
+			if (typeof t === 'string' && t.trim()) return { title: t.trim(), source: 'UPCitemdb', ...tom, format: formatFromTitle(t), titles: tittelvarianter(t), status: { ...status, upcitemdb: 'funnet' } }
 			status.upcitemdb = 'ukjent'
 		}
 	} catch {}
@@ -84,21 +154,21 @@ async function productTitle(code: string): Promise<{ title: string | null; sourc
 		if (res.ok || res.status === 404) {
 			const p = res.ok ? (await res.json<any>())?.product : null
 			const t = [p?.product_name_no, p?.product_name, p?.product_name_en, p?.generic_name].find((x) => typeof x === 'string' && x.trim())
-			if (t) return { title: t.trim(), source: 'Open Products Facts', status: { ...status, openproductsfacts: 'funnet' } }
+			if (t) return { title: t.trim(), source: 'Open Products Facts', ...tom, format: formatFromTitle(t), titles: tittelvarianter(t), status: { ...status, openproductsfacts: 'funnet' } }
 			status.openproductsfacts = 'ukjent'
 		} else if (res.status === 429) status.openproductsfacts = 'kvote'
 	} catch {}
-	return { title: null, source: null, status }
+	return { title: null, source: null, ...tom, status }
 }
 
 // Merknaden når ingen tjeneste ga et navn: sier ærlig hva hver svarte (2026-12-28: «opptatt» ble vist også når
 // koden bare var ukjent hos Open Products Facts og UPCitemdb-kvoten var brukt opp av andre).
-export function ingenTreffMerknad(st: Record<'upcitemdb' | 'openproductsfacts', Kildestatus>): string {
-	const navn = { upcitemdb: 'UPCitemdb', openproductsfacts: 'Open Products Facts' } as const
+export function ingenTreffMerknad(st: Record<Kilde, Kildestatus>): string {
+	const navn = { biblioteksentralen: 'Biblioteksentralen', upcitemdb: 'UPCitemdb', openproductsfacts: 'Open Products Facts' } as const
 	const deler = (Object.keys(navn) as (keyof typeof navn)[]).map((k) =>
 		st[k] === 'ukjent' ? `${navn[k]} kjenner den ikke` : st[k] === 'kvote' ? `${navn[k]} har brukt opp dagskvoten (den deles med andre nettsteder)` : `${navn[k]} svarte ikke`,
 	)
-	return `Fant ikke strekkoden: ${deler.join(', og ')}. Søk på tittel under. Strekkoden lagres på filmen, så neste skanning treffer.`
+	return `Fant ikke strekkoden: ${deler.slice(0, -1).join(', ')} og ${deler[deler.length - 1]}. Søk på tittel under. Strekkoden lagres på filmen, så neste skanning treffer.`
 }
 
 // Admin: slå opp strekkode (punkt 427). Rekkefølge: eget bibliotek, andres bibliotek (filmen, ikke hvem), de gratis
@@ -125,13 +195,22 @@ app.get('/api/admin/barcode/:code', async (c) => {
 		return c.json({ code, own: null, known: hit, product_title: null, format_guess: known.format && FORMATS.includes(known.format) ? known.format : null, results: [hit] })
 	}
 
-	const p = await productTitle(code)
+	const p = await productTitle(c.env, code)
 	let note: string | null = null
 	if (!p.title) note = ingenTreffMerknad(p.status)
 	let results: Hit[] = []
 	if (p.title) {
 		try {
-			results = (await searchTmdb(c, cleanProductTitle(p.title), 'multi')).slice(0, 8)
+			// Hver titelvariant for seg, i rekkefølge, uten doble treff
+			const sett = new Set<string>()
+			for (const t of p.titles.length ? p.titles : [cleanProductTitle(p.title)]) {
+				for (const h of await searchTmdb(c, t, 'multi')) {
+					const k = `${h.media_type}:${h.id}`
+					if (!sett.has(k)) (sett.add(k), results.push(h))
+				}
+				if (results.length >= 8) break
+			}
+			results = results.slice(0, 8)
 		} catch {
 			note = 'TMDB-søket feilet.'
 		}
@@ -142,8 +221,9 @@ app.get('/api/admin/barcode/:code', async (c) => {
 		known: null,
 		product_title: p.title,
 		source: p.source,
-		clean_title: p.title ? cleanProductTitle(p.title) : null,
-		format_guess: formatFromTitle(p.title),
+		clean_title: p.titles[0] ?? (p.title ? cleanProductTitle(p.title) : null),
+		format_guess: p.format,
+		director: p.director,
 		results,
 		note,
 	})
