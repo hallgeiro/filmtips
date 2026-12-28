@@ -10,6 +10,7 @@ let scanStop = null;
 let addSel = null;
 let addFormats = new Set();
 let addTimer;
+let addLabel = null; // labelen fra strekkoden (labelkatalogen eller serien hos Biblioteksentralen, punkt 469)
 let addFormatGuess = null; // formatet produktnavnet antyder («Blu-ray», «4K»), forhåndsvalgt når en film velges
 
 function addError(msg) {
@@ -248,6 +249,7 @@ async function lookupBarcode(code) {
 	addError('');
 	resetAddPick();
 	addFormatGuess = null;
+	addLabel = null;
 	$('#add-results').innerHTML = '';
 	if (code.length < 8 || code.length > 14) return addError('Strekkoden må være 8–14 siffer.');
 	$('#add-status').textContent = 'Slår opp…';
@@ -258,11 +260,12 @@ async function lookupBarcode(code) {
 			return;
 		}
 		addFormatGuess = r.format_guess || null;
+		addLabel = r.label || null;
 		if (r.known) {
 			$('#add-status').textContent = `Strekkoden er kjent fra et bibliotek i Filmtip: ${r.known.title}${r.known.year ? ` (${r.known.year})` : ''}. Trykk på filmen for å legge den til:`;
 			renderAddResults(r.results);
 		} else if (r.product_title) {
-			$('#add-status').textContent = `Strekkoden gir: «${r.product_title}»${r.director ? `, regi ${r.director}` : ''}${r.source ? ` (fra ${r.source})` : ''}. Velg riktig film:`;
+			$('#add-status').textContent = `Strekkoden gir: «${r.product_title}»${r.director ? `, regi ${r.director}` : ''}${r.source ? ` (fra ${r.source})` : ''}${r.label && r.label !== r.source ? `, label ${r.label}` : ''}. Velg riktig film:`;
 			$('#add-q').value = r.clean_title || '';
 			renderAddResults(r.results);
 			if (!r.results.length) $('#add-status').textContent += ' (ingen treff i TMDB, prøv å søke selv)';
@@ -280,7 +283,7 @@ async function searchAdd() {
 	const q = $('#add-q').value.trim();
 	if (q.length < 2) return;
 	$('#add-status').textContent = 'Søker…';
-	if (!$('#add-code').value.trim()) addFormatGuess = null;
+	if (!$('#add-code').value.trim()) (addFormatGuess = null), (addLabel = null);
 	try {
 		const { results } = await api('/api/search?type=multi&q=' + encodeURIComponent(q));
 		$('#add-status').textContent = results.length ? 'Velg riktig film:' : 'Ingen treff.';
@@ -340,11 +343,12 @@ $('#add-save').addEventListener('click', async () => {
 	try {
 		const r = await api('/api/admin/library/add', {
 			method: 'POST',
-			body: JSON.stringify({ tmdb_id: addSel.id, media_type: addSel.media_type, formats: [...addFormats], barcode: $('#add-code').value }),
+			body: JSON.stringify({ tmdb_id: addSel.id, media_type: addSel.media_type, formats: [...addFormats], barcode: $('#add-code').value, label: $('#add-code').value.trim() ? addLabel : null }),
 		});
 		$('#add-status').textContent = `✓ ${r.existed ? 'Oppdatert' : 'Lagt til'}: ${r.title}${r.year ? ` (${r.year})` : ''} – ${r.formats.split('|').join(' · ')}. Klar for neste film.`;
 		$('#add-code').value = '';
 		addFormatGuess = null;
+		addLabel = null;
 		$('#add-q').value = '';
 		$('#add-results').innerHTML = '';
 		resetAddPick();
