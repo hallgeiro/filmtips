@@ -22,7 +22,7 @@ Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) ka
 
 **«Lagt til» og sortering (punkt 484–485, 2026-12-28, strekkodetråden):** en ny strekkode på en film man har fra før gir en utgaverad med dagens dato, og «Lagt til» sorterer på det nyeste av filmens og utgavenes dato. Sorteringen i Bibliotek huskes på enheten. «De grønne slagtere» (4211) kommer øverst når eieren skanner og legger den til én gang til.
 
-**Filmer uten TMDB i lister (punkt 502, D1-endring 13, to nye kolonner i film_list_items):** skjema under søkefeltet i en liste, «＋ Uten TMDB» for biblioteksfilmer uten treff, eget enkelt filmvindu. Etter sammenslåing: legg de 10 Aurum-filmene som mangler, inn i liste 16 på bokens plasser.
+**Filmer uten TMDB i lister (punkt 502, D1-endring 13, to nye kolonner i film_list_items):** skjema under søkefeltet i en liste, «＋ Uten TMDB» for biblioteksfilmer uten treff, eget enkelt filmvindu. Live (PR 487). De 10 Aurum-filmene som manglet, står nå i liste 16 på bokens plasser (punkt 503); listen har 1 790 filmer.
 
 **Omslagene i 40-tallsstil (punkt 497):** papir, solstråler, skrå tittel med 3D-skygge, skriften Oswald i `public/vendor/fonter/`. Eieren: «ja, bedre». Neste i samme tråd: filmer uten TMDB i lister (eieren valgte «Ja, ny D1-endring»), venter på ledig plass i køen.
 
