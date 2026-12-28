@@ -2,7 +2,7 @@
 // Del av appen (punkt 210): vanlige skriptfiler som lastes i rekkefølge fra index.html og deler globale navn.
 
 /* ---------- Regissørside: filmene til én regissør, etter år ---------- */
-const dirState = { data: null, sort: 'desc', back: null, role: 'director', only: '' }; // only: én rolle valgt på siden for alle roller
+const dirState = { data: null, sort: 'desc', back: null, role: 'director', only: '', seenBy: '' }; // seenBy: vis bare filmene én bruker har sett (punkt 490) // only: én rolle valgt på siden for alle roller
 
 function renderDirector() {
 	const { person, films } = dirState.data;
@@ -10,7 +10,18 @@ function renderDirector() {
 	const present = ROLE_ORDER.filter((r) => films.some((f) => (f.roles || []).includes(r)));
 	const isAll = dirState.role === 'all' && present.length > 1;
 	const label = dirState.role === 'all' && present.length === 1 ? present[0] : dirState.role;
-	const shown = isAll && dirState.only ? films.filter((f) => (f.roles || []).includes(dirState.only)) : films;
+	const byRole = isAll && dirState.only ? films.filter((f) => (f.roles || []).includes(dirState.only)) : films;
+	// Sett (punkt 490): antall av filmene i valgt rolle hver bruker har sett; trykk viser bare de sette
+	const seenCount = {};
+	for (const f of byRole) for (const u of f.seen_by || []) seenCount[u] = (seenCount[u] || 0) + 1;
+	const seenUsers = Object.keys(seenCount).sort((a, b) => (a === me ? -1 : b === me ? 1 : seenCount[b] - seenCount[a] || a.localeCompare(b, 'nb')));
+	if (dirState.seenBy && !seenCount[dirState.seenBy]) dirState.seenBy = '';
+	const shown = dirState.seenBy ? byRole.filter((f) => (f.seen_by || []).includes(dirState.seenBy)) : byRole;
+	const seenRow = seenUsers.length
+		? `<div class="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-slate-400"><span class="mr-0.5">${ik('eye')} Sett</span>${seenUsers
+				.map((u) => `<button data-dir-seen="${esc(u)}" title="${dirState.seenBy === u ? 'Vis alle filmene' : `Vis bare filmene ${esc(u)} har sett`}" class="rounded-full px-2.5 py-0.5 ${dirState.seenBy === u ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300 hover:text-white'}">${esc(ownerIni(u))} ${seenCount[u]}</button>`)
+				.join('')}</div>`
+		: '';
 	const rows = dirState.sort === 'asc' ? [...shown].reverse() : shown;
 	const inLib = films.filter((f) => f.library_formats).length;
 	// Per bibliotek (punkt 165): antall og én «Vis i …»-knapp per eier; ditt eget først.
@@ -42,6 +53,7 @@ function renderDirector() {
 			</div>
 		</div>
 		${roleChips}
+		${seenRow}
 		<div id="dir-stream">${dirStreamHtml()}</div>
 		<div class="mt-4 flex flex-wrap items-center gap-2">
 			${sortBtn('desc', 'Nyeste først')}${sortBtn('asc', 'Eldste først')}
@@ -181,6 +193,7 @@ async function openDirector(name, personId, back, film, role = 'director', hint 
 		dirState.back = back || null;
 		dirState.sort = 'desc';
 		dirState.only = '';
+		dirState.seenBy = '';
 		renderDirector();
 		loadDirStream();
 	} catch (err) {
@@ -226,6 +239,11 @@ $('#modal-body').addEventListener('click', (e) => {
 	}
 	if (e.target.closest('[data-dir-view]')) {
 		toggleView(); // lagrer valget og oppdaterer knappene i de andre fanene
+		return renderDirector();
+	}
+	const seenBtn = e.target.closest('[data-dir-seen]');
+	if (seenBtn) {
+		dirState.seenBy = dirState.seenBy === seenBtn.dataset.dirSeen ? '' : seenBtn.dataset.dirSeen;
 		return renderDirector();
 	}
 	const only = e.target.closest('[data-dir-only]');

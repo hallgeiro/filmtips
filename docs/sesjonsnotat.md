@@ -2,6 +2,8 @@
 
 Sist oppdatert 2026-12-28. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
+**«Sett» på personsiden (punkt 490, 2026-12-28, samme tråd):** linjen «Sett» viser hvor mange av personens filmer (i valgt rolle) hver bruker har sett; trykk filtrerer. Ingen D1-endring. Ikke sett i nettleser; sjekk Robert Mitchum.
+
 **Alle filmene på personsiden (punkt 489, 2026-12-28, egen tråd):** listen ble kuttet på de 200 nyeste, så Spielberg og Scorsese manglet regifilmene før 1990. Nå kommer alle med (grense 1500, som bare kan ta bort rene skuespillerroller). Ingen D1-endring. Ikke testet mot ekte TMDB herfra; sjekk Spielberg (Duel 1971) etter publisering.
 
 **TV-sesonger som utgaver (punkt 487, 2026-12-28, egen tråd):** sesongen står i navnet på utgaven («Sesong 1–4»), ingen D1-endring. Raden «Sesonger» over Utgaver viser ✓ for sesonger man har, og neste sesong stiplet med dato; trykk to ganger på en som mangler for å legge den inn. Skjemaet har avkrysning for sesongene. Antallet følger sesonger TMDB har sendt (sjekket hvert døgn, `film_info` rettes), så A Knight of the Seven Kingdoms skal vise 1 sesong. CLZ-radene «X: Season N» telles med, men er ikke slått sammen til én serie (D1-data; eget steg hvis eieren vil). Ikke testet mot ekte TMDB eller på iPhone. Eieren spurte om varsel ved ny sesong; ikke bygget.
