@@ -8,7 +8,11 @@
 //    automatiske besøk, og Letterboxd gir ikke API-tilgang til private prosjekter.
 //  - Labelenes egne nettbutikker (Shopify og WooCommerce), hele katalogen. De viser bare det som er i salg nå.
 import { SHOP_UA } from './butikk'
+import { ARROW } from './arrow-letterboxd'
 import { CRITERION_LETTERBOXD } from './criterion-letterboxd'
+import { BFI } from './bfi-letterboxd'
+import { INDICATOR } from './indicator-letterboxd'
+import { EUREKA_CLASSICS, MASTERS_OF_CINEMA, MONTAGE_PICTURES } from './eureka-letterboxd'
 import type { Bindings } from './typer'
 import { filmtittel, formatAv, tittelNokkel } from './varsler'
 
@@ -209,6 +213,74 @@ export function medLetterboxd(wiki: Utgivelse[], liste: [string, number | null][
 	return ut
 }
 
+type ListeRad = [string, number | null, string | null, string | null]
+const listeRad = (serie: string, label: string, [title, year, catalog, box]: ListeRad): Utgivelse => ({
+	key: `l:${serie}:${tittelNokkel(title)}:${year ?? ''}`, label, title, year, director: null, catalog, box, format: null, url: null, image: null,
+})
+
+// Punkt 474: Eurekas serier fra eierens Letterboxd-lister. En butikkvare med samme tittel (uten «(Dual format)»,
+// «[Sold Out]» o.l.) får året og Masters of Cinema-nummeret fra listen; filmene som mangler i butikken blir egne rader.
+const VARETILLEGG = / (?:dual format|sold out|3000 copies|single disc|reissue|webstore exclusive|blu ray|region free|limited edition)$/
+const vareNokkel = (t: string) => tittelNokkel(t).replace(VARETILLEGG, '').replace(VARETILLEGG, '')
+export function medEurekaLister(
+	butikk: Utgivelse[],
+	lister: { serie: string; label: string; rader: ListeRad[] }[] = [
+		{ serie: 'moc', label: 'Masters of Cinema', rader: MASTERS_OF_CINEMA },
+		{ serie: 'ec', label: 'Eureka', rader: EUREKA_CLASSICS },
+		{ serie: 'mon', label: 'Eureka', rader: MONTAGE_PICTURES },
+	],
+): Utgivelse[] {
+	const varer = new Map<string, Utgivelse[]>()
+	for (const u of butikk) varer.set(vareNokkel(u.title), [...(varer.get(vareNokkel(u.title)) ?? []), u])
+	const ut = [...butikk]
+	for (const l of lister)
+		for (const r of l.rader) {
+			const like = varer.get(tittelNokkel(r[0]))
+			if (!like) {
+				ut.push(listeRad(l.serie, l.label, r))
+				continue
+			}
+			for (const u of like) {
+				u.year ??= r[1]
+				if (r[2] && !u.catalog?.includes(r[2])) u.catalog = u.catalog ? `${u.catalog} · ${r[2]}` : r[2]
+			}
+		}
+	return ut
+}
+
+// Punkt 474: Arrow Video har ingen nettbutikk vi kan lese, så kilden er bare eierens Letterboxd-liste (Blu-ray-
+// utgivelser, men formatet settes ikke, så 4K UHD også kan velges)
+// Indicator (Powerhouse Films) fra eierens Letterboxd-liste, med utgavenummer
+export const indicatorListe = (): Utgivelse[] => INDICATOR.map(([t, y, nr]) => listeRad('indicator', 'Powerhouse Films', [t, y, nr, null]))
+// BFI fra eierens Letterboxd-liste (punkt 475)
+export const bfiListe = (): Utgivelse[] => BFI.map(([t, y, , f]) => ({ ...listeRad('bfi', 'BFI', [t, y, null, null]), format: f }))
+export const arrowListe = (): Utgivelse[] => ARROW.map(([t, y, serie]) => listeRad('arrow', 'Arrow', [t, y, serie, null]))
+
+// Punkt 474 (eieren 2026-12-28: «ja lag oppslag mot rarewaves»): strekkodene til Arrow-filmene fra Rarewaves (Shopify).
+// Søket er på tittel + «Arrow», og bare sikre treff tas med: varen er merket Arrow, tittelen er lik (uten «Limited
+// Edition», «Dual Format» o.l.), og lenken begynner med strekkoden. Formatet står i varetypen. Kjøres med strekkodene
+// kl. 07.29, mens utgavejobben bruker Rarewaves etter sikkerhetskopien kl. 03.17, så de går ikke samtidig.
+const RAREWAVES_SOK = 'https://www.rarewaves.com/search/suggest.json'
+export function lesArrowKoder(data: any, title: string): Record<string, string | null> {
+	const ut: Record<string, string | null> = {}
+	const k = tittelNokkel(title)
+	for (const p of (data?.resources?.results?.products ?? []) as any[]) {
+		if (!(p?.tags ?? []).some((t: unknown) => /^arrow( films| video| academy)?$/i.test(String(t)))) continue
+		const navn = filmtittel(String(p?.title ?? '').replace(/\s*[-–]?\s*\bdual format\b/gi, ''))
+		if (tittelNokkel(navn) !== k) continue
+		const kode = /^(\d{8,14})-/.exec(String(p?.handle ?? ''))?.[1]
+		const format = formatAv(String(p?.type ?? ''))
+		if (kode && format) ut[kode] = format
+	}
+	return ut
+}
+async function arrowKoder(title: string, hent: typeof fetch): Promise<Record<string, string | null> | null> {
+	const q = new URLSearchParams({ q: `${title} Arrow`, 'resources[type]': 'product', 'resources[limit]': '10' })
+	const res = await hent(`${RAREWAVES_SOK}?${q}`, { headers: { 'user-agent': SHOP_UA, accept: 'application/json' } })
+	if (res.status === 429 || res.status === 403) throw new Error(`stopp ${res.status}`)
+	return res.ok ? lesArrowKoder(json(await res.text()), title) : null
+}
+
 // ---------- Nettbutikkene ----------
 
 const bilde = (s: unknown) => (typeof s === 'string' && s.startsWith('https://') ? s.slice(0, 500) : null)
@@ -248,7 +320,8 @@ export function lesWooKatalog(data: any, label: string): Utgivelse[] {
 }
 
 // varekode: adressen til én vare med strekkodene (Shopify `/products/<handle>.js`, punkt 467)
-type Kilde = { id: string; navn: string; sider: (side: number) => string | null; les: (body: string) => Utgivelse[]; varekode?: (key: string) => string }
+// etter: legger til eller endrer rader etter at alle sidene er lest (punkt 474). En kilde uten sider er bare en liste.
+type Kilde = { id: string; navn: string; sider: (side: number) => string | null; les: (body: string) => Utgivelse[]; varekode?: (key: string) => string; kodesok?: (title: string, hent: typeof fetch) => Promise<Record<string, string | null> | null>; etter?: (alle: Utgivelse[]) => Utgivelse[] }
 const json = (s: string) => {
 	try {
 		return JSON.parse(s)
@@ -270,7 +343,10 @@ export const KATALOGER: Kilde[] = [
 		const wiki = lesCriterionWiki(b)
 		return wiki.length ? medLetterboxd(wiki) : []
 	} },
-	{ id: 'eureka', navn: 'Eureka', sider: (n) => (n <= 20 ? `https://www.eurekavideo.co.uk/wp-json/wc/store/v1/products?per_page=100&page=${n}` : null), les: (b) => lesWooKatalog(json(b), 'Eureka') },
+	{ id: 'eureka', navn: 'Eureka', sider: (n) => (n <= 20 ? `https://www.eurekavideo.co.uk/wp-json/wc/store/v1/products?per_page=100&page=${n}` : null), les: (b) => lesWooKatalog(json(b), 'Eureka'), etter: medEurekaLister },
+	{ id: 'arrow', navn: 'Arrow (Letterboxd-lister)', sider: () => null, les: () => [], etter: arrowListe, kodesok: arrowKoder },
+	{ id: 'indicator', navn: 'Indicator / Powerhouse Films (Letterboxd-liste)', sider: () => null, les: () => [], etter: indicatorListe },
+	{ id: 'bfi', navn: 'BFI (Letterboxd-liste)', sider: () => null, les: () => [], etter: bfiListe },
 	shopify('radiance', 'www.radiancefilms.co.uk', 'Radiance Films'),
 	// 88films.co.uk er bare en ramme rundt butikken på myshopify.com (sett 2026-12-28; kilden ga 0 rader før det)
 	shopify('88films', '88-films.myshopify.com', '88 Films'),
@@ -308,7 +384,10 @@ export async function oppdaterKatalog(env: Bindings, opt: { alle?: boolean; kild
 				for (const u of del) alle.set(u.key, u)
 				if (!del.length) break
 			}
-			const rader = [...alle.values()].filter((u) => tittelNokkel(u.title))
+			let lest = [...alle.values()]
+			// Listen legges bare til når butikken svarte med varer (ellers beholdes det gamle), eller når kilden bare er en liste
+			if (k.etter && (lest.length || !k.sider(1))) lest = [...new Map(k.etter(lest).map((u) => [u.key, u])).values()]
+			const rader = lest.filter((u) => tittelNokkel(u.title))
 			if (!rader.length) {
 				svar[k.id] = '0 utgivelser (beholdt det gamle)'
 				continue
@@ -351,28 +430,41 @@ export function lesVarekoder(data: any): Record<string, string | null> {
 
 // Henter strekkodene for varer som ikke er sjekket ennå, høyst `per` varer per kilde (nattjobben tar 200 per butikk hver natt,
 // så hele katalogen er sjekket etter rundt en uke). En vare uten strekkode får '{}' og hentes ikke igjen.
-export async function hentStrekkoder(env: Bindings, opt: { per?: number; kilder?: Kilde[]; hent?: typeof fetch } = {}): Promise<Record<string, string>> {
+export async function hentStrekkoder(env: Bindings, opt: { per?: number; kilder?: Kilde[]; hent?: typeof fetch; pause?: number } = {}): Promise<Record<string, string>> {
 	const hent = opt.hent ?? fetch
 	const per = opt.per ?? 200
 	const svar: Record<string, string> = {}
-	for (const k of (opt.kilder ?? KATALOGER).filter((x) => x.varekode)) {
-		const { results } = await env.DB.prepare(`SELECT id, key FROM label_releases WHERE source = ? AND barcodes IS NULL ORDER BY id LIMIT ?`)
+	for (const k of (opt.kilder ?? KATALOGER).filter((x) => x.varekode || x.kodesok)) {
+		const { results } = await env.DB.prepare(`SELECT id, key, title FROM label_releases WHERE source = ? AND barcodes IS NULL ORDER BY id LIMIT ?`)
 			.bind(k.id, per)
-			.all<{ id: number; key: string }>()
+			.all<{ id: number; key: string; title: string }>()
 		let med = 0
 		let feil = 0
+		const start = Date.now()
 		for (const r of results) {
 			try {
-				const res = await hent(k.varekode!(r.key), { headers: { 'user-agent': SHOP_UA, accept: 'application/json' } })
-				if (res.status === 429) break // prøv resten neste natt
-				const koder = res.ok ? lesVarekoder(json(await res.text())) : res.status === 404 ? {} : null
+				let koder: Record<string, string | null> | null
+				if (k.kodesok) {
+					// Tittelsøk hos en butikk (punkt 474): ett kall i sekundet og høyst seks minutter
+					if (Date.now() - start > 6 * 60_000) break
+					if (r !== results[0]) await new Promise((ok) => setTimeout(ok, opt.pause ?? 1000))
+					koder = await k.kodesok(r.title, hent).catch((e: Error) => {
+						if (e.message.startsWith('stopp')) throw e
+						return null
+					})
+				} else {
+					const res = await hent(k.varekode!(r.key), { headers: { 'user-agent': SHOP_UA, accept: 'application/json' } })
+					if (res.status === 429) break // prøv resten neste natt
+					koder = res.ok ? lesVarekoder(json(await res.text())) : res.status === 404 ? {} : null
+				}
 				if (!koder) {
 					feil++
 					continue
 				}
 				if (Object.keys(koder).length) med++
 				await env.DB.prepare(`UPDATE label_releases SET barcodes = ? WHERE id = ?`).bind(JSON.stringify(koder), r.id).run()
-			} catch {
+			} catch (e) {
+				if ((e as Error).message?.startsWith('stopp')) break // butikken avviser oss; prøv resten neste natt
 				feil++
 			}
 		}
@@ -415,7 +507,8 @@ export async function finnUtgivelser(db: D1Database, titler: (string | null | un
 		.bind(...keys)
 		.all<Treff & { tkey: string }>()
 	const treff = results.filter((r) => (r.year && year ? Math.abs(r.year - year) <= 1 : r.year ? true : r.tkey.replace(/ /g, '').length >= 6))
-	// Punkt 473: en rad fra Letterboxd-listen (uten spine) vises ikke når Wikipedia har filmen under en annen tittel
-	const wikiCriterion = treff.some((r) => r.source === 'criterion' && !r.key.startsWith('l:'))
-	return treff.filter((r) => !(wikiCriterion && r.source === 'criterion' && r.key.startsWith('l:'))).map(({ tkey: _t, ...r }) => r)
+	// Punkt 473–474: en rad fra en Letterboxd-liste vises ikke når kilden har filmen fra før (Wikipedia under en annen
+	// tittel, eller en vare i butikken)
+	const egne = new Set(treff.filter((r) => !r.key.startsWith('l:')).map((r) => r.source))
+	return treff.filter((r) => !(r.key.startsWith('l:') && egne.has(r.source))).map(({ tkey: _t, ...r }) => r)
 }
