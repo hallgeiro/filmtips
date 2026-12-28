@@ -52,7 +52,7 @@ if (!process.env.FILMTIP_ADRESSE) {
 	const d1 = (...args) => execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--local', `--persist-to=${DATA}`, ...args], { stdio: 'pipe' })
 	d1('--file=schema.sql')
 	d1('--command', "INSERT INTO library (title, year, formats, owner) VALUES ('Testfilmen', 2000, 'DVD', 'Hallgeir'), ('Kveldens overraskelse', 1975, 'Blu-ray', 'Hallgeir')")
-	// Knytt til min film (punkt 459): samme film hos Hallgeir (id 3, bare formatet) og Odd Harald (id 4, utgave med opplysninger)
+	// Knytt til min film (punkt 460): samme film hos Hallgeir (id 3, bare formatet) og Odd Harald (id 4, utgave med opplysninger)
 	d1('--command', "INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Felles film', 1982, 'Blu-ray', 'Hallgeir', 990001, 'movie'), ('Felles film', 1982, 'Blu-ray', 'Odd Harald', 990001, 'movie')")
 	d1('--command', "INSERT INTO library_editions (library_id, format, label, edition, description, extras, note) VALUES (4, 'Blu-ray', 'Arrow', 'Limited Edition', 'En omtale fra butikken.', 'Kommentarspor', 'Privat merknad\nKilde: https://www.arrowfilms.com/product/felles-film')")
 	start('npx', ['wrangler', 'dev', `--port=${PORT}`, `--persist-to=${DATA}`, '--var', 'APP_PASSWORD:test-signeringsnokkel', '--var', `ADMIN_PASSWORD:${ADMIN}`, '--var', 'TMDB_API_KEY:test'])
@@ -230,7 +230,7 @@ await steg('en film kan lånes ut, får merket «Utlånt», står i listen og ko
 	ingenProblemer()
 })
 
-await steg('«Knytt til min film» gir en kopi av utgaven Odd Harald har (punkt 459)', async () => {
+await steg('«Knytt til min film» gir en kopi av utgaven Odd Harald har (punkt 460)', async () => {
 	// Filmvinduet trenger TMDB, så boksen Utgaver tegnes alene her, med de samme radene som filmvinduet bruker
 	await ev(`(() => { const d = document.createElement('div'); d.id = 'editions'; d.dataset.for = 'test'; d.dataset.open = '1'
 		d.style.cssText = 'position:fixed;inset:0;z-index:9999;overflow:auto;padding:12px;background:#0f172a'; document.body.prepend(d) })()`)

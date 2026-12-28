@@ -23,7 +23,7 @@ async function renderEditions(rows) {
 	if (box.dataset.for !== forFilm) return; // et annet filmvindu er åpnet i mellomtiden
 	setFilmImages(lists); // bildestripen øverst i filmvinduet (public/js/filmvindu.js)
 	const own = (r) => r.owner === myLibrary || isAdmin;
-	// «Knytt til min film» (punkt 459): utgaver andre har av filmen, når du har filmen selv. Samme butikklenke som en av
+	// «Knytt til min film» (punkt 460): utgaver andre har av filmen, når du har filmen selv. Samme butikklenke som en av
 	// dine utgaver = du har den allerede.
 	const minListe = lists.find((l) => l.row.owner === myLibrary);
 	const mineKilder = new Set((minListe?.editions || []).flatMap((e) => splittKilder(e.note).kilder.map((k) => k.url)));
@@ -243,7 +243,7 @@ async function hentNå(btn, eid, done) {
 	}
 }
 
-// Knytt til min film (punkt 459): POST /api/library/<min film>/knytt gir en egen kopi med opplysninger og bilder
+// Knytt til min film (punkt 460): POST /api/library/<min film>/knytt gir en egen kopi med opplysninger og bilder
 async function knyttUtgave(btn, libId, eid, done) {
 	btn.disabled = true;
 	btn.textContent = 'Knytter …';

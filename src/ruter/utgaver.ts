@@ -826,7 +826,7 @@ app.post('/api/library/editions/:eid/hent', async (c) => {
 	return c.json({ ok: hentet, errors, speilet })
 })
 
-// ---------- Knytt andres utgave til min film (punkt 459) ----------
+// ---------- Knytt andres utgave til min film (punkt 460) ----------
 // Eieren 2026-12-15 (punkt 392) og 2026-12-28: «Men utgaven kan velges av dem under filmen med alle opplysninger knyttet
 // til?» Under Utgaver vises utgavene andre har av filmen; «Knytt til min film» gir en egen kopi i ditt bibliotek med
 // omtale, ekstramateriale, opplysninger og bilder, så den ikke endres om den andre endrer eller sletter sin. Bare
