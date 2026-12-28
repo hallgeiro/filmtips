@@ -514,7 +514,9 @@ app.get('/api/director', async (c) => {
 			for (const r of seenRows) seenBy.set(`${r.media_type}:${r.tmdb_id}`, [...(seenBy.get(`${r.media_type}:${r.tmdb_id}`) ?? []), r.username])
 			for (const f of alle) f.seen_by = seenBy.get(`${f.media_type}:${f.id}`) ?? []
 		}
-		return c.json({ role: all ? 'all' : role, person: { id, name: p.name, profile_path: p.profile_path ?? null, born: p.birthday ?? null, place: p.place_of_birth ?? null }, films, tv })
+		// Alle som har registrert noe som sett, så de står på «Sett»-linjen også med 0 (punkt 496)
+		const { results: seers } = await c.env.DB.prepare(`SELECT username FROM seen_films UNION SELECT username FROM ratings`).all<{ username: string }>()
+		return c.json({ role: all ? 'all' : role, person: { id, name: p.name, profile_path: p.profile_path ?? null, born: p.birthday ?? null, place: p.place_of_birth ?? null }, films, tv, seen_users: seers.map((r) => r.username) })
 	} catch {
 		return c.json({ error: 'Kunne ikke hente personen' }, 502)
 	}
