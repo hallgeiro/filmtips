@@ -78,6 +78,7 @@ function renderAdmin() {
 	$('#admin').title = isAdmin ? (adminBarOn() ? 'Skjul admin-linjen' : 'Vis admin-linjen') : 'Logg inn som admin';
 	$('#admin-bar').classList.toggle('hidden', !isAdmin || !adminBarOn());
 	sjekkNattkopi();
+	if (typeof sjekkProve === 'function') sjekkProve(); // «Ting å prøve» (punkt 507), public/js/ting-a-prove.js
 }
 
 // Rødt merke i admin-linjen når nattkopien mangler eller er eldre enn 36 timer (punkt 405). Spørres én gang per innlasting.

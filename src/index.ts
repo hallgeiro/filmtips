@@ -42,6 +42,7 @@ import { fyllOriginaltitler } from './felles/originaltitler'
 import kjopeonsker from './ruter/kjopeonsker'
 import utlan from './ruter/utlan'
 import feil from './ruter/feil'
+import tingAProve from './ruter/ting-a-prove'
 import varsler from './ruter/varsler'
 import push from './ruter/push'
 import { IMDB_CRON, nightlyImdb } from './felles/imdb'
@@ -111,6 +112,7 @@ app.route('/', varsler)
 app.route('/', push)
 app.route('/', utlan)
 app.route('/', feil)
+app.route('/', tingAProve)
 
 app.notFound((c) => (c.req.path.startsWith('/api/') ? c.json({ error: 'Ikke funnet' }, 404) : c.env.ASSETS.fetch(c.req.raw)))
 

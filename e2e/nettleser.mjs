@@ -470,6 +470,25 @@ await steg('en feil i appen gir melding og telles', async () => {
 	problemer.length = 0 // prøvefeilen var ventet
 })
 
+await steg('«Ting å prøve» i Admin: antall, «Virker», «Feil» med merknad og angre (punkt 507)', async () => {
+	await ev(`proveSjekket = false; sjekkProve()`)
+	await til(`/^\\d+$/.test(document.querySelector('#prove-count').textContent)`, 'antallet på knappen')
+	const før = Number(await ev(`document.querySelector('#prove-count').textContent`))
+	await trykk('#show-prove')
+	await til(`document.querySelectorAll('#prove-box [data-prove]').length === ${før}`, 'listen')
+	await ev(`document.querySelector('#prove-box [data-prove-svar="virker"]').click()`)
+	await til(`document.querySelector('#prove-count').textContent === '${før - 1}' && document.querySelector('#prove-box details')`, '«Virker» flytter tingen til «Bekreftet»')
+	await ev(`window.prompt = () => 'Ingen varsel'`)
+	await ev(`document.querySelector('#prove-box > div > ul [data-prove-svar="feil"]').click()`)
+	await til(`document.querySelector('#prove-box .prove-feil') && document.querySelector('#prove-box').textContent.includes('«Ingen varsel»')`, '«Feil» med merknad')
+	await bilde('ting-a-prove')
+	await ev(`document.querySelector('#prove-box details [data-prove-svar=""]').click()`)
+	await til(`document.querySelector('#prove-count').textContent === '${før}'`, 'angre')
+	await ev(`window.prompt = () => '${ADMIN}'`)
+	await trykk('#show-prove')
+	ingenProblemer()
+})
+
 await steg('personsiden viser TV-serier i årslisten, valg for film/TV og «Sett» per bruker (punkt 492, 495 og 500)', async () => {
 	// Personsiden trenger TMDB, så den tegnes med et ferdig svar fra /api/director
 	await ev(`(() => {

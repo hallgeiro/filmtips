@@ -21,6 +21,8 @@ export const BACKUP_TABLES = [
 	'loans',
 	// Box set-forslag (punkt 435): felles liste fra CLZ-importene og svarene per bibliotek
 	'boxset_katalog', 'boxset_svar',
+	// Svarene på «Ting å prøve» (punkt 507)
+	'prove_svar',
 	// Sesonger som ikke finnes på disk (punkt 491)
 	'sesong_uten_disk',
 	// Medvirkende (punkt 159): stor (over 100 000 rader), men uten den må alt hentes fra TMDB på nytt etter en gjenoppretting
