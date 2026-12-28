@@ -5,8 +5,11 @@
 // filmvindu.js (openMovie, closeModal). Fra punkt 433 endres alt ved box setet her, også filmene (før: under Utgaver i en film).
 
 // Bilde for box set-raden: forsiden, eller plakaten til filmen box setet står under når det ikke finnes noen forside
+// bildeVer (punkt 456): økes når bilder er endret eller hentet, så Bibliotek ber om forsiden på nytt. Uten den brukte
+// Safari svaret fra før (ingen forside → plakaten) selv etter «Hent nå» eller opplasting.
+let bildeVer = 0;
 function boxFrontTag(eid, poster, title, size = 'w342') {
-	return `<img src="/api/library/editions/${encodeURIComponent(eid)}/front" alt="${esc(title)}" loading="lazy" class="w-full h-full object-cover" data-box-front data-poster="${esc(poster || '')}" data-size="${esc(size)}">`;
+	return `<img src="/api/library/editions/${encodeURIComponent(eid)}/front${bildeVer ? `?v=${bildeVer}` : ''}" alt="${esc(title)}" loading="lazy" class="w-full h-full object-cover" data-box-front data-poster="${esc(poster || '')}" data-size="${esc(size)}">`;
 }
 // Inline onerror stoppes av CSP-en, så feil på bilder fanges her (feil-hendelsen bobler ikke, derav capture)
 document.addEventListener(
@@ -106,14 +109,15 @@ function renderBoxSet(d) {
 				${owner && !can_edit ? `<div class="mt-1 text-xs text-slate-500">I biblioteket til ${esc(owner)}</div>` : ''}
 			</div>
 		</div>
-		${e.description ? `<p class="mt-4 text-sm text-slate-300" style="white-space:pre-line">${esc(e.description)}</p>` : ''}
+		${e.description && e.description !== '–' ? `<p class="mt-4 text-sm text-slate-300" style="white-space:pre-line">${esc(e.description)}</p>` : ''}
 		${factsHtml}
 		<h3 class="mt-5 text-sm font-semibold text-slate-300">Filmene</h3>
 		<ol class="mt-1">${films.map(filmItem).join('')}</ol>
 		<div id="box-images">${editionImages(e, can_edit)}</div>
 		${extrasHtml}
 		${block('Bilde og lyd', e.specs)}
-		${noteHtml(e.note, 'mt-2')}
+		${venterPåHenting(e) ? venterHtml(e, can_edit) : ''}
+		${noteHtml(e.note, 'mt-2', { utenKilder: venterPåHenting(e) })}
 		${
 			can_edit
 				? `<div class="mt-4"><button type="button" data-box-edit class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('pencil')} Rediger box set og filmene</button></div>
@@ -128,6 +132,8 @@ function renderBoxSet(d) {
 			return;
 		}
 		if (ev.target.closest('[data-box-edit]') && can_edit) return showBoxForm(d);
+		const hent = ev.target.closest('[data-ed-hent]');
+		if (hent && can_edit) return hentNå(hent, e.id, () => boxSetChanged(e.id));
 		const up = ev.target.closest('[data-img-up]');
 		if (up && can_edit) return lastOppUtgaveBilde(e.id, up.dataset.kind, up, () => boxSetChanged(e.id));
 		// Trykk på forsiden eller et lite bilde: stort bilde med piler mellom alle bildene (public/js/bildevisning.js)
@@ -238,6 +244,7 @@ function openClzBox(m) {
 
 // Nytt bilde eller slettet bilde: vis vinduet på nytt, og oppdater Bibliotek (forsiden i raden) i bakgrunnen
 function boxSetChanged(eid) {
+	bildeVer = Date.now();
 	openBoxSet(eid);
 	if (typeof loadLibrary === 'function' && !$('#tab-library')?.classList.contains('hidden')) loadLibrary(true);
 }

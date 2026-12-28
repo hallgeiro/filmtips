@@ -66,6 +66,12 @@ async function renderEditions(rows) {
 			if (f) openMovie({ id: f.tmdb_id, title: f.title, year: f.year, media_type: f.media_type, poster_path: f.poster_path });
 			return;
 		}
+		const hent = ev.target.closest('[data-ed-hent]');
+		if (hent)
+			return hentNå(hent, hent.dataset.edHent, () => {
+				box.dataset.open = '1';
+				editionsChanged(rows);
+			});
 		const add = ev.target.closest('[data-ed-add]');
 		if (add) return showAddPanel(box, Number(add.dataset.edAdd), rows);
 		const up = ev.target.closest('[data-img-up]');
@@ -152,29 +158,79 @@ function extrasList(text) {
 		.join('')}</ul>`;
 }
 
-// Merknaden (punkt 387): «Kilde: <lenke>»-linjer (og rene lenker) legges i en egen nedtrekksmeny «Kilde»
-function noteHtml(note, cls = 'mt-1') {
-	const src = [];
-	const text = [];
-	for (const l of String(note || '').split('\n')) {
-		const m = /^\s*(?:kilde:\s*)?(https:\/\/\S+)\s*$/i.exec(l);
-		if (m) src.push(m[1]);
-		else if (l.trim()) text.push(l);
+// Merknaden (punkt 387): «Kilde: <lenke>»-linjer, «Indicator: <lenke>»-linjer fra nattjobben og rene lenker legges i en
+// egen nedtrekksmeny «Kilde» med korte butikknavn (punkt 454) i stedet for hele lenken.
+const KORT_BUTIKK = {
+	'powerhousefilms.co.uk': 'Indicator',
+	'powerhouse-films.co.uk': 'Indicator',
+	'radiancefilms.co.uk': 'Radiance',
+	'arrowfilms.com': 'Arrow',
+	'arrowfilms.co.uk': 'Arrow',
+	'eurekavideo.co.uk': 'Eureka',
+	'criterion.com': 'Criterion',
+	'blu-ray.com': 'Blu-ray.com',
+	'rarewaves.com': 'Rarewaves',
+	'shop.bfi.org.uk': 'BFI',
+	'en.wikipedia.org': 'Wikipedia',
+};
+function kildeNavn(u, navn) {
+	if (navn && !/^kilde$/i.test(navn)) return navn;
+	try {
+		const h = new URL(u).hostname.replace(/^www\./, '');
+		return KORT_BUTIKK[h] || h;
+	} catch {
+		return u;
 	}
-	const host = (u) => {
-		try {
-			return new URL(u).hostname.replace(/^www\./, '');
-		} catch {
-			return u;
-		}
-	};
-	return `${text.length ? `<p class="text-sm text-slate-400 ${cls}" style="white-space:pre-line">${esc(text.join('\n'))}</p>` : ''}${
-		src.length
-			? `<details class="${cls}"><summary class="text-sm text-amber-300 cursor-pointer">Kilde${src.length > 1 ? ` (${src.length})` : ''}</summary><ul class="mt-1 space-y-1 text-sm">${src
-					.map((u) => `<li><a href="${esc(u)}" target="_blank" rel="noopener" class="text-sky-300 underline break-all">${esc(host(u))}</a></li>`)
+}
+function splittKilder(note) {
+	const kilder = [];
+	const tekst = [];
+	for (const l of String(note || '').split('\n')) {
+		const m = /^\s*(?:([^:\n]{1,40}?):\s*)?(https:\/\/\S+)\s*$/i.exec(l);
+		if (m) kilder.push({ url: m[2], navn: kildeNavn(m[2], m[1]?.trim()) });
+		else if (l.trim()) tekst.push(l);
+	}
+	return { kilder, tekst };
+}
+const kildeLenke = (k) => `<a href="${esc(k.url)}" target="_blank" rel="noopener" class="text-sky-300 underline">${esc(k.navn)}</a>`;
+function noteHtml(note, cls = 'mt-1', opt = {}) {
+	const { kilder, tekst } = splittKilder(note);
+	return `${tekst.length ? `<p class="text-sm text-slate-400 ${cls}" style="white-space:pre-line">${esc(tekst.join('\n'))}</p>` : ''}${
+		kilder.length && !opt.utenKilder
+			? `<details class="${cls}"><summary class="text-sm text-amber-300 cursor-pointer">Kilde${kilder.length > 1 ? ` (${kilder.length})` : ''}</summary><ul class="mt-1 space-y-1 text-sm">${kilder
+					.map((k) => `<li>${kildeLenke(k)}</li>`)
 					.join('')}</ul></details>`
 			: ''
 	}`;
+}
+
+// Venter på henting (punkt 454, eieren 2026-12-28): utgaven har butikklenke, men omtale, ekstramateriale og bilder er
+// ikke hentet ennå (description er tom; «–» betyr prøvd uten omtale). Vis det, med korte butikknavn og «Hent nå».
+function venterPåHenting(e) {
+	return !!e.id && !e.description && splittKilder(e.note).kilder.some((k) => !/wikipedia\.org/.test(k.url));
+}
+function venterHtml(e, canEdit) {
+	const kilder = splittKilder(e.note).kilder;
+	const navn = kilder.map(kildeLenke);
+	const liste = navn.length > 1 ? `${navn.slice(0, -1).join(', ')} og ${navn.at(-1)}` : navn[0];
+	return `<div class="mt-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm">
+		<div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="font-semibold text-amber-300">${ik('download')} Venter på henting</span><span class="text-slate-400">fra ${liste}</span></div>
+		<p class="mt-1 text-xs text-slate-400">Omtale, ekstramateriale og bilder hentes om natten, noen utgaver hver natt.${canEdit ? ' Trykk «Hent nå» for å hente dem med en gang.' : ''}</p>
+		${canEdit ? `<button type="button" data-ed-hent="${e.id}" class="mt-2 min-h-[40px] rounded-full bg-amber-400 px-4 text-sm font-semibold text-slate-900">${ik('refresh-cw')} Hent nå</button>` : ''}
+	</div>`;
+}
+// «Hent nå»: POST /api/library/editions/:id/hent. Knappen viser fremdrift og feil; done() tegner utgaven på nytt.
+async function hentNå(btn, eid, done) {
+	btn.disabled = true;
+	btn.textContent = 'Henter …';
+	try {
+		const r = await api(`/api/library/editions/${eid}/hent`, { method: 'POST' });
+		if (!r.ok && r.errors?.length) alertLite(`Fant ikke noe å hente: ${r.errors.join('; ')}`);
+		done();
+	} catch (err) {
+		btn.disabled = false;
+		btn.textContent = err.message;
+	}
 }
 
 function editionCard(e, canEdit, libId) {
@@ -207,10 +263,11 @@ function editionCard(e, canEdit, libId) {
 			}
 			${canEdit && e.films && e.films.length > 1 ? `<button type="button" data-ed-leave="${e.id}" data-lib="${libId}" class="mt-1 min-h-[40px] text-sm text-red-300 underline">Ta filmen ut av box set</button>` : ''}
 			${editionImages(e, canEdit)}
-			${block('Omtale', e.description)}
+			${block('Omtale', e.description === '–' ? '' : e.description)}
 			${block('Bilde og lyd', e.specs)}
 			${e.extras ? `<details class="mt-1"><summary class="text-sm text-amber-300 cursor-pointer">Ekstramateriale</summary>${extrasList(e.extras)}</details>` : ''}
-			${noteHtml(e.note)}
+			${venterPåHenting(e) ? venterHtml(e, canEdit) : ''}
+			${noteHtml(e.note, 'mt-1', { utenKilder: venterPåHenting(e) })}
 		</div>`;
 }
 
@@ -610,6 +667,7 @@ function filmVelger(el, opt) {
 
 // Etter endring: formatene i biblioteket kan ha endret seg, så merket og Bibliotek tegnes på nytt
 function editionsChanged() {
+	if (typeof bildeVer !== 'undefined') bildeVer = Date.now(); // ny forside vises i Bibliotek (punkt 456)
 	if (typeof currentModalMovie !== 'undefined' && currentModalMovie) {
 		const mt = currentModalMovie.media_type === 'tv' ? 'tv' : 'movie';
 		refreshLibBadge(currentModalMovie, mt);
