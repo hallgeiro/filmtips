@@ -1,4 +1,4 @@
-// «Ting å prøve» (punkt 507): nyheter som ikke er bekreftet av eieren ennå. Vises i Admin med knappene «Virker» og «Feil»;
+// «Ting å prøve» (punkt 508): nyheter som ikke er bekreftet av eieren ennå. Vises i Admin med knappene «Virker» og «Feil»;
 // svarene lagres i tabellen prove_svar (D1-endring 14). Ny ting: legg en linje øverst med en ny, fast id (punktnummeret).
 // Endre ikke id-en på en ting som står her, ellers mister den svaret sitt. En ting som er bekreftet, kan bli stående
 // (den legges under «Bekreftet») eller fjernes ved neste opprydding.

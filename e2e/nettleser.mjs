@@ -470,7 +470,7 @@ await steg('en feil i appen gir melding og telles', async () => {
 	problemer.length = 0 // prøvefeilen var ventet
 })
 
-await steg('«Ting å prøve» i Admin: antall, «Virker», «Feil» med merknad og angre (punkt 507)', async () => {
+await steg('«Ting å prøve» i Admin: antall, «Virker», «Feil» med merknad og angre (punkt 508)', async () => {
 	await ev(`proveSjekket = false; sjekkProve()`)
 	await til(`/^\\d+$/.test(document.querySelector('#prove-count').textContent)`, 'antallet på knappen')
 	const før = Number(await ev(`document.querySelector('#prove-count').textContent`))

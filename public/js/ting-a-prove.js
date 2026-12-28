@@ -1,4 +1,4 @@
-/* ---------- «Ting å prøve» i Admin (punkt 507) ----------
+/* ---------- «Ting å prøve» i Admin (punkt 508) ----------
    Nyheter som ikke er bekreftet. «Virker» flytter tingen ned under «Bekreftet», «Feil» ber om en kort merknad.
    Svarene lagres på serveren (PUT /api/admin/prove/:id), så de følger eieren på alle enheter. */
 let proveSjekket = false;

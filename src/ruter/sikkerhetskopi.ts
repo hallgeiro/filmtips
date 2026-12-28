@@ -21,7 +21,7 @@ export const BACKUP_TABLES = [
 	'loans',
 	// Box set-forslag (punkt 435): felles liste fra CLZ-importene og svarene per bibliotek
 	'boxset_katalog', 'boxset_svar',
-	// Svarene på «Ting å prøve» (punkt 507)
+	// Svarene på «Ting å prøve» (punkt 508)
 	'prove_svar',
 	// Sesonger som ikke finnes på disk (punkt 491)
 	'sesong_uten_disk',
