@@ -458,7 +458,7 @@ app.get('/api/director', async (c) => {
 		}
 		// Nyeste først; filmer uten år til slutt
 		hits.sort((a, b) => (b.year ?? '').localeCompare(a.year ?? '') || byTitle(a.title, b.title))
-		// Alle filmene kommer med (punkt 488). Før ble listen kuttet på 200 nyeste, så skuespillertreff («som seg selv»
+		// Alle filmene kommer med (punkt 489). Før ble listen kuttet på 200 nyeste, så skuespillertreff («som seg selv»
 		// i dokumentarer) skjøv ut eldre regifilmer hos f.eks. Spielberg og Scorsese. Bare for svært lange lister tas
 		// de eldste rene skuespillerrollene bort; regi, foto og manus tas aldri bort.
 		const MAKS = 1500

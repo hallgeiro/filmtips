@@ -264,7 +264,7 @@ describe('Søk', () => {
 		expect(asked[0]).toBe('/3/discover/movie:28|12:16,10751')
 	})
 
-	it('personsiden tar med alle filmene, også eldre regi når personen har mange skuespillerroller (punkt 488)', async () => {
+	it('personsiden tar med alle filmene, også eldre regi når personen har mange skuespillerroller (punkt 489)', async () => {
 		const real = globalThis.fetch
 		const json = (d: unknown) => new Response(JSON.stringify(d), { headers: { 'content-type': 'application/json' } })
 		// 250 nye dokumentarer «som seg selv» og 30 regifilmer fra 1971–2000

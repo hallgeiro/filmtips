@@ -26,10 +26,23 @@ async function renderEditions(rows) {
 	// «Knytt til min film» (punkt 460): utgaver andre har av filmen, når du har filmen selv. Samme butikklenke som en av
 	// dine utgaver = du har den allerede.
 	const minListe = lists.find((l) => l.row.owner === myLibrary);
-	const mineKilder = new Set((minListe?.editions || []).flatMap((e) => splittKilder(e.note).kilder.map((k) => k.url)));
-	const knytt = (row, e) => (!minListe || row.owner === myLibrary || !e.id ? '' : splittKilder(e.note).kilder.some((k) => mineKilder.has(k.url)) ? 'har' : 'kan');
+	// Samme utgave (punkt 488, eieren 2026-12-28: «Universal noir ligger som to utgaver, men er samme utgave box set»): samme
+	// butikklenke eller samme strekkode og format. Har du den, vises den bare én gang, med «Odd Harald har også denne» under.
+	const kilderI = (e) => splittKilder(e.note).kilder.map((k) => k.url);
+	const samme = (a, b) => kilderI(a).some((u) => kilderI(b).includes(u)) || (!!a.barcode && a.barcode === b.barcode && a.format === b.format);
+	const minFor = (e) => (minListe && e.id ? minListe.editions.find((m) => m.id && samme(m, e)) : null);
+	const ogsåHos = new Map(); // id til din utgave → navnene til andre som har den
+	if (minListe)
+		for (const l of lists)
+			if (l !== minListe)
+				for (const e of l.editions) {
+					const m = minFor(e);
+					if (m && !(ogsåHos.get(m.id) || []).includes(l.row.owner)) ogsåHos.set(m.id, [...(ogsåHos.get(m.id) || []), l.row.owner]);
+				}
+	const vises = (l) => (l === minListe ? l.editions : l.editions.filter((e) => !minFor(e)));
+	const knytt = (row, e) => (!minListe || row.owner === myLibrary || !e.id ? '' : 'kan');
 	const many = rows.length > 1 || rows[0].owner !== myLibrary;
-	const n = lists.reduce((s, l) => s + l.editions.length, 0);
+	const n = lists.reduce((s, l) => s + vises(l).length, 0);
 	// Lukket som standard (punkt 396, eieren 2026-12-17: «Utgave nedfellsbildet er veldig dominerende»): én lav linje med små
 	// forsider av utgavene, antallet og format + label. Har utgavene samme forside (samme bildefil) eller ingen, vises én.
 	const all = lists.flatMap((l) => l.editions);
@@ -55,11 +68,16 @@ async function renderEditions(rows) {
 			<div class="px-3 pb-3 space-y-3">
 				${lists
 					.map(
-						({ row, editions }) => `
+						(l) => {
+							const { row } = l;
+							const editions = vises(l);
+							if (!editions.length && !own(row)) return ''; // alle utgavene hans er også dine
+							return `
 					${many ? `<div class="text-xs uppercase tracking-wide text-slate-400 mt-2">${minListe && row.owner !== myLibrary ? `Finnes hos ${esc(row.owner)}` : esc(row.owner)}</div>` : ''}
-					${editions.map((e) => editionCard(e, own(row), row.id, { knytt: knytt(row, e), minId: minListe?.row.id })).join('')}
+					${editions.map((e) => editionCard(e, own(row), row.id, { knytt: knytt(row, e), minId: minListe?.row.id, ogsåHos: row.owner === myLibrary ? ogsåHos.get(e.id) : null })).join('')}
 					${own(row) ? `<button type="button" data-ed-add="${row.id}" class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('plus')} ${serieNå ? 'Legg til sesong eller utgave' : 'Legg til utgave'}</button>` : ''}
-					<div data-ed-form-for="${row.id}"></div>`,
+					<div data-ed-form-for="${row.id}"></div>`;
+						},
 					)
 					.join('')}
 			</div>
@@ -285,7 +303,10 @@ async function knyttUtgave(btn, libId, eid, done) {
 	}
 }
 function knyttHtml(e, opt) {
-	if (opt.knytt === 'har') return `<p class="mt-2 text-xs text-slate-400">${ik('check')} Du har denne utgaven</p>`;
+	if (opt.ogsåHos?.length) {
+		const navn = opt.ogsåHos.map(esc);
+		return `<p class="mt-2 text-xs text-slate-400">${ik('users')} ${navn.length > 1 ? `${navn.slice(0, -1).join(', ')} og ${navn.at(-1)}` : navn[0]} har også denne</p>`;
+	}
 	if (opt.knytt !== 'kan') return '';
 	return `<div class="mt-2 flex flex-wrap items-center gap-2"><button type="button" data-ed-knytt="${e.id}" data-lib="${opt.minId}" class="min-h-[40px] rounded-full bg-amber-400 px-4 text-sm font-semibold text-slate-900">${ik('plus')} Knytt til min film</button><span class="text-xs text-slate-400">Har du denne? Du får en egen kopi med omtale, ekstramateriale og bilder${e.films ? ', med filmene du har' : ''}.</span></div>`;
 }
