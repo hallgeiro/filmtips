@@ -368,7 +368,7 @@ img.object-cover { background-color: rgb(var(--flate-hover)); }
 @keyframes ft-toning { from { background-color: rgb(0 0 0 / 0); } }
 
 /* Varsler (punkt 421): antall nye på bjellen, og nye varsler med en strek til venstre */
-.varsel-antall { position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9999px; background: #e11d48; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+.varsel-antall { position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9999px; background: #e11d48; color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
 .varsel-antall.hidden { display: none; }
 .varsel-ny { box-shadow: inset 3px 0 0 #fbbf24; padding-left: 10px; }
 /* Utlån (punkt 420): merke på plakaten og linjen under tittelen */
@@ -400,7 +400,7 @@ html.lys .utlant-over { color: #b91c1c; }
 html:not(.lys) select { color-scheme: dark; }
 
 /* «Ting å prøve» i Admin (punkt 509) */
-.prove-antall { display: inline-block; min-width: 18px; height: 18px; margin-left: 2px; padding: 0 5px; border-radius: 9999px; background: #e11d48; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+.prove-antall { display: inline-block; min-width: 18px; height: 18px; margin-left: 2px; padding: 0 5px; border-radius: 9999px; background: #e11d48; color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
 .prove-antall.hidden { display: none; }
 .prove-boks { margin-top: 0.5rem; padding: 0.75rem; border-radius: 0.75rem; border: 1px solid rgb(51 65 85); }
 .prove-rad { padding-bottom: 0.75rem; border-bottom: 1px solid rgb(51 65 85 / 0.6); }

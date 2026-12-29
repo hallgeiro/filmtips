@@ -10,7 +10,7 @@ const imdbForsok = new Map(); // «movie:603» → antall ganger serveren svarte
 let imdbTimer = null;
 
 // Karaktermerkene (punkt 328): «Filmtip 8,5» (egen karakter, logofargen) først og «IMDb 8,7» (gult) etter. Etiketten har
-// fast bredde og høyde (3 × 1,15 rem; punkt 560: Filmtip og IMDb er like store overalt, også i Safari, der Filmtip-merket i
+// fast bredde og høyde (3 × 1,15 rem; punkt 562: Filmtip og IMDb er like store overalt, også i Safari, der Filmtip-merket i
 // filmvinduet ble lavere fordi det står i en knapp) og tallet står høyrestilt med like brede sifre, så merkene står i rette kolonner i lister, kort og filmvinduet.
 // Filmtip-merket er svart med hvit tekst overalt, i lyst og mørkt tema, som formatmerkene (skisse A «én stil for alt»,
 // docs/profil.md; punkt 557). Før var det oransje i listene og bare svart i filmvinduet.

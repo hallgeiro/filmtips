@@ -13,7 +13,8 @@ export type TingAProve = {
 }
 
 export const TING_A_PROVE: TingAProve[] = [
-	{ id: 'p560', punkt: '560', dato: '2026-12-29', tittel: 'Like store Filmtip- og IMDb-merker', prove: 'Åpne Cape Fear på iPhone. Det svarte Filmtip-merket og det gule IMDb-merket skal være like brede og like høye, også i listene og på personsiden.' },
+	{ id: 'p562', punkt: '562', dato: '2026-12-29', tittel: 'Like store Filmtip- og IMDb-merker', prove: 'Åpne Cape Fear på iPhone. Det svarte Filmtip-merket og det gule IMDb-merket skal være like brede og like høye, også i listene og på personsiden.' },
+	{ id: 'p561', punkt: '512–552, 559–561', dato: '2026-12-29', tittel: 'Festivallistene 1979–2026, alle listene i Statistikk og 12 px tekst', prove: 'Åpne Lister → Referanselister → Den Norske Filmfestivalen på iPhone, velg et år (f.eks. 1991) og se at forsiden, «Merknader for 1991» og listene vises. Åpne Statistikk → Lister: alle lister med minst 10 filmer skal kunne velges (117 nå, før høyst 100). Merkene «Sett» og «Vil se» i Stream og etikettene i filmvinduet er litt større (12 px).' },
 	{ id: 'p559', punkt: '559', dato: '2026-12-29', tittel: '«Rett match» i filmvinduet', prove: 'I Bibliotek skal ingen «Rett» ligge oppå plakatene. Åpne en film: «Rett match» står blant knappene. Trykk på en film merket «ikke funnet i TMDB»: Rett match åpnes direkte.' },
 	{ id: 'p558', punkt: '558', dato: '2026-12-29', tittel: 'Personsiden uten «som …» på iPhone', prove: 'Åpne Robert Mitchum i listevisning på iPhone. Rollen («som Lieutenant Elgart» o.l.) skal ikke stå i radene, men Regi og Manus står. På PC står rollen som før.' },
 	{ id: 'p557', punkt: '556–557', dato: '2026-12-29', tittel: 'Svart Filmtip-merke og hele plakater overalt', prove: 'Åpne Robert Mitchum i listevisning på iPhone. Plakatene skal være hele, og Filmtip-merket svart med hvit tekst, likt som i filmvinduet til Cape Fear. IMDb er fortsatt gult.' },
