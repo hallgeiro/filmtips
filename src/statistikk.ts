@@ -473,7 +473,7 @@ export async function listProgress(db: D1Database, users: string[], listId: numb
 	const { results: lists } = await db
 		.prepare(
 			`SELECT l.id, l.title, l.username, (SELECT COUNT(*) FROM film_list_items i WHERE i.list_id = l.id) count FROM film_lists l
-			 WHERE (SELECT COUNT(*) FROM film_list_items i WHERE i.list_id = l.id) >= 10 ORDER BY count DESC, l.id LIMIT 100`,
+			 WHERE (SELECT COUNT(*) FROM film_list_items i WHERE i.list_id = l.id) >= 10 ORDER BY count DESC, l.id LIMIT 2000`,
 		)
 		.all<{ id: number; title: string; username: string; count: number }>()
 	const list = lists.find((l) => l.id === listId) ?? lists[0] ?? null
