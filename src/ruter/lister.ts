@@ -27,13 +27,17 @@ app.get('/api/lists', async (c) => {
 	)
 		.bind(tmdbId, mediaType, tmdbId, mediaType, tmdbId, mediaType)
 		.all<ListRow & { item_count: number; members: string | null; has_item: number; item_id: number | null; item_rank: number }>()
-	// De fire første plakatene per liste, til forhåndsvisning
-	const { results: posters } = await c.env.DB.prepare(
-		`SELECT i.list_id, i.poster_path FROM film_list_items i
-		 WHERE i.poster_path IS NOT NULL
-		   AND (SELECT COUNT(*) FROM film_list_items j WHERE j.list_id = i.list_id AND j.poster_path IS NOT NULL AND j.position < i.position) < 4
-		 ORDER BY i.list_id, i.position`,
-	).all<{ list_id: number; poster_path: string }>()
+	// De fire første plakatene per liste, til forhåndsvisning i Lister. Filmvinduet (med tmdb_id) bruker dem ikke, så de hoppes
+	// over der. Med ROW_NUMBER leses hver rad én gang; den gamle varianten talte rader foran hver rad og leste 1,8 millioner
+	// rader (over 200 ms) med festivallistene (punkt 571).
+	const { results: posters } = tmdbId
+		? { results: [] as { list_id: number; poster_path: string }[] }
+		: await c.env.DB.prepare(
+				`SELECT list_id, poster_path FROM (
+				   SELECT list_id, poster_path, position, ROW_NUMBER() OVER (PARTITION BY list_id ORDER BY position) AS rn
+				   FROM film_list_items WHERE poster_path IS NOT NULL)
+				 WHERE rn <= 4 ORDER BY list_id, position`,
+			).all<{ list_id: number; poster_path: string }>()
 	const byList = new Map<number, string[]>()
 	for (const p of posters) byList.set(p.list_id, [...(byList.get(p.list_id) ?? []), p.poster_path])
 	return c.json({ results: results.map((l) => ({ ...l, members: l.members ? String(l.members).split('|') : [], posters: byList.get(l.id) ?? [] })) })
