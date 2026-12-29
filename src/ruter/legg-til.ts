@@ -11,6 +11,8 @@ import { SHOP_UA } from '../felles/butikk'
 import { finnStrekkode } from '../felles/labelkatalog'
 import { boksnavn, filmerIDisken, finnNorskDisk, rensDiskTittel } from '../felles/norske-disker'
 import { fellesLabel, kjentLabel } from '../felles/labelnavn'
+import { nfkNummer } from '../felles/norskefilmklassikere'
+import { filmInfoFor } from '../felles/filminfo'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -177,6 +179,11 @@ async function productTitle(env: Bindings, code: string): Promise<Produkt> {
 		const res = await fetch(`https://www.bibliotekenes.no/sok?q=${code}`, { headers: { accept: 'text/html', 'user-agent': SHOP_UA }, cf })
 		if (res.ok) {
 			const b = lesBiblioteksentralen(await res.text(), code)
+			if (b && !b.label) {
+				// Biblioteksentralen oppgir ikke alltid serien (punkt 565): kjent strekkode og tittel fra serielisten
+				const nr = nfkNummer(code, b.title) ?? nfkNummer(code, b.original_title)
+				if (nr) Object.assign(b, { label: 'Norske Filmklassikere', catalog: b.catalog ?? nr })
+			}
 			if (b) return { title: b.title, source: 'Biblioteksentralen', format: b.format, director: b.director, label: b.label, utgave: b.label ? { label: b.label, format: b.format, catalog: b.catalog, released: b.released } : null, titles: tittelvarianter(b.original_title, b.title), status: { ...status, biblioteksentralen: 'funnet' } }
 			status.biblioteksentralen = 'ukjent'
 		} else if (res.status === 404) status.biblioteksentralen = 'ukjent'
@@ -513,6 +520,10 @@ export async function addToLibrary(
 		.bind(title, year, merged, (m.genres ?? []).map((g: any) => g.name).join(' | ') || null, runtime, director, directorSortKey(director), tmdbId, title, m.poster_path ?? null, code, mt, owner, orig, label)
 		.run()
 	await leggInnSkannutgave(c, Number(ins.meta.last_row_id), code, utgave, formats)
+	// Språk, land og TMDB-snitt (film_info) med en gang (punkt 565); før ble de bare hentet med admin-knappen
+	try {
+		c.executionCtx.waitUntil(filmInfoFor(c, mt, tmdbId).catch(() => null))
+	} catch {}
 	await applyGenreEdits(c) // rettede sjangre (punkt 246)
 	peopleSoon(c, tmdbId, mt)
 	return { id: Number(ins.meta.last_row_id), title, year, formats: merged, existed: false }
