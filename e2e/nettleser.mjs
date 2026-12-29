@@ -64,6 +64,8 @@ if (!process.env.FILMTIP_ADRESSE) {
 	d1('--command', "INSERT INTO library_editions (library_id, format, label, edition) VALUES (6, 'Blu-ray', 'HBO', 'Sesong 1')")
 	// Serie uten registrerte sesonger (punkt 501): «Har alle»
 	d1('--command', "INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Tomserien', 2015, 'Blu-ray', 'Hallgeir', 990011, 'tv')")
+	// Lang tittel i listevisningen på mobil (punkt 553): raden skal ikke bli altfor høy (id 9)
+	d1('--command', "INSERT INTO library (title, year, formats, owner, director, runtime) VALUES ('Female Prisoner Scorpion: #701''s Grudge Song', 1973, 'Blu-ray', 'Hallgeir', 'Yasuharu Hasebe', 89)")
 	// Referanselister med nivå under kategorien (punkt 512): Den Norske Filmfestivalen → 1996, og en vanlig referanseliste
 	d1('--command', "INSERT INTO film_lists (username, title, ranked, locked, category) VALUES ('Hallgeir', 'Den Norske Filmfestivalen 1996: Hovedprogram', 0, 1, 'Den Norske Filmfestivalen / 1996'), ('Hallgeir', 'Den Norske Filmfestivalen 1996: Barnefilmfest', 0, 1, 'Den Norske Filmfestivalen / 1996'), ('Hallgeir', 'IMDb 250', 1, 1, 'Nettsteder')")
 	start('npx', ['wrangler', 'dev', `--port=${PORT}`, `--persist-to=${DATA}`, '--var', 'APP_PASSWORD:test-signeringsnokkel', '--var', `ADMIN_PASSWORD:${ADMIN}`, '--var', 'TMDB_API_KEY:test'])
@@ -222,6 +224,23 @@ await steg('Tittel A–Å og Å–A har bokstaver som kan foldes sammen (2026-12
 	await til(`!document.querySelector('#lib-list [data-g="T"]').hidden`, 'T er åpen igjen')
 	await bilde('bibliotek-bokstaver')
 	await velgSort('title')
+	ingenProblemer()
+})
+
+await steg('listevisning på mobil: lang tittel gir ikke altfor høy rad, og «Rett» står på plakaten (punkt 553)', async () => {
+	await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true })
+	await trykk('[data-tab="library"]')
+	await til(`${libTekst}.includes('Female Prisoner')`, 'den lange tittelen')
+	const tilListe = `localStorage.getItem('filmtips_lib_view') === 'list'`
+	if (!(await ev(tilListe))) await trykk('#lib-view')
+	await til(`${tilListe} && !!document.querySelector('#lib-list [data-lid="9"]')`, 'listevisningen')
+	const m = await ev(`(() => { const knapp = document.querySelector('#lib-list [data-lid="9"]'), rad = knapp.parentElement, fix = rad.querySelector('.fix-btn'), plakat = knapp.firstElementChild.getBoundingClientRect(), f = fix.getBoundingClientRect(); return { hoyde: rad.getBoundingClientRect().height, paPlakat: f.left >= plakat.left && f.right <= plakat.right + 1 } })()`)
+	assert.ok(m.hoyde <= 190, `raden er for høy: ${JSON.stringify(m)}`)
+	assert.ok(m.paPlakat, `«Rett» står ikke på plakaten: ${JSON.stringify(m)}`)
+	await bilde('bibliotek-liste-mobil')
+	await trykk('#lib-view')
+	await til(`localStorage.getItem('filmtips_lib_view') !== 'list'`, 'tilbake til bildegalleriet')
+	await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false })
 	ingenProblemer()
 })
 
