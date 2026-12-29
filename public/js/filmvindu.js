@@ -21,19 +21,32 @@ $('#modal-close').addEventListener('click', closeModal);
 $('#modal').addEventListener('click', (e) => e.target.id === 'modal' && closeModal());
 document.addEventListener('keydown', (e) => e.key === 'Escape' && closeModal());
 
-function providerRow(label, list) {
-	if (!list?.length) return '';
-	return `
-		<div class="mb-2">
-			<div class="text-xs uppercase tracking-wide text-slate-400 mb-1">${label}</div>
+// «Hvor kan du se den i Norge?» (punkt 576, eieren 2026-12-29: «Skriv Leie/Kjøp og list opp de tjenester som tilbyr
+// leie og/eller kjøp»): leie og kjøp er én rad der hver tjeneste står én gang. Strøm, Gratis og Med reklame har egne rader.
+// Etiketten står til venstre for logoene, så hver rad bare er én logo høy.
+function providerRows(p) {
+	const unique = (list) => [...new Map(list.map((s) => [s.id, s])).values()];
+	return [
+		['Strøm', p.flatrate ?? []],
+		['Gratis', p.free ?? []],
+		['Med reklame', p.ads ?? []],
+		['Leie/Kjøp', unique([...(p.rent ?? []), ...(p.buy ?? [])])],
+	]
+		.filter(([, list]) => list.length)
+		.map(
+			([label, list]) => `
+		<div class="tjeneste-rad">
+			<div class="tjeneste-etikett">${label}</div>
 			<div class="flex flex-wrap gap-2">
 				${list
 					.map(
-						(p) => `<img src="${IMG}w92${esc(p.logo_path)}" alt="${esc(p.name)}" title="${esc(p.name)}" loading="lazy" class="w-10 h-10 rounded-lg" />`,
+						(s) => `<img src="${IMG}w92${esc(s.logo_path)}" alt="${esc(s.name)}" title="${esc(s.name)}" loading="lazy" class="w-10 h-10 rounded-lg" />`,
 					)
 					.join('')}
 			</div>
-		</div>`;
+		</div>`,
+		)
+		.join('');
 }
 
 // «Mine lister» i filmvinduet: nedtrekksmeny med alle egne lister. Kryss av for å legge filmen til, fjern krysset for å ta den bort.
@@ -962,12 +975,7 @@ async function openMovie(movie) {
 
 	if (prov.status === 'fulfilled') {
 		const p = prov.value;
-		const html =
-			providerRow('Strøm', p.flatrate) +
-			providerRow('Gratis', p.free) +
-			providerRow('Med reklame', p.ads) +
-			providerRow('Leie', p.rent) +
-			providerRow('Kjøp', p.buy);
+		const html = providerRows(p);
 		$('#providers').innerHTML = html
 			? html + (p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener" class="text-xs underline text-slate-400">Se på JustWatch</a>` : '')
 			: 'Ikke tilgjengelig hos norske tjenester akkurat nå.';
