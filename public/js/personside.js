@@ -161,7 +161,7 @@ function dirStreamHtml() {
 		m.providers
 			.map((id) => (streamUi.providers ?? []).find((p) => p.id === id))
 			.filter(Boolean)
-			.map((p) => (p.logo_path ? `<img src="${IMG}w92${esc(p.logo_path)}" alt="${esc(p.name)}" title="${esc(p.name)}" loading="lazy" class="h-5 w-5 rounded" />` : `<span class="rounded bg-slate-700 px-1 text-[10px]">${esc(p.name)}</span>`))
+			.map((p) => (p.logo_path ? `<img src="${IMG}w92${esc(p.logo_path)}" alt="${esc(p.name)}" title="${esc(p.name)}" loading="lazy" class="h-5 w-5 rounded" />` : `<span class="rounded bg-slate-700 px-1 text-xs">${esc(p.name)}</span>`))
 			.join('');
 	const chip = (m) =>
 		`<button data-movie='${esc(JSON.stringify({ id: m.id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}' class="dir-film flex items-center gap-1.5 rounded-full bg-slate-800 py-1 pl-1 pr-3 text-xs text-slate-200 hover:ring-2 hover:ring-amber-400">${logos(m)}<span>${esc(m.title)}${m.year ? ` (${esc(m.year)})` : ''}${m.media_type === 'tv' ? ' · TV' : ''}</span></button>`;
