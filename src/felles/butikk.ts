@@ -20,6 +20,7 @@ export const STORES: Record<string, string> = {
 	'eurekavideo.co.uk': 'Eureka',
 	'criterion.com': 'Criterion',
 	'88films.co.uk': '88 Films',
+	'88-films.myshopify.com': '88 Films',
 	'vinegarsyndrome.com': 'Vinegar Syndrome',
 	'severinfilms.com': 'Severin Films',
 	'powerhouse-films.co.uk': 'Indicator',
@@ -429,11 +430,15 @@ const unproxy = (src: string) => {
 	return src
 }
 
+// 88films.co.uk viser butikken fra myshopify.com i en ramme og gir 404 på /products/….json (punkt 575)
+const SHOP_VERT: Record<string, string> = { '88films.co.uk': '88-films.myshopify.com' }
+export const shopOrigin = (u: URL) => (SHOP_VERT[bare(u.hostname)] ? `https://${SHOP_VERT[bare(u.hostname)]}` : u.origin)
+
 // Hent og les en produktside
 export async function fetchProduct(u: URL): Promise<Product> {
 	const shop = SHOPIFY_PATH.exec(u.pathname)
 	if (shop) {
-		const res = await get(`${u.origin}/products/${shop[1]}.json`, 'application/json')
+		const res = await get(`${shopOrigin(u)}/products/${shop[1]}.json`, 'application/json')
 		const p = ((await res.json()) as any)?.product
 		if (!p) throw new Error('fant ikke produktet')
 		const title = String(p.title ?? '')

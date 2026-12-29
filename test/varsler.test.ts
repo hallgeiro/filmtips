@@ -2,7 +2,8 @@
 import { env } from 'cloudflare:test'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Bindings } from '../src/felles/typer'
-import { filmtittel, formatAv, lesBlurayRss, lesShopify, sjekkPersoner, sjekkUtgaver, treff, type Onske } from '../src/felles/varsler'
+import { shopOrigin } from '../src/felles/butikk'
+import { filmtittel, formatAv, KILDER, lesBlurayRss, lesShopify, sjekkPersoner, sjekkUtgaver, treff, type Onske } from '../src/felles/varsler'
 import { api, DB, lagSkjema, loggInn } from './hjelp'
 
 const E = env as unknown as Bindings
@@ -39,6 +40,11 @@ describe('varenavn', () => {
 		expect(v[2]).toMatchObject({ title: 'Paris, Texas', year: 1984, label: 'Criterion', date: '2027-01-13' })
 		const s = lesShopify({ products: [{ handle: 'night-tide', title: 'Night Tide (Limited Edition)', product_type: 'Blu-ray', created_at: '2026-12-20T10:00:00Z' }] }, 'https://www.radiancefilms.co.uk', 'Radiance Films')
 		expect(s).toEqual([{ key: 'night-tide', title: 'Night Tide', year: null, format: 'Blu-ray', label: 'Radiance Films', date: '2026-12-20', url: 'https://www.radiancefilms.co.uk/products/night-tide' }])
+	})
+	it('88 Films leses fra myshopify.com, ikke rammen på 88films.co.uk (punkt 575)', () => {
+		expect(KILDER.find((k) => k.id === '88films')!.url).toMatch(/^https:\/\/88-films\.myshopify\.com\/collections\/all\/products\.json/)
+		expect(shopOrigin(new URL('https://www.88films.co.uk/products/x'))).toBe('https://88-films.myshopify.com')
+		expect(shopOrigin(new URL('https://www.radiancefilms.co.uk/products/x'))).toBe('https://www.radiancefilms.co.uk')
 	})
 	it('treffer på tittel og år, ikke korte titler uten år', () => {
 		const o = (title: string, year: number | null, kilde: 'watch' | 'buy' = 'watch'): Onske => ({ kilde, username: 'Roy', tmdb_id: year ?? 1, media_type: 'movie', title, en: null, year, poster_path: null, want_format: kilde === 'buy' ? '4K UHD' : null })
