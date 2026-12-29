@@ -11,6 +11,8 @@ Sist oppdatert 2026-12-29. Formålet er at neste økt (som ikke husker denne) ka
 - **Id fra Letterboxd, uten plakat:** TMDB var sperret fra skyøkta, så id-ene for mange filmer er hentet via Letterboxd. **895 plasser** med TMDB-id mangler plakat (mest 1979–1994, 2006–2011 og 2021). Når TMDB svarer igjen: hent plakatene og kontroller at id-ene stemmer (finn dem med `SELECT … WHERE f.category LIKE 'Den Norske Filmfestivalen / %' AND i.tmdb_id>0 AND i.poster_path IS NULL`).
 - **Ikke testet:** listene er ikke sett i appen på telefon; bare `lister.js` og forsidebildene er sjekket live.
 
+**Feil rettet om morgenen (punkt 552):** de andre referanselistene forsvant fra Lister fordi oversikten bare hentet 200 lister. Grensen er nå 5000. Lærdom: sjekk grenser i API-ene før man legger inn hundrevis av rader.
+
 **Venter på Hallgeir:** se gjennom de usikre punktene og si hva som skal rettes. Resten fra 28.12 kveld under gjelder fortsatt.
 
 **Neste steg:** plakater og id-kontroll for Letterboxd-treffene når TMDB virker; rette det Hallgeir avklarer i den usikre lista.

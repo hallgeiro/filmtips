@@ -149,3 +149,14 @@ describe('Filmer uten TMDB (punkt 502)', () => {
 		expect('egen_genres' in egne[0]).toBe(false)
 	})
 })
+
+// Punkt 552: listeoversikten viste bare de 200 sist endrede listene, så de 321 festivallistene skjulte resten
+describe('Listeoversikten', { timeout: 60000 }, () => {
+	it('viser alle listene, også når det er flere enn 200', async () => {
+		const første = await api('/api/lists', { body: { username: 'Daniel', title: 'Eldste liste' }, cookie: daniel })
+		expect(første.status).toBe(201)
+		for (let i = 0; i < 205; i++) await api('/api/lists', { body: { username: 'Daniel', title: `Liste ${i}` }, cookie: daniel })
+		const alle = await api('/api/lists', { cookie: daniel })
+		expect((alle.data.results as any[]).some((l) => l.id === første.data.id)).toBe(true)
+	})
+})
