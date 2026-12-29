@@ -133,6 +133,13 @@ const dirNames = (d) => {
 const ROW_CLS = 'relative flex items-stretch bg-slate-800 border-b border-slate-700 last:border-b-0';
 const ROW_CLS_FLAT = 'relative flex items-stretch bg-slate-800';
 
+// Forslag A «Rolig» (punkt 564, eieren valgte A 2026-12-29): på mobil viser bibliotekradene «år · regissør» på én linje
+// under tittelen i stedet for regissør, sjanger, label/språk/land og dato (CSS .rad-fast i public/ikoner.css)
+const radAarRegi = (o) => {
+	const navn = String(o.directors ?? '').split('|').map((n) => n.trim()).filter(Boolean);
+	const tekst = [o.year ? `${o.year}${o.tv ? ' · TV' : ''}` : '', navn.join(', ')].filter(Boolean).join(' · ');
+	return tekst ? `<div class="rad-aar-regi">${esc(tekst)}</div>` : '';
+};
 // o: { attr, cls, poster, title, directors («A|B»), dirLinks, year, tv, rating, ratingTitle, formats, runtime, right, lead, trail, notes, dim }
 function filmRow(o) {
 	const left = [fmtChips(o.formats), o.runtime ? `<span>${esc(lengthText(o.runtime))}</span>` : ''].filter(Boolean).join('');
@@ -146,16 +153,16 @@ function filmRow(o) {
 				<div class="rad-topp flex items-start justify-between gap-2">
 					<div class="min-w-0">
 						<div class="rad-tittel break-words text-base font-bold leading-tight" title="${esc(o.title)}">${esc(o.title)}</div>
+						${o.fast ? radAarRegi(o) : ''}
 						${dirNames(o.directors)}
-						${genreLine(o.genres)}
-						${info}
+						<div class="rad-ekstra">${genreLine(o.genres)}${info}</div>
 					</div>
 					<div class="kar-kolonne text-sm text-slate-300"><div class="kar-aar">${esc(o.year ?? '')}${o.tv ? ' · TV' : ''}</div>${ratingBadge(o.rating, o.ratingTitle)}<span class="imdb-slot"></span></div>
 				</div>
 				${o.notes ?? ''}
 				<div class="flex items-end justify-between gap-2 text-xs text-slate-400">
 					<div class="rad-bunn flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">${left}</div>
-					<div class="shrink-0 text-right">${o.right ?? ''}</div>
+					<div class="rad-hoyre shrink-0 text-right">${o.right ?? ''}</div>
 				</div>
 			</div>
 		</button>
