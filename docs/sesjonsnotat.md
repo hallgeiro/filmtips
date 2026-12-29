@@ -19,6 +19,8 @@ Sist oppdatert 2026-12-29. Formålet er at neste økt (som ikke husker denne) ka
 
 **Gjennomgang og rydding (punkt 559b–561 og 563, tråden «Gå gjennom og rydd i begge appene»):** grensene i Statistikk → Lister (100 → 2000) og box set (200 → 5000) hevet (PR #548), ingen tekst under 12 px (PR #549), festivallistene i «Nytt i Filmtip» og «Ting å prøve» (PR #550), sesjonsnotatet kortet ned og doble punktnumre i arbeidsloggen merket b/c (dette steget). Gjenstår: eierinitialene svarte overalt (steg 5, spør først). Samler er ikke endret.
 
+**Feil liste etter Rediger (punkt 556):** redigeringsskjemaet ble stående når man gikk til en annen liste; nå lukkes det.
+
 **Rekkefølge under årene (punkt 555):** Hovedprogram først, så flest filmer, låst uansett sortering.
 
 **Merknader under årene (punkt 554):** de usikre punktene vises nå som nedtrekket «Merknader for ÅR» under hvert festivalår (fra `public/js/festival-merknader.js`, laget fra `docs/festivalkataloger-usikre.md`). Jernanger og Vegas er koblet til TMDB (punkt 553).

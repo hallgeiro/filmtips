@@ -429,6 +429,7 @@ function rullTilRef(kat) {
 $('#list-back').addEventListener('click', () => {
 	const kat = listId && currentList?.locked && listsUi.section === 'ref' && !listsUi.q ? currentList.category : null;
 	listId = null;
+	lukkListeskjema();
 	combinedKey = null;
 	$('#list-results').innerHTML = '';
 	$('#list-q').value = '';
@@ -485,7 +486,14 @@ function omListenHtml(list) {
 	</details>`;
 }
 
+// Redigeringsskjemaet hører til listen det ble åpnet for. Det lukkes når en annen liste åpnes eller man går tilbake,
+// ellers sto skjemaet for forrige liste (f.eks. Hovedprogram) over neste liste og kunne lagres på feil liste (punkt 556).
+function lukkListeskjema() {
+	$('#list-edit').classList.add('hidden');
+	$('#list-edit').innerHTML = '';
+}
 async function openList(id) {
+	if (id !== listId || id !== listShown?.id) lukkListeskjema();
 	if (newListInvites.some((l) => l.id === id)) markListKnown([id]);
 	listId = id;
 	combinedKey = null;
