@@ -60,7 +60,7 @@ function listFormHtml(v = {}) {
 			<datalist id="list-categories">${LIST_CATEGORIES.map((k) => `<option value="${esc(k)}"></option>`).join('')}</datalist></label>
 		<label class="block space-y-1"><span class="block text-xs text-slate-400">Om listen (valgfri): hvem som laget den, når og hvordan filmene er valgt</span><textarea name="about" maxlength="5000" rows="5" placeholder="Forklaring på listen" class="${INPUT_CLS}">${esc(v.about ?? '')}</textarea></label>
 		<label class="block space-y-1"><span class="block text-xs text-slate-400">Kilde til forklaringen (lenke, valgfri)</span><input name="about_url" maxlength="500" type="url" value="${esc(v.about_url ?? '')}" placeholder="https://en.wikipedia.org/wiki/…" autocomplete="off" class="${INPUT_CLS}" /></label>
-		<div class="flex items-center gap-2"><button type="button" data-list-wiki class="rounded-lg bg-slate-900 border border-slate-700 px-3 py-1.5 text-xs">${ik('book-open')} Hent fra Wikipedia</button><span data-list-wiki-status class="text-xs text-slate-400">Lim inn en Wikipedia-lenke som kilde først</span></div>`
+		<div class="flex items-center gap-2"><button type="button" data-list-wiki class="rounded-lg bg-slate-900 border border-slate-700 px-3 py-1.5 text-sm">${ik('book-open')} Hent fra Wikipedia</button><span data-list-wiki-status class="text-xs text-slate-400">Lim inn en Wikipedia-lenke som kilde først</span></div>`
 				: ''
 		}
 		<p data-list-err class="text-red-400 text-sm hidden"></p>
@@ -590,7 +590,7 @@ function renderListItems() {
 				)
 				.join('') +
 			(more > 0
-				? `<div class="col-span-full p-3 text-center"><button data-list-more class="rounded-full bg-slate-800 hover:bg-slate-700 px-4 py-2 text-sm">Vis flere (${Math.min(more, LIST_PAGE)} av ${more} til)</button></div>`
+				? `<div class="col-span-full p-3 text-center"><button data-list-more class="rounded-lg bg-slate-800 hover:bg-slate-700 px-4 py-2 text-sm">Vis flere (${Math.min(more, LIST_PAGE)} av ${more} til)</button></div>`
 				: '')
 		: items.length
 			? '<p class="p-3 text-sm text-slate-400">Ingen filmer i listen passer filtrene.</p>'
@@ -896,10 +896,10 @@ function listResultRow(m, source) {
 	// Filmer i biblioteket uten TMDB-treff legges til som film uten TMDB (punkt 502), med år, regissør og sjanger derfra
 	const data = esc(JSON.stringify(m.tmdb_id ? { tmdb_id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year || null, poster_path: m.poster_path } : { egen: true, title: m.title, year: m.year || null, director: m.director || null, genres: m.genres || null }));
 	const action = !m.tmdb_id
-		? `<button data-list-add='${data}' class="shrink-0 rounded-full bg-slate-700 text-slate-100 text-sm font-semibold px-3 py-1" title="Filmen finnes ikke på TMDB">＋ Uten TMDB</button>`
+		? `<button data-list-add='${data}' class="shrink-0 rounded-lg bg-slate-700 text-slate-100 text-sm font-semibold px-3 py-1" title="Filmen finnes ikke på TMDB">＋ Uten TMDB</button>`
 		: already
 			? '<span class="shrink-0 text-xs text-emerald-300">✓ I listen</span>'
-			: `<button data-list-add='${data}' class="shrink-0 rounded-full bg-amber-400 text-slate-900 text-sm font-semibold px-3 py-1">＋ Legg til</button>`;
+			: `<button data-list-add='${data}' class="shrink-0 rounded-lg bg-amber-400 text-slate-900 text-sm font-semibold px-3 py-1">＋ Legg til</button>`;
 	const extra = source === 'lib' ? `<div class="text-xs text-emerald-300">${ik('disc-3')} ${esc(String(m.formats || '').split('|').map(fmtLabel).join(' · '))}</div>` : libBadge(m.library_formats);
 	return `<div class="flex items-center gap-3 bg-slate-800 rounded-xl p-2">
 		<div class="w-10 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>

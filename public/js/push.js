@@ -76,7 +76,7 @@ async function renderPushPanel(el) {
 	if (!sub || !d.subscribed || Notification.permission !== 'granted') {
 		return boks(`${tittel}
 			<p class="mt-1 text-slate-400">Få beskjed når noen anbefaler en film, kommenterer anbefalingen din eller inviterer til filmkveld, også når appen er lukket.</p>
-			<button type="button" data-push-on class="mt-2 rounded-full bg-amber-400 px-4 py-2 font-semibold text-slate-900">Slå på varsler her</button>`);
+			<button type="button" data-push-on class="mt-2 rounded-lg bg-amber-400 px-4 py-2 font-semibold text-slate-900">Slå på varsler her</button>`);
 	}
 	const valgt = new Set(d.kinds || []);
 	boks(`${tittel}
@@ -85,8 +85,8 @@ async function renderPushPanel(el) {
 			.map(([k, navn]) => `<label class="flex min-h-[44px] items-center gap-2"><input type="checkbox" data-push-kind="${k}" ${valgt.has(k) ? 'checked' : ''} class="h-5 w-5" /> ${esc(navn)}</label>`)
 			.join('')}</div>
 		<div class="mt-2 flex flex-wrap gap-2">
-			<button type="button" data-push-test class="rounded-full border border-slate-700 px-3 py-1.5 text-slate-300 hover:text-white">Send et prøvevarsel</button>
-			<button type="button" data-push-off class="rounded-full border border-slate-700 px-3 py-1.5 text-slate-300 hover:text-white">Slå av her</button>
+			<button type="button" data-push-test class="rounded-lg border border-slate-700 px-3 py-1.5 text-slate-300 hover:text-white">Send et prøvevarsel</button>
+			<button type="button" data-push-off class="rounded-lg border border-slate-700 px-3 py-1.5 text-slate-300 hover:text-white">Slå av her</button>
 		</div>
 		<p data-push-status class="mt-1 text-xs text-slate-400" role="status"></p>`);
 }

@@ -72,9 +72,9 @@ function initLoanBox(movie, rows) {
 						<span class="inline-flex items-center gap-1 utlant-tekst">${ik('handshake')} Lånt ut til <b>${esc(l.borrower)}</b></span>
 						<span class="text-xs text-slate-400">${[utlanUtgave(l), utlanTid(l), l.note && esc(l.note)].filter(Boolean).join(' · ')}</span>
 						<span class="ml-auto flex gap-1">
-							<button type="button" data-utlan-tilbake="${l.id}" class="rounded-full bg-emerald-700 text-white text-xs px-3 min-h-[32px]">Kommet tilbake</button>
-							<button type="button" data-utlan-endre="${l.id}" class="rounded-full border border-slate-700 px-2 min-h-[32px] text-slate-300" aria-label="Endre utlånet">${ik('pencil')}</button>
-							<button type="button" data-utlan-slett="${l.id}" class="rounded-full border border-slate-700 px-2 min-h-[32px] text-slate-300" aria-label="Slett utlånet">${ik('x')}</button>
+							<button type="button" data-utlan-tilbake="${l.id}" class="rounded-lg bg-emerald-700 text-white text-sm px-3 min-h-[32px]">Kommet tilbake</button>
+							<button type="button" data-utlan-endre="${l.id}" class="rounded-lg border border-slate-700 px-2 min-h-[32px] text-slate-300" aria-label="Endre utlånet">${ik('pencil')}</button>
+							<button type="button" data-utlan-slett="${l.id}" class="rounded-lg border border-slate-700 px-2 min-h-[32px] text-slate-300" aria-label="Slett utlånet">${ik('x')}</button>
 						</span></div>`,
 						)
 						.join('')}</div>`
@@ -189,7 +189,7 @@ function utlanTegnListe() {
 				<div class="text-sm utlant-tekst">Lånt ut til ${esc(l.borrower)}</div>
 				<div class="text-xs text-slate-400">${[utlanUtgave(l), utlanTid(l), l.note && esc(l.note)].filter(Boolean).join(' · ')}</div>
 			</div>
-			<div class="flex flex-col gap-1 shrink-0"><button type="button" data-utlan-tilbake="${l.id}" class="rounded-full bg-emerald-700 text-white text-xs px-3 min-h-[32px]">Kommet tilbake</button></div>
+			<div class="flex flex-col gap-1 shrink-0"><button type="button" data-utlan-tilbake="${l.id}" class="rounded-lg bg-emerald-700 text-white text-sm px-3 min-h-[32px]">Kommet tilbake</button></div>
 		</div>`,
 			)
 			.join('')}</div>`;

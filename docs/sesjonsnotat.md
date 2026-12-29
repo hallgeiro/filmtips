@@ -4,7 +4,7 @@ Sist oppdatert 2026-12-29. Formålet er at neste økt (som ikke husker denne) ka
 
 ## Start her neste sesjon: Oppsummering 2026-12-29 natt (festivalkatalogene)
 
-**Like knapper i filmvinduet (punkt 580, tråden «Gjør knappene i filmvinduet like»):** knappene var 40, 44 og 48 px, noen runde og noen med hjørner. Hallgeir fikk før og to forslag (`filmtips/knapper-filmvindu/`). Med A er alle knappene i filmvinduet 44 px med 12 px hjørner som feltene, og regelen står i `docs/profil.md` («Knapperegelen»). Ikke sett i Safari på iPhone. Neste: utgaver, utlån, kjøpeønsker og segmentvelgerne i Lister/Statistikk, og albumvinduet i Samler.
+**Like knapper i filmvinduet (punkt 580, tråden «Gjør knappene i filmvinduet like»):** knappene var 40, 44 og 48 px, noen runde og noen med hjørner. Hallgeir fikk før og to forslag (`filmtips/knapper-filmvindu/`). Med A er alle knappene i filmvinduet 44 px med 12 px hjørner som feltene, og regelen står i `docs/profil.md` («Knapperegelen»). Ikke sett i Safari på iPhone. Live med PR #572. Punkt 581: resten av Filmtip har fått 12 px hjørner med samme høyde som før (Hallgeir: «firkantet men likevel like høye som nå»), og segmentvelgerne i Lister og Statistikk ser ut som fanene i filmvinduet. Samler venter.
 
 **Andres lister som nedtrekk (punkt 578, tråden «Gjør listene i filmvinduet til nedtrekk»):** «På andres lister og referanselister» i filmvinduet er et lukket nedtrekk med antallet, som «Velg lister». Festivalnavn og år står ikke lenger to ganger på raden. Hallgeir valgte det etter før/etter-bilde (`filmtips/andres-lister/`). Ikke sett i Safari på iPhone. Samler: albumvinduet kan få samme nedtrekk hvis det viser mange lister.
 

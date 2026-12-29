@@ -69,7 +69,7 @@ function renderImdbStart() {
 			.map((f, i) => `${i + 1}. ${esc(f.name)}${f.year ? ` (${f.year})` : ''}${f.rating ? ` · ${f.rating}/10` : ''}`)
 			.join('<br>')}${d.films.length > 2000 ? '<br>…' : ''}</div>
 		<p id="lb-msg" class="mt-3 text-sm text-amber-300"></p>
-		<button id="lb-find" class="mt-3 rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900">Finn filmene</button>`,
+		<button id="lb-find" class="mt-3 rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900">Finn filmene</button>`,
 		'Fra IMDb',
 	);
 }

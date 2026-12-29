@@ -90,12 +90,15 @@ og 48 px høye, noen helt runde og noen med 12 px hjørner. Valgt forslag A (bil
 
 - **Alt man trykker på for å gjøre noe** (handlinger, «Sett»/«Vil se», hovedknapper som «Anbefal», «Lagre», «Opprett»):
   **44 px høyt og 12 px hjørner**, det samme som feltene. Ingen knapper som piller, og ingen hovedknapp høyere enn de andre.
-- **Segmentvelger i samme område** (Anbefalinger/Kommentarer): skinnen 44 px med 12 px hjørner, og den valgte delen fyller hele høyden (44 px, 12 px), så alle gule flater er like høye.
+- **Segmentvelgere** (Anbefalinger/Kommentarer, Mine lister/Referanselister, delene i Statistikk): skinnen 44 px med 12 px hjørner, og den valgte delen fyller hele høyden (44 px, 12 px), så alle gule flater er like høye.
 - **Valg, brikker og tagger** (formatvalg, «Hvordan så du den?», karakterbrikker, filterbrikker) er fortsatt piller.
 - **Tekstknapper** («Avbryt», «Fjern» under stjernene) har ingen ramme, men trykkflaten er minst 44 px høy på mobil.
-- Filmtip: `.film-knapp` og `.ak-hoved` i `public/ikoner.css`; bruk dem i stedet for egne Tailwind-klasser.
-- Gjelder filmvinduet i Filmtip fra punkt 580. Resten av Filmtip (utgaver, utlån, kjøpeønsker, segmentvelgerne i Lister og
-  Statistikk) og albumvinduet i Samler følger når Hallgeir sier ja.
+- **Verktøy** i verktøylinjer (Filter, Fold sammen, visningsvalg, ⋯, terning) og runde flytende knapper (til toppen, lukk)
+  er fortsatt som før.
+- Filmtip: `.film-knapp` og `.ak-hoved` i `public/ikoner.css`, ellers Tailwind `rounded-lg min-h-[44px]`.
+- Gjelder filmvinduet fra punkt 580. I resten av Filmtip (utgaver, utlån, kjøpeønsker, Lister, Statistikk, filmkveld,
+  Letterboxd, varsler, Admin og skjemaene) har knappene fått 12 px hjørner i punkt 581, men **beholdt høyden**
+  (Hallgeir 2026-12-29: «Kan de være firkantet men likevel være like høye som nå»). Samler følger senere.
 
 ## Designrunde 3 (23.12.2026, designforslag 1)
 
