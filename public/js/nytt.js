@@ -7,6 +7,7 @@
 //   omrade – vises bare for dem som har den delen av appen ('library', 'lists', 'stream', 'nights', 'stats', 'chat')
 // Nye brukere (ingen Filmtip-nøkler i nettleseren fra før) får ingen melding første gang, bare «Ny her?»-tipset.
 const NYTT = [
+	{ punkt: 574, dato: '2026-12-29', tittel: 'Anbefalinger og kommentarer som faner', tekst: 'Nederst i filmvinduet velger du Anbefalinger eller Kommentarer. Anbefal-knappen viser karakteren din, og er grå til du har gitt karakter.' },
 	{ punkt: 573, dato: '2026-12-29', tittel: 'Ryddigere Karakter-del i filmvinduet', tekst: '«Sett» og «Vil se» er to like knapper, visningene har like høye felt, og de andres karakterer står kompakt som små brikker under snittet.' },
 	{ punkt: 561, dato: '2026-12-29', omrade: 'lists', tittel: 'Den Norske Filmfestivalen 1979–2026', tekst: 'Under Lister → Referanselister → Den Norske Filmfestivalen ligger nå 36 år fra festivalen i Haugesund, hvert år med forsiden av katalogen og listene fra programmet. Usikre punkter står under «Merknader» for hvert år.' },
 	{ punkt: 513, dato: '2026-12-28', omrade: 'lists', tittel: 'Den Norske Filmfestivalen 1996', tekst: 'Under Lister → Referanselister ligger 13 lister fra festivalen i Haugesund i 1996, med forsiden av katalogen: hovedprogrammet, Barnefilmfest, Amanda-nominasjonene og mer.' },

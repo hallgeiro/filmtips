@@ -494,3 +494,34 @@ select.kar-felt { padding-right: 34px; text-overflow: ellipsis; white-space: now
 @media (min-width: 640px) { .kar-visning { grid-template-columns: minmax(0, 1fr) 12rem 44px; } }
 /* På berøringsskjerm åpner hele datofeltet velgeren, så kalenderikonet (Chrome/Android) trengs ikke og tar plass fra datoen */
 @media (hover: none) { .kar-dato .kar-felt::-webkit-calendar-picker-indicator { display: none; } }
+
+/* ---------- Anbefalinger og kommentarer i filmvinduet som faner (punkt 574, eieren 2026-12-29 valgte forslag D) ---------- */
+.ak-faner .st-sub { flex: 1 1 0; }
+.ak-faner .ik { width: 16px; height: 16px; vertical-align: 0; }
+.ak-antall { font-size: 12px; font-weight: 600; opacity: .8; }
+.ak-hint { font-size: 12px; color: rgb(var(--tekst-svak)); }
+.ak-innlegg { padding: 10px 0; border-top: 1px solid rgb(var(--kant)); }
+.ak-innlegg:first-child { border-top: 0; padding-top: 2px; }
+.ak-topp { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 12px; color: rgb(var(--tekst-dempet)); }
+.ak-topp b { font-size: 14px; font-weight: 600; color: rgb(var(--tekst-sterk)); }
+.ak-kar { font-size: 14px; font-weight: 700; color: rgb(var(--aksent-tekst-lys)); display: inline-flex; align-items: center; gap: 3px; }
+.ak-kar .ik { width: 14px; height: 14px; }
+.ak-dato { margin-left: auto; }
+.ak-slett { color: rgb(var(--tekst-dempet)); min-width: 36px; }
+.ak-slett .ik { width: 18px; height: 18px; }
+.ak-tekst { font-size: 16px; color: rgb(var(--tekst)); line-height: 1.4; overflow-wrap: anywhere; }
+.ak-felt { display: block; width: 100%; min-width: 0; min-height: 44px; border-radius: 12px; border: 1px solid rgb(var(--kant)); background: rgb(var(--flate-bunn));
+	color: rgb(var(--tekst-sterk)); font-size: 16px; padding: 10px 12px; line-height: 1.35; resize: none; font-family: inherit; }
+.ak-felt::placeholder { color: rgb(var(--tekst-dempet)); }
+.ak-felt:focus { outline: none; box-shadow: 0 0 0 2px rgb(var(--aksent-ring)); }
+.ak-skriv { display: flex; gap: .5rem; align-items: flex-end; }
+.ak-skriv .ak-felt { flex: 1; }
+.ak-send { height: 44px; padding: 0 16px; border-radius: 12px; flex: none; font-size: 14px; font-weight: 600; background: rgb(var(--aksent-knapp)); color: rgb(15 23 42); }
+html.lys .ak-send, html.lys .ak-hoved:not(:disabled) { color: #fff; }
+.ak-send:disabled { opacity: .6; }
+.ak-kort { border: 1px solid rgb(var(--kant)); border-radius: 12px; padding: 12px; }
+.ak-hoved { width: 100%; min-height: 48px; border-radius: 12px; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;
+	background: rgb(var(--aksent-knapp)); color: rgb(15 23 42); }
+.ak-hoved .ik { width: 18px; height: 18px; vertical-align: 0; }
+.ak-hoved:disabled { background: rgb(var(--flate-felt)); color: rgb(var(--tekst-dempet)); cursor: default; }
+[data-ak-panel][hidden] { display: none; }

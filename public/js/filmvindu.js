@@ -826,25 +826,50 @@ async function openMovie(movie) {
 
 		<div id="trailer" class="mt-4" data-for="${mt}:${movie.id}"></div>
 
-		<h3 class="font-semibold mt-5 mb-1">Kommentarer</h3>
-		<p class="text-xs text-slate-500 mb-2">Skriv hva du synes uten å anbefale filmen. Alle ser kommentaren, og bare du kan slette den.</p>
-		<div id="film-comments" data-for="${mt}:${movie.id}" class="space-y-2 text-sm text-slate-400">Henter…</div>
-
+		<!-- Anbefalinger og kommentarer som to faner (punkt 574, eieren 2026-12-29 valgte forslag D): én liste og ett skrivefelt
+		     om gangen, og feltet passer til fanen. TV-serier har bare kommentarer (anbefalinger gjelder filmer). -->
 		${
 			isTv
-				? '<p class="text-xs text-slate-500 mt-5">TV-serie: anbefalinger gjelder bare filmer.</p>'
-				: '<h3 class="font-semibold mt-5 mb-2">Anbefalinger</h3><div id="recs" class="space-y-2 text-sm text-slate-400">Henter…</div>'
+				? '<h3 class="font-semibold mt-5 mb-2">Kommentarer</h3>'
+				: `<div class="st-subs ak-faner mt-5" role="tablist" aria-label="Anbefalinger og kommentarer">
+			<button type="button" class="st-sub" role="tab" data-ak="recs" aria-selected="true">${ik('thumbs-up')} Anbefalinger <span class="ak-antall" data-ak-antall="recs"></span></button>
+			<button type="button" class="st-sub" role="tab" data-ak="comments" aria-selected="false">${ik('message-circle')} Kommentarer <span class="ak-antall" data-ak-antall="comments"></span></button>
+		</div>`
 		}
-
-		${isTv ? '' : `<form id="rec-form" class="mt-5 border-t border-slate-700 pt-4 space-y-3">
-			<h3 id="rec-title" class="font-semibold">Anbefal denne filmen</h3>
-			<p id="rec-help" class="text-xs text-slate-500">Anbefalingen vises under «Anbefalinger» for de andre. Karakteren din følger med, og kommentar er valgfritt.</p>
-			<p id="rec-rating" class="text-sm text-slate-400"></p>
-			<textarea id="comment" rows="3" maxlength="1000" placeholder="Kommentar (valgfritt)"
-				class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
-			<p id="rec-error" class="text-red-400 text-sm hidden"></p>
-			<button id="rec-btn" class="w-full rounded-lg bg-amber-400 text-slate-900 font-semibold py-3 hover:bg-amber-300">${ik('star')} Anbefal denne filmen</button>
-		</form>`}`;
+		${isTv ? '' : `<div data-ak-panel="recs">
+			<div id="recs" class="text-sm text-slate-400">Henter…</div>
+			<form id="rec-form" class="ak-kort mt-3">
+				<p id="rec-title" class="ak-hint mb-2">Karakteren din følger med anbefalingen.</p>
+				<textarea id="comment" rows="2" maxlength="1000" placeholder="Hvorfor bør de se den? (valgfritt)" class="ak-felt"></textarea>
+				<p id="rec-error" class="text-red-400 text-sm mt-2 hidden"></p>
+				<button id="rec-btn" class="ak-hoved mt-3" disabled>Gi karakter først</button>
+			</form>
+		</div>`}
+		<div data-ak-panel="comments" ${isTv ? '' : 'hidden'}>
+			<div id="film-comments" data-for="${mt}:${movie.id}" class="text-sm text-slate-400">Henter…</div>
+		</div>
+		${isTv ? '<p class="text-xs text-slate-500 mt-3">TV-serie: anbefalinger gjelder bare filmer.</p>' : ''}`;
+	// Fanene: byttes uten ny henting. Brukeren har valgt selv når valgtAk er satt, så velgAkStart ikke overstyrer.
+	let valgtAk = '';
+	const visAk = (hva) => {
+		document.querySelectorAll('#modal-body [data-ak]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.ak === hva)));
+		document.querySelectorAll('#modal-body [data-ak-panel]').forEach((p) => (p.hidden = p.dataset.akPanel !== hva));
+	};
+	document.querySelectorAll('#modal-body [data-ak]').forEach((b) =>
+		b.addEventListener('click', () => {
+			valgtAk = b.dataset.ak;
+			visAk(valgtAk);
+		}),
+	);
+	// Når begge er hentet: står det ingen anbefalinger, men kommentarer, åpnes Kommentarer
+	const antallAk = {};
+	window.settAkAntall = (hva, n) => {
+		const el = document.querySelector(`#modal-body [data-ak-antall="${hva}"]`);
+		if (!el) return;
+		el.textContent = n ? String(n) : '';
+		antallAk[hva] = n;
+		if (!valgtAk && 'recs' in antallAk && 'comments' in antallAk && !antallAk.recs && antallAk.comments) visAk('comments');
+	};
 	// Plakaten og bildene av utgavene som en stripe med prikker, trykk = stort bilde (som Samler, 2026-12-15).
 	// Bildene fra Utgaver kommer når de er hentet (setFilmImages, kalt fra renderEditions).
 	filmStripe = bildeStripe(movie.title, movie.poster_path ? '' : vintagePoster(movie.title, { genres: movie.genres, year: movie.year, tv: movie.media_type === 'tv' }));
@@ -875,9 +900,16 @@ async function openMovie(movie) {
 
 	// Karakteren settes i «Karakter» over. Anbefalingen bruker den samme karakteren.
 	let rating = 0;
+	let harAnbefalt = false;
 	const showRecRating = () => {
-		const el = $('#rec-rating');
-		if (el) el.innerHTML = rating ? `Din karakter: <b class="text-amber-300">${dice(rating)}</b> (endres under «Karakter» over)` : 'Gi en karakter under «Karakter» over først.';
+		const btn = $('#rec-btn');
+		if (!btn) return;
+		btn.disabled = !rating;
+		btn.innerHTML = !rating
+			? 'Gi karakter først'
+			: `${ik('thumbs-up')} ${harAnbefalt ? 'Oppdater anbefalingen' : 'Anbefal'} med ${ik('star', 'ik-fylt')} ${String(rating).replace('.', ',')}`;
+		const t = $('#rec-title');
+		if (t) t.textContent = harAnbefalt ? 'Du har anbefalt den. Endre teksten og trykk Oppdater.' : rating ? 'Karakteren din følger med anbefalingen.' : 'Gi filmen en karakter under «Karakter» over for å anbefale den.';
 	};
 	showRecRating();
 	initRatings(movie, mt, (r) => {
@@ -948,22 +980,22 @@ async function openMovie(movie) {
 		$('#recs').innerHTML = list.length
 			? list
 					.map(
-						(r) => `<div class="bg-slate-900 rounded-lg p-3">
-							<div class="text-amber-300">${dice(r.rating)} <span class="text-slate-400">· ${esc(r.username)} · ${fmtDate(r.created_at)}</span>
-								${r.username === me || isAdmin ? `<button data-del="${r.id}" class="float-right text-xs text-red-400 hover:underline">Slett</button>` : ''}</div>
-							${r.comment ? `<p class="text-slate-300 mt-1 break-words">${esc(r.comment)}</p>` : ''}
+						(r) => `<div class="ak-innlegg">
+							<div class="ak-topp"><b>${esc(r.username)}</b><span class="ak-kar">${ik('star', 'ik-fylt')} ${String(r.rating).replace('.', ',')}</span><span class="ak-dato">${fmtDate(r.created_at)}</span>
+								${r.username === me || isAdmin ? `<button type="button" data-del="${r.id}" class="knapp-ik knapp-lav ak-slett" aria-label="Slett anbefalingen" title="Slett anbefalingen">${ik('trash-2')}</button>` : ''}</div>
+							${r.comment ? `<p class="ak-tekst">${esc(r.comment)}</p>` : ''}
 							${commentStrip(r)}
 						</div>`,
 					)
 					.join('')
-			: 'Ingen har anbefalt denne ennå.';
+			: '<p class="ak-hint">Ingen har anbefalt denne ennå.</p>';
+		window.settAkAntall?.('recs', list.length);
 		const mine = list.find((r) => r.username === me);
 		if (mine) {
 			rating = mine.rating;
+			harAnbefalt = true;
 			$('#comment').value = mine.comment ?? '';
 			showRecRating();
-			$('#rec-title').textContent = 'Din anbefaling ✓';
-			$('#rec-btn').textContent = 'Oppdater anbefalingen';
 		}
 	} else if (!isTv) {
 		$('#recs').textContent = 'Kunne ikke hente anbefalinger.';
@@ -972,7 +1004,7 @@ async function openMovie(movie) {
 	$('#recs')?.addEventListener('submit', threadSubmit);
 	$('#recs')?.addEventListener('click', async (e) => {
 		if (await threadClick(e)) return;
-		const id = e.target.dataset.del;
+		const id = e.target.closest('[data-del]')?.dataset.del;
 		if (!id || !confirm('Slette denne anbefalingen?')) return;
 		await api(`/api/recommendations/${id}?username=${encodeURIComponent(me)}`, { method: 'DELETE' });
 		openMovie(movie);
