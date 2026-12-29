@@ -98,7 +98,7 @@ app.route('/', filmkveld)
 app.route('/', boxsetForslag) // før bibliotek, så «boxset-forslag» ikke tas for en id
 app.route('/', bibliotek)
 app.route('/', adminBibliotek)
-app.route('/', plakater) // punkt 582: manglende og opplastede plakater
+app.route('/', plakater) // punkt 583: manglende og opplastede plakater
 app.route('/', leggTil)
 app.route('/', sikkerhetskopi)
 app.route('/', sjangre)

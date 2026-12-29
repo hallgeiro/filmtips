@@ -234,7 +234,7 @@ $('#fill-info').addEventListener('click', async () => {
 	}
 });
 
-/* ---------- Manglende plakater i listene (admin, punkt 582) ---------- */
+/* ---------- Manglende plakater i listene (admin, punkt 583) ---------- */
 // Filmer i listene med TMDB-id men uten plakat (mest festivallistene) får plakaten fra TMDB. 25 filmer per kall.
 $('#fill-posters').addEventListener('click', async () => {
 	if (!confirm('Hente plakater fra TMDB for filmene i listene som står uten plakat? Det rører bare filmer uten plakat og tar noen minutter. Siden må stå åpen.')) return;

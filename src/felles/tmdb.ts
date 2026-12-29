@@ -53,7 +53,7 @@ export const hitFrom = (r: any, type: 'movie' | 'tv'): Hit => ({
 
 export const IMDB_RE = /tt\d{6,10}/i
 // Gyldig plakatsti: fra TMDB («/abc.jpg»), eget cover («/api/cover/12?v=1700000000000») eller opplastet plakat
-// (punkt 582, «/api/plakat/movie/15952/1767000000000.jpg», se src/ruter/plakater.ts)
+// (punkt 583, «/api/plakat/movie/15952/1767000000000.jpg», se src/ruter/plakater.ts)
 export const POSTER_RE = /^(?:\/[\w.-]+|\/api\/cover\/\d+\?v=\d+|\/api\/plakat\/(?:movie|tv)\/-?\d+\/\d{10,16}\.(?:jpg|png|webp))$/
 
 // Søk i TMDB. En IMDb-kode (tt1234567) eller IMDb-lenke slås opp direkte. mode 'multi' tar med TV-serier.

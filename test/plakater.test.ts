@@ -1,4 +1,4 @@
-// Plakater for filmer uten plakat (punkt 582): «Hent plakater» fra TMDB og «Last opp plakat» i filmvinduet.
+// Plakater for filmer uten plakat (punkt 583): «Hent plakater» fra TMDB og «Last opp plakat» i filmvinduet.
 import { SELF } from 'cloudflare:test'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { POSTER_RE } from '../src/felles/tmdb'

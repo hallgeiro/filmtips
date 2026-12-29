@@ -681,7 +681,7 @@ await steg('admin ser nattrapporten (punkt 508)', async () => {
 	ingenProblemer()
 })
 
-await steg('admin kan laste opp plakat på en film uten plakat (punkt 582)', async () => {
+await steg('admin kan laste opp plakat på en film uten plakat (punkt 583)', async () => {
 	await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }) // bildet er til eieren
 	// Meldingen fra steget «en feil i appen» kan stå igjen; fjern den, så en ny melding herfra vises
 	await ev(`document.querySelectorAll('body > [role="status"]').forEach((b) => b.textContent.startsWith('Noe gikk galt') && b.remove())`)

@@ -776,7 +776,7 @@ function initWikiOmtale(mt, id) {
 
 // Film uten TMDB i en liste (punkt 502, tmdb_id under 0): et enkelt vindu med omslaget i 40-tallsstil, år, regissør og sjanger.
 // Ingenting hentes fra TMDB, og Sett, Vil se og bibliotek gjelder ikke.
-// Plakat for filmer uten plakat (punkt 582): admin får «Last opp plakat» under omslaget. En opplastet plakat kan byttes
+// Plakat for filmer uten plakat (punkt 583): admin får «Last opp plakat» under omslaget. En opplastet plakat kan byttes
 // eller fjernes. Bildet lagres i R2 og settes inn der filmen står uten plakat (lister, karakterer, sett, vil se, kjøpeønsker).
 // En plakat fra TMDB byttes aldri ut. Se src/ruter/plakater.ts.
 function visPlakatOpp(movie) {

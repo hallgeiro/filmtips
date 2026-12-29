@@ -1,4 +1,4 @@
-// Plakater for filmer uten plakat (punkt 582, eieren 2026-12-29: «Hvordan kan jeg legge inn plakaten på denne filmen fra
+// Plakater for filmer uten plakat (punkt 583, eieren 2026-12-29: «Hvordan kan jeg legge inn plakaten på denne filmen fra
 // filfestivalliste manuelt?», og «Ja, og opplasting i appen» på kortet).
 //
 // 1. «Hent manglende plakater» (admin, i Lister): slår opp filmer i listene som har TMDB-id men ingen plakat, og fyller
