@@ -21,19 +21,48 @@ $('#modal-close').addEventListener('click', closeModal);
 $('#modal').addEventListener('click', (e) => e.target.id === 'modal' && closeModal());
 document.addEventListener('keydown', (e) => e.key === 'Escape' && closeModal());
 
-function providerRow(label, list) {
-	if (!list?.length) return '';
-	return `
-		<div class="mb-2">
-			<div class="text-xs uppercase tracking-wide text-slate-400 mb-1">${label}</div>
+// «Hvor kan du se den i Norge?» (punkt 576): hver tjeneste vises én gang, i en rad merket med alt den tilbyr
+// («Leie og kjøp», «Strøm og leie» …), i stedet for én rad per måte. Etiketten står til venstre for logoene, så
+// raden tar ikke mer plass enn logoene. Radene kommer i rekkefølgen Strøm, Gratis, Med reklame, Leie, Kjøp.
+const PROVIDER_KINDS = [
+	['flatrate', 'Strøm'],
+	['free', 'Gratis'],
+	['ads', 'Med reklame'],
+	['rent', 'Leie'],
+	['buy', 'Kjøp'],
+];
+function providerRows(p) {
+	const byId = new Map();
+	PROVIDER_KINDS.forEach(([key], i) => {
+		for (const s of p[key] ?? []) {
+			const e = byId.get(s.id) ?? byId.set(s.id, { s, kinds: [] }).get(s.id);
+			if (!e.kinds.includes(i)) e.kinds.push(i);
+		}
+	});
+	const rows = new Map();
+	for (const e of byId.values()) {
+		const key = e.kinds.join(',');
+		(rows.get(key) ?? rows.set(key, { kinds: e.kinds, list: [] }).get(key)).list.push(e.s);
+	}
+	const order = (k) => k.reduce((n, i) => n * 10 + i + 1, 0) * 10 ** (5 - k.length);
+	return [...rows.values()]
+		.sort((a, b) => order(a.kinds) - order(b.kinds))
+		.map((r) => {
+			const words = r.kinds.map((i, n) => (n ? PROVIDER_KINDS[i][1].toLowerCase() : PROVIDER_KINDS[i][1]));
+			const label = words.length > 1 ? `${words.slice(0, -1).join(', ')} og ${words.at(-1)}` : words[0];
+			return `
+		<div class="tjeneste-rad">
+			<div class="tjeneste-etikett">${label}</div>
 			<div class="flex flex-wrap gap-2">
-				${list
+				${r.list
 					.map(
-						(p) => `<img src="${IMG}w92${esc(p.logo_path)}" alt="${esc(p.name)}" title="${esc(p.name)}" loading="lazy" class="w-10 h-10 rounded-lg" />`,
+						(s) => `<img src="${IMG}w92${esc(s.logo_path)}" alt="${esc(s.name)}" title="${esc(s.name)}" loading="lazy" class="w-10 h-10 rounded-lg" />`,
 					)
 					.join('')}
 			</div>
 		</div>`;
+		})
+		.join('');
 }
 
 // «Mine lister» i filmvinduet: nedtrekksmeny med alle egne lister. Kryss av for å legge filmen til, fjern krysset for å ta den bort.
@@ -962,12 +991,7 @@ async function openMovie(movie) {
 
 	if (prov.status === 'fulfilled') {
 		const p = prov.value;
-		const html =
-			providerRow('Strøm', p.flatrate) +
-			providerRow('Gratis', p.free) +
-			providerRow('Med reklame', p.ads) +
-			providerRow('Leie', p.rent) +
-			providerRow('Kjøp', p.buy);
+		const html = providerRows(p);
 		$('#providers').innerHTML = html
 			? html + (p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener" class="text-xs underline text-slate-400">Se på JustWatch</a>` : '')
 			: 'Ikke tilgjengelig hos norske tjenester akkurat nå.';
