@@ -289,6 +289,13 @@ html:not(.lys) .hover\:bg-emerald-500:hover { background-color: rgb(var(--aksent
 @media (min-width: 640px) { .sm\:rounded-2xl { border-radius: 12px; } }
 .rounded, .rounded-sm { border-radius: 3px; }
 .grid > .bokstav { border-radius: 12px; }
+/* Knapperegelen, punkt 582 (eieren 2026-12-29: «Sjekk over alt» etter at personsiden fortsatt hadde runde knapper):
+   alt man kan trykke på, også valg, brikker og verktøy, er firkantet. Høyden er uendret. Disse er lavere enn 44 px
+   (ofte 28–36 px), så de får 8 px hjørner; 12 px på en så lav knapp ser nesten rund ut. Bare runde ikonknapper
+   (til toppen, lukk, ikon-knapper) og merker som ikke kan trykkes på (tall, tagger, karakterbrikker) er fortsatt runde. */
+button.rounded-full, label.rounded-full, summary.rounded-full, a.rounded-full, li.rounded-full, span.rounded-full.border, .velg-knapp { border-radius: 8px; }
+button.rounded-lg:is(.py-0\.5, .py-1, .py-1\.5, .min-h-\[32px\], .min-h-\[36px\]) { border-radius: 8px; }
+button.rounded-full.w-11, button.rounded-full.w-12, button.knapp-ik, #to-top, #modal-close, #profile-menu > summary { border-radius: 9999px; }
 /* Knapperegelen (punkt 580–581, eieren 2026-12-29): segmentvelgeren har samme høyde og hjørner som knappene og feltene.
    Skinnen er 44 px med 12 px hjørner, og den valgte delen fyller hele høyden. */
 /* Nr. 3: én segmentvelger for «velg én av få» (Mine lister / Referanselister, delene i Statistikk): grå skinne med
