@@ -445,6 +445,8 @@ await steg('Referanselister: kategori med nivå (år) og forsidebilde, korte nav
 	await til(`${synlig('#list-back')} && document.querySelector('#list-back').textContent.includes('1996')`, 'tilbakeknappen viser året')
 	await trykk('#list-back')
 	await til(`(() => { const d = document.querySelector('[data-ref-cat="Den Norske Filmfestivalen / 1996"]'); if (!d || !d.open) return false; const r = d.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight })()`, 'året åpent og synlig etter Tilbake')
+	// Hovedprogrammet står først under året, så flest filmer (punkt 555), uansett sorteringsvalget
+	assert.equal(await ev(`[...document.querySelectorAll('[data-ref-cat="Den Norske Filmfestivalen / 1996"] [data-list]')][0].textContent.includes('Hovedprogram')`), true, 'Hovedprogram først i 1996')
 	// Merknadene for et år (punkt 554): eget nedtrekk over listene, som ikke endrer om året huskes som åpent
 	await ev(`document.querySelector('[data-ref-cat="Den Norske Filmfestivalen / 1995"] summary').click()`)
 	await til(synlig('[data-ref-cat="Den Norske Filmfestivalen / 1995"] .festival-merknader summary'), 'merknadene for 1995')

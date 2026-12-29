@@ -164,6 +164,11 @@ const refKortTittel = (title, top, sub) => {
 	const m = title.match(/^(.*?):\s+(.+)$/);
 	return m && m[1].toLowerCase() === `${top} ${sub}`.toLowerCase() ? m[2] : title;
 };
+// Fast rekkefølge under et festivalår (punkt 555, eieren 2026-12-29): Hovedprogrammet først, så flest filmer først.
+// Gjelder uansett sorteringsvalget i Lister. I 1979 heter hovedprogrammet «Nye spillefilmer».
+const FESTIVAL_HOVED = ['hovedprogram', 'nye spillefilmer'];
+const festivalRekkefolge = (del) =>
+	[...del].sort((a, b) => FESTIVAL_HOVED.includes(b.title.toLowerCase()) - FESTIVAL_HOVED.includes(a.title.toLowerCase()) || b.count - a.count || a.title.localeCompare(b.title, 'nb'));
 // Merknader for et festivalår (punkt 554): usikre punkter og det som ikke er lagt inn, som nedtrekk over listene
 function refMerknader(top, sub) {
 	const m = top === 'Den Norske Filmfestivalen' && typeof FESTIVAL_MERKNADER !== 'undefined' ? FESTIVAL_MERKNADER[sub] : null;
@@ -198,7 +203,8 @@ function renderRefLists() {
 			const nivaer = subs
 				.map((sub) => {
 					const key = `${k} / ${sub}`;
-					const del = these.filter((it) => refDel(it.category)[1] === sub).map((it) => ({ ...it, title: refKortTittel(it.title, k, sub) }));
+					let del = these.filter((it) => refDel(it.category)[1] === sub).map((it) => ({ ...it, title: refKortTittel(it.title, k, sub) }));
+					if (k === 'Den Norske Filmfestivalen') del = festivalRekkefolge(del);
 					const bilde = REF_BILDER[key];
 					const forside = bilde
 						? `<img src="${bilde}" alt="Forsiden for ${esc(key)}" loading="lazy" class="h-20 w-14 shrink-0 rounded object-cover ring-1 ring-slate-600" />`
