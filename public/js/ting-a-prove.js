@@ -31,9 +31,9 @@ function proveRad(t) {
 		<p class="mt-1 text-slate-300">${esc(t.prove)}</p>
 		${t.svar === 'feil' && t.merknad ? `<p class="mt-1 text-rose-400">«${esc(t.merknad)}»</p>` : ''}
 		<div class="mt-2 flex flex-wrap gap-2">
-			${t.svar !== 'virker' ? `<button type="button" data-prove-svar="virker" class="rounded-lg border border-slate-700 px-3 text-sm text-slate-200 hover:text-white min-h-[44px]">${ik('check')} Virker</button>` : ''}
-			${t.svar !== 'feil' ? `<button type="button" data-prove-svar="feil" class="rounded-lg border border-slate-700 px-3 text-sm text-slate-200 hover:text-white min-h-[44px]">${ik('x')} Feil</button>` : ''}
-			${t.svar ? `<button type="button" data-prove-svar="" class="rounded-lg px-3 text-sm text-slate-400 hover:text-white min-h-[44px]">Angre</button>` : ''}
+			${t.svar !== 'virker' ? `<button type="button" data-prove-svar="virker" class="rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-200 hover:text-white">${ik('check')} Virker</button>` : ''}
+			${t.svar !== 'feil' ? `<button type="button" data-prove-svar="feil" class="rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-200 hover:text-white">${ik('x')} Feil</button>` : ''}
+			${t.svar ? `<button type="button" data-prove-svar="" class="rounded-lg px-3 py-1.5 text-sm text-slate-400 hover:text-white">Angre</button>` : ''}
 		</div>
 	</li>`;
 }

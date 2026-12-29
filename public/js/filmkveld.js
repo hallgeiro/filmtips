@@ -128,7 +128,7 @@ function renderListBanner() {
 		<div class="rounded-xl bg-sky-400/15 border border-sky-400/40 p-3 text-sm">
 			<div>${ik('list')} <b>${esc(l.username)}</b> har lagt deg til i listen <b>«${esc(l.title)}»</b></div>
 			<div class="text-slate-300 mt-1">Du kan legge til, fjerne og flytte filmer i den.</div>
-			<div class="mt-2 flex gap-4"><button data-invite-open="${l.id}" class="rounded-lg bg-sky-400 text-slate-900 font-semibold px-4 min-h-[44px]">Åpne</button><button data-invite-ok="${l.id}" class="text-slate-400 underline min-h-[40px]">OK</button></div>
+			<div class="mt-2 flex gap-4"><button data-invite-open="${l.id}" class="rounded-lg bg-sky-400 text-slate-900 font-semibold px-4 min-h-[40px]">Åpne</button><button data-invite-ok="${l.id}" class="text-slate-400 underline min-h-[40px]">OK</button></div>
 		</div>`,
 		)
 		.join('');
@@ -566,7 +566,7 @@ $('#night-q').addEventListener('input', (e) => {
 				<div class="flex items-center gap-3 bg-slate-800 rounded-xl p-2">
 					<div class="w-10 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>
 					<div class="min-w-0 flex-1"><div class="text-sm font-medium leading-tight">${esc(m.title)}</div><div class="text-xs text-slate-400">${esc(m.year ?? '')}</div>${libBadge(m.library_formats)}</div>
-					<button data-wish='${esc(JSON.stringify({ tmdb_id: m.id, title: m.title, year: m.year, poster_path: m.poster_path }))}' class="shrink-0 rounded-lg bg-amber-400 text-slate-900 text-sm font-semibold px-3 min-h-[44px]">＋ Ønsk</button>
+					<button data-wish='${esc(JSON.stringify({ tmdb_id: m.id, title: m.title, year: m.year, poster_path: m.poster_path }))}' class="shrink-0 rounded-lg bg-amber-400 text-slate-900 text-sm font-semibold px-3 py-1">＋ Ønsk</button>
 				</div>`,
 						)
 						.join('')

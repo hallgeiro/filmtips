@@ -77,7 +77,7 @@ function renderLbStart() {
 			.map((f, i) => `${i + 1}. ${esc(f.name)}${f.year ? ` (${f.year})` : ''}`)
 			.join('<br>')}</div>
 		<p id="lb-msg" class="mt-3 text-sm text-amber-300"></p>
-		<button id="lb-find" class="mt-3 rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-900 min-h-[44px]">Finn filmene</button>`);
+		<button id="lb-find" class="mt-3 rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900">Finn filmene</button>`);
 }
 // Filmer som ikke ble funnet, og usikre treff, kan rettes her før lagring, så de havner på sin plass i listen
 function renderLbResult() {
@@ -90,7 +90,7 @@ function renderLbResult() {
 		const i = found.indexOf(f);
 		return `<div class="mt-2 rounded-lg border border-slate-700 p-2" data-lb-row="${i}">
 			<div class="text-sm">${line(f)}${f.hit ? ` <span class="text-slate-400">→ ${esc(f.hit.title)}${f.hit.year ? ` (${esc(f.hit.year)})` : ''}</span>` : ' <span class="text-rose-400">ikke funnet</span>'}</div>
-			<div class="mt-1 flex gap-2"><input data-lb-q value="${esc(f.name)}" class="min-w-0 flex-1 rounded-lg bg-slate-800 border border-slate-700 px-2 py-1 text-sm" /><button data-lb-search class="rounded-lg border border-slate-700 px-3 text-sm text-slate-300 min-h-[44px]">Søk</button></div>
+			<div class="mt-1 flex gap-2"><input data-lb-q value="${esc(f.name)}" class="min-w-0 flex-1 rounded-lg bg-slate-800 border border-slate-700 px-2 py-1 text-sm" /><button data-lb-search class="rounded-lg border border-slate-700 px-3 py-1 text-sm text-slate-300">Søk</button></div>
 			<div data-lb-hits class="mt-1 space-y-1"></div>
 		</div>`;
 	};
@@ -98,7 +98,7 @@ function renderLbResult() {
 		<p class="text-sm font-semibold">${ok.length} av ${found.length} funnet</p>
 		${missing.length ? `<p class="mt-3 text-sm text-slate-300">Ikke funnet (${missing.length}). Søk og velg riktig film nå, eller la den stå: de som står igjen, legges i «Å rette» i Lister, så du kan rette dem senere.</p>${missing.map(fixRow).join('')}` : ''}
 		${fuzzy.length ? `<details class="mt-3 text-sm"${missing.length ? '' : ' open'}><summary class="cursor-pointer text-slate-300">Usikre treff (${fuzzy.length}) – tas med, kan endres</summary>${fuzzy.map(fixRow).join('')}</details>` : ''}
-		${ok.length ? `<button id="lb-save" class="mt-4 rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-900 min-h-[44px]">${lb.mode === 'seen' ? `Lagre som sett (${ok.length} filmer)` : lb.mode === 'want' ? `Lagre på «Vil se» (${ok.length} filmer)` : `Lagre liste (${ok.length} filmer)`}</button>` : ''}`;
+		${ok.length ? `<button id="lb-save" class="mt-4 rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900">${lb.mode === 'seen' ? `Lagre som sett (${ok.length} filmer)` : lb.mode === 'want' ? `Lagre på «Vil se» (${ok.length} filmer)` : `Lagre liste (${ok.length} filmer)`}</button>` : ''}`;
 }
 async function lbSearch(row) {
 	const box = row.querySelector('[data-lb-hits]');
@@ -173,7 +173,7 @@ function renderLbSeenStart() {
 		</ul>
 		<p class="mt-3 text-xs text-slate-400">Karakterer du alt har gitt i Filmtip, endres ikke. Filmer du alt har merket som sett, får bare nye visninger, og samme dato legges ikke inn to ganger. Å finne filmene tar omtrent ${mins} min; la siden stå åpen.</p>
 		<p id="lb-msg" class="mt-3 text-sm text-amber-300"></p>
-		<button id="lb-find" class="mt-3 rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-900 min-h-[44px]">Finn filmene</button>`, 'Letterboxd: sett, karakterer og dagbok');
+		<button id="lb-find" class="mt-3 rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900">Finn filmene</button>`, 'Letterboxd: sett, karakterer og dagbok');
 }
 async function saveLbSeen(btn) {
 	btn.disabled = true;
@@ -226,7 +226,7 @@ $('#lbw-file').addEventListener('change', async (e) => {
 	openLbModal(
 		`<p class="mt-1 text-sm text-slate-400">${d.films.length} filmer i filen. Legges på «Vil se» for ${esc(me)}. Filmer som står der fra før, hoppes over. Filmer du har sett, tas med og fjernes når du legger inn en ny visning.</p>
 		<p id="lb-msg" class="mt-3 text-sm text-amber-300"></p>
-		<button id="lb-find" class="mt-3 rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-900 min-h-[44px]">Finn filmene</button>`,
+		<button id="lb-find" class="mt-3 rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900">Finn filmene</button>`,
 		'Letterboxd: Vil se (watchlist)',
 	);
 });

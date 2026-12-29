@@ -85,13 +85,13 @@ async function openChipEditor(box, o) {
 				</div>
 				<form data-chip-new class="mt-3 flex gap-2">
 					<input name="g" maxlength="40" placeholder="${esc(o.placeholder)}" class="min-w-0 flex-1 rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400" />
-					<button type="button" data-chip-add class="rounded-lg border border-slate-700 px-3 text-slate-200 hover:text-white min-h-[44px]">Legg til</button>
+					<button type="button" data-chip-add class="rounded-lg border border-slate-700 px-3 py-2 text-slate-200 hover:text-white">Legg til</button>
 				</form>
 				<p data-chip-msg class="mt-2 text-xs ${bad ? 'text-red-400' : 'text-slate-500'}">${esc(msg || `${chosen.length} valgt. Trykk på et navn for å velge eller fjerne det.`)}</p>
 				<div class="mt-3 flex flex-wrap gap-2">
-					<button type="button" data-chip-save class="rounded-lg bg-amber-400 px-4 font-semibold text-slate-900 hover:bg-amber-300 min-h-[44px]">Lagre</button>
-					<button type="button" data-chip-cancel class="rounded-lg border border-slate-700 px-4 text-slate-300 hover:text-white min-h-[44px]">Avbryt</button>
-					${o.reset ? `<button type="button" data-chip-reset class="rounded-lg border border-slate-700 px-4 text-slate-300 hover:text-white min-h-[44px]">${esc(o.resetLabel)}</button>` : ''}
+					<button type="button" data-chip-save class="rounded-lg bg-amber-400 px-4 py-2 font-semibold text-slate-900 hover:bg-amber-300">Lagre</button>
+					<button type="button" data-chip-cancel class="rounded-lg border border-slate-700 px-4 py-2 text-slate-300 hover:text-white">Avbryt</button>
+					${o.reset ? `<button type="button" data-chip-reset class="rounded-lg border border-slate-700 px-4 py-2 text-slate-300 hover:text-white">${esc(o.resetLabel)}</button>` : ''}
 				</div>
 			</div>`;
 	};
