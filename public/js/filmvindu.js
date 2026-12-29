@@ -50,6 +50,15 @@ function providerRows(p) {
 		.join('');
 }
 
+// Kilden til en referanseliste («Nettsteder», «Den Norske Filmfestivalen / 1994»). Tom når tittelen alt sier det,
+// så festivalnavn og år ikke står to ganger på samme rad (punkt 578).
+function listeKilde(l) {
+	const kat = l.category || 'Andre';
+	const deler = kat.split('/').map((d) => d.trim().toLowerCase()).filter(Boolean);
+	const tittel = String(l.title ?? '').toLowerCase();
+	return deler.every((d) => tittel.includes(d)) ? '' : esc(kat);
+}
+
 // «Mine lister» i filmvinduet: nedtrekksmeny med alle egne lister. Kryss av for å legge filmen til, fjern krysset for å ta den bort.
 async function initModalLists(movie, mt, message = '', keepOpen = false) {
 	const box = $('#modal-lists');
@@ -70,6 +79,8 @@ async function initModalLists(movie, mt, message = '', keepOpen = false) {
 		return;
 	}
 	const others = allLists.filter((l) => l.has_item && !mine.includes(l));
+	// «På andres lister og referanselister» er et nedtrekk (punkt 578); husk om det var åpent når listene tegnes på nytt
+	const andreOpen = Boolean($('#ml-andre')?.open);
 	const picked = mine.filter((l) => l.has_item);
 	const summary = mine.length ? (picked.length ? picked.map((l) => esc(l.title)).join(', ') : 'Ingen valgt') : 'Du har ingen lister ennå';
 	box.innerHTML = `
@@ -106,15 +117,22 @@ async function initModalLists(movie, mt, message = '', keepOpen = false) {
 		<p id="ml-msg" class="text-sm mt-2 ${message ? 'text-emerald-300' : 'hidden'}">${esc(message)}</p>
 		${
 			others.length
-				? `<h4 class="mt-4 mb-1 text-xs font-semibold text-slate-400">${others.some((l) => l.locked) ? 'På andres lister og referanselister' : 'På andres lister'}</h4>
-		<div class="space-y-1">${others
-			.map(
-				(l) => `<button type="button" data-ml-open="${l.id}" class="flex w-full items-center justify-between gap-3 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-left text-sm hover:border-amber-400">
-			<span class="min-w-0 break-words"><span class="text-slate-100">${l.locked ? `${ik('book-open')} ` : ''}${esc(l.title)}</span> <span class="text-slate-400">· ${esc(l.locked ? l.category || 'Andre' : l.username)}${l.ranked ? ` · nr. ${l.item_rank}` : ''}</span></span>
-			<span class="shrink-0 font-semibold text-amber-300">Åpne →</span>
-		</button>`,
-			)
-			.join('')}</div>`
+				? `<details id="ml-andre" ${andreOpen ? 'open' : ''} class="mt-3 rounded-lg bg-slate-900 border border-slate-700">
+			<summary class="flex items-center justify-between gap-3 px-3 py-2 text-sm cursor-pointer select-none">
+				<span class="min-w-0 truncate text-slate-400">${others.some((l) => l.locked) ? 'På andres lister og referanselister' : 'På andres lister'}</span>
+				<span class="shrink-0 text-xs text-slate-400">${others.length} ${others.length === 1 ? 'liste' : 'lister'}</span>
+			</summary>
+			<div class="border-t border-slate-700 divide-y divide-slate-800">${others
+				.map((l) => {
+					const hvem = l.locked ? listeKilde(l) : esc(l.username);
+					const info = [hvem, l.ranked ? `nr. ${l.item_rank}` : ''].filter(Boolean).join(' · ');
+					return `<button type="button" data-ml-open="${l.id}" class="flex w-full items-center justify-between gap-3 px-3 py-3 text-left text-sm hover:bg-slate-800">
+				<span class="min-w-0 break-words"><span class="text-slate-100">${l.locked ? `${ik('book-open')} ` : ''}${esc(l.title)}</span>${info ? ` <span class="text-slate-400">· ${info}</span>` : ''}</span>
+				<span class="shrink-0 font-semibold text-amber-300">Åpne →</span>
+			</button>`;
+				})
+				.join('')}</div>
+		</details>`
 				: ''
 		}`;
 
