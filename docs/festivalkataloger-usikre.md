@@ -86,7 +86,7 @@ Samlet liste over det som er usikkert eller ikke lagt inn, sortert etter år. La
 
 - **Norske kortfilmer:** «Leikr» (Runi Langum 1995, 4 min 30 s): TMDB har «Journey Towards Light» (838704) av Runi Langum fra 1995 på 5 min, trolig samme film. Lagt inn uten TMDB.
 - **Barnefilmfest:** «Den siste viking» (Jesper W. Nielsen): katalogen sier 1995, TMDB 15835 sier 1997. Samme regissør, lagt inn.
-- **Amanda-nominasjonene:** Skuespillernominasjonene nevner også «Pan» (Henning Carlsen), som ellers ikke er omtalt. Ikke lagt inn.
+- **Amanda-nominasjonene:** Skuespillernominasjonene nevner også «Pan» (Henning Carlsen), som ellers ikke er omtalt. Ikke lagt inn (TMDB 87506 ifølge «Norske filmer på disk», hvis den skal med).
 
 ## 1997
 
@@ -153,13 +153,13 @@ Samlet liste over det som er usikkert eller ikke lagt inn, sortert etter år. La
 
 ## 2009
 
-- **Amanda-nominasjonene:** «Jernanger» og kortfilmen «Kontroll» fant jeg ikke på TMDB; regissøren av «Jernanger» står ikke i katalogen. Skuespiller- og fagnominasjonene er ikke lagt inn.
+- **Amanda-nominasjonene:** Kortfilmen «Kontroll» fant jeg ikke på TMDB. **Avklart 2026-12-29:** «Jernanger» er Pål Jackmans film (TMDB 24987, «The Storm in My Heart»), funnet via lista «Norske filmer på disk», og er koblet til TMDB i lista. Skuespiller- og fagnominasjonene er ikke lagt inn.
 - **Kort og godt / Hard Asfalt og Amanda 25 år:** Kortfilmprogrammene og Amanda-jubileet er ikke lagt inn.
 - **Letterboxd:** TMDB var sperret; mange id-er er hentet via Letterboxd og mangler plakat til de fylles inn.
 
 ## 2010
 
-- **Hovedprogram, spesialvisninger, Fokus Norden og Amanda:** Ikke funnet på TMDB (kan finnes senere): «The Kid» (Nick Moran), «Fartein Valen», «Jenny», «Naboen», «R», «Lika barn leka bäst», «Vegas» og «Syng meg i søvn».
+- **Hovedprogram, spesialvisninger, Fokus Norden og Amanda:** Ikke funnet på TMDB (kan finnes senere): «The Kid» (Nick Moran), «Fartein Valen», «Jenny», «Naboen», «R», «Lika barn leka bäst» og «Syng meg i søvn». **Avklart 2026-12-29:** «Vegas» (Gunnar Vikene) er TMDB 29916, funnet via «Norske filmer på disk», og er koblet til TMDB i lista.
 - **Filmskolen, Kort og godt / Hard Asfalt:** Eksamensfilmene og kortfilmprogrammene er ikke lagt inn. Skuespiller- og fagnominasjonene til Amanda er heller ikke med.
 - **Letterboxd:** TMDB var sperret; mange id-er er hentet via Letterboxd og mangler plakat til de fylles inn.
 
@@ -197,3 +197,7 @@ Samlet liste over det som er usikkert eller ikke lagt inn, sortert etter år. La
 ## 2025
 
 - **Next Nordic Generation:** «Poter på snø» (avgangsfilm 2025, regissør ikke oppgitt i dagsprogrammet) finnes ikke på TMDB; lagt inn uten TMDB og uten regissør.
+
+## Sjekk mot «Norske filmer på disk» (2026-12-29)
+
+De egne filmene og titlene i denne lista er sjekket mot strekkodelista «Norske filmer på disk» (`src/data/norske-disker.json`). Bare «Jernanger», «Vegas» og «Pan» ga treff; resten er stort sett kortfilmer som ikke er utgitt på disk.
