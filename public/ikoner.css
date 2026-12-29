@@ -430,3 +430,12 @@ html:not(.lys) select { color-scheme: dark; }
 	.dir-liste-roller .rolle-som, .dir-liste-som { display: none; }
 	.dir-liste-roller:not(:has(span:not(.rolle-som))) { display: none; }
 }
+/* Forslag A «Rolig» i Bibliotek-listen på mobil (punkt 564, eieren 2026-12-29): tittel, «år · regissør», karakterene til
+   høyre og format og lengde nederst. Sjanger, label, språk, land, dato og året over karakterene vises ikke i raden (de står i
+   filmvinduet). Merknader som «Box set · 6 filmer» og «Lånt ut til …» står fortsatt. PC er uendret. */
+.rad-aar-regi { display: none; }
+@media (max-width: 639px) {
+	.rad-fast .rad-aar-regi { display: block; margin-top: .125rem; font-size: .875rem; line-height: 1.3; color: rgb(203 213 225); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	html.lys .rad-fast .rad-aar-regi { color: rgb(var(--tekst-dempet, 71 85 105)); }
+	.rad-fast .dir-names, .rad-fast .rad-ekstra, .rad-fast .kar-aar, .rad-fast .rad-hoyre { display: none; }
+}
