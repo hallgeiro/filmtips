@@ -133,8 +133,9 @@ const refOpened = () => refLagret('filmtips_ref_open');
 $('#lists-list').addEventListener(
 	'toggle',
 	(e) => {
+		// Bare kategorien eller nivået selv, ikke et nedtrekk inni (f.eks. merknadene for et år, punkt 554)
 		const d = e.target.closest?.('[data-ref-cat]');
-		if (!d || listsUi.q) return;
+		if (!d || d !== e.target || listsUi.q) return;
 		const k = d.dataset.refCat;
 		const niva = k.includes(' / ');
 		const liste = (niva ? refOpened() : refClosed()).filter((x) => x !== k);
@@ -163,6 +164,13 @@ const refKortTittel = (title, top, sub) => {
 	const m = title.match(/^(.*?):\s+(.+)$/);
 	return m && m[1].toLowerCase() === `${top} ${sub}`.toLowerCase() ? m[2] : title;
 };
+// Merknader for et festivalår (punkt 554): usikre punkter og det som ikke er lagt inn, som nedtrekk over listene
+function refMerknader(top, sub) {
+	const m = top === 'Den Norske Filmfestivalen' && typeof FESTIVAL_MERKNADER !== 'undefined' ? FESTIVAL_MERKNADER[sub] : null;
+	if (!m?.length) return '';
+	const punkter = m.map(([liste, tekst]) => `<li>${liste ? `<span class="font-semibold text-slate-300">${esc(liste)}:</span> ` : ''}${esc(tekst)}</li>`).join('');
+	return `<details class="festival-merknader mb-3 rounded-lg bg-slate-800/60 px-3 py-2 text-sm text-slate-400"><summary class="cursor-pointer select-none text-slate-300">Merknader for ${esc(sub)} (${m.length})</summary><ul class="mt-2 list-disc space-y-1 pl-5">${punkter}</ul></details>`;
+}
 function refDetails(key, label, count, open, inner, extra = '') {
 	return `<details data-ref-cat="${esc(key)}" ${open ? 'open' : ''}><summary class="mb-2 flex cursor-pointer list-none select-none items-center gap-1 text-sm font-semibold text-slate-300">${ik(open ? 'chevron-down' : 'chevron-right')} ${extra}${esc(label)} <span class="font-normal text-slate-500">(${count})</span></summary>${inner}</details>`;
 }
@@ -195,7 +203,7 @@ function renderRefLists() {
 					const forside = bilde
 						? `<img src="${bilde}" alt="Forsiden for ${esc(key)}" loading="lazy" class="h-20 w-14 shrink-0 rounded object-cover ring-1 ring-slate-600" />`
 						: '';
-					return `<div class="ml-3 border-l border-slate-700 pl-3">${refDetails(key, sub, del.length, isOpen(key), grid(del), forside ? `${forside} ` : '')}</div>`;
+					return `<div class="ml-3 border-l border-slate-700 pl-3">${refDetails(key, sub, del.length, isOpen(key), refMerknader(k, sub) + grid(del), forside ? `${forside} ` : '')}</div>`;
 				})
 				.join('');
 			const inner = `<div class="space-y-3">${nivaer}${flat.length ? grid(flat) : ''}</div>`;
