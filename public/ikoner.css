@@ -408,13 +408,17 @@ html:not(.lys) select { color-scheme: dark; }
 .prove-merke { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
 .prove-ok { background: rgb(16 185 129 / 0.18); color: #10b981; }
 .prove-feil { background: rgb(225 29 72 / 0.18); color: #f43f5e; }
-/* Bibliotek i listevisning på mobil (punkt 554): alle radene er like høye, filmer og box set. Tittelen kortes ned til
-   to linjer og regissørene til én, med «…»; resten av toppen skjæres av før bunnlinjen (format, lengde, «Lagt til»). */
+/* Bibliotek i listevisning på mobil (punkt 554–555): alle radene er like høye, filmer og box set, og plakaten er hel i 2:3
+   (6 × 9 rem, verken beskåret eller strukket). Tittelen kortes ned til to linjer og regissørene til én, med «…»; format,
+   lengde og dato står på én bunnlinje («Lagt til:» skjules), og resten av toppen skjæres av før bunnlinjen. */
 @media (max-width: 639px) {
-	.rad-fast { height: 10.5rem; }
+	.rad-fast { height: 9rem; }
+	.rad-fast .rad-plakat { width: 6rem; min-height: 0; }
+	.rad-fast > button > div:last-child { min-height: 0; overflow: hidden; padding-top: .375rem; padding-bottom: .375rem; gap: .125rem; }
 	.rad-fast .rad-tittel { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 	.rad-fast .dir-names { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.rad-fast > button > div:last-child { min-height: 0; overflow: hidden; }
 	.rad-fast .rad-topp { min-height: 0; overflow: hidden; flex-shrink: 1; }
 	.rad-fast .rad-topp ~ * { flex-shrink: 0; }
+	.rad-fast .rad-bunn { flex-wrap: nowrap; white-space: nowrap; }
+	.rad-fast .rad-lagt { display: none; }
 }
