@@ -658,7 +658,7 @@ function libItemHtml(m) {
 			directors: m.director,
 			notes: notes + loanNote,
 			dim: !m.tmdb_id && !m.episode,
-			fast: true, // samme høyde på alle radene på mobil (punkt 554)
+			fast: true, // samme høyde på alle radene på mobil (punkt 554b)
 		});
 	}
 	// Årstallsmerke nederst til venstre på plakaten når biblioteket er sortert på år
