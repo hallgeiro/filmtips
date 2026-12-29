@@ -13,6 +13,7 @@ export type TingAProve = {
 }
 
 export const TING_A_PROVE: TingAProve[] = [
+	{ id: 'p560', punkt: '560', dato: '2026-12-29', tittel: 'Like store Filmtip- og IMDb-merker', prove: 'Åpne Cape Fear på iPhone. Det svarte Filmtip-merket og det gule IMDb-merket skal være like brede og like høye, også i listene og på personsiden.' },
 	{ id: 'p559', punkt: '559', dato: '2026-12-29', tittel: '«Rett match» i filmvinduet', prove: 'I Bibliotek skal ingen «Rett» ligge oppå plakatene. Åpne en film: «Rett match» står blant knappene. Trykk på en film merket «ikke funnet i TMDB»: Rett match åpnes direkte.' },
 	{ id: 'p558', punkt: '558', dato: '2026-12-29', tittel: 'Personsiden uten «som …» på iPhone', prove: 'Åpne Robert Mitchum i listevisning på iPhone. Rollen («som Lieutenant Elgart» o.l.) skal ikke stå i radene, men Regi og Manus står. På PC står rollen som før.' },
 	{ id: 'p557', punkt: '556–557', dato: '2026-12-29', tittel: 'Svart Filmtip-merke og hele plakater overalt', prove: 'Åpne Robert Mitchum i listevisning på iPhone. Plakatene skal være hele, og Filmtip-merket svart med hvit tekst, likt som i filmvinduet til Cape Fear. IMDb er fortsatt gult.' },
