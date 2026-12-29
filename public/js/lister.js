@@ -501,6 +501,8 @@ async function openList(id) {
 	$('#list-detail').classList.remove('hidden');
 	try {
 		const { list, items, can_edit, is_owner, members } = await api(`/api/lists/${id}`);
+		// Svaret for en liste man alt har gått fra (Tilbake eller en annen liste), skal ikke tegnes over den nye (punkt 579)
+		if (listId !== id) return;
 		currentList = { ...list, members };
 		// Tilbakeknappen sier hvor den går: til året for en referanseliste med nivå (punkt 517)
 		const [refTop, refSub] = list.locked && list.category ? refDel(list.category) : ['', ''];
@@ -522,6 +524,7 @@ async function openList(id) {
 		listShown = { id, list, items, can_edit };
 		renderListItems();
 	} catch (err) {
+		if (listId !== id) return;
 		listId = null;
 		alert(err.message);
 		loadLists();
