@@ -15,6 +15,8 @@ Sist oppdatert 2026-12-29. Formålet er at neste økt (som ikke husker denne) ka
 
 **Feil rettet om morgenen (punkt 553):** radene i Bibliotek-listen ble altfor høye på iPhone fordi «Rett»-knappen hadde egen kolonne og tittelen ble smal. På mobil står «Rett» nå nede på plakaten. Testet i nettlesertesten på 390 px; ikke sett av Hallgeir på iPhone.
 
+**Rekkefølge under årene (punkt 555):** Hovedprogram først, så flest filmer, låst uansett sortering.
+
 **Merknader under årene (punkt 554):** de usikre punktene vises nå som nedtrekket «Merknader for ÅR» under hvert festivalår (fra `public/js/festival-merknader.js`, laget fra `docs/festivalkataloger-usikre.md`). Jernanger og Vegas er koblet til TMDB (punkt 553).
 
 **Venter på Hallgeir:** se gjennom de usikre punktene og si hva som skal rettes. Resten fra 28.12 kveld under gjelder fortsatt.
