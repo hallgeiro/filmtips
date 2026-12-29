@@ -67,7 +67,7 @@ if (!process.env.FILMTIP_ADRESSE) {
 	// Lang tittel i listevisningen på mobil (punkt 553): raden skal ikke bli altfor høy (id 9)
 	d1('--command', "INSERT INTO library (title, year, formats, owner, director, runtime) VALUES ('Female Prisoner Scorpion: #701''s Grudge Song', 1973, 'Blu-ray', 'Hallgeir', 'Yasuharu Hasebe', 89)")
 	// Referanselister med nivå under kategorien (punkt 512): Den Norske Filmfestivalen → 1996, og en vanlig referanseliste
-	d1('--command', "INSERT INTO film_lists (username, title, ranked, locked, category) VALUES ('Hallgeir', 'Den Norske Filmfestivalen 1996: Hovedprogram', 0, 1, 'Den Norske Filmfestivalen / 1996'), ('Hallgeir', 'Den Norske Filmfestivalen 1996: Barnefilmfest', 0, 1, 'Den Norske Filmfestivalen / 1996'), ('Hallgeir', 'IMDb 250', 1, 1, 'Nettsteder')")
+	d1('--command', "INSERT INTO film_lists (username, title, ranked, locked, category) VALUES ('Hallgeir', 'Den Norske Filmfestivalen 1996: Hovedprogram', 0, 1, 'Den Norske Filmfestivalen / 1996'), ('Hallgeir', 'Den Norske Filmfestivalen 1996: Barnefilmfest', 0, 1, 'Den Norske Filmfestivalen / 1996'), ('Hallgeir', 'Den Norske Filmfestivalen 1995: Hovedprogram', 0, 1, 'Den Norske Filmfestivalen / 1995'), ('Hallgeir', 'IMDb 250', 1, 1, 'Nettsteder')")
 	start('npx', ['wrangler', 'dev', `--port=${PORT}`, `--persist-to=${DATA}`, '--var', 'APP_PASSWORD:test-signeringsnokkel', '--var', `ADMIN_PASSWORD:${ADMIN}`, '--var', 'TMDB_API_KEY:test'])
 }
 await vent(async () => (await fetch(`${BASE}/api/login-info`)).ok, 'serveren starter', 90_000)
@@ -432,7 +432,7 @@ await steg('Referanselister: kategori med nivå (år) og forsidebilde, korte nav
 	await til(synlig('[data-ref-cat="Den Norske Filmfestivalen / 1996"] summary img'), 'året med forsiden')
 	await til(`!!document.querySelector('[data-ref-cat="Den Norske Filmfestivalen / 1996"]')`, 'året under festivalen')
 	const r = await ev(`(() => { const top = document.querySelector('[data-ref-cat="Den Norske Filmfestivalen"]'); const aar = top.querySelector('[data-ref-cat="Den Norske Filmfestivalen / 1996"]'); const img = aar.querySelector('summary img'); return { topp: top.querySelector('summary').textContent, aar: aar.querySelector('summary').textContent, kort: aar.textContent.includes('Hovedprogram') && !aar.textContent.includes('Den Norske Filmfestivalen 1996:'), bilde: img && img.getAttribute('src'), lukket: !aar.open, nettsteder: !!document.querySelector('[data-ref-cat="Nettsteder"]') } })()`)
-	assert.ok(r.topp.includes('(2)') && r.aar.includes('1996') && r.kort && r.lukket && r.nettsteder, JSON.stringify(r))
+	assert.ok(r.topp.includes('(3)') && r.aar.includes('1996') && r.kort && r.lukket && r.nettsteder, JSON.stringify(r))
 	assert.equal(await ev(`fetch('${r.bilde}').then((x) => x.status)`), 200, 'forsidebildet finnes')
 	await ev(`document.querySelector('[data-ref-cat="Den Norske Filmfestivalen"]').scrollIntoView()`)
 	await bilde('referanser-festival')
@@ -443,6 +443,14 @@ await steg('Referanselister: kategori med nivå (år) og forsidebilde, korte nav
 	await til(`${synlig('#list-back')} && document.querySelector('#list-back').textContent.includes('1996')`, 'tilbakeknappen viser året')
 	await trykk('#list-back')
 	await til(`(() => { const d = document.querySelector('[data-ref-cat="Den Norske Filmfestivalen / 1996"]'); if (!d || !d.open) return false; const r = d.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight })()`, 'året åpent og synlig etter Tilbake')
+	// Merknadene for et år (punkt 554): eget nedtrekk over listene, som ikke endrer om året huskes som åpent
+	await ev(`document.querySelector('[data-ref-cat="Den Norske Filmfestivalen / 1995"] summary').click()`)
+	await til(synlig('[data-ref-cat="Den Norske Filmfestivalen / 1995"] .festival-merknader summary'), 'merknadene for 1995')
+	await ev(`document.querySelector('[data-ref-cat="Den Norske Filmfestivalen / 1995"] .festival-merknader summary').click()`)
+	await til(`[...document.querySelectorAll('[data-ref-cat="Den Norske Filmfestivalen / 1995"] .festival-merknader li')].some((li) => li.offsetParent && li.textContent.includes('Leikr'))`, 'punktene i merknadene')
+	assert.ok(await ev(`document.querySelector('[data-ref-cat="Den Norske Filmfestivalen / 1995"]').open && JSON.parse(localStorage.getItem('filmtips_ref_open') || '[]').includes('Den Norske Filmfestivalen / 1995')`), 'året er fortsatt åpent')
+	assert.ok(!(await ev(`!!document.querySelector('[data-ref-cat="Den Norske Filmfestivalen / 1996"] .festival-merknader')`)), '1996 har ingen merknader')
+	await bilde('referanser-merknader')
 	await trykk('[data-lists-section="lists"]')
 	ingenProblemer()
 })
