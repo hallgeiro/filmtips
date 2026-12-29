@@ -67,7 +67,7 @@ if (!process.env.FILMTIP_ADRESSE) {
 	// Lang tittel i listevisningen på mobil (punkt 553b): raden skal ikke bli altfor høy (id 9)
 	d1('--command', "INSERT INTO library (title, year, formats, owner, director, runtime) VALUES ('Female Prisoner Scorpion: #701''s Grudge Song', 1973, 'Blu-ray', 'Hallgeir', 'Yasuharu Hasebe|Roscoe ''Fatty'' Arbuckle|Buster Keaton', 89)")
 	// Referanselister med nivå under kategorien (punkt 512): Den Norske Filmfestivalen → 1996, og en vanlig referanseliste
-	d1('--command', "INSERT INTO film_lists (username, title, ranked, locked, category) VALUES ('Hallgeir', 'Den Norske Filmfestivalen 1996: Hovedprogram', 0, 1, 'Den Norske Filmfestivalen / 1996'), ('Hallgeir', 'Den Norske Filmfestivalen 1996: Barnefilmfest', 0, 1, 'Den Norske Filmfestivalen / 1996'), ('Hallgeir', 'Den Norske Filmfestivalen 1995: Hovedprogram', 0, 1, 'Den Norske Filmfestivalen / 1995'), ('Hallgeir', 'IMDb 250', 1, 1, 'Nettsteder')")
+	d1('--command', "INSERT INTO film_lists (username, title, ranked, locked, category) VALUES ('Hallgeir', 'Den Norske Filmfestivalen 1996: Hovedprogram', 0, 1, 'Den Norske Filmfestivalen / 1996'), ('Hallgeir', 'Den Norske Filmfestivalen 1996: Barnefilmfest', 0, 1, 'Den Norske Filmfestivalen / 1996'), ('Hallgeir', 'Den Norske Filmfestivalen 1995: Hovedprogram', 0, 1, 'Den Norske Filmfestivalen / 1995'), ('Hallgeir', 'IMDb 250', 1, 1, 'Nettsteder'), ('Hallgeir', 'Gullpalmen', 0, 1, 'Filmfestivaler og Filmpriser')")
 	start('npx', ['wrangler', 'dev', `--port=${PORT}`, `--persist-to=${DATA}`, '--var', 'APP_PASSWORD:test-signeringsnokkel', '--var', `ADMIN_PASSWORD:${ADMIN}`, '--var', 'TMDB_API_KEY:test'])
 }
 await vent(async () => (await fetch(`${BASE}/api/login-info`)).ok, 'serveren starter', 90_000)
@@ -544,6 +544,9 @@ await steg('Referanselister: kategori med nivå (år) og forsidebilde, korte nav
 	await til(`!!document.querySelector('[data-ref-cat="Den Norske Filmfestivalen / 1996"]')`, 'året under festivalen')
 	const r = await ev(`(() => { const top = document.querySelector('[data-ref-cat="Den Norske Filmfestivalen"]'); const aar = top.querySelector('[data-ref-cat="Den Norske Filmfestivalen / 1996"]'); const img = aar.querySelector('summary img'); return { topp: top.querySelector('summary').textContent, aar: aar.querySelector('summary').textContent, kort: aar.textContent.includes('Hovedprogram') && !aar.textContent.includes('Den Norske Filmfestivalen 1996:'), bilde: img && img.getAttribute('src'), lukket: !aar.open, nettsteder: !!document.querySelector('[data-ref-cat="Nettsteder"]') } })()`)
 	assert.ok(r.topp.includes('(3)') && r.aar.includes('1996') && r.kort && r.lukket && r.nettsteder, JSON.stringify(r))
+	// Festivalen ligger under Filmfestivaler og Filmpriser (punkt 586), og foreldrekategorien teller med listene under
+	const f = await ev(`(() => { const p = document.querySelector('[data-ref-cat="Filmfestivaler og Filmpriser"]'); const barn = p?.querySelector('[data-ref-cat="Den Norske Filmfestivalen"]'); return { p: p?.querySelector('summary').textContent, barn: !!barn, egen: p?.textContent.includes('Gullpalmen'), forst: barn && p.querySelector('[data-ref-cat]') === barn, toppniva: [...document.querySelectorAll('#lists-list > [data-ref-cat]')].map((d) => d.dataset.refCat) } })()`)
+	assert.ok(f.p?.includes('(4)') && f.barn && f.egen && f.forst && !f.toppniva.includes('Den Norske Filmfestivalen'), JSON.stringify(f))
 	assert.equal(await ev(`fetch('${r.bilde}').then((x) => x.status)`), 200, 'forsidebildet finnes')
 	await ev(`document.querySelector('[data-ref-cat="Den Norske Filmfestivalen"]').scrollIntoView()`)
 	await bilde('referanser-festival')
