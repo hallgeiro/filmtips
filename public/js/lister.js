@@ -623,6 +623,7 @@ async function openCombined(key) {
 	combinedKey = key;
 	listId = null;
 	listShown = null;
+	combinedShown = null;
 	$('#list-back').textContent = '← Alle lister';
 	$('#list-facets').innerHTML = ''; // nedtrekkene gjelder bare vanlige lister
 	$('#lists-view').classList.add('hidden');
@@ -640,42 +641,51 @@ async function openCombined(key) {
 			<div class="text-sm text-slate-400">${g.list_count} lister fra ${esc(g.contributors.join(', '))} · ${g.film_count} filmer</div>
 			<p class="text-sm text-slate-300 mt-1">Slått sammen automatisk og oppdateres når listene endres. Plassering teller mest, men filmer som er med på flere lister får bonus.</p>
 			${me ? `<div class="mt-3 flex gap-2"><button data-combined-save class="flex-1 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap">${ik('save')} Lagre som min liste</button></div>` : ''}`;
-		const grid = lib.view !== 'list';
-		$('#list-items').innerHTML = g.films
-			.map((m, i) =>
-				grid
-					? listGridCard({
-							attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path, ...(m.tmdb_id < 0 ? { genres: m.genres, director: m.director } : {}) }))}'`,
-							poster: m.poster_path,
-							title: m.title,
-							year: m.year,
-							tv: m.media_type === 'tv',
-							runtime: rtOf(m),
-					genres: m.genres,
-							rank: i + 1,
-							extra: `<div class="mt-1 text-xs text-slate-500">${m.score} p · på ${m.lists} av ${g.list_count}</div>`,
-						})
-					: filmRow({
-					attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path, ...(m.tmdb_id < 0 ? { genres: m.genres, director: m.director } : {}) }))}'`,
-					cls: 'list-movie',
-					poster: m.poster_path,
-					title: m.title,
-					directors: m.director,
-					year: m.year,
-					tv: m.media_type === 'tv',
-					runtime: rtOf(m),
-					genres: m.genres,
-					lead: `<div class="flex w-9 shrink-0 items-center justify-center text-lg font-bold text-amber-300">${i + 1}</div>`,
-					notes: `<div class="text-xs text-slate-500">${m.places.map((p) => `${esc(p.user)}${p.place ? ` #${p.place}` : ''}`).join(' · ')}</div>`,
-					right: `på ${m.lists} av ${g.list_count} lister · <b class="text-slate-200">${m.score} p</b>`,
-				}),
-			)
-			.join('');
+		combinedShown = g;
+		renderCombinedItems();
 	} catch (err) {
 		combinedKey = null;
 		alert(err.message);
 		loadLists();
 	}
+}
+
+// Filmene i en åpen felles liste. Egen funksjon, så bytte mellom liste og plakater tegner på nytt uten å hente
+// listen fra serveren igjen (punkt 568: ellers sto de gamle radene et øyeblikk i rutenettet og det blinket).
+let combinedShown = null;
+function renderCombinedItems() {
+	const g = combinedShown;
+	const grid = lib.view !== 'list';
+	$('#list-items').innerHTML = g.films
+		.map((m, i) =>
+			grid
+				? listGridCard({
+						attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path, ...(m.tmdb_id < 0 ? { genres: m.genres, director: m.director } : {}) }))}'`,
+						poster: m.poster_path,
+						title: m.title,
+						year: m.year,
+						tv: m.media_type === 'tv',
+						runtime: rtOf(m),
+				genres: m.genres,
+						rank: i + 1,
+						extra: `<div class="mt-1 text-xs text-slate-500">${m.score} p · på ${m.lists} av ${g.list_count}</div>`,
+					})
+				: filmRow({
+				attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path, ...(m.tmdb_id < 0 ? { genres: m.genres, director: m.director } : {}) }))}'`,
+				cls: 'list-movie',
+				poster: m.poster_path,
+				title: m.title,
+				directors: m.director,
+				year: m.year,
+				tv: m.media_type === 'tv',
+				runtime: rtOf(m),
+				genres: m.genres,
+				lead: `<div class="flex w-9 shrink-0 items-center justify-center text-lg font-bold text-amber-300">${i + 1}</div>`,
+				notes: `<div class="text-xs text-slate-500">${m.places.map((p) => `${esc(p.user)}${p.place ? ` #${p.place}` : ''}`).join(' · ')}</div>`,
+				right: `på ${m.lists} av ${g.list_count} lister · <b class="text-slate-200">${m.score} p</b>`,
+			}),
+		)
+		.join('');
 }
 
 // Lagre felleslisten som en vanlig, rangert liste (øyeblikksbilde). Navnet må være et annet enn fellesnavnet.

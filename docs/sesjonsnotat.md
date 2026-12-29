@@ -4,6 +4,8 @@ Sist oppdatert 2026-12-29. Formålet er at neste økt (som ikke husker denne) ka
 
 ## Start her neste sesjon: Oppsummering 2026-12-29 natt (festivalkatalogene)
 
+**Blinking ved bytte til plakatvisning (punkt 568, tråden «Fjern blinking ved bytte til plakatvisning»):** en åpen liste tegnes nå om uten å hentes på nytt når man bytter mellom liste og plakater. Ikke sett i Safari på iPhone ennå. Bibliotek blinker fortsatt litt (tømmes og henter på nytt), ikke rettet.
+
 **Karaktermerkene (punkt 566, tråden «Rett radhøyden i Bibliotek-listen»):** Hallgeir valgte «Liten (12 px)» etter før/etter-bilder: Filmtip- og IMDb-merket er 3 × 1 rem, uten kant. Ikke sett i Safari på iPhone ennå.
 
 **Norske Filmklassikere, oppfølging (punkt 565, 2026-12-29, egen tråd):** skanningen kjenner nå igjen serien fra Wikipedia-listen når Biblioteksentralen ikke oppgir den, og `film_info` (språk og land) hentes når en film legges til og i nattjobben (40 per time 00–05). Seks filmer fikk labelen og fire utgaven i D1 etter eierens ja. Sjekk morgenen etter at Lyst, Hjemsøkt, Jakten, Gylne ungdom, Bobbys krig og Dagny har språk og land (nattrapporten, linjen «filminfo»).

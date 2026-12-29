@@ -355,10 +355,11 @@ function toggleView() {
 		localStorage.setItem('filmtips_lib_view', lib.view);
 	} catch {}
 	applyLibView();
-	// En åpen liste tegnes på nytt i valgt visning
+	// En åpen liste tegnes på nytt i valgt visning, med det som alt er hentet (punkt 568). Før ble listen hentet fra
+	// serveren igjen, og mens den ble hentet sto de gamle radene i rutenettet (eller plakatene i listen), så det blinket.
 	if (!$('#list-detail').classList.contains('hidden')) {
-		if (combinedKey) openCombined(combinedKey);
-		else if (listId) openList(listId);
+		if (combinedKey) combinedShown?.key === combinedKey ? renderCombinedItems() : openCombined(combinedKey);
+		else if (listId) listShown?.id === listId ? renderListItems() : openList(listId);
 	}
 	if (!$('#tab-seen').classList.contains('hidden')) renderSeen();
 	if (!$('#tab-want').classList.contains('hidden')) renderWant();
