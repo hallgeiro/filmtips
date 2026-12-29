@@ -17,11 +17,11 @@ let imdbTimer = null;
 (() => {
 	const css = document.createElement('style');
 	css.textContent = `.kar-merke{display:inline-grid;grid-template-columns:3rem 1.75rem;column-gap:.3rem;align-items:center;white-space:nowrap;font-size:.8rem;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
-	.kar-merke b{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:3rem;height:1.15rem;padding:0;border-radius:3px;line-height:1;font-weight:800;font-size:12px;letter-spacing:-.01em;color:#000}
+	.kar-merke b{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:3rem;height:1rem;padding:0;border-radius:3px;line-height:1;font-weight:800;font-size:12px;letter-spacing:0;color:#000}
 	[data-til-karakter]{-webkit-appearance:none;appearance:none}
 	.kar-merke i{font-style:normal;text-align:right}
 	.imdb-badge b{background:#f5c518}
-	.ft-badge b{background:#111;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+	.ft-badge b{background:#111;color:#fff}
 	.kar-tom{visibility:hidden}
 	.kar-merke.kar-stor{grid-template-columns:3rem 2.9rem;font-size:.875rem}
 	.kar-kolonne{display:flex;flex-shrink:0;flex-direction:column;align-items:flex-end;gap:.3rem}
