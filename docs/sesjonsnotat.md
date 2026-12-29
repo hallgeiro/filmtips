@@ -41,6 +41,8 @@ Sist oppdatert 2026-12-29. Formålet er at neste økt (som ikke husker denne) ka
 - Første kopivakt kl. 07.29: ingen varsel i bjella = alt i orden. Kommer det varsel, les teksten (den sier hva som mangler).
 - Nattjobbene: box set-omslag og labelstrekkoder (`SELECT * FROM app_errors WHERE source LIKE 'butikk-%'`), de fire CLZ-samlingene 1720, 2482, 2030 og 2063 skal være borte fra `library` (punkt 438), originaltitler (400 per time kl. 00–05), varsel om ny sesong (første natt huskes bare sesongene).
 
+**Morgensjekken 29.12 kl. 08.00 (gjort):** ingen kopivarsel i bjella (kopivakten fant ingen feil), ingen feil i `app_errors` 28.–29.12, ingen nye varsler om sesonger. Samlingene 2482, 2030 og 2063 er gjort om til box set; **Herzog-samlingen (1720) står fortsatt som CLZ-samling** uten feil i loggen, trolig fordi noen av de 18 filmene fortsatt ikke finnes hos TMDB (punkt 438). Ikke undersøkt videre.
+
 **Venter på Hallgeir:** prøve på iPhone det som ikke er sett der (sesongraden, «Har alle», filmer uten TMDB i lister, omslagene, personsiden med Ken Stott/Messiah og Spielberg/Duel); merke Dag sesong 4 «Ikke utgitt på disk»; si om Fargo har sesong 4; importere CLZ-filen på nytt for box set-forslagene (punkt 435). Ingen pull request venter på ham.
 
 **Ikke testet:** skanning med kamera på telefon med ekte plater, Rarewaves og Wikipedia fra Workeren mot ekte tjenester, blank side etter oppdatering på iPad (punkt 459).
