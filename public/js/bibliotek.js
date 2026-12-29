@@ -350,6 +350,7 @@ function applyLibView() {
 }
 
 function toggleView() {
+	const forFoldet = foldedMode() || libGroupLoad.size > 0;
 	lib.view = lib.view === 'list' ? 'grid' : 'list';
 	try {
 		localStorage.setItem('filmtips_lib_view', lib.view);
@@ -368,7 +369,7 @@ function toggleView() {
 	// Bibliotek og Søk tegnes også på nytt, selv om de ligger bak et åpent vindu (punkt 294). Ellers ble filmene
 	// som var tegnet som plakatkort, stående i en liste-beholder når visningen ble byttet fra personsiden,
 	// og hver plakat fylte hele bredden da vinduet ble lukket.
-	if ($('#lib-list').children.length) loadLibrary(true);
+	if ($('#lib-list').children.length && !tegnBiblioteketOm(forFoldet)) loadLibrary(true);
 	if (lastSearchResults.length) renderSearchResults();
 }
 for (const id of ['#list-view', '#seen-view', '#want-view', '#lists-overview-view', '#stream-view']) $(id).addEventListener('click', toggleView);
@@ -739,6 +740,7 @@ async function loadLibrary(reset) {
 	if (reset) {
 		lib.offset = 0;
 		lib.lastKey = null;
+		lib.hentet = [];
 		$('#lib-list').innerHTML = '';
 		renderFormatChips();
 		renderDirChip();
@@ -803,17 +805,8 @@ async function loadLibrary(reset) {
 					? 'Ingen filmer i biblioteket ditt ennå. Legg til med «Legg til film» over, eller importer fra CLZ eller Plex under «Importer ▾» nederst. Andres biblioteker kan velges i menyen.'
 					: 'Ingen filmer i biblioteket ennå.';
 		for (const m of results) libRowsById.set(m.id, m); // til «Velg flere» (bibliotek-velg.js)
-		$('#lib-list').insertAdjacentHTML(
-			'beforeend',
-			results
-				.map((m) => {
-					const head = groupHeading(m);
-					const g = lib.groupOf;
-					// Filmen i en gruppe ligger i en usynlig ramme (display: contents), så den kan foldes sammen med overskriften
-					return head + (g ? `<div class="contents" data-g="${esc(g)}"${isFolded(g) ? ' hidden' : ''}>${libItemHtml(m)}</div>` : libItemHtml(m));
-				})
-				.join(''),
-		);
+		lib.hentet.push(...results.map((m) => m.id));
+		$('#lib-list').insertAdjacentHTML('beforeend', libRaderHtml(results));
 		$('#lib-more').classList.toggle('hidden', lib.offset >= lib.total);
 		paintFolds();
 		velgTegn();
@@ -821,6 +814,33 @@ async function loadLibrary(reset) {
 	} catch (err) {
 		if (seq === libLoadSeq) $('#lib-status').textContent = err.message;
 	}
+}
+
+// Filmene med overskrifter, i rekkefølgen de er hentet (fortsetter fra lib.lastKey)
+function libRaderHtml(rows) {
+	return rows
+		.map((m) => {
+			const head = groupHeading(m);
+			const g = lib.groupOf;
+			// Filmen i en gruppe ligger i en usynlig ramme (display: contents), så den kan foldes sammen med overskriften
+			return head + (g ? `<div class="contents" data-g="${esc(g)}"${isFolded(g) ? ' hidden' : ''}>${libItemHtml(m)}</div>` : libItemHtml(m));
+		})
+		.join('');
+}
+
+// Bytte mellom liste og plakater (punkt 572): filmene som alt er hentet, tegnes på nytt med en gang, i stedet for at
+// listen tømmes og hentes fra serveren igjen (da ble siden tom med «Henter…» et øyeblikk, og det blinket).
+// Gjelder bare vanlig visning før og etter byttet; med alle overskrifter foldet sammen hentes listen på nytt som før.
+function tegnBiblioteketOm(forFoldet) {
+	if (forFoldet || foldedMode() || libGroupLoad.size || !lib.hentet?.length || lib.hentet.length !== lib.offset) return false;
+	const rows = lib.hentet.map((id) => libRowsById.get(id));
+	if (rows.some((m) => !m)) return false;
+	lib.lastKey = null;
+	$('#lib-list').innerHTML = libRaderHtml(rows);
+	paintFolds();
+	velgTegn();
+	tegnPaNytt();
+	return true;
 }
 
 let libPeopleSeq = 0;
