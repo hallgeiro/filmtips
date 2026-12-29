@@ -704,7 +704,10 @@ await steg('admin kan laste opp plakat på en film uten plakat (punkt 582)', asy
 	await til(`${synlig('#film-plakat-opp [data-plakat-opp]')} && !document.querySelector('[data-plakat-fjern]')`, 'plakaten fjernet')
 	await trykk('#modal-close')
 	await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false })
-	// TMDB-kallene for den falske filmen svarer 502 i testen; det er ventet
+	// TMDB-kallene for den falske filmen svarer 502 i testen; det er ventet. Filmvinduet ble åpnet tre ganger: vent til alle
+	// tre har fått svar, så et sent svar ikke havner i neste steg (feilet slik i GitHub)
+	await vent(() => problemer.filter((p) => /\/api\/movie\/990582\/credits/.test(p)).length >= 3, 'svarene for den falske filmen')
+	await sov(1000)
 	for (let k = problemer.length - 1; k >= 0; k--) if (/\/api\/movie\/990582\//.test(problemer[k])) problemer.splice(k, 1)
 	ingenProblemer()
 })
