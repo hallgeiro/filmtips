@@ -14,7 +14,8 @@ export async function tmdb(c: Ctx, path: string, params: Record<string, string> 
 	if (key.length > 40) headers.authorization = `Bearer ${key}`
 	else url.searchParams.set('api_key', key)
 
-	const res = await fetch(url.toString(), { headers, cf: { cacheTtl: ttl, cacheEverything: true } })
+	// Bare gode svar (og 404) bufres; en feil eller «for mange forespørsler» (429) skal ikke huskes i et døgn (punkt 585)
+	const res = await fetch(url.toString(), { headers, cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': ttl, '404': ttl, '400-403': -1, '405-599': -1 } } })
 	if (!res.ok) throw new Error(`TMDB ${res.status}`)
 	return res.json<any>()
 }
