@@ -17,6 +17,7 @@ const app = new Hono<{ Bindings: Bindings }>()
 // Tabellene med tmdb_id, media_type og poster_path som en opplastet plakat fylles inn i
 export const PLAKAT_TABELLER = ['film_list_items', 'ratings', 'seen_films', 'watchlist', 'buy_wishes'] as const
 const BUNKE = 25
+const SAMTIDIG = 5 // TMDB tåler ikke 25 oppslag samtidig (punkt 585: 902 av 1 158 feilet første gang)
 const TYPER: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
 const MAKS = 3_000_000
 const NAVN = /^\d{10,16}\.(jpg|png|webp)$/
@@ -49,23 +50,35 @@ app.post('/api/admin/plakater/hent', async (c) => {
 		.bind(etter, BUNKE)
 		.all<{ tmdb_id: number; media_type: string }>()
 	let fylt = 0
-	const uten: string[] = []
-	await Promise.all(
-		results.map(async (r) => {
-			const mt = r.media_type === 'tv' ? 'tv' : 'movie'
-			const d = await tmdbDetails(c, mt, r.tmdb_id).catch(() => null)
-			if (!d?.poster_path) return void uten.push(`${mt}/${r.tmdb_id}`)
-			await c.env.DB.prepare(`UPDATE film_list_items SET poster_path = ? WHERE tmdb_id = ? AND media_type = ? AND poster_path IS NULL`)
-				.bind(d.poster_path, r.tmdb_id, r.media_type)
-				.run()
-			fylt++
-		}),
-	)
+	const uten: string[] = [] // TMDB svarte, men har ingen plakat
+	const feilet: string[] = [] // TMDB svarte ikke (feil eller for mange forespørsler), også etter nytt forsøk
+	const slåOpp = async (mt: 'movie' | 'tv', id: number) => {
+		try {
+			return await tmdbDetails(c, mt, id)
+		} catch {
+			await new Promise((r) => setTimeout(r, 1000))
+			return tmdbDetails(c, mt, id)
+		}
+	}
+	for (let i = 0; i < results.length; i += SAMTIDIG) {
+		await Promise.all(
+			results.slice(i, i + SAMTIDIG).map(async (r) => {
+				const mt = r.media_type === 'tv' ? 'tv' : 'movie'
+				const d = await slåOpp(mt, r.tmdb_id).catch(() => undefined)
+				if (d === undefined) return void feilet.push(`${mt}/${r.tmdb_id}`)
+				if (!d.poster_path) return void uten.push(`${mt}/${r.tmdb_id}`)
+				await c.env.DB.prepare(`UPDATE film_list_items SET poster_path = ? WHERE tmdb_id = ? AND media_type = ? AND poster_path IS NULL`)
+					.bind(d.poster_path, r.tmdb_id, r.media_type)
+					.run()
+				fylt++
+			}),
+		)
+	}
 	const siste = results.length ? Math.max(...results.map((r) => r.tmdb_id)) : etter
 	const igjen = await c.env.DB.prepare(`SELECT COUNT(DISTINCT tmdb_id) n FROM film_list_items WHERE poster_path IS NULL AND tmdb_id > ?`)
 		.bind(siste)
 		.first<{ n: number }>()
-	return c.json({ sjekket: results.length, fylt, uten, etter: siste, igjen: igjen?.n ?? 0 })
+	return c.json({ sjekket: results.length, fylt, uten, feilet, etter: siste, igjen: igjen?.n ?? 0 })
 })
 
 // 2. Last opp plakat: rå bildedata i kroppen (JPEG, PNG eller WebP). Erstatter en tidligere opplastet plakat.

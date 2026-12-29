@@ -48,11 +48,35 @@ describe('POST /api/admin/plakater/hent', () => {
 		})
 		const r = await api('/api/admin/plakater/hent', { body: { etter: 958200 }, cookie: admin })
 		expect(r.status).toBe(200)
-		expect(r.data).toMatchObject({ sjekket: 2, fylt: 1, uten: ['movie/958202'], igjen: 0 })
+		expect(r.data).toMatchObject({ sjekket: 2, fylt: 1, uten: ['movie/958202'], feilet: [], igjen: 0 })
 		expect(await plakat(958201)).toBe('/ny-plakat.jpg')
 		expect(await plakat(958202)).toBeNull()
 		expect(await plakat(958203)).toBe('/fra-for.jpg')
 		expect(await plakat(-958204)).toBeNull() // filmer uten TMDB slås ikke opp
+	})
+})
+
+describe('Hent plakater når TMDB svarer med feil (punkt 585)', () => {
+	it('prøver igjen, og teller filmer TMDB ikke svarte for som «feilet», ikke som uten plakat', async () => {
+		await DB.prepare(`INSERT INTO film_list_items (list_id, tmdb_id, media_type, title, year, poster_path, position) VALUES (?, 958301, 'movie', 'Feiler én gang', '2009', NULL, 10), (?, 958302, 'movie', 'Feiler alltid', '2009', NULL, 11)`)
+			.bind(liste, liste)
+			.run()
+		const real = globalThis.fetch
+		let første = true
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+			const url = new URL(typeof input === 'string' ? input : input.url)
+			if (url.hostname !== 'api.themoviedb.org') return real(input, init)
+			const id = Number(url.pathname.split('/').pop())
+			if (id === 958302 || (id === 958301 && første)) {
+				if (id === 958301) første = false
+				return new Response('{}', { status: 429 })
+			}
+			return Response.json({ id, title: 'X', poster_path: '/etter-nytt-forsok.jpg', credits: { crew: [] } })
+		})
+		const r = await api('/api/admin/plakater/hent', { body: { etter: 958300 }, cookie: admin })
+		expect(r.data).toMatchObject({ sjekket: 2, fylt: 1, uten: [], feilet: ['movie/958302'] })
+		expect(await plakat(958301)).toBe('/etter-nytt-forsok.jpg')
+		expect(await plakat(958302)).toBeNull()
 	})
 })
 

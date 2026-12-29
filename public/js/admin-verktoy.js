@@ -242,6 +242,7 @@ $('#fill-posters').addEventListener('click', async () => {
 	let etter = 0;
 	let fylt = 0;
 	const uten = [];
+	const feilet = [];
 	try {
 		for (;;) {
 			let r;
@@ -252,12 +253,13 @@ $('#fill-posters').addEventListener('click', async () => {
 			}
 			fylt += r.fylt;
 			uten.push(...r.uten);
+			feilet.push(...(r.feilet || []));
 			etter = r.etter;
 			status.textContent = `Henter plakater… ${fylt} funnet, ${r.igjen} filmer igjen`;
 			if (!r.sjekket || !r.igjen) break;
 		}
 		status.textContent = '';
-		alert(`Ferdig. ${fylt} filmer fikk plakat.${uten.length ? `\n${uten.length} filmer har ingen plakat hos TMDB. Last opp en selv med «Last opp plakat» i filmvinduet.` : ''}`);
+		alert(`Ferdig. ${fylt} filmer fikk plakat.${uten.length ? `\n${uten.length} filmer har ingen plakat hos TMDB. Last opp en selv med «Last opp plakat» i filmvinduet.` : ''}${feilet.length ? `\n${feilet.length} filmer fikk ikke svar fra TMDB. Trykk «Hent plakater» igjen om litt.` : ''}`);
 		if (typeof listId !== 'undefined' && listId) openList(listId);
 	} catch (err) {
 		status.textContent = '';
