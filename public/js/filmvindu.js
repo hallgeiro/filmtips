@@ -23,7 +23,8 @@ document.addEventListener('keydown', (e) => e.key === 'Escape' && closeModal());
 
 // «Hvor kan du se den i Norge?» (punkt 576, eieren 2026-12-29: «Skriv Leie/Kjøp og list opp de tjenester som tilbyr
 // leie og/eller kjøp»): leie og kjøp er én rad der hver tjeneste står én gang. Strøm, Gratis og Med reklame har egne rader.
-// Etiketten står til venstre for logoene, så hver rad bare er én logo høy.
+// Etiketten står over logoene, som er 36 px med samme rute og tynn kant, så mørke logoer ikke ser mindre ut
+// (punkt 577, eieren valgte forslag A 2026-12-29).
 function providerRows(p) {
 	const unique = (list) => [...new Map(list.map((s) => [s.id, s])).values()];
 	return [
@@ -37,10 +38,10 @@ function providerRows(p) {
 			([label, list]) => `
 		<div class="tjeneste-rad">
 			<div class="tjeneste-etikett">${label}</div>
-			<div class="flex flex-wrap gap-2">
+			<div class="tjeneste-logoer">
 				${list
 					.map(
-						(s) => `<img src="${IMG}w92${esc(s.logo_path)}" alt="${esc(s.name)}" title="${esc(s.name)}" loading="lazy" class="w-10 h-10 rounded-lg" />`,
+						(s) => `<img src="${IMG}w92${esc(s.logo_path)}" alt="${esc(s.name)}" title="${esc(s.name)}" loading="lazy" class="tjeneste-logo" />`,
 					)
 					.join('')}
 			</div>
