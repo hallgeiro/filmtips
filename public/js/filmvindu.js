@@ -21,47 +21,31 @@ $('#modal-close').addEventListener('click', closeModal);
 $('#modal').addEventListener('click', (e) => e.target.id === 'modal' && closeModal());
 document.addEventListener('keydown', (e) => e.key === 'Escape' && closeModal());
 
-// «Hvor kan du se den i Norge?» (punkt 576): hver tjeneste vises én gang, i en rad merket med alt den tilbyr
-// («Leie og kjøp», «Strøm og leie» …), i stedet for én rad per måte. Etiketten står til venstre for logoene, så
-// raden tar ikke mer plass enn logoene. Radene kommer i rekkefølgen Strøm, Gratis, Med reklame, Leie, Kjøp.
-const PROVIDER_KINDS = [
-	['flatrate', 'Strøm'],
-	['free', 'Gratis'],
-	['ads', 'Med reklame'],
-	['rent', 'Leie'],
-	['buy', 'Kjøp'],
-];
+// «Hvor kan du se den i Norge?» (punkt 576, eieren 2026-12-29: «Skriv Leie/Kjøp og list opp de tjenester som tilbyr
+// leie og/eller kjøp»): leie og kjøp er én rad der hver tjeneste står én gang. Strøm, Gratis og Med reklame har egne rader.
+// Etiketten står til venstre for logoene, så hver rad bare er én logo høy.
 function providerRows(p) {
-	const byId = new Map();
-	PROVIDER_KINDS.forEach(([key], i) => {
-		for (const s of p[key] ?? []) {
-			const e = byId.get(s.id) ?? byId.set(s.id, { s, kinds: [] }).get(s.id);
-			if (!e.kinds.includes(i)) e.kinds.push(i);
-		}
-	});
-	const rows = new Map();
-	for (const e of byId.values()) {
-		const key = e.kinds.join(',');
-		(rows.get(key) ?? rows.set(key, { kinds: e.kinds, list: [] }).get(key)).list.push(e.s);
-	}
-	const order = (k) => k.reduce((n, i) => n * 10 + i + 1, 0) * 10 ** (5 - k.length);
-	return [...rows.values()]
-		.sort((a, b) => order(a.kinds) - order(b.kinds))
-		.map((r) => {
-			const words = r.kinds.map((i, n) => (n ? PROVIDER_KINDS[i][1].toLowerCase() : PROVIDER_KINDS[i][1]));
-			const label = words.length > 1 ? `${words.slice(0, -1).join(', ')} og ${words.at(-1)}` : words[0];
-			return `
+	const unique = (list) => [...new Map(list.map((s) => [s.id, s])).values()];
+	return [
+		['Strøm', p.flatrate ?? []],
+		['Gratis', p.free ?? []],
+		['Med reklame', p.ads ?? []],
+		['Leie/Kjøp', unique([...(p.rent ?? []), ...(p.buy ?? [])])],
+	]
+		.filter(([, list]) => list.length)
+		.map(
+			([label, list]) => `
 		<div class="tjeneste-rad">
 			<div class="tjeneste-etikett">${label}</div>
 			<div class="flex flex-wrap gap-2">
-				${r.list
+				${list
 					.map(
 						(s) => `<img src="${IMG}w92${esc(s.logo_path)}" alt="${esc(s.name)}" title="${esc(s.name)}" loading="lazy" class="w-10 h-10 rounded-lg" />`,
 					)
 					.join('')}
 			</div>
-		</div>`;
-		})
+		</div>`,
+		)
 		.join('');
 }
 
