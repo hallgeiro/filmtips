@@ -45,8 +45,10 @@ for mye ut flere steder i appen». Valgt skisse A («én stil for alt»), og Sam
   Stilen står ett sted (`.ft-badge b` i `public/js/imdbkarakter.js`); lag ikke egne varianter per side.
 - **Unntak: IMDb** beholder sin gule farge (`#f5c518`) overalt, også i filmvinduet (Hallgeir 2026-12-17).
 - **Filmtip- og IMDb-merket er like store overalt** (Hallgeir 2026-12-29: «Lag imdb boxen samme størrelse som filmtip
-  boxen (ikonet) samme høyde også»): etiketten er 3 × 1,15 rem (`.kar-merke b`, fast bredde og høyde), i lister, rader,
-  kort, personsiden og filmvinduet, i lyst og mørkt tema. Bare fargen skiller dem.
+  boxen (ikonet) samme høyde også»): etiketten er 3 × 1 rem (`.kar-merke b`, fast bredde og høyde, 12 px skrift uten tettere bokstaver),
+  i lister, rader, kort, personsiden og filmvinduet, i lyst og mørkt tema. Bare fargen skiller dem, ingen av dem har
+  kant (Hallgeir 2026-12-29 valgte «Liten (12 px)» etter før/etter-bilder i `filmtips/bibliotek-liste/forslag/fs-*.png`:
+  «syns ikonene er for brede, de skal ikke klikkes på»). 3 rem er det smaleste «Filmtip» i 12 px får plass i.
 - **Andre opplysninger og tagger:** grå piller (bunn som flate-dempet/`--chip`, helt runde).
 - **Handlinger i film-/albumvinduet:** like knapper i to kolonner, helt runde, hvite med kant, ikon og kort tekst
   (Filmtip: Mitt bibliotek, Vil kjøpe, Del i chat, Fjern; Samler: Rediger, Lister, Flere valg). «Fjern» har bare rød tekst.
