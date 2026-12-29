@@ -137,14 +137,14 @@ function filmRow(o) {
 	const left = [fmtChips(o.formats), o.runtime ? `<span>${esc(lengthText(o.runtime))}</span>` : ''].filter(Boolean).join('');
 	// Mer info (CLZ-ideene 2026-12-15): label/utgaver, originalspråk og land på en linje under sjangrene
 	const info = o.info ? `<div class="truncate text-xs text-slate-400">${esc(o.info)}</div>` : '';
-	return `<div class="${o.flat ? ROW_CLS_FLAT : ROW_CLS}${o.dim ? ' opacity-70' : ''}">
+	return `<div class="${o.flat ? ROW_CLS_FLAT : ROW_CLS}${o.dim ? ' opacity-70' : ''}${o.fast ? ' rad-fast' : ''}">
 		${o.lead ?? ''}
 		<button ${o.attr} class="${o.cls ?? ''} flex min-w-0 flex-1 items-stretch text-left hover:bg-slate-700/60">
 			<div class="relative min-h-[7.5rem] w-20 shrink-0 overflow-hidden bg-slate-700"><div class="absolute inset-0">${o.img || posterTag(o.poster, o.title, 'w154', { tv: o.tv, genres: o.genres, year: o.year })}</div></div>
 			<div class="flex min-w-0 flex-1 flex-col justify-between gap-1 px-3 py-2">
-				<div class="flex items-start justify-between gap-2">
+				<div class="rad-topp flex items-start justify-between gap-2">
 					<div class="min-w-0">
-						<div class="break-words text-base font-bold leading-tight">${esc(o.title)}</div>
+						<div class="rad-tittel break-words text-base font-bold leading-tight" title="${esc(o.title)}">${esc(o.title)}</div>
 						${dirNames(o.directors)}
 						${genreLine(o.genres)}
 						${info}
@@ -625,7 +625,7 @@ function libItemHtml(m) {
 		// Box set-raden viser box setet selv: forside, navn, antall filmer, format, label og plater (ikke filmen det står under)
 		const boxInfo = [box.label, box.discs ? `${box.discs} ${box.discs === 1 ? 'plate' : 'plater'}` : ''].filter(Boolean).join(' · ');
 		if (list)
-			return filmRow({ attr, cls: 'lib-item', poster: m.poster_path, img: img('w154'), title, formats: box.format, info: boxInfo, notes, right: m.added_date ? `Lagt til: ${esc(fmtAddedDate(m.added_date))}` : '' });
+			return filmRow({ attr, cls: 'lib-item', poster: m.poster_path, img: img('w154'), title, formats: box.format, info: boxInfo, notes, right: m.added_date ? `Lagt til: ${esc(fmtAddedDate(m.added_date))}` : '', fast: true });
 		return `
 			<div class="relative">
 			<button ${attr} class="lib-item flex h-full w-full flex-col justify-start text-left bg-slate-800 plakatkort overflow-hidden ${hover}">
@@ -654,10 +654,12 @@ function libItemHtml(m) {
 			info: libInfoText(m),
 			directors: m.director,
 			notes: notes + loanNote,
-			// «Rett» tar en egen kolonne til høyre bare på bredere skjermer. På mobil står knappen nede på plakaten, ellers blir
-			// tittelen så smal at lange titler brytes over fem linjer og raden blir altfor høy (punkt 553)
-			trail: canFixLib() ? `<div class="absolute bottom-1 left-1 z-10 sm:static sm:flex sm:items-center sm:pr-2">${fix.replace('absolute top-1/2 -translate-y-1/2 right-2', 'relative')}</div>` : '',
+			// «Rett» tar en egen kolonne til høyre bare på bredere skjermer. På mobil står knappen øverst på plakaten, ellers blir
+			// tittelen så smal at lange titler brytes over fem linjer og raden blir altfor høy (punkt 553). Øverst, ikke nederst,
+			// fordi tittelen på de egne omslagene står nederst (punkt 554)
+			trail: canFixLib() ? `<div class="absolute left-1 top-1 z-10 sm:static sm:flex sm:items-center sm:pr-2">${fix.replace('absolute top-1/2 -translate-y-1/2 right-2', 'relative')}</div>` : '',
 			dim: !m.tmdb_id && !m.episode,
+			fast: true, // samme høyde på alle radene på mobil (punkt 554)
 		});
 	}
 	// Årstallsmerke nederst til venstre på plakaten når biblioteket er sortert på år

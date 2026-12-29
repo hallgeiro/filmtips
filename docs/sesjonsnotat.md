@@ -13,7 +13,7 @@ Sist oppdatert 2026-12-29. Formålet er at neste økt (som ikke husker denne) ka
 
 **Feil rettet om morgenen (punkt 552):** de andre referanselistene forsvant fra Lister fordi oversikten bare hentet 200 lister. Grensen er nå 5000. Lærdom: sjekk grenser i API-ene før man legger inn hundrevis av rader.
 
-**Feil rettet om morgenen (punkt 553):** radene i Bibliotek-listen ble altfor høye på iPhone fordi «Rett»-knappen hadde egen kolonne og tittelen ble smal. På mobil står «Rett» nå nede på plakaten. Testet i nettlesertesten på 390 px; ikke sett av Hallgeir på iPhone.
+**Feil rettet om morgenen (punkt 553):** radene i Bibliotek-listen ble altfor høye på iPhone fordi «Rett»-knappen hadde egen kolonne og tittelen ble smal. På mobil står «Rett» nå på plakaten (PR #538). Etter Hallgeirs nye skjermbilde (box set ujevne) har alle bibliotekradene på mobil fast høyde, tittelen kortes til to linjer og regissørene til én, og «Rett» står øverst på plakaten (punkt 554). Testet i nettlesertesten på 390 px; ikke sett av Hallgeir på iPhone.
 
 **Merknader under årene (punkt 554):** de usikre punktene vises nå som nedtrekket «Merknader for ÅR» under hvert festivalår (fra `public/js/festival-merknader.js`, laget fra `docs/festivalkataloger-usikre.md`). Jernanger og Vegas er koblet til TMDB (punkt 553).
 
