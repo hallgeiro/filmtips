@@ -172,13 +172,15 @@ const STAR_PATH = 'M12 2.5l2.94 6.1 6.56.8-4.84 4.6 1.23 6.6L12 17.4l-5.89 3.2 1
 const STARS = 10;
 const fmtRating = (n) => String(n).replace('.', ',');
 const starText = (n) => (n ? `${fmtRating(n)} av 10` : 'Ingen karakter');
+// Knappen inni datofeltet på en visning: kryss som tømmer datoen, eller «I dag» når feltet er tomt (punkt 573)
+const datoKnapp = (har) => (har ? `<span class="sr-only">Tøm dato</span>${ik('circle-x')}` : 'I dag');
 function starPicker(value) {
 	const star = (i) => `<span class="star-cell" data-i="${i}">
 		<svg viewBox="0 0 24 24" class="star-empty" aria-hidden="true"><path d="${STAR_PATH}"/></svg>
 		<span class="star-fill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR_PATH}"/></svg></span>
 	</span>`;
-	return `<div id="rate-stars" class="star-row mt-1" role="slider" tabindex="0" aria-label="Din karakter" aria-valuemin="1" aria-valuemax="10" aria-valuenow="${value || 0}" aria-valuetext="${starText(value)}">${Array.from({ length: STARS }, (_, i) => star(i)).join('')}</div>
-		<div id="rate-value" class="text-sm font-semibold ${value ? 'text-amber-300' : 'text-slate-400'}">${starText(value)}</div>`;
+	// Verdien («8 av 10») står i overskriften over stjernene (#rate-value, punkt 573)
+	return `<div id="rate-stars" class="star-row mt-1" role="slider" tabindex="0" aria-label="Din karakter" aria-valuemin="1" aria-valuemax="10" aria-valuenow="${value || 0}" aria-valuetext="${starText(value)}">${Array.from({ length: STARS }, (_, i) => star(i)).join('')}</div>`;
 }
 // Tegner verdien og lytter på trykk/dra (pointer), og piltaster. onPick(n) kalles når man slipper.
 function initStarPicker(row, value, onPick) {
@@ -191,7 +193,7 @@ function initStarPicker(row, value, onPick) {
 		row.setAttribute('aria-valuetext', starText(n));
 		if (label) {
 			label.textContent = starText(n);
-			label.className = `text-sm font-semibold ${n ? 'text-amber-300' : 'text-slate-400'}`;
+			label.classList.toggle('kar-verdi-tom', !n);
 		}
 	};
 	// Fra x-posisjon til 1–10: venstre halvdel av en stjerne = halv, høyre = hel. Laveste er 1 (én stjerne).
@@ -257,21 +259,31 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 	const iSeen = !!mine || data.seen.includes(me);
 	const iWant = (data.want || []).includes(me);
 	const myViews = data.viewings.filter((v) => v.username === me);
+	// Hvordan en person så filmen, som tekst i brikkens title («, Kino, Blu-ray»)
+	const hows = (n) => [...new Set(data.viewings.filter((v) => v.username === n && v.how).map((v) => howLabel(v.how)))].map((h) => `, ${esc(h)}`).join('');
 	if (onMine) onMine(mine);
 	filmtipFilmvindu(data);
+	// Oppstilling valgt av eieren 2026-12-29 (punkt 573): «Sett» og «Vil se» som to like knapper, din karakter med verdien
+	// i overskriften, dine visninger i like høye felt, og familien kompakt (snittet og én brikke per person) uten overskrift.
+	const others = data.seen.filter((n) => !data.results.some((r) => r.username === n)); // sett, uten karakter
+	const want = data.want || [];
 	box.innerHTML = `
 		${
 			me
-				? `<label class="mb-3 flex items-center gap-3 text-sm text-slate-200 ${mine ? '' : 'cursor-pointer'}">
-			<input id="seen-cb" type="checkbox" ${iSeen ? 'checked' : ''} ${mine ? 'disabled' : ''} class="h-5 w-5 shrink-0 accent-amber-400" />
-			<span>${EYE} Jeg har sett denne${mine ? ' <span class="text-xs text-slate-500">(har karakter, regnes som sett)</span>' : ''}</span>
-		</label>
-		<button id="want-btn" type="button" aria-pressed="${iWant}" title="${iWant ? `Står på «Vil se». Trykk for å fjerne.${iSeen ? ' Fjernes av seg selv når du legger til en ny visning.' : ''}` : iSeen ? 'Legg på «Vil se» for å se den igjen' : 'Legg på «Vil se»'}" class="mb-3 rounded-full px-3 py-1.5 text-sm ${iWant ? 'bg-amber-400 text-slate-900 font-semibold' : 'border border-slate-700 text-slate-300 hover:text-white'}">${ik('target')} Vil se${iSeen ? ' igjen' : ''}</button>`
-				: ''
+				? `<div class="kar-knapper">
+			<button id="seen-btn" type="button" aria-pressed="${iSeen}" ${mine ? 'disabled title="Du har gitt karakter, så den regnes som sett. Fjern karakteren først."' : ''} class="film-knapp kar-knapp ${iSeen ? 'kar-knapp-pa' : ''}">${ik(iSeen ? 'check' : 'eye')} Sett${mine ? ik('lock', 'kar-las') : ''}</button>
+			<button id="want-btn" type="button" aria-pressed="${iWant}" title="${iWant ? `Står på «Vil se». Trykk for å fjerne.${iSeen ? ' Fjernes av seg selv når du legger til en ny visning.' : ''}` : iSeen ? 'Legg på «Vil se» for å se den igjen' : 'Legg på «Vil se»'}" class="film-knapp kar-knapp ${iWant ? 'kar-knapp-pa' : ''}">${ik('target')} Vil se${iSeen ? ' igjen' : ''}</button>
+		</div>
+		${mine ? '<p class="kar-hint mt-2">Regnes som sett fordi du har gitt karakter.</p>' : ''}
+		<div class="kar-linje mt-3"><span class="kar-tittel">Din karakter</span><span id="rate-value" class="kar-verdi ${mine ? '' : 'kar-verdi-tom'}">${starText(mine)}</span></div>
+		${starPicker(mine)}
+		<div class="kar-linje"><span class="kar-hint">Trykk eller dra. Halve stjerner går an.</span>${mine ? '<button id="rate-clear" type="button" class="kar-fjern">Fjern</button>' : ''}</div>
+		<p id="rate-msg" class="text-xs text-red-400 mt-1 hidden"></p>`
+				: '<p class="mb-2 text-xs text-slate-500">Velg navnet ditt for å gi karakter.</p>'
 		}
 		${
 			me && iSeen
-				? `<div id="viewings" class="mb-3 -mt-1 space-y-2">
+				? `<div id="viewings" class="mt-3 space-y-2">
 			${
 				askHow && !myViews.length
 					? `<div class="rounded-lg border border-slate-700 bg-slate-900 p-3">
@@ -281,43 +293,33 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 			</div>`
 					: ''
 			}
-			<div class="text-xs font-semibold text-slate-400">Visninger</div>
+			${myViews.length ? '<div class="kar-lbl">Dine visninger</div>' : ''}
 			${myViews
 				.map(
-					(v) => `<div data-view="${v.id}" class="flex flex-wrap items-center gap-2">
-				<select data-view-how class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm" title="Hvordan så du den?">
+					(v) => `<div data-view="${v.id}" class="kar-visning">
+				<select data-view-how class="kar-felt ${v.how ? '' : 'kar-felt-tom'}" aria-label="Hvordan så du den?">
 					<option value="">Hvordan?</option>${SEEN_HOW.map(([k, l]) => `<option value="${k}" ${v.how === k ? 'selected' : ''}>${l}</option>`).join('')}
 				</select>
-				<input data-view-on type="date" min="1900-01-01" max="${new Date().getFullYear() + 1}-12-31" value="${esc(v.seen_on ?? '')}" class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm" title="Dato (valgfritt)" />
-				<button type="button" data-view-date class="text-xs text-slate-300 underline">${v.seen_on ? 'Tøm dato' : 'I dag'}</button>
-				<button type="button" data-view-del class="knapp-ik text-red-400" aria-label="Fjern visning">${ik('x')}</button>
+				<span class="kar-dato">
+					<input data-view-on type="date" min="1900-01-01" max="${new Date().getFullYear() + 1}-12-31" value="${esc(v.seen_on ?? '')}" class="kar-felt" aria-label="Dato (valgfritt)" />
+					<button type="button" data-view-date class="kar-dato-knapp ${v.seen_on ? '' : 'kar-i-dag'}">${datoKnapp(v.seen_on)}</button>
+				</span>
+				<button type="button" data-view-del class="knapp-ik kar-slett" aria-label="Fjern visningen" title="Fjern visningen">${ik('trash-2')}</button>
 			</div>`,
 				)
 				.join('')}
 			<div class="flex items-center gap-3">
-				<button id="view-add" type="button" class="text-sm text-amber-300 underline">＋ Legg til visning</button>
+				<button id="view-add" type="button" class="kar-legg-til">${ik('plus')} Legg til visning</button>
 				<span id="seen-saved" class="text-xs"></span>
 			</div>
 		</div>`
 				: ''
 		}
-		<div class="text-slate-300">${data.count ? `<span class="text-amber-300 font-semibold">${ik('star', 'ik-fylt')} ${data.avg}/10</span> snitt · ${data.count} ${data.count === 1 ? 'karakter' : 'karakterer'}` : 'Ingen har gitt karakter ennå.'}</div>
-		${data.seen.length ? `<div class="mt-1 text-xs text-slate-400">Sett av ${data.seen
-			.map((n) => {
-				const hs = [...new Set(data.viewings.filter((v) => v.username === n && v.how).map((v) => howLabel(v.how)))];
-				return esc(n) + (hs.length ? ` (${hs.map(esc).join(', ')})` : '');
-			})
-			.join(', ')}</div>` : ''}
-		${(data.want || []).length ? `<div class="mt-1 text-xs text-slate-400">${ik('target')} Vil se: ${data.want.map(esc).join(', ')}</div>` : ''}
-		${data.count ? `<div class="flex flex-wrap gap-2 mt-2">${data.results.map((r) => `<span class="rounded-full bg-slate-900 px-2 py-1 text-xs text-slate-300">${esc(r.username)} <b class="text-amber-300">${fmtRating(r.rating)}</b></span>`).join('')}</div>` : ''}
-		${
-			me
-				? `<div class="mt-3 text-slate-400">Din karakter <span class="text-xs text-slate-500">(trykk eller dra, halve stjerner går an)</span></div>
-		${starPicker(mine)}
-		<p id="rate-msg" class="text-xs text-red-400 mt-1 hidden"></p>
-		${mine ? '<button id="rate-clear" type="button" class="mt-1 text-xs text-slate-400 underline">Fjern karakteren min</button>' : ''}`
-				: '<p class="mt-2 text-xs text-slate-500">Velg navnet ditt for å gi karakter.</p>'
-		}`;
+		<div class="kar-familie">
+			${data.count ? `<div class="kar-snitt">${ik('star', 'ik-fylt')} <b>${fmtRating(data.avg)}</b> <span>snitt av ${data.count}</span></div>` : '<div class="kar-hint">Ingen har gitt karakter ennå.</div>'}
+			${data.count || others.length ? `<div class="kar-brikker">${data.results.map((r) => `<span class="kar-brikke" title="${esc(r.username)}${hows(r.username)}">${esc(r.username)} <b>${fmtRating(r.rating)}</b></span>`).join('')}${others.map((n) => `<span class="kar-brikke" title="${esc(n)} har sett den, uten karakter${hows(n)}">${esc(n)} ${ik('eye')}</span>`).join('')}</div>` : ''}
+			${others.length || want.length ? `<p class="kar-hint mt-2">${others.length ? `${ik('eye')} = sett uten karakter` : ''}${others.length && want.length ? ' · ' : ''}${want.length ? `${ik('target')} Vil se: ${want.map(esc).join(', ')}` : ''}</p>` : ''}
+		</div>`;
 	// Stjernene: trykk eller dra (halve stjerner), lagres når du slipper. «Fjern karakteren min» sletter den.
 	const saveRating = async (n) => {
 		try {
@@ -355,19 +357,18 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 		}
 	});
 
-	// «Jeg har sett denne»: lagres med en gang, uten karakter
-	$('#seen-cb')?.addEventListener('change', async (e) => {
-		const cb = e.target;
+	// «Sett»: lagres med en gang, uten karakter. Låst når du har gitt karakter.
+	$('#seen-btn')?.addEventListener('click', async (e) => {
+		const cb = e.currentTarget;
 		cb.disabled = true;
 		try {
 			await api('/api/seen', {
 				method: 'POST',
-				body: JSON.stringify({ tmdb_id: movie.id, media_type: mt, title: movie.title, year: movie.year || null, poster_path: movie.poster_path || null, username: me, seen: cb.checked }),
+				body: JSON.stringify({ tmdb_id: movie.id, media_type: mt, title: movie.title, year: movie.year || null, poster_path: movie.poster_path || null, username: me, seen: !iSeen }),
 			});
 			initRatings(movie, mt, onMine);
 			if (seenVisible()) loadSeen();
 		} catch (err) {
-			cb.checked = !cb.checked;
 			cb.disabled = false;
 			const m = $('#rate-msg');
 			m.textContent = err.message;
@@ -402,7 +403,13 @@ async function initRatings(movie, mt, onMine, askHow = false) {
 			});
 			saved('✓ Lagret');
 			if (seenVisible()) loadSeen();
-			if (dateIn) row.querySelector('[data-view-date]').textContent = dateIn.value ? 'Tøm dato' : 'I dag';
+			if (dateIn) {
+				const knapp = row.querySelector('[data-view-date]');
+				knapp.innerHTML = datoKnapp(dateIn.value);
+				knapp.classList.toggle('kar-i-dag', !dateIn.value);
+			}
+			const how = row.querySelector('[data-view-how]');
+			how.classList.toggle('kar-felt-tom', !how.value);
 		} catch (err) {
 			saved(err.message, false);
 		}

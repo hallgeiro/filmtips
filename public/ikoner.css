@@ -446,3 +446,51 @@ html:not(.lys) select { color-scheme: dark; }
 	html.lys .rad-fast .rad-aar-regi { color: rgb(var(--tekst-dempet, 71 85 105)); }
 	.rad-fast .dir-names, .rad-fast .rad-ekstra, .rad-fast .kar-aar, .rad-fast .rad-hoyre { display: none; }
 }
+
+/* ---------- Karakter-delen i filmvinduet (punkt 573, eieren 2026-12-29 valgte forslag B med kompakt familie) ---------- */
+/* «Sett» og «Vil se» som to like knapper (samme stil som handlingene i filmvinduet); valgt = hovedknappfargen */
+.kar-knapper { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.kar-knapp { min-height: 44px; font-weight: 500; }
+.kar-knapp .ik { width: 18px; height: 18px; vertical-align: 0; }
+.kar-knapp.kar-knapp-pa { background: rgb(var(--aksent-knapp)); border-color: rgb(var(--aksent-knapp)); color: rgb(15 23 42); font-weight: 600; }
+html.lys .kar-knapp.kar-knapp-pa { color: #fff; }
+.kar-knapp:disabled { cursor: default; opacity: 1; }
+.kar-knapp .kar-las { width: 14px; height: 14px; opacity: .7; }
+.kar-hint { font-size: 12px; color: rgb(var(--tekst-svak)); }
+.kar-hint .ik { width: 14px; height: 14px; vertical-align: -2px; }
+.kar-linje { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.kar-tittel { font-size: 14px; font-weight: 600; color: rgb(var(--tekst-sterk)); }
+.kar-verdi { font-size: 16px; font-weight: 700; color: rgb(var(--aksent-tekst-lys)); }
+.kar-verdi.kar-verdi-tom { font-size: 14px; font-weight: 500; color: rgb(var(--tekst-dempet)); }
+.kar-fjern { font-size: 12px; color: rgb(var(--tekst-dempet)); text-decoration: underline; min-height: 32px; padding: 0 2px; }
+.kar-lbl { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: rgb(var(--tekst-dempet)); }
+/* Én visning: hvordan | dato (med tøm/i dag inni feltet) | søppelbøtte. Like høye felt, så «Hvordan?» får plass. */
+.kar-visning { display: grid; grid-template-columns: minmax(0, 1fr) 9.5rem 44px; gap: .5rem; align-items: center; }
+.kar-felt { display: block; width: 100%; min-width: 0; height: 44px; border-radius: 12px; border: 1px solid rgb(var(--kant)); background-color: rgb(var(--flate-bunn));
+	color: rgb(var(--tekst-sterk)); font-size: 16px; padding: 0 12px; -webkit-appearance: none; appearance: none; }
+select.kar-felt { padding-right: 34px; text-overflow: ellipsis; white-space: nowrap; background-repeat: no-repeat; background-position: right 10px center; background-size: 18px;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+.kar-felt.kar-felt-tom { color: rgb(var(--tekst-dempet)); }
+.kar-dato { position: relative; display: block; min-width: 0; }
+.kar-dato .kar-felt { padding: 0 36px 0 10px; text-align: left; }
+.kar-dato .kar-felt::-webkit-date-and-time-value { text-align: left; }
+.kar-dato-knapp { position: absolute; top: 0; right: 0; height: 44px; min-width: 36px; padding: 0 8px 0 4px; display: flex; align-items: center; justify-content: center;
+	color: rgb(var(--tekst-dempet)); font-size: 12px; font-weight: 600; }
+.kar-dato-knapp .ik { width: 16px; height: 16px; vertical-align: 0; }
+.kar-dato-knapp.kar-i-dag { color: rgb(var(--aksent-tekst-lys)); }
+.kar-slett { color: rgb(var(--tekst-dempet)); }
+.kar-legg-til { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; font-weight: 600; color: rgb(var(--aksent-tekst-lys)); }
+.kar-legg-til .ik { width: 18px; height: 18px; vertical-align: 0; }
+/* Familien: snittet på én linje og én brikke per person, uten overskrift (eieren: «Ikke ha label Familien») */
+.kar-familie { margin-top: .875rem; padding-top: .875rem; border-top: 1px solid rgb(var(--kant)); }
+.kar-snitt { font-size: 14px; color: rgb(var(--tekst-dempet)); }
+.kar-snitt .ik { width: 18px; height: 18px; color: rgb(var(--aksent-tekst-lys)); vertical-align: -3px; }
+.kar-snitt b { font-size: 20px; color: rgb(var(--aksent-tekst-lys)); margin-right: 2px; }
+.kar-brikker { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.kar-brikke { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 6px 12px; font-size: 14px; background: rgb(var(--flate-bunn)); color: rgb(var(--tekst-2)); }
+.kar-brikke b { color: rgb(var(--aksent-tekst-lys)); }
+.kar-brikke .ik { width: 14px; height: 14px; color: rgb(var(--tekst-dempet)); }
+/* På PC viser Chrome datoen som tall med kalenderknapp; gi feltet litt mer plass der */
+@media (min-width: 640px) { .kar-visning { grid-template-columns: minmax(0, 1fr) 12rem 44px; } }
+/* På berøringsskjerm åpner hele datofeltet velgeren, så kalenderikonet (Chrome/Android) trengs ikke og tar plass fra datoen */
+@media (hover: none) { .kar-dato .kar-felt::-webkit-calendar-picker-indicator { display: none; } }

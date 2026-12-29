@@ -442,6 +442,46 @@ await steg('film uten TMDB kan legges i en liste og åpnes med omslaget (punkt 5
 	ingenProblemer()
 })
 
+await steg('Karakter-delen i filmvinduet: Sett og Vil se som like knapper, hele «Hvordan?», familien kompakt (punkt 573)', async () => {
+	await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }) // bildet er til eieren
+	// Filmvinduet trenger TMDB, så Karakter-delen tegnes alene her (som Utgaver over), i et vindu med samme bredde og stil
+	await ev(`(() => { const v = document.createElement('div'); v.id = 'test-vindu'; v.className = 'bg-slate-800 p-5'; v.style.cssText = 'position:fixed;inset:0;z-index:60;overflow:auto'; v.innerHTML = '<div id="ratings" class="text-sm text-slate-400"></div>'; document.body.append(v); initRatings({ id: 990001, title: 'Felles film', year: 1982 }, 'movie') })()`)
+	await til(synlig('#seen-btn'), 'Sett-knappen')
+	const k = await ev(`(() => { const a = document.querySelector('#seen-btn').getBoundingClientRect(), b = document.querySelector('#want-btn').getBoundingClientRect(); return { ah: a.height, bh: b.height, aw: Math.round(a.width), bw: Math.round(b.width), topp: a.top === b.top } })()`)
+	assert.ok(k.ah >= 44 && k.ah === k.bh && k.aw === k.bw && k.topp, JSON.stringify(k))
+	await trykk('#seen-btn')
+	await til(`document.querySelector('#seen-btn')?.getAttribute('aria-pressed') === 'true' && !!document.querySelector('#view-add')`, 'sett og Legg til visning')
+	await trykk('#view-add')
+	await til(`!!document.querySelector('.kar-visning')`, 'en visning')
+	// Nedtrekket, datofeltet og søppelbøtta er like høye, og «Hvordan?» får plass (før: «Hvord» på iPhone)
+	const v = await ev(`(() => { const r = document.querySelector('.kar-visning'), s = r.querySelector('select'), d = r.querySelector('input[type=date]'), x = r.querySelector('[data-view-del]'); const c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(s).font; const ord = c.measureText('Hvordan?').width; const st = getComputedStyle(s); return { sh: s.getBoundingClientRect().height, dh: d.getBoundingClientRect().height, xh: x.getBoundingClientRect().height, plass: s.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight), ord, hoyre: Math.round(r.getBoundingClientRect().right), vindu: Math.round(document.querySelector('#test-vindu').getBoundingClientRect().right) - 20 } })()`)
+	assert.ok(v.sh === 44 && v.dh === 44 && v.xh === 44 && v.plass >= v.ord && v.hoyre <= v.vindu, JSON.stringify(v))
+	await trykk('[data-view-date]')
+	await til(`document.querySelector('.kar-visning input[type=date]')?.value !== ''`, 'datoen i dag')
+	// Karakter 8 med piltastene: verdien står i overskriften, Sett låses, og snittet og brikken vises
+	await ev(`(() => { const r = document.querySelector('#rate-stars'); for (let i = 0; i < 15; i++) r.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })) })()`)
+	await til(`document.querySelector('#rate-value')?.textContent === '8 av 10' && document.querySelector('#seen-btn')?.disabled && !!document.querySelector('.kar-brikke')`, 'karakteren lagret')
+	const t = await ev(`document.querySelector('#ratings').textContent`)
+	assert.ok(t.includes('snitt av 1') && !t.includes('Familien') && !t.includes('Sett av'), t)
+	const smaa = await ev(`[...document.querySelectorAll('#ratings *')].filter((e) => e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).map((e) => e.textContent.trim())`)
+	assert.deepEqual(smaa, [], 'tekst under 12 px')
+	await bilde('karakter-delen')
+	await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false })
+	await sov(200)
+	const pc = await ev(`(() => { const d = document.querySelector('.kar-visning input[type=date]'); return { b: d.clientWidth, s: d.scrollWidth } })()`)
+	assert.ok(pc.s <= pc.b + 1, 'datoen får plass på PC ' + JSON.stringify(pc))
+	await bilde('karakter-delen-pc')
+	// Rydd: fjern karakteren og visningen, så resten av testen ser filmen som før
+	await trykk('#rate-clear')
+	await til(`document.querySelector('#rate-value')?.textContent === 'Ingen karakter' && !document.querySelector('#seen-btn').disabled`, 'karakteren fjernet')
+	await trykk('[data-view-del]')
+	await til(`!document.querySelector('.kar-visning')`, 'visningen fjernet')
+	await trykk('#seen-btn')
+	await til(`document.querySelector('#seen-btn')?.getAttribute('aria-pressed') === 'false'`, 'ikke sett')
+	await ev(`document.querySelector('#test-vindu').remove()`)
+	ingenProblemer()
+})
+
 await steg('bytte mellom liste og plakater i en åpen liste tegner om med en gang, uten å hente listen på nytt (punkt 570)', async () => {
 	await til(synlig('#list-view'), 'visningsknappen')
 	// Sjekkes i samme øyeblikk som trykket: før punkt 570 sto de gamle radene i rutenettet til listen var hentet på nytt
