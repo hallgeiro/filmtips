@@ -419,7 +419,7 @@ app.get('/api/library/boxsets', async (c) => {
 	if (!owner) return c.json({ boxsets: [] })
 	const { results } = await c.env.DB.prepare(
 		`SELECT ${COLS} FROM library_editions WHERE id IN (SELECT edition_id FROM edition_films)
-		 AND library_id IN (SELECT id FROM library WHERE owner = ?) ORDER BY id DESC LIMIT 200`,
+		 AND library_id IN (SELECT id FROM library WHERE owner = ?) ORDER BY id DESC LIMIT 5000`,
 	)
 		.bind(owner)
 		.all<Edition>()
