@@ -89,6 +89,8 @@ ws.onmessage = (m) => {
 		return d.error ? feil(new Error(d.error.message)) : ok(d.result)
 	}
 	const p = d.params
+	// Trege svar (punkt 579): forespørsler som stoppes av treg(), slippes videre etter tregMs
+	if (d.method === 'Fetch.requestPaused') return setTimeout(() => send('Fetch.continueRequest', { requestId: p.requestId }).catch(() => {}), tregMs)
 	if (d.method === 'Runtime.exceptionThrown') problemer.push(`JS-feil: ${p.exceptionDetails.exception?.description || p.exceptionDetails.text}`)
 	if (d.method === 'Runtime.consoleAPICalled' && p.type === 'error') problemer.push(`console.error: ${p.args.map((a) => a.value || a.description).join(' ')}`)
 	// Brudd på sikkerhetsreglene (CSP) og serverfeil. Svar som 401 før innlogging er ventet.
@@ -105,6 +107,10 @@ const ev = async (uttrykk) => {
 	if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text)
 	return r.result.value
 }
+// Gjør svarene på adresser som passer mønsteret (f.eks. '*/api/config') trege, for å teste kappløp i appen (punkt 579)
+let tregMs = 0
+const treg = (monster, ms) => ((tregMs = ms), send('Fetch.enable', { patterns: [{ urlPattern: monster }] }))
+const utenTreg = () => send('Fetch.disable')
 const til = (uttrykk, hva) => vent(() => ev(uttrykk), hva)
 const synlig = (sel) => `!!document.querySelector('${sel}') && document.querySelector('${sel}').getClientRects().length > 0`
 const trykk = (sel) => ev(`document.querySelector('${sel}').click()`)
@@ -766,6 +772,38 @@ await steg('hjelpesiden åpnes, har bilder og søk, og alle ? peker på noe som 
 	assert.deepEqual(bilder.filter(Boolean), [], 'bilder som mangler')
 	await skriv('#hjelp-sok', 'utlån')
 	await til(`!document.getElementById('utlan').hidden && document.getElementById('chat').hidden`, 'søket viser bare treffene')
+	ingenProblemer()
+})
+
+// Punkt 579: tre kappløp som av og til ga tidsavbrudd i GitHub. Her gjøres ett svar tregt med vilje, så de prøves hver gang.
+await steg('Trege svar tømmer ikke PIN-en, bytter ikke fane og viser ikke feil liste (punkt 579)', async () => {
+	// 1. Uten innlogging svarer flere forespørsler 401, og hver viste innloggingen på nytt og tømte PIN-en som var skrevet
+	await send('Network.clearBrowserCookies')
+	await treg('*/api/config', 800)
+	await send('Page.navigate', { url: `${BASE}/` })
+	await til(`${synlig('#pin-login-form')} && document.querySelector('#login-user').options.length > 0`, 'innloggingen')
+	await ev(`(() => { const n = document.querySelector('#login-user'); n.value = 'Hallgeir'; n.dispatchEvent(new Event('change')); document.querySelector('#login-pin').value = '123456' })()`)
+	await sov(1200)
+	await trykk('#login-btn')
+	await til(synlig('#app'), 'appen åpnes med PIN-en som ble skrevet mens /api/config var treg')
+	await utenTreg()
+	// 2. Appen viste seg før bibliotekene var hentet, og satte så Søk over fanen man rakk å trykke på
+	await treg('*/api/library/owners', 1500)
+	await send('Page.reload')
+	await til(synlig('#app'), 'appen')
+	await trykk('[data-tab="lists"]')
+	await sov(2000)
+	assert.equal(await ev(`document.querySelector('#side-tittel').textContent`), 'Lister', 'Lister ble byttet tilbake til Søk')
+	await utenTreg()
+	// 3. Et tregt svar for en liste man har gått fra, ble tegnet over listen man åpnet etterpå
+	const ids = await ev(`fetch('/api/lists').then((r) => r.json()).then(({ results }) => Object.fromEntries(results.map((l) => [l.title, l.id])))`)
+	const [h, b] = [ids['Den Norske Filmfestivalen 1996: Hovedprogram'], ids['Den Norske Filmfestivalen 1996: Barnefilmfest']]
+	await treg(`*/api/lists/${h}`, 1500)
+	await ev(`openList(${h}); document.querySelector('#list-back').click(); openList(${b})`)
+	await til(`${synlig('#list-head h2')} && document.querySelector('#list-head h2').textContent.includes('Barnefilmfest')`, 'Barnefilmfest åpnes')
+	await sov(2000)
+	assert.ok(await ev(`document.querySelector('#list-head h2').textContent.includes('Barnefilmfest')`), 'det trege svaret for Hovedprogram ble tegnet over Barnefilmfest')
+	await utenTreg()
 	ingenProblemer()
 })
 

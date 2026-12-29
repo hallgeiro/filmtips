@@ -18,9 +18,18 @@ function updateLoginMode() {
 	$('#login-pin').focus();
 }
 
-async function showLogin() {
+// Ved oppstart uten innlogging svarer flere forespørsler 401 samtidig, og hver kaller showLogin() (punkt 579).
+// Mens innloggingen vises, gjenbrukes den første visningen, så en senere ikke tømmer PIN-en som alt er skrevet.
+let loginVises = null;
+function showLogin() {
 	$('#app').classList.add('hidden');
+	if (loginVises && !$('#login').classList.contains('hidden')) return loginVises;
 	$('#login').classList.remove('hidden');
+	loginVises = fyllLogin();
+	return loginVises;
+}
+
+async function fyllLogin() {
 	let loginUsers = [];
 	try {
 		({ users: loginUsers, pinUsers } = await (await fetch('/api/login-info')).json());
@@ -322,9 +331,11 @@ async function start() {
 	}
 	$('#offline').classList.add('hidden');
 	$('#login').classList.add('hidden');
-	$('#app').classList.remove('hidden');
+	// Appen vises først når fanen er satt (punkt 579): før ble Søk valgt etter at bibliotekene var hentet,
+	// så en fane man rakk å trykke på i mellomtiden, ble byttet tilbake til Søk
 	if (kan('library')) await loadOwners().catch(() => {});
 	setTab('search');
+	$('#app').classList.remove('hidden');
 	visNytt(); // nyhetene siden sist (punkt 510), public/js/nytt.js
 }
 
