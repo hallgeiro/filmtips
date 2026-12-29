@@ -654,7 +654,9 @@ function libItemHtml(m) {
 			info: libInfoText(m),
 			directors: m.director,
 			notes: notes + loanNote,
-			trail: canFixLib() ? `<div class="flex items-center pr-2">${fix.replace('absolute top-1/2 -translate-y-1/2 right-2', 'relative')}</div>` : '',
+			// «Rett» tar en egen kolonne til høyre bare på bredere skjermer. På mobil står knappen nede på plakaten, ellers blir
+			// tittelen så smal at lange titler brytes over fem linjer og raden blir altfor høy (punkt 553)
+			trail: canFixLib() ? `<div class="absolute bottom-1 left-1 z-10 sm:static sm:flex sm:items-center sm:pr-2">${fix.replace('absolute top-1/2 -translate-y-1/2 right-2', 'relative')}</div>` : '',
 			dim: !m.tmdb_id && !m.episode,
 		});
 	}
