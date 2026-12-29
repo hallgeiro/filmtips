@@ -160,3 +160,21 @@ describe('Listeoversikten', { timeout: 60000 }, () => {
 		expect((alle.data.results as any[]).some((l) => l.id === første.data.id)).toBe(true)
 	})
 })
+
+// Punkt 571: plakatene i listeoversikten hentes med ROW_NUMBER, og filmvinduet (tmdb_id) hopper over dem
+describe('Plakatene i listeoversikten', () => {
+	it('gir de fire første plakatene i rekkefølge, og ingen i filmvinduet', async () => {
+		const l = await api('/api/lists', { body: { username: 'Daniel', title: 'Plakatliste' }, cookie: daniel })
+		const id = l.data.id
+		const plakater = ['/a.jpg', null, '/b.jpg', '/c.jpg', '/d.jpg', '/e.jpg']
+		for (const [i, p] of plakater.entries())
+			expect((await api(`/api/lists/${id}/items`, { body: { tmdb_id: 5000 + i, media_type: 'movie', title: `P${i}`, year: '2000', poster_path: p }, cookie: daniel })).status).toBeLessThan(300)
+		const alle = await api('/api/lists', { cookie: daniel })
+		expect((alle.data.results as any[]).find((x) => x.id === id).posters).toEqual(['/a.jpg', '/b.jpg', '/c.jpg', '/d.jpg'])
+		const vindu = await api('/api/lists?tmdb_id=5002&media_type=movie', { cookie: daniel })
+		const rad = (vindu.data.results as any[]).find((x) => x.id === id)
+		expect(rad.has_item).toBe(1)
+		expect(rad.item_rank).toBe(3)
+		expect(rad.posters).toEqual([])
+	})
+})
