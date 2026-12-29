@@ -589,6 +589,7 @@ function stDiscover(people) {
 // Norske navn på land og språk fra nettleseren (Intl.DisplayNames); ukjente koder vises som de er
 const stNames = {};
 function stIntl(type, code) {
+	if (type === 'language' && (code === 'zh' || code === 'cn')) return 'Kantonesisk og Mandarin'; // punkt 587
 	try {
 		stNames[type] ||= new Intl.DisplayNames(['nb', 'no', 'en'], { type });
 		const n = stNames[type].of(code);

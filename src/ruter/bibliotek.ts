@@ -2,6 +2,7 @@ import type { Bindings } from '../felles/typer'
 import { Hono } from 'hono'
 import type { Context } from 'hono'
 import { fillSearchKeys, LP_MATCH, myLib, searchKey, viewLib } from '../felles/bibliotek'
+import { SPRAK_SQL, sprakKode } from '../felles/sprak'
 import { getUsers } from '../felles/tilgang'
 import { groupLabels, namesOf } from '../felles/sjangergrupper'
 
@@ -185,7 +186,7 @@ async function libQuery(c: Context<{ Bindings: Bindings }>, folders = false) {
 	// Originalspråk (punkt 219): ISO 639-1 fra film_info («Hent filminfo»)
 	const lang = (c.req.query('lang') ?? '').trim()
 	if (/^[a-z]{2,3}$/.test(lang))
-		(where.push('EXISTS (SELECT 1 FROM film_info fi WHERE fi.media_type = library.media_type AND fi.tmdb_id = library.tmdb_id AND fi.language = ?)'), args.push(lang))
+		(where.push(`EXISTS (SELECT 1 FROM film_info fi WHERE fi.media_type = library.media_type AND fi.tmdb_id = library.tmdb_id AND ${SPRAK_SQL('fi.language')} = ?)`), args.push(sprakKode(lang)))
 	// Karakter (punkt 180): snittet vårt i [lo, hi), eller «none» for filmer uten karakter
 	const rating = (c.req.query('rating') ?? '').trim()
 	const avgSql = '(SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = library.tmdb_id AND r.media_type = library.media_type)'
@@ -340,7 +341,7 @@ app.get('/api/library/facets', async (c) => {
 		if (tag && skip !== 'tag')
 			(where.push(harTagg('library.media_type', 'library.tmdb_id')), args.push(tag))
 		if (/^[a-z]{2,3}$/.test(lang) && skip !== 'lang')
-			(where.push('EXISTS (SELECT 1 FROM film_info fl WHERE fl.media_type = library.media_type AND fl.tmdb_id = library.tmdb_id AND fl.language = ?)'), args.push(lang))
+			(where.push(`EXISTS (SELECT 1 FROM film_info fl WHERE fl.media_type = library.media_type AND fl.tmdb_id = library.tmdb_id AND ${SPRAK_SQL('fl.language')} = ?)`), args.push(sprakKode(lang)))
 		return { sql: where.map((w) => ' AND ' + w).join(''), args }
 	}
 	const all = sel('')
@@ -361,8 +362,8 @@ app.get('/api/library/facets', async (c) => {
 			.all<{ genres: string | null; n: number }>(),
 		// Originalspråk (punkt 219) fra film_info; filmer uten treff eller uten hentet filminfo telles ikke
 		c.env.DB.prepare(
-			`SELECT fi.language AS name, COUNT(*) AS n FROM library JOIN film_info fi ON fi.media_type = library.media_type AND fi.tmdb_id = library.tmdb_id
-			 WHERE owner = ? AND ${kind} AND fi.language <> ''${forLang.sql} GROUP BY fi.language ORDER BY n DESC, name`,
+			`SELECT ${SPRAK_SQL('fi.language')} AS name, COUNT(*) AS n FROM library JOIN film_info fi ON fi.media_type = library.media_type AND fi.tmdb_id = library.tmdb_id
+			 WHERE owner = ? AND ${kind} AND fi.language <> ''${forLang.sql} GROUP BY name ORDER BY n DESC, name`,
 		)
 			.bind(owner, ...forLang.args)
 			.all<{ name: string; n: number }>(),

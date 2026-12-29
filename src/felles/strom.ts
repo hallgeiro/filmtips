@@ -1,5 +1,6 @@
 import { sortTitleSql } from './tittelsortering'
 import { idsOf, parseLabels } from './sjangergrupper'
+import { sprakKode } from './sprak'
 
 // Strømmekatalog (punkt 222): hele utvalget til én strømmetjeneste i Norge, fra TMDB discover (data fra JustWatch).
 // Filmer og TV-serier (punkt 243) hentes og lagres hver for seg.
@@ -165,7 +166,7 @@ export function streamQuery(q: Record<string, string | undefined>): StreamQuery 
 		without,
 		only: parseLabels(q.only),
 		hide: parseLabels(q.hide).filter((l) => !parseLabels(q.only).includes(l)),
-		lang: q.lang && STREAM_LANGS.includes(q.lang) ? q.lang : null,
+		lang: q.lang && STREAM_LANGS.includes(q.lang) ? sprakKode(q.lang) : null, // «cn» (kantonesisk) og «zh» er ett språk
 		sort: (STREAM_SORTS as readonly string[]).includes(q.sort ?? '') ? (q.sort as StreamSort) : 'popular',
 		hideSeen: q.hide_seen === '1',
 		person: Number.isInteger(person) && person > 0 ? person : null,

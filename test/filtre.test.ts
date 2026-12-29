@@ -61,6 +61,19 @@ describe('Originalspråk (punkt 219)', () => {
 		const r = await api('/api/library?owner=Roy&lang=ja', { cookie: roy })
 		expect(r.data.results.map((m: any) => m.title)).toEqual(['B'])
 	})
+	it('Bibliotek: kantonesisk (cn) og mandarin (zh) telles og filtreres som ett språk (punkt 587)', async () => {
+		await DB.batch([
+			DB.prepare(`UPDATE film_info SET language = 'cn' WHERE media_type = 'movie' AND tmdb_id = 1`),
+			DB.prepare(`UPDATE film_info SET language = 'zh' WHERE media_type = 'movie' AND tmdb_id = 3`),
+		])
+		const f = await api('/api/library/facets?owner=Roy', { cookie: roy })
+		expect(f.data.languages).toEqual([{ name: 'zh', n: 2 }, { name: 'ja', n: 1 }])
+		for (const l of ['zh', 'cn']) {
+			const r = await api(`/api/library?owner=Roy&lang=${l}`, { cookie: roy })
+			expect(r.data.results.map((m: any) => m.title)).toEqual(['A', 'C'])
+		}
+		await DB.prepare(`UPDATE film_info SET language = 'en' WHERE media_type = 'movie' AND tmdb_id IN (1, 3)`).run()
+	})
 	it('Sett: hver film har originalspråket fra film_info', async () => {
 		const r = await api('/api/films/Roy', { cookie: roy })
 		expect(r.data.results.find((m: any) => m.tmdb_id === 500).language).toBe('it')

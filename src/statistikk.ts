@@ -14,6 +14,7 @@
 // punkt 197) som «filmer sett», med spilletid, sjanger, land og karakter, men ikke som visninger (kalender, rekker, ukedag).
 // Dager der noen krysset av mer enn BULK filmer, er etterregistrering (f.eks. Letterboxd-import) og telles ikke i perioder.
 import { groupLabels } from './felles/sjangergrupper'
+import { sprakKode } from './felles/sprak'
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const MAX_USERS = 8
@@ -333,7 +334,7 @@ export async function statsFor(db: D1Database, users: string[], period: Period, 
 			const cs = splitNames(f.c)
 			if (cs.length) landKnown++
 			for (const x of cs) countries[x] = (countries[x] ?? 0) + 1
-			if (f.lang) (langKnown++, (languages[f.lang] = (languages[f.lang] ?? 0) + 1))
+			if (f.lang) (langKnown++, (languages[sprakKode(f.lang)] = (languages[sprakKode(f.lang)] ?? 0) + 1))
 			if (f.vote != null && f.votes) {
 				voteSum += f.vote
 				voteN++

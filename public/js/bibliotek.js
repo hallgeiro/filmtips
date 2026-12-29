@@ -207,8 +207,11 @@ const ratingValFits = (v, r, ratingOf) => (String(v).startsWith('imdb:') ? ratin
 const facetState = {}; // nøkkel ('seen', 'want', 'list') -> { genre, dir, rating, lang }
 const facetsOf = (key) => (facetState[key] ??= { genre: '', dir: '', rating: '', lang: '', tag: '' });
 // Norsk navn på et originalspråk (ISO 639-1, «ja» → «Japansk») fra nettleseren; ukjente koder vises som de er (punkt 219)
+// TMDB bruker «cn» for kantonesisk og «zh» for mandarin, men blander dem; de vises som ett språk (punkt 587)
+const langKey = (code) => (code === 'cn' ? 'zh' : code);
 let langNames = null;
 function langName(code) {
+	if (code === 'zh' || code === 'cn') return 'Kantonesisk og Mandarin';
 	try {
 		langNames ||= new Intl.DisplayNames(['nb', 'no', 'en'], { type: 'language' });
 		const n = langNames.of(code);
@@ -222,7 +225,7 @@ function facetFits(r, f, ratingOf, skip = '') {
 	return (
 		(skip === 'genre' || !f.genre || genreGroups(r.genres).includes(f.genre)) &&
 		(skip === 'dir' || !f.dir || splitNames(r.director).includes(f.dir)) &&
-		(skip === 'lang' || !f.lang || r.language === f.lang) &&
+		(skip === 'lang' || !f.lang || langKey(r.language) === langKey(f.lang)) &&
 		(skip === 'tag' || !f.tag || splitNames(r.tags).includes(f.tag)) &&
 		(skip === 'rating' || ratingValFits(f.rating, r, ratingOf))
 	);
@@ -270,7 +273,7 @@ function renderFacets(el, key, rows, ratingOf, ratingLabel) {
 	};
 	const forRating = rows.filter((r) => facetFits(r, f, ratingOf, 'rating'));
 	const ratingCount = (v) => forRating.filter((r) => ratingValFits(v, r, ratingOf)).length;
-	const langs = count('lang', (r) => (r.language ? [r.language] : []));
+	const langs = count('lang', (r) => (r.language ? [langKey(r.language)] : []));
 	el.innerHTML = rows.length ? facetSelectsHtml(f, count('genre', (r) => genreGroups(r.genres)), count('dir', (r) => splitNames(r.director)), ratingCount, ratingLabel, langs, count('tag', (r) => splitNames(r.tags)), true) : '';
 	return rows.filter((r) => facetFits(r, f, ratingOf));
 }

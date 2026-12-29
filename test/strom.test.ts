@@ -57,6 +57,8 @@ describe('Stream', () => {
 
 	it('valgene leses fra adressen', () => {
 		expect(streamQuery({})).toBeNull()
+		// Kantonesisk («cn») og mandarin («zh») er ett språk (punkt 587)
+		expect(streamQuery({ providers: '8', lang: 'cn' })?.lang).toBe('zh')
 		expect(streamQuery({ providers: '8,8,1857,x', sort: 'title', genre: '18', lang: 'ja', hide_seen: '1', offset: '60' })).toEqual({ providers: [8, 1857], kinds: ['movie'], genres: [18], without: [], only: [], hide: [], lang: 'ja', sort: 'title', hideSeen: true, person: null, title: [], offset: 60 })
 		expect(streamQuery({ provider: '8', sort: 'tull', genre: '1', lang: 'xx' })).toMatchObject({ providers: [8], kinds: ['movie'], genres: [], lang: null, sort: 'popular', hideSeen: false, offset: 0 })
 		// TV-serier (punkt 243): egne sjangre, film-sjanger 28 finnes ikke for TV
