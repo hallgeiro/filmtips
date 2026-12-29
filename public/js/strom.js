@@ -340,19 +340,19 @@ function streamProviderLogos(m) {
 	return m.providers
 		.map((id) => (streamUi.providers ?? []).find((p) => p.id === id))
 		.filter(Boolean)
-		.map((p) => (p.logo_path ? `<img src="${IMG}w92${esc(p.logo_path)}" alt="${esc(p.name)}" title="${esc(p.name)}" loading="lazy" class="h-5 w-5 rounded" />` : `<span class="rounded bg-slate-700 px-1 text-[10px]">${esc(p.name)}</span>`))
+		.map((p) => (p.logo_path ? `<img src="${IMG}w92${esc(p.logo_path)}" alt="${esc(p.name)}" title="${esc(p.name)}" loading="lazy" class="h-5 w-5 rounded" />` : `<span class="rounded bg-slate-700 px-1 text-xs">${esc(p.name)}</span>`))
 		.join('');
 }
 
 function streamMarks(m) {
 	return [
-		m.seen ? `<span class="rounded bg-emerald-600/80 px-1.5 py-0.5 text-[11px] font-semibold text-white">${EYE} Sett</span>` : '',
-		m.want ? `<span class="rounded bg-sky-600/80 px-1.5 py-0.5 text-[11px] font-semibold text-white">${ik('target')} Vil se</span>` : '',
+		m.seen ? `<span class="rounded bg-emerald-600/80 px-1.5 py-0.5 text-xs font-semibold text-white">${EYE} Sett</span>` : '',
+		m.want ? `<span class="rounded bg-sky-600/80 px-1.5 py-0.5 text-xs font-semibold text-white">${ik('target')} Vil se</span>` : '',
 	].join(' ');
 }
 
 function streamItemHtml(m) {
-	const tvTag = m.media_type === 'tv' && streamUi.kinds.length > 1 ? `<span class="rounded bg-slate-700 px-1.5 py-0.5 text-[11px] font-semibold text-slate-200">TV</span>` : '';
+	const tvTag = m.media_type === 'tv' && streamUi.kinds.length > 1 ? `<span class="rounded bg-slate-700 px-1.5 py-0.5 text-xs font-semibold text-slate-200">TV</span>` : '';
 	const data = esc(JSON.stringify({ id: m.id, media_type: m.media_type === 'tv' ? 'tv' : 'movie', title: m.title, year: m.year, poster_path: m.poster_path, overview: m.overview }));
 	const marks = streamMarks(m) + (tvTag ? ` ${tvTag}` : '');
 	const logos = streamProviderLogos(m);

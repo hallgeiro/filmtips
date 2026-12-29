@@ -927,7 +927,7 @@ async function showLabelPanel(box, libId, rows) {
 			<div class="flex items-center"><div class="font-semibold text-sm">Utgivelser fra labels</div><button type="button" data-lr-close class="ml-auto text-slate-400 underline min-h-[40px]">Lukk</button></div>
 			${d.releases.length ? `<p class="text-xs text-slate-400">Trykk på formatet du har.</p>${d.releases.map(line).join('')}` : tom}
 			<p data-lr-msg class="text-sm hidden"></p>
-			<p class="text-[11px] text-slate-500">Criterion-listen er fra Wikipedia (CC BY-SA), de andre fra labelenes egne nettbutikker.</p>
+			<p class="text-xs text-slate-500">Criterion-listen er fra Wikipedia (CC BY-SA), de andre fra labelenes egne nettbutikker.</p>
 		</div>`;
 	slot.onclick = async (ev) => {
 		ev.stopPropagation();

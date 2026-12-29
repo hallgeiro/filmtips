@@ -613,7 +613,7 @@ async function openEpisode(m) {
 		if (!el || el.dataset.for !== `episode:${m.episode}`) return;
 		$('#ep-info').textContent = d.name ? `Episode hos TMDB: «${d.name}»${d.air_date ? `, ${d.air_date}` : ''}` : '';
 		$('#ep-overview').textContent = d.overview || '';
-		const LBL = 'text-[11px] uppercase tracking-wide text-slate-500 sm:w-24 sm:shrink-0 sm:pt-0.5';
+		const LBL = 'text-xs uppercase tracking-wide text-slate-500 sm:w-24 sm:shrink-0 sm:pt-0.5';
 		const row = (label, names, role) => (names.length ? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">${label}</div><div class="min-w-0 text-slate-200">${names.map((n) => personSpan(n, role)).join(', ')}</div></div>` : '');
 		const cast = d.cast.length
 			? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">Skuespillere</div><div class="min-w-0 text-slate-200">${d.cast.map((p) => `<div>${personSpan(p.name, 'actor')}${p.character ? ` <span class="text-slate-500">som ${esc(p.character)}</span>` : ''}</div>`).join('')}</div></div>`
@@ -894,7 +894,7 @@ async function openMovie(movie) {
 			const len = mt === 'tv' ? ((rtOf({ media_type: 'tv', seasons: cr.seasons, episodes: cr.episodes }) || '') + neste).replace(/^ · /, '') : '';
 			if (len && $('#modal-genres')) $('#modal-genres').insertAdjacentHTML('beforebegin', `<span>${movie.year ? ' · ' : ''}${esc(len)}</span>`);
 			// På mobil står etiketten over navnene (smal skjerm), fra sm og oppover ved siden av
-			const LBL = 'text-[11px] uppercase tracking-wide text-slate-500 sm:w-24 sm:shrink-0 sm:pt-0.5';
+			const LBL = 'text-xs uppercase tracking-wide text-slate-500 sm:w-24 sm:shrink-0 sm:pt-0.5';
 			const row = (label, names, role) => (names.length ? `<div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3"><div class="${LBL}">${label}</div><div class="min-w-0 text-slate-200">${names.map((n) => personSpan(n, role)).join(', ')}</div></div>` : '');
 			const actor = (p, hidden) => `<div${hidden ? ' data-more-cast class="hidden"' : ''}>${personSpan(p.name, 'actor')}${p.character ? ` <span class="text-slate-500">som ${esc(p.character)}</span>` : ''}</div>`;
 			const cast = cr.cast.length
