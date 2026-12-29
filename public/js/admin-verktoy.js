@@ -234,6 +234,37 @@ $('#fill-info').addEventListener('click', async () => {
 	}
 });
 
+/* ---------- Manglende plakater i listene (admin, punkt 582) ---------- */
+// Filmer i listene med TMDB-id men uten plakat (mest festivallistene) får plakaten fra TMDB. 25 filmer per kall.
+$('#fill-posters').addEventListener('click', async () => {
+	if (!confirm('Hente plakater fra TMDB for filmene i listene som står uten plakat? Det rører bare filmer uten plakat og tar noen minutter. Siden må stå åpen.')) return;
+	const status = $('#import-status');
+	let etter = 0;
+	let fylt = 0;
+	const uten = [];
+	try {
+		for (;;) {
+			let r;
+			try {
+				r = await api('/api/admin/plakater/hent', { method: 'POST', body: JSON.stringify({ etter }) });
+			} catch {
+				r = await api('/api/admin/plakater/hent', { method: 'POST', body: JSON.stringify({ etter }) }); // ett nytt forsøk
+			}
+			fylt += r.fylt;
+			uten.push(...r.uten);
+			etter = r.etter;
+			status.textContent = `Henter plakater… ${fylt} funnet, ${r.igjen} filmer igjen`;
+			if (!r.sjekket || !r.igjen) break;
+		}
+		status.textContent = '';
+		alert(`Ferdig. ${fylt} filmer fikk plakat.${uten.length ? `\n${uten.length} filmer har ingen plakat hos TMDB. Last opp en selv med «Last opp plakat» i filmvinduet.` : ''}`);
+		if (typeof listId !== 'undefined' && listId) openList(listId);
+	} catch (err) {
+		status.textContent = '';
+		alert('Stoppet: ' + err.message + '\nTrykk «Hent plakater» igjen for å prøve på nytt.');
+	}
+});
+
 /* ---------- IMDb-karakterer (admin, punkt 295) ---------- */
 // Skjer av seg selv hver natt (800 nye IMDb-id-er per natt). Knappen henter IMDb-id for alle filmer som mangler, 40 om gangen,
 // og leser så IMDbs datasett med en gang.

@@ -7,6 +7,7 @@
 //   omrade – vises bare for dem som har den delen av appen ('library', 'lists', 'stream', 'nights', 'stats', 'chat')
 // Nye brukere (ingen Filmtip-nøkler i nettleseren fra før) får ingen melding første gang, bare «Ny her?»-tipset.
 const NYTT = [
+	{ punkt: 582, dato: '2026-12-29', admin: true, tittel: 'Plakater på filmer uten plakat', tekst: '«Hent plakater» i admin-linjen henter plakatene som mangler i listene fra TMDB. Står en film fortsatt uten plakat, trykk «Last opp plakat» under omslaget i filmvinduet.' },
 	{ punkt: 578, dato: '2026-12-29', tittel: 'Andres lister som nedtrekk', tekst: 'I filmvinduet er «På andres lister og referanselister» et nedtrekk som viser hvor mange lister filmen står på. Trykk for å se dem.' },
 	{ punkt: 574, dato: '2026-12-29', tittel: 'Anbefalinger og kommentarer som faner', tekst: 'Nederst i filmvinduet velger du Anbefalinger eller Kommentarer. Anbefal-knappen viser karakteren din, og er grå til du har gitt karakter.' },
 	{ punkt: 573, dato: '2026-12-29', tittel: 'Ryddigere Karakter-del i filmvinduet', tekst: '«Sett» og «Vil se» er to like knapper, visningene har like høye felt, og de andres karakterer står kompakt som små brikker under snittet.' },
