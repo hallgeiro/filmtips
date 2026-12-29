@@ -776,6 +776,63 @@ function initWikiOmtale(mt, id) {
 
 // Film uten TMDB i en liste (punkt 502, tmdb_id under 0): et enkelt vindu med omslaget i 40-tallsstil, år, regissør og sjanger.
 // Ingenting hentes fra TMDB, og Sett, Vil se og bibliotek gjelder ikke.
+// Plakat for filmer uten plakat (punkt 583): admin får «Last opp plakat» under omslaget. En opplastet plakat kan byttes
+// eller fjernes. Bildet lagres i R2 og settes inn der filmen står uten plakat (lister, karakterer, sett, vil se, kjøpeønsker).
+// En plakat fra TMDB byttes aldri ut. Se src/ruter/plakater.ts.
+function visPlakatOpp(movie) {
+	const box = $('#film-plakat-opp');
+	if (!box) return;
+	const egen = String(movie.poster_path ?? '').startsWith('/api/plakat/');
+	if (!isAdmin || (movie.poster_path && !egen)) return (box.innerHTML = '');
+	const mt = movie.media_type === 'tv' ? 'tv' : 'movie';
+	const id = Number(movie.id ?? movie.tmdb_id);
+	box.innerHTML = `<div class="mt-1 flex flex-col gap-1">
+		<button type="button" data-plakat-opp class="rounded-lg border border-slate-700 px-2 min-h-[44px] text-sm text-slate-300 hover:text-white">${ik('camera')} ${egen ? 'Ny plakat' : 'Last opp plakat'}</button>
+		${egen ? `<button type="button" data-plakat-fjern class="rounded-lg border border-slate-700 px-2 min-h-[44px] text-sm text-red-400 hover:text-red-300">Fjern plakat</button>` : ''}
+	</div>`;
+	const ferdig = (poster) => {
+		movie.poster_path = poster;
+		// Listen som er åpen, får den nye plakaten med en gang
+		if (typeof listShown !== 'undefined' && listShown) {
+			for (const it of listShown.items) if (Number(it.tmdb_id) === id && (it.media_type === 'tv' ? 'tv' : 'movie') === mt) it.poster_path = poster;
+			renderListItems();
+		}
+		openMovie(movie);
+	};
+	box.querySelector('[data-plakat-opp]').onclick = (ev) => {
+		const btn = ev.currentTarget;
+		const inp = document.createElement('input');
+		inp.type = 'file';
+		inp.accept = 'image/*';
+		inp.onchange = async () => {
+			const file = inp.files?.[0];
+			if (!file) return;
+			btn.textContent = 'Laster opp…';
+			try {
+				const blob = await shrinkForEdition(file);
+				const res = await fetch(`/api/admin/plakat/${mt}/${id}`, { method: 'POST', headers: { 'content-type': blob.type }, body: blob });
+				const data = await res.json().catch(() => ({}));
+				if (!res.ok) throw new Error(data.error || 'Noe gikk galt');
+				ferdig(data.poster_path);
+			} catch (err) {
+				btn.textContent = err.message;
+			}
+		};
+		inp.click();
+	};
+	const fjern = box.querySelector('[data-plakat-fjern]');
+	if (fjern)
+		fjern.onclick = async () => {
+			if (!confirm('Fjerne den opplastede plakaten?')) return;
+			try {
+				const r = await api(`/api/admin/plakat/${mt}/${id}`, { method: 'DELETE' });
+				ferdig(r.poster_path);
+			} catch (err) {
+				fjern.textContent = err.message;
+			}
+		};
+}
+
 function openEgenFilm(movie) {
 	currentModalMovie = null;
 	$('#modal').classList.remove('hidden');
@@ -784,7 +841,7 @@ function openEgenFilm(movie) {
 	const genres = genreGroups(movie.genres);
 	$('#modal-body').innerHTML = `
 		<div class="flex gap-4 pr-6">
-			<div class="w-28 shrink-0 self-start aspect-[2/3] overflow-hidden rounded">${vintagePoster(movie.title, { genres: movie.genres, year: movie.year, tv: movie.media_type === 'tv' })}</div>
+			<div class="w-28 shrink-0 self-start"><div class="aspect-[2/3] overflow-hidden rounded">${posterTag(movie.poster_path, movie.title, 'w342', { genres: movie.genres, year: movie.year, tv: movie.media_type === 'tv' })}</div><div id="film-plakat-opp"></div></div>
 			<div class="min-w-0">
 				<h2 class="text-xl font-bold leading-tight pr-10">${esc(movie.title)}</h2>
 				<div class="text-slate-400 text-sm">${esc(movie.year ?? '')}${genres.length ? ` · ${esc(genres.join(', '))}` : ''}</div>
@@ -792,6 +849,7 @@ function openEgenFilm(movie) {
 				<p class="text-sm text-slate-400 mt-3">Filmen finnes ikke på TMDB, så den står i listen med tittel, år, regissør og sjanger, men uten plakat, omtale og knappene for Sett og Vil se.</p>
 			</div>
 		</div>`;
+	visPlakatOpp(movie);
 }
 
 async function openMovie(movie) {
@@ -808,7 +866,7 @@ async function openMovie(movie) {
 		${bgPoster ? `<div class="film-bakgrunn" aria-hidden="true" style="background-image:url('${esc(bgPoster)}')"></div>` : ''}
 		${filmFromDirector && dirState.data ? `<button data-film-back class="mb-3 text-sm text-slate-400 hover:text-white">← ${esc(dirState.data.person.name)}</button>` : ''}
 		<div class="flex gap-4 pr-6">
-			<div class="w-28 shrink-0 self-start"><div id="film-bilder"></div><div id="film-bilde-opp"></div></div>
+			<div class="w-28 shrink-0 self-start"><div id="film-bilder"></div><div id="film-bilde-opp"></div><div id="film-plakat-opp"></div></div>
 			<div class="min-w-0">
 				<h2 class="text-xl font-bold leading-tight pr-10">${esc(movie.title)}</h2>
 				<div class="text-slate-400 text-sm">${esc(movie.year ?? '')}<span id="modal-genres"></span><button type="button" id="genre-edit" class="hidden -my-3 ml-0.5 px-2 py-3 text-slate-500 hover:text-amber-300" aria-label="Rett sjangrene">✎</button></div>
@@ -908,6 +966,7 @@ async function openMovie(movie) {
 	filmPoster = movie.poster_path ? { src: posterSrc(movie.poster_path, 'w342'), big: posterSrc(movie.poster_path, 'w780'), label: 'Plakat' } : null;
 	filmStripe.set([filmPoster]);
 	$('#film-bilder').append(filmStripe.node);
+	visPlakatOpp(movie);
 	// Beskrivelsen: ti linjer, med «Mer ▾» når teksten er lengre
 	const ov = $('#overview');
 	if (ov && ov.scrollHeight > ov.clientHeight + 2) {

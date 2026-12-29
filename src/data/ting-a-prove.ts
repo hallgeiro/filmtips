@@ -13,6 +13,7 @@ export type TingAProve = {
 }
 
 export const TING_A_PROVE: TingAProve[] = [
+	{ id: 'p583', punkt: '583', dato: '2026-12-29', tittel: 'Hent plakater og Last opp plakat', prove: 'Trykk «Hent plakater» i admin-linjen og vent til den er ferdig. Åpne Den Norske Filmfestivalen 2009: Looking for Eric skal ha plakat. Åpne Frygtelig lykkelig: har den fortsatt tegnet omslag, trykk «Last opp plakat» under omslaget og velg plakaten fra bildene på iPhone.' },
 	{ id: 'p567', punkt: '567', dato: '2026-12-29', tittel: 'Svarte eierinitialer i filmradene', prove: 'Åpne en liste i listevisning på iPhone (f.eks. en Robert Mitchum-liste). Initialene (HO, OHS, RR …) skal være svarte med hvit tekst, også dine egne, i lyst og mørkt utseende, likt som i filmvinduet.' },
 	{ id: 'p566', punkt: '566', dato: '2026-12-29', tittel: 'Lavere karaktermerker uten kant', prove: 'Åpne Bibliotek i listevisning og en film på iPhone. Filmtip- og IMDb-merket skal være like store, litt lavere enn før, og Filmtip-merket skal ikke ha grå kant.' },
 	{ id: 'p564', punkt: '564', dato: '2026-12-29', tittel: 'Rolig Bibliotek-liste på iPhone (forslag A)', prove: 'Åpne Bibliotek i listevisning på iPhone. Radene skal vise tittel, «år · regissør», karakterene til høyre og format og lengde nederst, uten sjanger, label og dato.' },

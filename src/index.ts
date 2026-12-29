@@ -30,6 +30,7 @@ import filmkveld from './ruter/filmkveld'
 import bibliotek from './ruter/bibliotek'
 import boxsetForslag from './ruter/boxset-forslag'
 import adminBibliotek from './ruter/admin-bibliotek'
+import plakater from './ruter/plakater'
 import leggTil from './ruter/legg-til'
 import sikkerhetskopi from './ruter/sikkerhetskopi'
 import sjangre from './ruter/sjangre'
@@ -97,6 +98,7 @@ app.route('/', filmkveld)
 app.route('/', boxsetForslag) // før bibliotek, så «boxset-forslag» ikke tas for en id
 app.route('/', bibliotek)
 app.route('/', adminBibliotek)
+app.route('/', plakater) // punkt 583: manglende og opplastede plakater
 app.route('/', leggTil)
 app.route('/', sikkerhetskopi)
 app.route('/', sjangre)

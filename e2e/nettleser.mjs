@@ -681,6 +681,37 @@ await steg('admin ser nattrapporten (punkt 508)', async () => {
 	ingenProblemer()
 })
 
+await steg('admin kan laste opp plakat på en film uten plakat (punkt 583)', async () => {
+	await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }) // bildet er til eieren
+	// Meldingen fra steget «en feil i appen» kan stå igjen; fjern den, så en ny melding herfra vises
+	await ev(`document.querySelectorAll('body > [role="status"]').forEach((b) => b.textContent.startsWith('Noe gikk galt') && b.remove())`)
+	await ev(`openMovie({ id: 990582, title: 'Frygtelig lykkelig', year: 2008, media_type: 'movie', poster_path: null })`)
+	await til(synlig('#film-plakat-opp [data-plakat-opp]'), 'knappen «Last opp plakat»')
+	await sov(600)
+	assert.ok(!(await ev(`[...document.querySelectorAll('body > [role="status"]')].some((b) => b.textContent.startsWith('Noe gikk galt'))`)), 'ingen feilmelding')
+	await bilde('plakat-last-opp')
+	// Filvelgeren kan ikke styres herfra: last opp et lite bilde med samme kall som knappen gjør
+	const sti = await ev(`(async () => {
+		const cv = document.createElement('canvas'); cv.width = 20; cv.height = 30; cv.getContext('2d').fillRect(0, 0, 20, 30)
+		const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg'))
+		const res = await fetch('/api/admin/plakat/movie/990582', { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: blob })
+		return (await res.json()).poster_path
+	})()`)
+	assert.match(String(sti), /^\/api\/plakat\/movie\/990582\/\d+\.jpg$/)
+	await ev(`openMovie({ id: 990582, title: 'Frygtelig lykkelig', year: 2008, media_type: 'movie', poster_path: ${JSON.stringify(sti)} })`)
+	await til(`${synlig('[data-plakat-fjern]')} && [...document.querySelectorAll('#film-bilder img')].some((i) => i.complete && i.naturalWidth === 20)`, 'plakaten og «Fjern plakat»')
+	await ev(`window.confirm = () => true; document.querySelector('[data-plakat-fjern]').click()`)
+	await til(`${synlig('#film-plakat-opp [data-plakat-opp]')} && !document.querySelector('[data-plakat-fjern]')`, 'plakaten fjernet')
+	await trykk('#modal-close')
+	await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false })
+	// TMDB-kallene for den falske filmen svarer 502 i testen; det er ventet. Filmvinduet ble åpnet tre ganger: vent til alle
+	// tre har fått svar, så et sent svar ikke havner i neste steg (feilet slik i GitHub)
+	await vent(() => problemer.filter((p) => /\/api\/movie\/990582\/credits/.test(p)).length >= 3, 'svarene for den falske filmen')
+	await sov(1000)
+	for (let k = problemer.length - 1; k >= 0; k--) if (/\/api\/movie\/990582\//.test(problemer[k])) problemer.splice(k, 1)
+	ingenProblemer()
+})
+
 await steg('«Ting å prøve» i Admin: antall, «Virker», «Feil» med merknad og angre (punkt 509)', async () => {
 	await ev(`proveSjekket = false; sjekkProve()`)
 	await til(`/^\\d+$/.test(document.querySelector('#prove-count').textContent)`, 'antallet på knappen')
