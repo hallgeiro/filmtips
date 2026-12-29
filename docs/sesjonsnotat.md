@@ -4,6 +4,8 @@ Sist oppdatert 2026-12-29. Formålet er at neste økt (som ikke husker denne) ka
 
 ## Start her neste sesjon: Oppsummering 2026-12-29 natt (festivalkatalogene)
 
+**Like knapper i filmvinduet (punkt 580, tråden «Gjør knappene i filmvinduet like»):** knappene var 40, 44 og 48 px, noen runde og noen med hjørner. Hallgeir fikk før og to forslag (`filmtips/knapper-filmvindu/`). Med A er alle knappene i filmvinduet 44 px med 12 px hjørner som feltene, og regelen står i `docs/profil.md` («Knapperegelen»). Ikke sett i Safari på iPhone. Neste: utgaver, utlån, kjøpeønsker og segmentvelgerne i Lister/Statistikk, og albumvinduet i Samler.
+
 **Andres lister som nedtrekk (punkt 578, tråden «Gjør listene i filmvinduet til nedtrekk»):** «På andres lister og referanselister» i filmvinduet er et lukket nedtrekk med antallet, som «Velg lister». Festivalnavn og år står ikke lenger to ganger på raden. Hallgeir valgte det etter før/etter-bilde (`filmtips/andres-lister/`). Ikke sett i Safari på iPhone. Samler: albumvinduet kan få samme nedtrekk hvis det viser mange lister.
 
 **Tidsavbrudd i testene (punkt 579, tråden «Få slutt på tidsavbrudd i testene»):** nettlesertesten feilet 9 ganger 29.12 og gikk gjennom på nytt forsøk. Årsaken var tre kappløp i appen: innloggingen ble vist to ganger og tømte PIN-en, appen satte Søk over en fane man rakk å trykke på ved oppstart, og et tregt svar for en liste man hadde gått fra ble tegnet over den neste listen. Alle tre er rettet, og et nytt teststeg gjør svarene trege med vilje så de prøves hver gang. Tidsgrensene er ikke endret. Grønn 5 ganger på rad lokalt; følg med på om «Tester» holder seg grønn i GitHub de neste dagene.
