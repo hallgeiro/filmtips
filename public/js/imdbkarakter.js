@@ -11,15 +11,15 @@ let imdbTimer = null;
 
 // Karaktermerkene (punkt 328): «Filmtip 8,5» (egen karakter, logofargen) først og «IMDb 8,7» (gult) etter. Etiketten har
 // fast bredde og tallet står høyrestilt med like brede sifre, så merkene står i rette kolonner i lister, kort og filmvinduet.
-// I mørkt tema er logofargen (amber) nesten lik IMDb-gult, så Filmtip-merket er oransje der (som logoen i lyst tema).
+// Filmtip-merket er svart med hvit tekst overalt, i lyst og mørkt tema, som formatmerkene (skisse A «én stil for alt»,
+// docs/profil.md; punkt 557). Før var det oransje i listene og bare svart i filmvinduet.
 (() => {
 	const css = document.createElement('style');
 	css.textContent = `.kar-merke{display:inline-grid;grid-template-columns:3rem 1.75rem;column-gap:.3rem;align-items:center;white-space:nowrap;font-size:.8rem;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
 	.kar-merke b{display:block;border-radius:3px;padding:.2rem 0;text-align:center;font-weight:800;font-size:12px;letter-spacing:-.01em;color:#000}
 	.kar-merke i{font-style:normal;text-align:right}
 	.imdb-badge b{background:#f5c518}
-	.ft-badge b{background:#fb923c}
-	html.lys .ft-badge b{background:rgb(var(--aksent-logo));color:#fff}
+	.ft-badge b{background:#111;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
 	.kar-tom{visibility:hidden}
 	.kar-merke.kar-stor{grid-template-columns:3rem 2.9rem;font-size:.875rem}
 	.kar-kolonne{display:flex;flex-shrink:0;flex-direction:column;align-items:flex-end;gap:.3rem}

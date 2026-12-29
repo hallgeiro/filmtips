@@ -411,9 +411,11 @@ html:not(.lys) select { color-scheme: dark; }
 /* Bibliotek i listevisning på mobil (punkt 554–555): alle radene er like høye, filmer og box set, og plakaten er hel i 2:3
    (6 × 9 rem, verken beskåret eller strukket). Tittelen kortes ned til to linjer og regissørene til én, med «…»; format,
    lengde og dato står på én bunnlinje («Lagt til:» skjules), og resten av toppen skjæres av før bunnlinjen. */
+/* Punkt 556: alle filmradene (personsiden, Lister, Søk, Sett, Stream) har også hel plakat i 2:3 øverst i raden på mobil,
+   i stedet for en plakat som strekkes med raden og beskjæres i sidene. Raden er minst like høy som plakaten. */
 @media (max-width: 639px) {
+	.rad-plakat { width: 6rem; height: 9rem; min-height: 0; align-self: flex-start; }
 	.rad-fast { height: 9rem; }
-	.rad-fast .rad-plakat { width: 6rem; min-height: 0; }
 	.rad-fast > button > div:last-child { min-height: 0; overflow: hidden; padding-top: .375rem; padding-bottom: .375rem; gap: .125rem; }
 	.rad-fast .rad-tittel { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 	.rad-fast .dir-names { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -13,6 +13,7 @@ export type TingAProve = {
 }
 
 export const TING_A_PROVE: TingAProve[] = [
+	{ id: 'p557', punkt: '556–557', dato: '2026-12-29', tittel: 'Svart Filmtip-merke og hele plakater overalt', prove: 'Åpne Robert Mitchum i listevisning på iPhone. Plakatene skal være hele, og Filmtip-merket svart med hvit tekst, likt som i filmvinduet til Cape Fear. IMDb er fortsatt gult.' },
 	{ id: 'p553', punkt: '553–555', dato: '2026-12-29', tittel: 'Like høye rader i Bibliotek-listen på iPhone', prove: 'Åpne Bibliotek → Alle i listevisning på iPhone og bla forbi Buster Keaton-samlingen og Female Prisoner Scorpion. Alle radene skal være like høye, lange titler kortes til to linjer med «…», plakatene vises hele (ikke beskåret), og «Rett» står øverst på plakaten og forsvinner under topplinjen når du ruller.' },
 	{ id: 'p510', punkt: '510', dato: '2026-12-28', tittel: '«Nytt i Filmtip» etter en ny versjon', prove: 'Etter neste oppdatering skal meldingen «Nytt siden sist» komme én gang på iPhone (trykk «Fint»), og ikke igjen etter omlasting. Profilmenyen → «Nytt i Filmtip» viser alt. Spør gjerne Odd Harald om han så den.' },
 	{ id: 'p508', punkt: '508', dato: '2026-12-28', tittel: 'Nattrapport i Admin', prove: 'Trykk «Nattrapport» i admin-linjen i morgen tidlig. Nattjobbene fra i natt skal stå der, og det som feilet, i rødt.' },
