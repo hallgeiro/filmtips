@@ -4,6 +4,8 @@ Sist oppdatert 2026-12-29. Formålet er at neste økt (som ikke husker denne) ka
 
 ## Start her neste sesjon: Oppsummering 2026-12-29 natt (festivalkatalogene)
 
+**Kantonesisk og Mandarin som ett språk (punkt 587, tråden «Slå sammen kinesiske språk i Filmtip»):** språkfilteret i Bibliotek viste både «Cn» (TMDBs kode for kantonesisk, som nettleseren ikke kjenner) og «Kinesisk» (zh). TMDB blander de to, så nå er de ett valg, «Kantonesisk og Mandarin», i språkfilteret i Bibliotek, Sett, Vil se og lister, på info-linjen i Bibliotek, i Statistikk og i språkvalget i Stream. Ny fil `src/felles/sprak.ts`; dataene i D1 er ikke endret (ingen D1-endring). Ikke sett i Safari på iPhone.
+
 **Festivalen under Filmfestivaler og Filmpriser (punkt 586, tråden «Flytt Filmfestivalen under Festivaler og filmpriser»):** Hallgeir ville ha Haugesund-festivalen under «Filmfestivaler og Filmpriser» i Referanselister. Bare visningen er endret (`REF_FORELDER` i `public/js/lister.js`); kategorien på listene i D1 er den samme, så ingen D1-endring. Årene, forsidene, merknadene, rekkefølgen og Tilbake til året er som før (nettlesertesten sjekker det). Ikke sett i Safari på iPhone. Samler har ingen kategorier i flere nivåer, så det passer ikke der nå.
 
 **Datofeltet i «Dine visninger» (punkt 584, tråden «Rett datofeltet i Dine visninger»):** datoen sto øverst i feltet på iPhone. Feltet sentrerer nå teksten loddrett (`public/ikoner.css`). Ikke sett i Safari på iPhone før Hallgeir sjekker.

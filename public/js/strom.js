@@ -2,7 +2,7 @@
 // Del av appen (punkt 210): vanlige skriptfiler som lastes i rekkefølge fra index.html og deler globale navn.
 
 // Sjangrene i Stream er de felles sjangrene (GENRE_GROUPS i felles.js, punkt 327)
-const STREAM_LANGS = ['en', 'no', 'sv', 'da', 'fi', 'is', 'fr', 'de', 'it', 'es', 'pt', 'nl', 'pl', 'ru', 'ja', 'ko', 'zh', 'cn', 'hi', 'fa', 'tr', 'ar'];
+const STREAM_LANGS = ['en', 'no', 'sv', 'da', 'fi', 'is', 'fr', 'de', 'it', 'es', 'pt', 'nl', 'pl', 'ru', 'ja', 'ko', 'zh', 'hi', 'fa', 'tr', 'ar'];
 // sel = valgte tjenester (punkt 229: flere samtidig). items = titlene vist så langt fra den lagrede katalogen.
 // kinds = filmer og/eller TV-serier, person = { id, name } når bare én persons titler vises (punkt 243).
 // sync er nøklet på «type:tjeneste», f.eks. «tv:8».
@@ -67,9 +67,9 @@ function renderStreamControls() {
 	renderStreamGenres();
 	$('#stream-lang').innerHTML =
 		opt('', 'Alle språk', !streamUi.lang) +
-		STREAM_LANGS.map((c) => [c, c === 'cn' ? 'Kantonesisk' : langName(c)])
+		STREAM_LANGS.map((c) => [c, langName(c)])
 			.sort((a, b) => a[1].localeCompare(b[1], 'nb'))
-			.map(([c, label]) => opt(c, label, streamUi.lang === c))
+			.map(([c, label]) => opt(c, label, langKey(streamUi.lang) === c))
 			.join('');
 	$('#stream-sort').value = streamUi.sort;
 	$('#stream-hide-seen').checked = !!streamUi.hideSeen;

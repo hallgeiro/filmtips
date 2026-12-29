@@ -58,7 +58,7 @@ app.get('/api/stream', async (c) => {
 		where.push(pass.length ? `(${k} IN (${pass.join(',')}) OR (${byIds}))` : `(${byIds})`)
 	}
 	for (const g of q.without) where.push(`(c.genre_ids IS NULL OR c.genre_ids NOT LIKE '%|${g}|%')`)
-	if (q.lang) where.push(`c.lang = '${q.lang}'`)
+	if (q.lang) where.push(q.lang === 'zh' ? `c.lang IN ('zh', 'cn')` : `c.lang = '${q.lang}'`)
 	// Søk på tittel (punkt 276): hvert ord (i én av variantene) må finnes i tittelen eller originaltittelen.
 	// Variantene bindes som ?2, ?3 …
 	const words = q.title.flat()
