@@ -140,8 +140,7 @@ html.lys .bg-emerald-900\/60, html.lys .bg-emerald-500\/20 { background-color: r
 html.lys .bg-emerald-900\/60.text-emerald-300, html.lys .bg-emerald-500\/20.text-emerald-300 { color: rgb(var(--tekst)); }
 
 /* Eierinitialer i 📀-merket (punkt 151): andres biblioteker svarte som formatmerkene (punkt 396, før grønne), ditt eget i aksentfargen */
-html.lys .owner-chip { background-color: #111; color: #fff; }
-html.lys .owner-chip.owner-chip-mine, html.lys .lib-pill.lib-pill-mine { background-color: rgb(var(--aksent-tekst)); color: #ffffff; }
+html.lys .lib-pill.lib-pill-mine { background-color: rgb(var(--aksent-tekst)); color: #ffffff; }
 
 /* Omslag i stil med gamle filmplakater for filmer uten plakat (punkt 494). Fargene hører til plakaten, ikke til temaet,
    så de er like i lyst og mørkt utseende. Størrelsene følger bredden på plakaten (cqw), fra små rader til store kort. */

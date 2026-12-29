@@ -13,6 +13,7 @@ export type TingAProve = {
 }
 
 export const TING_A_PROVE: TingAProve[] = [
+	{ id: 'p567', punkt: '567', dato: '2026-12-29', tittel: 'Svarte eierinitialer i filmradene', prove: 'Åpne en liste i listevisning på iPhone (f.eks. en Robert Mitchum-liste). Initialene (HO, OHS, RR …) skal være svarte med hvit tekst, også dine egne, i lyst og mørkt utseende, likt som i filmvinduet.' },
 	{ id: 'p566', punkt: '566', dato: '2026-12-29', tittel: 'Lavere karaktermerker uten kant', prove: 'Åpne Bibliotek i listevisning og en film på iPhone. Filmtip- og IMDb-merket skal være like store, litt lavere enn før, og Filmtip-merket skal ikke ha grå kant.' },
 	{ id: 'p564', punkt: '564', dato: '2026-12-29', tittel: 'Rolig Bibliotek-liste på iPhone (forslag A)', prove: 'Åpne Bibliotek i listevisning på iPhone. Radene skal vise tittel, «år · regissør», karakterene til høyre og format og lengde nederst, uten sjanger, label og dato.' },
 	{ id: 'p562', punkt: '562', dato: '2026-12-29', tittel: 'Like store Filmtip- og IMDb-merker', prove: 'Åpne Cape Fear på iPhone. Det svarte Filmtip-merket og det gule IMDb-merket skal være like brede og like høye, også i listene og på personsiden.' },
