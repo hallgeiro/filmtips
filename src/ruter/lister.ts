@@ -23,7 +23,7 @@ app.get('/api/lists', async (c) => {
 		        (SELECT i.id FROM film_list_items i WHERE i.list_id = l.id AND i.tmdb_id = ? AND i.media_type = ?) AS item_id,
 		        (SELECT COUNT(*) + 1 FROM film_list_items j WHERE j.list_id = l.id
 		           AND j.position < (SELECT i.position FROM film_list_items i WHERE i.list_id = l.id AND i.tmdb_id = ? AND i.media_type = ?)) AS item_rank
-		 FROM film_lists l ORDER BY l.updated_at DESC, l.id DESC LIMIT 200`,
+		 FROM film_lists l ORDER BY l.updated_at DESC, l.id DESC LIMIT 5000`,
 	)
 		.bind(tmdbId, mediaType, tmdbId, mediaType, tmdbId, mediaType)
 		.all<ListRow & { item_count: number; members: string | null; has_item: number; item_id: number | null; item_rank: number }>()
