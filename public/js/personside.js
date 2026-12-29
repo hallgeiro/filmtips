@@ -129,16 +129,16 @@ function renderDirector() {
 		<div id="dir-stream">${dirStreamHtml()}</div>
 		<div class="mt-4 flex flex-wrap items-center gap-2">
 			${sortBtn('desc', 'Nyeste først')}${sortBtn('asc', 'Eldste først')}
-			<button data-dir-view type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 text-base leading-7" aria-label="${grid ? 'Vis som liste' : 'Vis som bildegalleri'}" title="${grid ? 'Vis som liste' : 'Vis som bildegalleri'}">${ik(grid ? 'list' : 'layout-grid')}</button>
+			<button data-dir-view type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1 text-sm" aria-label="${grid ? 'Vis som liste' : 'Vis som bildegalleri'}" title="${grid ? 'Vis som liste' : 'Vis som bildegalleri'}">${ik(grid ? 'list' : 'layout-grid')}</button>
 			${
 				libOwnersRole.length
-					? `<span class="ml-auto flex flex-wrap justify-end gap-1">${libOwnersRole
+					? `<span class="basis-full flex flex-wrap gap-2">${libOwnersRole
 							.map((o) => `<button data-dir-lib="${esc(o)}" title="Vis i ${esc(genitive(o))} bibliotek" class="whitespace-nowrap rounded-full px-3 py-1 text-xs ${o === myLibrary ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-slate-300 hover:text-white'}">${ik('disc-3')} Vis i ${esc(ownerIni(o))} (${libByRole[o].length})</button>`)
 							.join('')}</span>`
 					: isAll && dirState.only && libOwnersHere.length
-						? `<span class="ml-auto text-xs text-slate-500">Ingen filmer som ${esc({ director: 'regissør', actor: 'skuespiller', writer: 'manusforfatter', photo: 'fotograf' }[dirState.only] || dirState.only)} i biblioteket</span>`
+						? `<span class="basis-full text-xs text-slate-500">Ingen filmer som ${esc({ director: 'regissør', actor: 'skuespiller', writer: 'manusforfatter', photo: 'fotograf' }[dirState.only] || dirState.only)} i biblioteket</span>`
 					: dirState.role === 'director' && kan('library')
-						? `<button data-dir-lib="${esc(libOwner)}" class="ml-auto rounded-lg bg-slate-800 px-3 py-1 text-sm text-slate-300 hover:text-white">${ik('disc-3')} Vis i biblioteket</button>`
+						? `<button data-dir-lib="${esc(libOwner)}" class="rounded-lg bg-slate-800 px-3 py-1 text-sm text-slate-300 hover:text-white">${ik('disc-3')} Vis i biblioteket</button>`
 						: ''
 			}
 		</div>

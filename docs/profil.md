@@ -91,7 +91,9 @@ og 48 px høye, noen helt runde og noen med 12 px hjørner. Valgt forslag A (bil
 - **Alt man trykker på for å gjøre noe** (handlinger, «Sett»/«Vil se», hovedknapper som «Anbefal», «Lagre», «Opprett»):
   **44 px høyt og 12 px hjørner**, det samme som feltene. Ingen knapper som piller, og ingen hovedknapp høyere enn de andre.
 - **Segmentvelgere** (Anbefalinger/Kommentarer, Mine lister/Referanselister, delene i Statistikk): skinnen 44 px med 12 px hjørner, og den valgte delen fyller hele høyden (44 px, 12 px), så alle gule flater er like høye.
-- **Valg, brikker og tagger** (formatvalg, «Hvordan så du den?», karakterbrikker, filterbrikker) er fortsatt piller.
+- **Valg, brikker og verktøy man kan trykke på** (formatvalg, filterbrikker, sortering, «Følg», «Vis i HO», Filter, Fold sammen) er også firkantet fra punkt 582 (Hallgeir 2026-12-29: «Sjekk over alt», etter skjermbilde av personsiden). De er lavere enn 44 px og får **8 px hjørner**, likeså lave knapper (under 40 px). Høyden er uendret.
+- **Fortsatt runde:** runde ikonknapper (til toppen, lukk, profilknappen, ikon-knapper), merker og tall som ikke kan trykkes på (eierinitialer, tagger, karakterbrikker, biblioteksmerkene), og fanelinjen nederst.
+- Regelen står ett sted i `public/ikoner.css` («Knapperegelen, punkt 582»), slik at nye knapper med `rounded-full` også blir firkantet.
 - **Tekstknapper** («Avbryt», «Fjern» under stjernene) har ingen ramme, men trykkflaten er minst 44 px høy på mobil.
 - **Verktøy** i verktøylinjer (Filter, Fold sammen, visningsvalg, ⋯, terning) og runde flytende knapper (til toppen, lukk)
   er fortsatt som før.
