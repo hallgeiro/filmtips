@@ -60,13 +60,13 @@ function listFormHtml(v = {}) {
 			<datalist id="list-categories">${LIST_CATEGORIES.map((k) => `<option value="${esc(k)}"></option>`).join('')}</datalist></label>
 		<label class="block space-y-1"><span class="block text-xs text-slate-400">Om listen (valgfri): hvem som laget den, når og hvordan filmene er valgt</span><textarea name="about" maxlength="5000" rows="5" placeholder="Forklaring på listen" class="${INPUT_CLS}">${esc(v.about ?? '')}</textarea></label>
 		<label class="block space-y-1"><span class="block text-xs text-slate-400">Kilde til forklaringen (lenke, valgfri)</span><input name="about_url" maxlength="500" type="url" value="${esc(v.about_url ?? '')}" placeholder="https://en.wikipedia.org/wiki/…" autocomplete="off" class="${INPUT_CLS}" /></label>
-		<div class="flex items-center gap-2"><button type="button" data-list-wiki class="rounded-lg bg-slate-900 border border-slate-700 px-3 py-1.5 text-xs">${ik('book-open')} Hent fra Wikipedia</button><span data-list-wiki-status class="text-xs text-slate-400">Lim inn en Wikipedia-lenke som kilde først</span></div>`
+		<div class="flex items-center gap-2"><button type="button" data-list-wiki class="rounded-lg bg-slate-900 border border-slate-700 px-3 text-sm min-h-[44px]">${ik('book-open')} Hent fra Wikipedia</button><span data-list-wiki-status class="text-xs text-slate-400">Lim inn en Wikipedia-lenke som kilde først</span></div>`
 				: ''
 		}
 		<p data-list-err class="text-red-400 text-sm hidden"></p>
 		<div class="flex gap-2">
-			<button class="flex-1 rounded-lg bg-amber-400 text-slate-900 font-semibold py-2">Lagre</button>
-			<button type="button" data-list-cancel class="flex-1 rounded-lg bg-slate-900 border border-slate-700 py-2 text-sm">Avbryt</button>
+			<button class="flex-1 rounded-lg bg-amber-400 text-slate-900 font-semibold min-h-[44px]">Lagre</button>
+			<button type="button" data-list-cancel class="flex-1 rounded-lg bg-slate-900 border border-slate-700 text-sm min-h-[44px]">Avbryt</button>
 		</div>
 	</form>`;
 }
@@ -514,7 +514,7 @@ async function openList(id) {
 			<div class="text-sm text-slate-400">av ${esc(list.username)}${members.length ? ` · delt med ${esc(members.join(', '))}` : ''} · ${items.length} ${items.length === 1 ? 'film' : 'filmer'}${list.ranked ? ' · rangert' : ''}</div>
 			${list.description ? `<p class="text-sm text-slate-300 mt-1 break-words">${esc(list.description)}</p>` : ''}
 			${omListenHtml(list)}
-			${is_owner ? `<div class="mt-3 flex gap-2 overflow-x-auto"><button data-list-edit class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap">${ik('pencil')} Rediger</button><button data-list-share class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap">${ik('handshake')} Samarbeid</button><button data-list-delete class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap text-red-400">${ik('trash-2')} Slett liste</button></div>` : members.includes(me) ? `<div class="mt-3 flex gap-2"><button data-list-leave class="flex-1 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap text-red-400">Forlat listen</button></div>` : ''}
+			${is_owner ? `<div class="mt-3 flex gap-2 overflow-x-auto"><button data-list-edit class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 px-3 text-xs sm:text-sm font-medium whitespace-nowrap min-h-[44px]">${ik('pencil')} Rediger</button><button data-list-share class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 px-3 text-xs sm:text-sm font-medium whitespace-nowrap min-h-[44px]">${ik('handshake')} Samarbeid</button><button data-list-delete class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 px-3 text-xs sm:text-sm font-medium whitespace-nowrap text-red-400 min-h-[44px]">${ik('trash-2')} Slett liste</button></div>` : members.includes(me) ? `<div class="mt-3 flex gap-2"><button data-list-leave class="flex-1 rounded-lg bg-slate-800 hover:bg-slate-700 px-3 text-xs sm:text-sm font-medium whitespace-nowrap text-red-400 min-h-[44px]">Forlat listen</button></div>` : ''}
 			<div id="list-share" class="hidden mt-3"></div>`;
 		$('#list-add').classList.toggle('hidden', !can_edit);
 		if (listShown?.id !== id) {
@@ -590,7 +590,7 @@ function renderListItems() {
 				)
 				.join('') +
 			(more > 0
-				? `<div class="col-span-full p-3 text-center"><button data-list-more class="rounded-full bg-slate-800 hover:bg-slate-700 px-4 py-2 text-sm">Vis flere (${Math.min(more, LIST_PAGE)} av ${more} til)</button></div>`
+				? `<div class="col-span-full p-3 text-center"><button data-list-more class="rounded-lg bg-slate-800 hover:bg-slate-700 px-4 text-sm min-h-[44px]">Vis flere (${Math.min(more, LIST_PAGE)} av ${more} til)</button></div>`
 				: '')
 		: items.length
 			? '<p class="p-3 text-sm text-slate-400">Ingen filmer i listen passer filtrene.</p>'
@@ -643,7 +643,7 @@ async function openCombined(key) {
 			<h2 class="text-xl font-bold break-words">${ik('handshake')} ${esc(g.title)} – felles</h2>
 			<div class="text-sm text-slate-400">${g.list_count} lister fra ${esc(g.contributors.join(', '))} · ${g.film_count} filmer</div>
 			<p class="text-sm text-slate-300 mt-1">Slått sammen automatisk og oppdateres når listene endres. Plassering teller mest, men filmer som er med på flere lister får bonus.</p>
-			${me ? `<div class="mt-3 flex gap-2"><button data-combined-save class="flex-1 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap">${ik('save')} Lagre som min liste</button></div>` : ''}`;
+			${me ? `<div class="mt-3 flex gap-2"><button data-combined-save class="flex-1 rounded-lg bg-slate-800 hover:bg-slate-700 px-3 text-xs sm:text-sm font-medium whitespace-nowrap min-h-[44px]">${ik('save')} Lagre som min liste</button></div>` : ''}`;
 		combinedShown = g;
 		renderCombinedItems();
 	} catch (err) {
@@ -896,10 +896,10 @@ function listResultRow(m, source) {
 	// Filmer i biblioteket uten TMDB-treff legges til som film uten TMDB (punkt 502), med år, regissør og sjanger derfra
 	const data = esc(JSON.stringify(m.tmdb_id ? { tmdb_id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year || null, poster_path: m.poster_path } : { egen: true, title: m.title, year: m.year || null, director: m.director || null, genres: m.genres || null }));
 	const action = !m.tmdb_id
-		? `<button data-list-add='${data}' class="shrink-0 rounded-full bg-slate-700 text-slate-100 text-sm font-semibold px-3 py-1" title="Filmen finnes ikke på TMDB">＋ Uten TMDB</button>`
+		? `<button data-list-add='${data}' class="shrink-0 rounded-lg bg-slate-700 text-slate-100 text-sm font-semibold px-3 min-h-[44px]" title="Filmen finnes ikke på TMDB">＋ Uten TMDB</button>`
 		: already
 			? '<span class="shrink-0 text-xs text-emerald-300">✓ I listen</span>'
-			: `<button data-list-add='${data}' class="shrink-0 rounded-full bg-amber-400 text-slate-900 text-sm font-semibold px-3 py-1">＋ Legg til</button>`;
+			: `<button data-list-add='${data}' class="shrink-0 rounded-lg bg-amber-400 text-slate-900 text-sm font-semibold px-3 min-h-[44px]">＋ Legg til</button>`;
 	const extra = source === 'lib' ? `<div class="text-xs text-emerald-300">${ik('disc-3')} ${esc(String(m.formats || '').split('|').map(fmtLabel).join(' · '))}</div>` : libBadge(m.library_formats);
 	return `<div class="flex items-center gap-3 bg-slate-800 rounded-xl p-2">
 		<div class="w-10 shrink-0 aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>

@@ -138,7 +138,7 @@ function renderDirector() {
 					: isAll && dirState.only && libOwnersHere.length
 						? `<span class="ml-auto text-xs text-slate-500">Ingen filmer som ${esc({ director: 'regissør', actor: 'skuespiller', writer: 'manusforfatter', photo: 'fotograf' }[dirState.only] || dirState.only)} i biblioteket</span>`
 					: dirState.role === 'director' && kan('library')
-						? `<button data-dir-lib="${esc(libOwner)}" class="ml-auto rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300 hover:text-white">${ik('disc-3')} Vis i biblioteket</button>`
+						? `<button data-dir-lib="${esc(libOwner)}" class="ml-auto rounded-lg bg-slate-800 px-3 text-sm text-slate-300 hover:text-white min-h-[44px]">${ik('disc-3')} Vis i biblioteket</button>`
 						: ''
 			}
 		</div>

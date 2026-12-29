@@ -45,7 +45,7 @@
 	<div id="offline" class="hidden mx-auto mt-24 max-w-sm space-y-3 px-4 text-center" role="status">
 		<p class="text-lg font-semibold">Får ikke kontakt med Filmtip</p>
 		<p class="text-sm text-slate-400">Sjekk nettet og prøv igjen. Filmer, lister og bibliotek hentes fra nettet.</p>
-		<button id="offline-retry" type="button" class="rounded-lg bg-amber-400 px-4 py-2 font-semibold text-slate-900">Prøv igjen</button>
+		<button id="offline-retry" type="button" class="rounded-lg bg-amber-400 px-4 font-semibold text-slate-900 min-h-[44px]">Prøv igjen</button>
 	</div>
 	<section id="login" class="hidden min-h-screen flex items-center justify-center p-6">
 		<form id="pin-login-form" class="w-full max-w-sm bg-slate-800 rounded-2xl p-6 space-y-4 shadow-xl">
@@ -57,7 +57,7 @@
 			<input id="login-pin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="Gjenta PIN"
 				class="hidden w-full rounded-lg bg-slate-900 border border-slate-700 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-amber-400" />
 			<p id="pin-login-error" class="text-red-400 text-sm hidden"></p>
-			<button id="login-btn" class="w-full rounded-lg bg-amber-400 text-slate-900 font-semibold py-3 hover:bg-amber-300">Logg inn</button>
+			<button id="login-btn" class="w-full rounded-lg bg-amber-400 text-slate-900 font-semibold hover:bg-amber-300 min-h-[44px]">Logg inn</button>
 			<p class="text-center text-sm"><a href="/hjelp.html" class="text-slate-400 underline">Hjelp: slik bruker du Filmtip</a></p>
 		</form>
 	</section>
@@ -92,17 +92,17 @@
 		<div id="admin-bar" class="hidden mb-3 text-sm text-slate-400 flex flex-wrap items-center gap-2">
 		<span>Admin:</span>
 		<span id="backup-warn" class="hidden font-semibold text-rose-500" role="status"></span>
-		<button id="reset-pin" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Nullstill PIN for navnet som er valgt øverst"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#key"></use></svg> Nullstill PIN</button>
-		<button id="fill-people" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#users"></use></svg> Hent medvirkende</button>
-		<button id="fill-info" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Sjanger, regissør, spilletid, land, språk og TMDB-snitt fra TMDB for filmene i Sett, Vil se og lister"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#tag"></use></svg> Hent filminfo</button>
-		<button id="fill-imdb" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="IMDb-karakterer: hent IMDb-id fra TMDB for filmene som mangler, og les IMDbs datasett nå (skjer ellers av seg selv hver natt)"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#star"></use></svg> IMDb-karakterer</button>
-		<button id="fill-labels" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Labelkatalogen: se hver label, og hent én eller alle nå (skjer ellers av seg selv om natten)"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#disc-3"></use></svg> Hent labelkatalogen</button>
-		<button id="genre-rules" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Flytt sjangre som egentlig er tagger (f.eks. Criterion), eller fjern dem"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#tag"></use></svg> Sjangre → tagger</button>
-		<button id="access" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Velg hva hver bruker kan se (Bibliotek, Filmkveld, Statistikk …)"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#lock"></use></svg> Tilgang</button>
-		<button id="show-errors" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Feil i appen de siste 30 dagene"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#circle-help"></use></svg> Feil i appen</button>
-		<button id="show-night" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Hva nattjobbene gjorde de siste 14 nettene, og hva som feilet"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#moon"></use></svg> Nattrapport</button>
-		<button id="show-prove" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Nyheter du ikke har prøvd ennå, med «Virker» og «Feil»"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#check"></use></svg> Ting å prøve <span id="prove-count" class="prove-antall hidden"></span></button>
-		<button id="admin-logout" class="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:text-white" title="Avslutt admin på denne enheten (ellers varer admin i 7 dager)"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#log-out"></use></svg> Logg ut av admin</button>
+		<button id="reset-pin" class="rounded-lg border border-slate-700 px-3 text-sm text-slate-300 hover:text-white min-h-[44px]" title="Nullstill PIN for navnet som er valgt øverst"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#key"></use></svg> Nullstill PIN</button>
+		<button id="fill-people" class="rounded-lg border border-slate-700 px-3 text-sm text-slate-300 hover:text-white min-h-[44px]"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#users"></use></svg> Hent medvirkende</button>
+		<button id="fill-info" class="rounded-lg border border-slate-700 px-3 text-sm text-slate-300 hover:text-white min-h-[44px]" title="Sjanger, regissør, spilletid, land, språk og TMDB-snitt fra TMDB for filmene i Sett, Vil se og lister"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#tag"></use></svg> Hent filminfo</button>
+		<button id="fill-imdb" class="rounded-lg border border-slate-700 px-3 text-sm text-slate-300 hover:text-white min-h-[44px]" title="IMDb-karakterer: hent IMDb-id fra TMDB for filmene som mangler, og les IMDbs datasett nå (skjer ellers av seg selv hver natt)"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#star"></use></svg> IMDb-karakterer</button>
+		<button id="fill-labels" class="rounded-lg border border-slate-700 px-3 text-sm text-slate-300 hover:text-white min-h-[44px]" title="Labelkatalogen: se hver label, og hent én eller alle nå (skjer ellers av seg selv om natten)"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#disc-3"></use></svg> Hent labelkatalogen</button>
+		<button id="genre-rules" class="rounded-lg border border-slate-700 px-3 text-sm text-slate-300 hover:text-white min-h-[44px]" title="Flytt sjangre som egentlig er tagger (f.eks. Criterion), eller fjern dem"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#tag"></use></svg> Sjangre → tagger</button>
+		<button id="access" class="rounded-lg border border-slate-700 px-3 text-sm text-slate-300 hover:text-white min-h-[44px]" title="Velg hva hver bruker kan se (Bibliotek, Filmkveld, Statistikk …)"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#lock"></use></svg> Tilgang</button>
+		<button id="show-errors" class="rounded-lg border border-slate-700 px-3 text-sm text-slate-300 hover:text-white min-h-[44px]" title="Feil i appen de siste 30 dagene"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#circle-help"></use></svg> Feil i appen</button>
+		<button id="show-night" class="rounded-lg border border-slate-700 px-3 text-sm text-slate-300 hover:text-white min-h-[44px]" title="Hva nattjobbene gjorde de siste 14 nettene, og hva som feilet"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#moon"></use></svg> Nattrapport</button>
+		<button id="show-prove" class="rounded-lg border border-slate-700 px-3 text-sm text-slate-300 hover:text-white min-h-[44px]" title="Nyheter du ikke har prøvd ennå, med «Virker» og «Feil»"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#check"></use></svg> Ting å prøve <span id="prove-count" class="prove-antall hidden"></span></button>
+		<button id="admin-logout" class="rounded-lg border border-slate-700 px-3 text-sm text-slate-300 hover:text-white min-h-[44px]" title="Avslutt admin på denne enheten (ellers varer admin i 7 dager)"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#log-out"></use></svg> Logg ut av admin</button>
 		<div id="genre-rules-box" class="hidden w-full"></div>
 		<div id="labels-box" class="hidden w-full"></div>
 		<div id="access-box" class="hidden w-full"></div>
@@ -209,7 +209,7 @@
 			</div>
 			<p id="stream-status" class="mt-3 text-sm text-slate-400"></p>
 			<div id="stream-list" class="mt-3 empty:hidden"></div>
-			<button id="stream-more" class="hidden mt-3 w-full rounded-lg bg-slate-800 border border-slate-700 py-2 text-sm hover:ring-2 hover:ring-amber-400">Vis flere</button>
+			<button id="stream-more" class="hidden mt-3 w-full rounded-lg bg-slate-800 border border-slate-700 text-sm hover:ring-2 hover:ring-amber-400 min-h-[44px]">Vis flere</button>
 			<p class="mt-4 text-xs text-slate-500">Data fra <a class="underline" href="https://www.justwatch.com/no" target="_blank" rel="noopener">JustWatch</a> via <a class="underline" href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>. Katalogene fornyes hver natt. Utvalget kan avvike litt fra det tjenesten viser.</p>
 		</section>
 
@@ -236,7 +236,7 @@
 			</div>
 			<!-- Box set-forslag, ett om gangen (punkt 435, public/js/boxset-forslag.js) -->
 			<div id="bsf-kort" class="hidden mb-3 rounded-xl border border-slate-700 bg-slate-800 p-3" aria-live="polite"></div>
-			<button id="lib-add" aria-label="Legg til film" class="hidden lib-add mb-3 w-full rounded-lg bg-emerald-600 py-3 text-sm font-semibold hover:bg-emerald-500"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#plus"></use></svg> <span class="lib-add-tekst">Legg til film (strekkode eller tittel)</span></button>
+			<button id="lib-add" aria-label="Legg til film" class="hidden lib-add mb-3 w-full rounded-lg bg-emerald-600 text-sm font-semibold hover:bg-emerald-500 min-h-[44px]"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#plus"></use></svg> <span class="lib-add-tekst">Legg til film (strekkode eller tittel)</span></button>
 			<div class="lib-verktoy">
 				<input id="lib-q" type="search" placeholder="Tittel, regissør, skuespiller eller IMDb-kode…" autocomplete="off"
 					class="flex-1 min-w-0 rounded-lg bg-slate-800 border border-slate-700 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-amber-400" />
@@ -268,13 +268,13 @@
 			<div id="buy-list" class="hidden mt-3"></div>
 			<div id="loan-list" class="hidden mt-3"></div>
 			<div id="lib-list" class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-3"></div>
-			<button id="lib-more" class="hidden mt-4 w-full rounded-lg bg-slate-800 py-3 text-sm hover:bg-slate-700">Vis flere</button>
+			<button id="lib-more" class="hidden mt-4 w-full rounded-lg bg-slate-800 text-sm hover:bg-slate-700 min-h-[44px]">Vis flere</button>
 		</section>
 
 		<section id="tab-nights" class="hidden">
 			<div id="nights-list-view">
 				<!-- Kommende kvelder først; skjemaet åpnes med knappen (punkt 345, designforslag F5) -->
-				<button id="night-new" type="button" class="hidden mb-3 rounded-full bg-amber-400 px-4 min-h-[40px] text-sm font-semibold text-slate-900"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#plus"></use></svg> Ny filmkveld</button>
+				<button id="night-new" type="button" class="hidden mb-3 rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-900 min-h-[44px]"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#plus"></use></svg> Ny filmkveld</button>
 				<form id="night-form" class="hidden bg-slate-800 rounded-xl p-3 mb-4 space-y-2">
 					<div class="text-sm font-semibold">Ny filmkveld</div>
 					<label for="night-title" class="block text-xs text-slate-400">Tittel</label>
@@ -286,8 +286,8 @@
 					<div class="text-xs text-slate-400">Hvem inviteres? De som ikke er krysset av, ser ikke kvelden.</div>
 					<div id="night-invite" class="flex flex-wrap gap-2"></div>
 					<div class="flex gap-2">
-						<button type="button" id="night-form-cancel" class="rounded-lg border border-slate-700 px-4 py-2">Avbryt</button>
-						<button class="flex-1 rounded-lg bg-amber-400 text-slate-900 font-semibold py-2">Opprett filmkveld</button>
+						<button type="button" id="night-form-cancel" class="rounded-lg border border-slate-700 px-4 min-h-[44px]">Avbryt</button>
+						<button class="flex-1 rounded-lg bg-amber-400 text-slate-900 font-semibold min-h-[44px]">Opprett filmkveld</button>
 					</div>
 				</form>
 				<p id="nights-status" class="text-slate-400 text-sm mb-2"></p>
@@ -315,7 +315,7 @@
 					</div>
 					<div id="lists-tools" class="mb-3">
 						<div class="flex gap-2">
-							<button id="list-new" class="flex-1 rounded-lg bg-emerald-600 py-3 text-sm font-semibold hover:bg-emerald-500"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#plus"></use></svg> Ny liste</button>
+							<button id="list-new" class="flex-1 rounded-lg bg-emerald-600 text-sm font-semibold hover:bg-emerald-500 min-h-[44px]"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#plus"></use></svg> Ny liste</button>
 							<!-- Import for alle: Letterboxd (public/js/letterboxd.js) og IMDb (public/js/imdb.js, punkt 234) i samme meny -->
 							<details id="lb-menu" class="foot-menu relative flex-1">
 								<summary class="cursor-pointer list-none rounded-lg border border-slate-700 py-3 text-center text-sm text-slate-300 hover:text-white"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#upload"></use></svg> Importer <span class="pil" aria-hidden="true"></span></summary>
@@ -393,7 +393,7 @@
 									<option value="Documentary">Dokumentar</option>
 								</select>
 								<input name="director" maxlength="200" placeholder="Regissør" class="col-span-2 rounded-lg bg-slate-900 border border-slate-700 px-3 py-2" />
-								<button class="col-span-2 rounded-lg bg-amber-400 text-slate-900 font-semibold py-2">＋ Legg til i listen</button>
+								<button class="col-span-2 rounded-lg bg-amber-400 text-slate-900 font-semibold min-h-[44px]">＋ Legg til i listen</button>
 							</form>
 						</details>
 					</div>
@@ -469,7 +469,7 @@
 				<div id="chat-film"></div>
 				<form id="chat-form" class="flex items-end gap-2">
 					<textarea id="chat-text" rows="1" maxlength="2000" enterkeyhint="send" placeholder="Skriv en melding …" class="min-w-0 flex-1 resize-none rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
-					<button id="chat-send" class="shrink-0 rounded-xl bg-amber-400 px-4 py-2 font-semibold text-slate-900 hover:bg-amber-300 disabled:opacity-50" aria-label="Send">Send</button>
+					<button id="chat-send" class="shrink-0 rounded-lg bg-amber-400 px-4 font-semibold text-slate-900 hover:bg-amber-300 disabled:opacity-50 min-h-[44px]" aria-label="Send">Send</button>
 				</form>
 			</div>
 		</section>
@@ -477,7 +477,7 @@
 		<footer class="mt-10 text-xs text-slate-500 space-y-1">
 			<div class="mb-2 flex flex-wrap items-center gap-2">
 				<!-- Utseende og Hjelp ligger i profilmenyen øverst (punkt 351); knappen her er skjult, men brukes av logikken -->
-				<button id="theme" class="hidden rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300" title="Bytt utseende"></button>
+				<button id="theme" class="hidden rounded-lg border border-slate-700 px-3 text-sm text-slate-300 min-h-[44px]" title="Bytt utseende"></button>
 				<!-- Bruksanvisning (punkt 273) -->
 				<a id="help-link" href="/hjelp.html" class="hidden rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-300"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#circle-help"></use></svg> Hjelp</a>
 				<!-- Admin: sikkerhetskopi og import som menyer her nede, i stedet for i admin-raden øverst -->
@@ -521,7 +521,7 @@
 				<h2 class="text-lg font-bold">Legg til film</h2>
 				<button id="add-close" class="knapp-ik text-slate-400 hover:text-white" aria-label="Lukk"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#x"></use></svg></button>
 			</div>
-			<button id="add-scan" class="w-full rounded-lg bg-amber-400 text-slate-900 font-semibold py-3 hover:bg-amber-300"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#camera"></use></svg> Skann strekkode</button>
+			<button id="add-scan" class="w-full rounded-lg bg-amber-400 text-slate-900 font-semibold hover:bg-amber-300 min-h-[44px]"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#camera"></use></svg> Skann strekkode</button>
 			<div id="scan-box" class="hidden rounded-lg overflow-hidden bg-black">
 				<div id="scan-reader" style="position:relative;aspect-ratio:4/3;background:#000">
 					<video id="scan-video" playsinline muted autoplay style="width:100%;height:100%;object-fit:cover;display:block"></video>
@@ -533,7 +533,7 @@
 			<div class="flex gap-2">
 				<input id="add-code" inputmode="numeric" placeholder="Strekkode (tall)" autocomplete="off"
 					class="flex-1 min-w-0 rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
-				<button id="add-lookup" class="rounded-lg bg-slate-900 border border-slate-700 px-3 text-sm hover:border-amber-400">Slå opp</button>
+				<button id="add-lookup" class="rounded-lg bg-slate-900 border border-slate-700 px-3 text-sm hover:border-amber-400 min-h-[44px]">Slå opp</button>
 			</div>
 			<input id="add-q" type="search" placeholder="…eller søk på tittel eller IMDb-kode" autocomplete="off"
 				class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
@@ -542,7 +542,7 @@
 			<div id="add-pick" class="hidden border-t border-slate-700 pt-3 space-y-3">
 				<p id="add-picked" class="font-semibold"></p>
 				<div id="add-formats" class="flex flex-wrap gap-2"></div>
-				<button id="add-save" class="w-full rounded-lg bg-emerald-600 py-3 font-semibold hover:bg-emerald-500">Legg til i biblioteket</button>
+				<button id="add-save" class="w-full rounded-lg bg-emerald-600 font-semibold hover:bg-emerald-500 min-h-[44px]">Legg til i biblioteket</button>
 			</div>
 			<p id="add-error" class="text-red-400 text-sm hidden"></p>
 		</div>
@@ -575,7 +575,7 @@
 			</div>
 			<div id="bsf-list" class="space-y-2"></div>
 			<p id="bsf-status" class="text-sm text-slate-400"></p>
-			<button id="bsf-save" type="button" class="w-full rounded-lg bg-emerald-600 py-3 font-semibold hover:bg-emerald-500 disabled:opacity-50" disabled>Lagre valgte</button>
+			<button id="bsf-save" type="button" class="w-full rounded-lg bg-emerald-600 font-semibold hover:bg-emerald-500 disabled:opacity-50 min-h-[44px]" disabled>Lagre valgte</button>
 		</div>
 	</div>
 
@@ -592,7 +592,7 @@
 			<div class="flex gap-2">
 				<input id="fix-id" placeholder="eller lim inn TMDB-lenke / ID / episodelenke"
 					class="flex-1 min-w-0 rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
-				<button id="fix-use-id" class="rounded-lg bg-slate-900 border border-slate-700 px-3 text-sm hover:border-amber-400">Bruk</button>
+				<button id="fix-use-id" class="rounded-lg bg-slate-900 border border-slate-700 px-3 text-sm hover:border-amber-400 min-h-[44px]">Bruk</button>
 			</div>
 			<form id="fix-info" class="space-y-2 rounded-lg border border-slate-700 p-2">
 				<div class="text-sm font-semibold">Tittel, år og regissør</div>
@@ -603,7 +603,7 @@
 					<div class="w-24"><label for="fix-info-year" class="block text-xs text-slate-400">År</label><input id="fix-info-year" type="number" inputmode="numeric" min="1880" max="2100" placeholder="År" class="w-24 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm" /></div>
 					<div class="min-w-0 flex-1"><label for="fix-info-director" class="block text-xs text-slate-400">Regissør (flere: A | B)</label><input id="fix-info-director" maxlength="200" placeholder="f.eks. A | B" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm" /></div>
 				</div>
-				<div class="flex items-center gap-3"><button class="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-900">Lagre</button><span id="fix-info-msg" class="text-xs"></span></div>
+				<div class="flex items-center gap-3"><button class="rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-900 min-h-[44px]">Lagre</button><span id="fix-info-msg" class="text-xs"></span></div>
 			</form>
 			<div class="flex items-center gap-3 rounded-lg border border-slate-700 p-2">
 				<div id="fix-cover" class="h-24 w-16 shrink-0 overflow-hidden rounded bg-slate-700"></div>
@@ -619,9 +619,9 @@
 			</div>
 			<p id="fix-error" class="text-red-400 text-sm hidden"></p>
 			<div class="flex gap-2 pt-1">
-				<button id="fix-clear" class="flex-1 rounded-lg bg-slate-900 border border-slate-700 py-3 text-sm text-red-300">Fjern match</button>
-				<button id="fix-delete" class="flex-1 rounded-lg bg-slate-900 border border-slate-700 py-3 text-sm text-red-300"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#trash-2"></use></svg> Slett film</button>
-				<button id="fix-cancel" class="flex-1 rounded-lg bg-slate-900 border border-slate-700 py-3 text-sm">Avbryt</button>
+				<button id="fix-clear" class="flex-1 rounded-lg bg-slate-900 border border-slate-700 text-sm text-red-300 min-h-[44px]">Fjern match</button>
+				<button id="fix-delete" class="flex-1 rounded-lg bg-slate-900 border border-slate-700 text-sm text-red-300 min-h-[44px]"><svg class="ik" aria-hidden="true"><use href="/ikoner.svg#trash-2"></use></svg> Slett film</button>
+				<button id="fix-cancel" class="flex-1 rounded-lg bg-slate-900 border border-slate-700 text-sm min-h-[44px]">Avbryt</button>
 			</div>
 		</div>
 	</div>
@@ -638,8 +638,8 @@
 			</label>
 			<p id="restore-status" class="text-sm"></p>
 			<div class="flex gap-2">
-				<button id="restore-go" class="flex-1 rounded-lg bg-red-600 py-3 text-sm font-semibold text-white disabled:opacity-40" disabled>Gjenopprett</button>
-				<button id="restore-cancel" class="flex-1 rounded-lg bg-slate-900 border border-slate-700 py-3 text-sm">Avbryt</button>
+				<button id="restore-go" class="flex-1 rounded-lg bg-red-600 text-sm font-semibold text-white disabled:opacity-40 min-h-[44px]" disabled>Gjenopprett</button>
+				<button id="restore-cancel" class="flex-1 rounded-lg bg-slate-900 border border-slate-700 text-sm min-h-[44px]">Avbryt</button>
 			</div>
 		</div>
 	</div>
@@ -650,7 +650,7 @@
 			<h2 id="nytt-tittel" class="text-lg font-bold">Nytt i Filmtip</h2>
 			<ul id="nytt-liste" class="space-y-3 text-sm"></ul>
 			<p id="nytt-flere" class="hidden text-sm text-slate-400">Mer står i <a href="/hjelp.html" class="underline">Hjelp</a>, og alt nytt finner du igjen under «Nytt i Filmtip» i profilmenyen.</p>
-			<button id="nytt-ok" type="button" class="w-full rounded-lg bg-amber-400 text-slate-900 font-semibold py-3 hover:bg-amber-300">Fint</button>
+			<button id="nytt-ok" type="button" class="w-full rounded-lg bg-amber-400 text-slate-900 font-semibold hover:bg-amber-300 min-h-[44px]">Fint</button>
 		</div>
 	</div>
 
@@ -667,8 +667,8 @@
 			</div>
 			<p id="pin-error" class="text-red-400 text-sm hidden"></p>
 			<div class="flex gap-2">
-				<button type="button" id="pin-cancel" class="flex-1 rounded-lg bg-slate-900 border border-slate-700 py-3">Avbryt</button>
-				<button class="flex-1 rounded-lg bg-amber-400 text-slate-900 font-semibold py-3 hover:bg-amber-300">OK</button>
+				<button type="button" id="pin-cancel" class="flex-1 rounded-lg bg-slate-900 border border-slate-700 min-h-[44px]">Avbryt</button>
+				<button class="flex-1 rounded-lg bg-amber-400 text-slate-900 font-semibold hover:bg-amber-300 min-h-[44px]">OK</button>
 			</div>
 		</form>
 	</div>

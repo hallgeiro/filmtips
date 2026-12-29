@@ -121,12 +121,12 @@ function renderBoxSet(d) {
 		${
 			// «Legg i mitt bibliotek» (punkt 462): box set i en annens bibliotek, med filmene du mangler
 			owner && myLibrary && owner !== myLibrary
-				? `<div class="mt-4 rounded-lg border border-slate-700 bg-slate-800 p-3"><button type="button" data-box-mitt class="min-h-[40px] rounded-full bg-amber-400 px-4 text-sm font-semibold text-slate-900">${ik('plus')} Legg i mitt bibliotek</button><p class="mt-1 text-xs text-slate-400">Har du dette box setet? Du får en egen kopi med opplysninger og bilder, og filmene du mangler, legges inn i biblioteket ditt.</p></div>`
+				? `<div class="mt-4 rounded-lg border border-slate-700 bg-slate-800 p-3"><button type="button" data-box-mitt class="rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-900 min-h-[44px]">${ik('plus')} Legg i mitt bibliotek</button><p class="mt-1 text-xs text-slate-400">Har du dette box setet? Du får en egen kopi med opplysninger og bilder, og filmene du mangler, legges inn i biblioteket ditt.</p></div>`
 				: ''
 		}
 		${
 			can_edit
-				? `<div class="mt-4"><button type="button" data-box-edit class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('pencil')} Rediger box set og filmene</button></div>
+				? `<div class="mt-4"><button type="button" data-box-edit class="rounded-lg border border-slate-700 px-3 text-sm text-slate-300 hover:text-white min-h-[44px]">${ik('pencil')} Rediger box set og filmene</button></div>
 					<div id="box-form"></div>`
 				: ''
 		}`;
@@ -229,7 +229,7 @@ function openClzBox(m) {
 			kan
 				? `<p class="mt-4 text-sm text-slate-300">Dette box setet kom fra CLZ uten filmliste. Velg filmene som er i det, så blir det et ekte box set med egen side. Format, label og eget bilde følger med.</p>
 					<div class="mt-3 text-sm text-slate-400">Filmene i box setet<div id="clz-filmer" class="mt-1"></div></div>
-					<button type="button" id="clz-lagre" class="mt-3 w-full rounded-lg bg-emerald-600 py-3 font-semibold disabled:opacity-50" disabled>Gjør om til box set</button>
+					<button type="button" id="clz-lagre" class="mt-3 w-full rounded-lg bg-emerald-600 font-semibold disabled:opacity-50 min-h-[44px]" disabled>Gjør om til box set</button>
 					<p id="clz-feil" class="mt-2 text-sm text-red-400 hidden"></p>`
 				: '<p class="mt-4 text-sm text-slate-400">Box setet har ingen filmliste ennå.</p>'
 		}`;

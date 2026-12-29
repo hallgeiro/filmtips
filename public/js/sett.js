@@ -183,7 +183,7 @@ function renderFix() {
 					<div class="text-sm">${esc(r.name)}${r.year ? ` <span class="text-slate-400">(${r.year})</span>` : ''}${detail ? `<div class="text-xs text-slate-400">${detail}</div>` : ''}</div>
 					<button data-fix-del class="knapp-ik text-red-400" aria-label="Fjern fra «Å rette»">${ik('x')}</button>
 				</div>
-				<div class="mt-1 flex gap-2"><input data-fix-q value="${esc(r.name)}" class="min-w-0 flex-1 rounded-lg bg-slate-800 border border-slate-700 px-2 py-1 text-sm" /><button data-fix-search class="rounded-full border border-slate-700 px-3 py-1 text-sm text-slate-300">Søk</button></div>
+				<div class="mt-1 flex gap-2"><input data-fix-q value="${esc(r.name)}" class="min-w-0 flex-1 rounded-lg bg-slate-800 border border-slate-700 px-2 py-1 text-sm" /><button data-fix-search class="rounded-lg border border-slate-700 px-3 text-sm text-slate-300 min-h-[44px]">Søk</button></div>
 				<div data-fix-hits class="mt-1 space-y-1"></div>
 			</div>`;
 		})

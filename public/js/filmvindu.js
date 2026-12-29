@@ -721,7 +721,7 @@ function setFilmImages(lists) {
 		? `<details class="film-bilde-meny mt-1"><summary class="cursor-pointer select-none text-center text-xs text-slate-400 hover:text-white">${ik('camera')} Bilde</summary>
 			<div class="mt-1 flex flex-col gap-1">
 				${mine.length > 1 ? `<select data-film-ed class="w-full rounded bg-slate-800 border border-slate-700 px-1 py-1 text-xs" aria-label="Utgave">${mine.map((e, i) => `<option value="${i}">${esc([edFmt(e.format), e.label, e.edition].filter(Boolean).join(' · '))}</option>`).join('')}</select>` : ''}
-				${[['front', 'Forside'], ['back', 'Bakside'], ['other', 'Annet']].map(([k, l]) => `<button type="button" data-film-img="${k}" class="rounded-lg border border-slate-700 px-2 min-h-[44px] text-xs text-slate-300 hover:text-white">${l}</button>`).join('')}
+				${[['front', 'Forside'], ['back', 'Bakside'], ['other', 'Annet']].map(([k, l]) => `<button type="button" data-film-img="${k}" class="rounded-lg border border-slate-700 px-2 min-h-[44px] text-sm text-slate-300 hover:text-white">${l}</button>`).join('')}
 			</div></details>`
 		: '';
 	opp.onclick = (ev) => {

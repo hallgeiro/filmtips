@@ -29,7 +29,7 @@ async function loadThread(recId, box) {
 			`<form data-cm-form="${recId}" class="flex gap-2">
 				<input maxlength="500" placeholder="Skriv en kommentar…" autocomplete="off"
 					class="flex-1 min-w-0 rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
-				<button class="rounded-lg bg-amber-400 text-slate-900 text-sm font-semibold px-3">Send</button>
+				<button class="rounded-lg bg-amber-400 text-slate-900 text-sm font-semibold px-3 min-h-[44px]">Send</button>
 			</form>`;
 		for (const t of document.querySelectorAll(`[data-thread-toggle="${recId}"]`)) t.innerHTML = commentLabel(results.length);
 	} catch (err) {

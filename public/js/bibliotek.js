@@ -550,7 +550,7 @@ async function loadGroupFilms(name) {
 			'beforeend',
 			results.map(libItemHtml).join('') +
 				(left > 0
-					? `<button type="button" data-gmore class="col-span-full w-full rounded-lg bg-slate-800 py-3 text-sm hover:bg-slate-700">Vis flere i ${esc(name)} (${left.toLocaleString('nb-NO')} til)</button>`
+					? `<button type="button" data-gmore class="col-span-full w-full rounded-lg bg-slate-800 text-sm hover:bg-slate-700 min-h-[44px]">Vis flere i ${esc(name)} (${left.toLocaleString('nb-NO')} til)</button>`
 					: ''),
 		);
 		velgTegn();

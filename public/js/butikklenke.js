@@ -75,7 +75,7 @@ function renderShopForm() {
 			<input id="shop-q" type="search" value="${esc(shopQuery(d.title))}" autocomplete="off" class="mt-1 w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-base" /></label>
 		<div id="shop-picked" class="flex flex-wrap gap-2"></div>
 		<div id="shop-hits" class="space-y-1"></div>
-		<button id="shop-save" type="button" class="w-full rounded-lg bg-emerald-600 py-3 font-semibold hover:bg-emerald-500 disabled:opacity-50" disabled>Legg til</button>`;
+		<button id="shop-save" type="button" class="w-full rounded-lg bg-emerald-600 font-semibold hover:bg-emerald-500 disabled:opacity-50 min-h-[44px]" disabled>Legg til</button>`;
 	$('#shop-form').classList.remove('hidden');
 	drawShopPicked();
 	shopSearch();

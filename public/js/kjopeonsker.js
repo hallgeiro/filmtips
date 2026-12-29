@@ -36,7 +36,7 @@ function kjopSkjema(w = {}) {
 		</div>
 		${felt('store', 'Butikk eller lenke', w.store, 'maxlength="300"')}
 		${felt('note', 'Notat', w.note, 'maxlength="1000"')}
-		<div class="flex items-center gap-4"><button type="submit" class="rounded-lg bg-emerald-600 text-white font-semibold px-4 min-h-[40px]">Lagre</button><button type="button" data-kjop-avbryt class="text-slate-400 underline min-h-[40px]">Avbryt</button></div>
+		<div class="flex items-center gap-4"><button type="submit" class="rounded-lg bg-emerald-600 text-white font-semibold px-4 min-h-[44px]">Lagre</button><button type="button" data-kjop-avbryt class="text-slate-400 underline min-h-[40px]">Avbryt</button></div>
 		<p data-kjop-feil class="text-red-400 text-sm hidden"></p>
 	</form>`;
 }
@@ -80,13 +80,13 @@ function initBuyBox(movie, mt) {
 			(wishes.length
 				? `<div class="mt-2 space-y-1">${wishes
 						.map(
-							(w) => `<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm rounded-lg bg-slate-900/60 px-3 py-2">
+							(w) => `<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm rounded-lg bg-slate-900/60 pl-3 pr-1.5 py-1.5">
 						<span class="inline-flex items-center gap-1 text-slate-200">${ik('shopping-cart')} ${kjopUtgave(w)}</span>
 						<span class="text-xs text-slate-400">${kjopDetaljer(w)}</span>
 						<span class="ml-auto flex gap-1">
-							<button type="button" data-kjop-kjopt="${w.id}" class="rounded-full bg-emerald-700 text-white text-xs px-3 min-h-[32px]">Kjøpt</button>
-							<button type="button" data-kjop-endre="${w.id}" class="rounded-full border border-slate-700 px-2 min-h-[32px] text-slate-300" aria-label="Endre kjøpeønsket">${ik('pencil')}</button>
-							<button type="button" data-kjop-slett="${w.id}" class="rounded-full border border-slate-700 px-2 min-h-[32px] text-slate-300" aria-label="Slett kjøpeønsket">${ik('x')}</button>
+							<button type="button" data-kjop-kjopt="${w.id}" class="rounded-lg bg-emerald-700 text-white text-sm px-3 min-h-[44px]">Kjøpt</button>
+							<button type="button" data-kjop-endre="${w.id}" class="rounded-lg border border-slate-700 px-2 text-slate-300 min-h-[44px] min-w-[2.5rem]" aria-label="Endre kjøpeønsket">${ik('pencil')}</button>
+							<button type="button" data-kjop-slett="${w.id}" class="rounded-lg border border-slate-700 px-2 text-slate-300 min-h-[44px] min-w-[2.5rem]" aria-label="Slett kjøpeønsket">${ik('x')}</button>
 						</span></div>`,
 						)
 						.join('')}</div>`
@@ -187,7 +187,7 @@ function kjopTegnListe() {
 				<div class="text-sm text-slate-300">${kjopUtgave(w)}</div>
 				<div class="text-xs text-slate-400">${kjopDetaljer(w)}</div>
 			</div>
-			${kjop.mine ? `<div class="flex flex-col gap-1 shrink-0"><button type="button" data-kjop-kjopt="${w.id}" class="rounded-full bg-emerald-700 text-white text-xs px-3 min-h-[32px]">Kjøpt</button><button type="button" data-kjop-slett="${w.id}" class="rounded-full border border-slate-700 text-xs text-slate-300 px-3 min-h-[32px]">Slett</button></div>` : ''}
+			${kjop.mine ? `<div class="flex flex-col gap-1 shrink-0"><button type="button" data-kjop-kjopt="${w.id}" class="rounded-lg bg-emerald-700 text-white text-sm px-3 min-h-[44px]">Kjøpt</button><button type="button" data-kjop-slett="${w.id}" class="rounded-lg border border-slate-700 text-sm text-slate-300 px-3 min-h-[44px]">Slett</button></div>` : ''}
 		</div>`,
 			)
 			.join('')}</div>`;

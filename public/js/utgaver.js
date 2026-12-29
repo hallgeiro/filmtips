@@ -76,7 +76,7 @@ async function renderEditions(rows) {
 							return `
 					${many ? `<div class="text-xs uppercase tracking-wide text-slate-400 mt-2">${minListe && row.owner !== myLibrary ? `Finnes hos ${esc(row.owner)}` : esc(row.owner)}</div>` : ''}
 					${editions.map((e) => editionCard(e, own(row), row.id, { knytt: knytt(row, e), minId: minListe?.row.id, ogsåHos: row.owner === myLibrary ? ogsåHos.get(e.id) : null })).join('')}
-					${own(row) ? `<button type="button" data-ed-add="${row.id}" class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('plus')} ${serieNå ? 'Legg til sesong eller utgave' : 'Legg til utgave'}</button>` : ''}
+					${own(row) ? `<button type="button" data-ed-add="${row.id}" class="rounded-lg border border-slate-700 px-3 text-sm text-slate-300 hover:text-white min-h-[44px]">${ik('plus')} ${serieNå ? 'Legg til sesong eller utgave' : 'Legg til utgave'}</button>` : ''}
 					<div data-ed-form-for="${row.id}"></div>`;
 						},
 					)
@@ -311,7 +311,7 @@ function venterHtml(e, canEdit) {
 	return `<div class="mt-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm">
 		<div class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="font-semibold text-amber-300">${ik('download')} Venter på henting</span><span class="text-slate-400">fra ${liste}</span></div>
 		<p class="mt-1 text-xs text-slate-400">Omtale, ekstramateriale og bilder hentes om natten, noen utgaver hver natt.${canEdit ? ' Trykk «Hent nå» for å hente dem med en gang.' : ''}</p>
-		${canEdit ? `<button type="button" data-ed-hent="${e.id}" class="mt-2 min-h-[40px] rounded-full bg-amber-400 px-4 text-sm font-semibold text-slate-900">${ik('refresh-cw')} Hent nå</button>` : ''}
+		${canEdit ? `<button type="button" data-ed-hent="${e.id}" class="mt-2 rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-900 min-h-[44px]">${ik('refresh-cw')} Hent nå</button>` : ''}
 	</div>`;
 }
 // «Hent nå»: POST /api/library/editions/:id/hent. Knappen viser fremdrift og feil; done() tegner utgaven på nytt.
@@ -347,7 +347,7 @@ function knyttHtml(e, opt) {
 		return `<p class="mt-2 text-xs text-slate-400">${ik('users')} ${navn.length > 1 ? `${navn.slice(0, -1).join(', ')} og ${navn.at(-1)}` : navn[0]} har også denne</p>`;
 	}
 	if (opt.knytt !== 'kan') return '';
-	return `<div class="mt-2 flex flex-wrap items-center gap-2"><button type="button" data-ed-knytt="${e.id}" data-lib="${opt.minId}" class="min-h-[40px] rounded-full bg-amber-400 px-4 text-sm font-semibold text-slate-900">${ik('plus')} Knytt til min film</button><span class="text-xs text-slate-400">Har du denne? Du får en egen kopi med omtale, ekstramateriale og bilder${e.films ? ', med filmene du har' : ''}.</span></div>`;
+	return `<div class="mt-2 flex flex-wrap items-center gap-2"><button type="button" data-ed-knytt="${e.id}" data-lib="${opt.minId}" class="rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-900 min-h-[44px]">${ik('plus')} Knytt til min film</button><span class="text-xs text-slate-400">Har du denne? Du får en egen kopi med omtale, ekstramateriale og bilder${e.films ? ', med filmene du har' : ''}.</span></div>`;
 }
 // ---------- TV-sesonger (punkt 487, eieren 2026-12-28) ----------
 // Sesongen står i navnet på utgaven («Sesong 1», «Sesong 1–4»); serveren leser den (src/felles/sesonger.ts) og sender den som
@@ -444,7 +444,7 @@ function editionCard(e, canEdit, libId, opt = {}) {
 			</div>
 			${
 				e.films
-					? `<div class="mt-2 text-sm"><div class="flex flex-wrap items-center justify-between gap-2"><span class="text-slate-400">Box set · ${e.films.length} ${e.films.length === 1 ? 'film' : 'filmer'}</span><button type="button" data-open-boxset="${e.id}" class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-sky-300 hover:text-white">Åpne box set</button></div><ol class="mt-1 space-y-1">${e.films
+					? `<div class="mt-2 text-sm"><div class="flex flex-wrap items-center justify-between gap-2"><span class="text-slate-400">Box set · ${e.films.length} ${e.films.length === 1 ? 'film' : 'filmer'}</span><button type="button" data-open-boxset="${e.id}" class="rounded-lg border border-slate-700 px-3 text-sm text-sky-300 hover:text-white min-h-[44px]">Åpne box set</button></div><ol class="mt-1 space-y-1">${e.films
 							.map(
 								(f, i) =>
 									`<li class="flex gap-2"><span class="text-slate-400">${i + 1}</span>${f.tmdb_id ? `<button type="button" data-ed-film="${i}" data-ed-of="${e.id}" class="text-left text-amber-300 hover:underline">${esc(f.title)}</button>` : `<span>${esc(f.title)}</span>`}<span class="ml-auto text-slate-400">${esc(f.year || '')}</span></li>`,
@@ -562,7 +562,7 @@ function butikkPanel(box, libId, row, rows) {
 				${felt('label', 'Label', data.label)}
 				${felt('edition', 'Navn på utgaven (påkrevd for box set)', data.edition)}
 				<div class="text-sm text-slate-400">Filmer i utgaven<div data-bl-filmer class="mt-1"></div></div>
-				<button type="button" data-bl-lagre class="w-full rounded-lg bg-emerald-600 py-3 font-semibold">Legg til</button>
+				<button type="button" data-bl-lagre class="w-full rounded-lg bg-emerald-600 font-semibold min-h-[44px]">Legg til</button>
 				<p data-bl-feil class="text-red-400 text-sm hidden"></p>
 			</div>`;
 		velger = filmVelger(sk.querySelector('[data-bl-filmer]'), {
@@ -711,7 +711,7 @@ function utgaveSkjema(slot, opt) {
 				</div>
 			</details>
 			<div class="flex flex-wrap items-center gap-4">
-				<button type="button" data-sk-lagre class="rounded-lg bg-emerald-600 font-semibold px-4 min-h-[40px]">Lagre</button>
+				<button type="button" data-sk-lagre class="rounded-lg bg-emerald-600 font-semibold px-4 min-h-[44px]">Lagre</button>
 				<button type="button" data-sk-avbryt class="text-slate-400 underline min-h-[40px]">Avbryt</button>
 				${e ? `<button type="button" data-sk-slett class="ml-auto text-sm text-red-300 underline min-h-[40px]">${ik('trash-2')} ${e.films ? 'Slett box setet' : 'Slett utgaven'}</button>` : ''}
 			</div>
@@ -911,7 +911,7 @@ async function showLabelPanel(box, libId, rows) {
 		const info = [r.catalog, r.box ? `i ${r.box}` : '', r.year, r.director].filter(Boolean).map((x) => esc(String(x))).join(' · ');
 		const btns = r.have
 			? `<span class="text-xs text-slate-400">${ik('check')} Ligger under filmen</span>`
-			: (r.format ? [r.format] : fmts).map((f) => `<button type="button" data-lr="${r.id}" data-lr-fmt="${esc(f)}" class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-200 hover:text-white">${ik('plus')} ${esc(f)}</button>`).join('');
+			: (r.format ? [r.format] : fmts).map((f) => `<button type="button" data-lr="${r.id}" data-lr-fmt="${esc(f)}" class="rounded-lg border border-slate-700 px-3 text-sm text-slate-200 hover:text-white min-h-[44px]">${ik('plus')} ${esc(f)}</button>`).join('');
 		return `<div class="rounded-lg border border-slate-700 bg-slate-900 p-2 flex gap-3">
 			${r.image ? `<img src="${esc(r.image)}" alt="" loading="lazy" class="h-16 w-12 shrink-0 rounded-sm object-cover">` : ''}
 			<div class="min-w-0 flex-1"><div class="text-sm font-semibold">${esc(r.label)}</div>
@@ -964,7 +964,7 @@ function editionImages(e, canEdit) {
 	if (!imgs.length && !canEdit) return '';
 	const has = (k) => imgs.some((i) => i.kind === k);
 	const upBtn = (kind, label) =>
-		`<button type="button" data-img-up="${e.id}" data-fmt="${esc(e.format)}" data-kind="${kind}" class="min-h-[40px] rounded-full border border-slate-700 px-3 text-sm text-slate-300 hover:text-white">${ik('camera')} ${label}</button>`;
+		`<button type="button" data-img-up="${e.id}" data-fmt="${esc(e.format)}" data-kind="${kind}" class="rounded-lg border border-slate-700 px-3 text-sm text-slate-300 hover:text-white min-h-[44px]">${ik('camera')} ${label}</button>`;
 	return `
 		<div class="mt-2">
 			${

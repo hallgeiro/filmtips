@@ -289,7 +289,7 @@ async function renderLabels(melding = '') {
 				</div>`,
 					)
 					.join('')}
-				<button type="button" data-lb-run="" class="rounded-lg bg-amber-400 px-3 py-1.5 font-semibold text-slate-900">Hent alle</button>
+				<button type="button" data-lb-run="" class="rounded-lg bg-amber-400 px-3 font-semibold text-slate-900 min-h-[44px]">Hent alle</button>
 			</div>`;
 	} catch (err) {
 		box.innerHTML = `<div class="mt-2 rounded-lg border border-slate-700 p-3 text-sm text-red-300">${esc(err.message)}</div>`;
@@ -567,7 +567,7 @@ async function renderGenreRules() {
 				<p class="text-xs text-slate-500">Flytter sjangeren på alle filmer, også ved senere CLZ-import og TMDB-henting. Filmer uten TMDB-treff får ikke taggen (de mister bare sjangeren).</p>
 				${
 					todo.length
-						? `<div><div class="mb-1 font-semibold">Forslag</div>${todo.map((s) => `<div>${esc(rawGenreName(s.genre))} (${count.get(s.genre.toLowerCase())}) ${what(s)}</div>`).join('')}<button type="button" data-gr-all class="mt-2 rounded-lg bg-amber-400 px-3 py-1.5 font-semibold text-slate-900">Bruk alle forslagene</button></div>`
+						? `<div><div class="mb-1 font-semibold">Forslag</div>${todo.map((s) => `<div>${esc(rawGenreName(s.genre))} (${count.get(s.genre.toLowerCase())}) ${what(s)}</div>`).join('')}<button type="button" data-gr-all class="mt-2 rounded-lg bg-amber-400 px-3 font-semibold text-slate-900 min-h-[44px]">Bruk alle forslagene</button></div>`
 						: ''
 				}
 				<form data-gr-form class="flex flex-wrap items-center gap-2">
