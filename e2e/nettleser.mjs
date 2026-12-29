@@ -449,6 +449,18 @@ await steg('Referanselister: kategori med nivå (år) og forsidebilde, korte nav
 	await til(`(() => { const d = document.querySelector('[data-ref-cat="Den Norske Filmfestivalen / 1996"]'); if (!d || !d.open) return false; const r = d.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight })()`, 'året åpent og synlig etter Tilbake')
 	// Hovedprogrammet står først under året, så flest filmer (punkt 555), uansett sorteringsvalget
 	assert.equal(await ev(`[...document.querySelectorAll('[data-ref-cat="Den Norske Filmfestivalen / 1996"] [data-list]')][0].textContent.includes('Hovedprogram')`), true, 'Hovedprogram først i 1996')
+	// Rediger på én liste, Tilbake, så en annen liste: skjemaet for den første skal ikke stå igjen (punkt 556)
+	await ev(`[...document.querySelectorAll('[data-ref-cat="Den Norske Filmfestivalen / 1996"] [data-list]')].find((b) => b.textContent.includes('Hovedprogram')).click()`)
+	await til(`${synlig('[data-list-edit]')} && document.querySelector('#list-head h2').textContent.includes('Hovedprogram')`, 'Rediger på Hovedprogram')
+	await trykk('[data-list-edit]')
+	await til(synlig('#list-edit [data-list-form]'), 'redigeringsskjemaet')
+	await trykk('#list-back')
+	await til(`(() => { const d = document.querySelector('[data-ref-cat="Den Norske Filmfestivalen / 1996"]'); return d && d.open && [...d.querySelectorAll('[data-list]')].some((b) => b.offsetParent) })()`, 'året igjen')
+	await ev(`[...document.querySelectorAll('[data-ref-cat="Den Norske Filmfestivalen / 1996"] [data-list]')].find((b) => b.textContent.includes('Barnefilmfest')).click()`)
+	await til(`${synlig('#list-head h2')} && document.querySelector('#list-head h2').textContent.includes('Barnefilmfest')`, 'Barnefilmfest åpnes')
+	assert.ok(await ev(`document.querySelector('#list-edit').classList.contains('hidden') && !document.querySelector('#list-edit [data-list-form]')`), 'skjemaet for Hovedprogram står ikke igjen')
+	await trykk('#list-back')
+	await til(`(() => { const d = document.querySelector('[data-ref-cat="Den Norske Filmfestivalen / 1996"]'); return d && d.open })()`, 'tilbake til året')
 	// Merknadene for et år (punkt 554): eget nedtrekk over listene, som ikke endrer om året huskes som åpent
 	await ev(`document.querySelector('[data-ref-cat="Den Norske Filmfestivalen / 1995"] summary').click()`)
 	await til(synlig('[data-ref-cat="Den Norske Filmfestivalen / 1995"] .festival-merknader summary'), 'merknadene for 1995')
