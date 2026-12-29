@@ -10,13 +10,15 @@ const imdbForsok = new Map(); // «movie:603» → antall ganger serveren svarte
 let imdbTimer = null;
 
 // Karaktermerkene (punkt 328): «Filmtip 8,5» (egen karakter, logofargen) først og «IMDb 8,7» (gult) etter. Etiketten har
-// fast bredde og tallet står høyrestilt med like brede sifre, så merkene står i rette kolonner i lister, kort og filmvinduet.
+// fast bredde og høyde (3 × 1,15 rem; punkt 562: Filmtip og IMDb er like store overalt, også i Safari, der Filmtip-merket i
+// filmvinduet ble lavere fordi det står i en knapp) og tallet står høyrestilt med like brede sifre, så merkene står i rette kolonner i lister, kort og filmvinduet.
 // Filmtip-merket er svart med hvit tekst overalt, i lyst og mørkt tema, som formatmerkene (skisse A «én stil for alt»,
 // docs/profil.md; punkt 557). Før var det oransje i listene og bare svart i filmvinduet.
 (() => {
 	const css = document.createElement('style');
 	css.textContent = `.kar-merke{display:inline-grid;grid-template-columns:3rem 1.75rem;column-gap:.3rem;align-items:center;white-space:nowrap;font-size:.8rem;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
-	.kar-merke b{display:block;border-radius:3px;padding:.2rem 0;text-align:center;font-weight:800;font-size:12px;letter-spacing:-.01em;color:#000}
+	.kar-merke b{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:3rem;height:1.15rem;padding:0;border-radius:3px;line-height:1;font-weight:800;font-size:12px;letter-spacing:-.01em;color:#000}
+	[data-til-karakter]{-webkit-appearance:none;appearance:none}
 	.kar-merke i{font-style:normal;text-align:right}
 	.imdb-badge b{background:#f5c518}
 	.ft-badge b{background:#111;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
