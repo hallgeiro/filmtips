@@ -57,7 +57,7 @@ function libBadge(formats, icons = false) {
 		const who = owner ? `${esc(ownerIni(owner))} ` : '';
 		// Filmvinduet: initialene og formatikonene (2026-12-15)
 		if (icons)
-			return `<span title="${owner ? `${esc(genitive(owner))} bibliotek` : 'Biblioteket'}" class="inline-flex items-center gap-1">${owner ? `<span class="owner-chip${mine ? ' owner-chip-mine' : ''} rounded px-1.5 py-0.5 text-[11px] font-bold leading-none ${mine ? 'bg-amber-400 text-slate-900' : 'bg-emerald-800 text-emerald-100'}">${esc(ownerIni(owner))}</span>` : ''}${fmtIcons(fs.join('|'))}</span>`;
+			return `<span title="${owner ? `${esc(genitive(owner))} bibliotek` : 'Biblioteket'}" class="inline-flex items-center gap-1">${owner ? `<span class="owner-chip${mine ? ' owner-chip-mine' : ''} rounded px-1.5 py-0.5 text-xs font-bold leading-none">${esc(ownerIni(owner))}</span>` : ''}${fmtIcons(fs.join('|'))}</span>`;
 		return `<span title="${owner ? `${esc(genitive(owner))} bibliotek` : 'Biblioteket'}" class="lib-pill${mine ? ' lib-pill-mine' : ''} inline-block rounded-full ${cls} text-xs px-2 py-1">${ik('disc-3')} ${who}${list}</span>`;
 	});
 	return `<div class="mt-2 flex flex-wrap ${icons ? 'gap-x-3 gap-y-1' : 'gap-1'}">${pills.join('')}</div>`;
@@ -92,7 +92,7 @@ const fmtChips = (formats) =>
 		.map(({ owner, formats: fs }) => {
 			const mine = owner === myLibrary;
 			const who = owner
-				? `<span title="${esc(genitive(owner))} bibliotek" class="owner-chip${mine ? ' owner-chip-mine' : ''} rounded px-1.5 py-0.5 text-[11px] font-bold leading-none ${mine ? 'bg-amber-400 text-slate-900' : 'bg-emerald-800 text-emerald-100'}">${esc(ownerIni(owner))}</span>`
+				? `<span title="${esc(genitive(owner))} bibliotek" class="owner-chip${mine ? ' owner-chip-mine' : ''} rounded px-1.5 py-0.5 text-xs font-bold leading-none">${esc(ownerIni(owner))}</span>`
 				: '';
 			const chips = fmtIcons(fs.join('|')); // formatikoner (2026-12-15)
 			return `<span class="inline-flex items-center gap-1">${who}${chips}</span>`;

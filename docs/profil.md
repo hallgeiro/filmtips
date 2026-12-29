@@ -43,6 +43,9 @@ for mye ut flere steder i appen». Valgt skisse A («én stil for alt»), og Sam
 - **Filmtip-merket er svart overalt** (Hallgeir 2026-12-29: «Det viktigste er at design oppsettet følges som bestemt tidligere»):
   i lister, rader, plakatkort, personsiden og filmvinduet, i lyst og mørkt tema. Ikke oransje eller logofarget noe sted.
   Stilen står ett sted (`.ft-badge b` i `public/js/imdbkarakter.js`); lag ikke egne varianter per side.
+- **Eierinitialene er svarte overalt** (Hallgeir 2026-12-29: «Rydd, initialer svarte overalt» og «Ja, legg det ut» etter bilder før og etter):
+  i filmradene i Lister, Søk, Stream og på personsiden og i filmvinduet, også dine egne, i lyst og mørkt. Stilen står ett sted
+  (`.owner-chip` i `public/ikoner.css`). Biblioteksmerkene med plate-ikon («💿 HO Blu-ray») er ikke endret.
 - **Unntak: IMDb** beholder sin gule farge (`#f5c518`) overalt, også i filmvinduet (Hallgeir 2026-12-17).
 - **Filmtip- og IMDb-merket er like store overalt** (Hallgeir 2026-12-29: «Lag imdb boxen samme størrelse som filmtip
   boxen (ikonet) samme høyde også»): etiketten er 3 × 1 rem (`.kar-merke b`, fast bredde og høyde, 12 px skrift uten tettere bokstaver),
