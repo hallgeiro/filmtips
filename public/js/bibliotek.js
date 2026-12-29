@@ -828,7 +828,7 @@ function libRaderHtml(rows) {
 		.join('');
 }
 
-// Bytte mellom liste og plakater (punkt 571): filmene som alt er hentet, tegnes på nytt med en gang, i stedet for at
+// Bytte mellom liste og plakater (punkt 572): filmene som alt er hentet, tegnes på nytt med en gang, i stedet for at
 // listen tømmes og hentes fra serveren igjen (da ble siden tom med «Henter…» et øyeblikk, og det blinket).
 // Gjelder bare vanlig visning før og etter byttet; med alle overskrifter foldet sammen hentes listen på nytt som før.
 function tegnBiblioteketOm(forFoldet) {
