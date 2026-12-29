@@ -248,6 +248,20 @@ await steg('listevisning på mobil: alle radene er like høye, plakaten er hel i
 	ingenProblemer()
 })
 
+await steg('bytte mellom liste og plakater i Bibliotek tegner om med en gang, uten å tømme og hente på nytt (punkt 571)', async () => {
+	await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true })
+	await trykk('[data-tab="library"]')
+	await til(`document.querySelectorAll('#lib-list .lib-item').length > 0`, 'filmene i biblioteket')
+	const for_ = await ev(`document.querySelectorAll('#lib-list .lib-item').length`)
+	// Sjekkes i samme øyeblikk som trykket: før punkt 571 ble listen tømt («Henter…») til den var hentet på nytt
+	for (let i = 0; i < 2; i++) {
+		const r = await ev(`(() => { const f = window.fetch; let hentet = 0; window.fetch = (...a) => (String(a[0]).includes('/api/library?') && hentet++, f(...a)); document.querySelector('#lib-view').click(); window.fetch = f; const el = document.querySelector('#lib-list'); return { liste: localStorage.getItem('filmtips_lib_view') === 'list', grid: el.classList.contains('grid'), filmer: el.querySelectorAll('.lib-item').length, hentet } })()`)
+		assert.ok(r.hentet === 0 && r.filmer === for_ && r.grid === !r.liste, JSON.stringify({ ...r, for_ }))
+	}
+	await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false })
+	ingenProblemer()
+})
+
 await steg('en film kan lånes ut, får merket «Utlånt», står i listen og kommer tilbake (punkt 420)', async () => {
 	await trykk('[data-tab="library"]')
 	await til(`${libTekst}.includes('Testfilmen')`, 'Testfilmen')

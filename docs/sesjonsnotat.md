@@ -4,7 +4,7 @@ Sist oppdatert 2026-12-29. Formålet er at neste økt (som ikke husker denne) ka
 
 ## Start her neste sesjon: Oppsummering 2026-12-29 natt (festivalkatalogene)
 
-**Blinking ved bytte til plakatvisning (punkt 570, tråden «Fjern blinking ved bytte til plakatvisning»):** en åpen liste tegnes nå om uten å hentes på nytt når man bytter mellom liste og plakater. Ikke sett i Safari på iPhone ennå. Bibliotek blinker fortsatt litt (tømmes og henter på nytt), ikke rettet.
+**Blinking ved bytte til plakatvisning (punkt 570, tråden «Fjern blinking ved bytte til plakatvisning»):** en åpen liste tegnes nå om uten å hentes på nytt når man bytter mellom liste og plakater. Ikke sett i Safari på iPhone ennå. Live med PR #561. Bibliotek har fått samme rettelse (punkt 571), unntatt når alle overskrifter er foldet sammen; der hentes listen på nytt som før.
 
 **Safari-test (punkt 568, 2026-12-29, tråden «Fang Safari-feil før de går live»):** `e2e/safari.mjs` (`npm run test:safari`) kjører appen i WebKit, motoren i Safari, i iPhone 13-størrelse med Playwright (ny utviklingspakke). Den sjekker fanene, Bibliotek-listen (radhøyde, 2:3, merkene 48 × 16 px), filmvinduet og Den Norske Filmfestivalen med Tilbake og Rediger. Testen går som egen jobb «Safari (WebKit, iPhone)» samtidig med «tester», tar rundt 70 s og gjør ikke sjekkene tregere. Innloggingen skjer via API-et, så punkt 501 arves ikke. Første funn: toppen var 5 px for bred i Bibliotek (også under 375 px i Chrome), og nå kortes sidenavnet med …. WebKit kan ikke lastes ned i skyøkta; der kjøres `MOTOR=chromium`. Testen er ikke en ekte iPhone (tastatur og iOS-rulling fanges ikke). **Forslag:** legg nye Safari-feil inn som steg her når de rettes. Samler kan få det samme senere, men har regelen «ingen npm-pakker».
 
