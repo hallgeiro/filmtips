@@ -87,7 +87,16 @@ async function steg(navn, fn) {
 	}
 }
 const ingenProblemer = () => assert.deepEqual(problemer, [], 'feil i nettleseren')
-const ingenSidelengs = async () => assert.ok(await side.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'siden er bredere enn skjermen')
+// Feiler med de ytterste elementene som stikker ut til høyre, så årsaken kan finnes fra loggen alene
+const ingenSidelengs = async () => {
+	const m = await side.evaluate(() => {
+		const navn = (e) => `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).slice(0, 4).join('.') : ''}`
+		const ut = [...document.querySelectorAll('body *')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > innerWidth + 1)
+		const ytterst = ut.filter((e) => !ut.includes(e.parentElement)).slice(0, 6).map((e) => `${navn(e)} ${Math.round(e.getBoundingClientRect().left)}–${Math.round(e.getBoundingClientRect().right)} «${(e.textContent || '').trim().slice(0, 30)}»`)
+		return { bredde: document.documentElement.scrollWidth, skjerm: innerWidth, ytterst }
+	})
+	assert.ok(m.bredde <= m.skjerm + 1, `siden er bredere enn skjermen: ${m.bredde} > ${m.skjerm}\n${m.ytterst.join('\n')}`)
+}
 // Bredde og høyde på etiketten i karaktermerkene (Filmtip og IMDb), avrundet
 const merkeMal = (sel) => side.evaluate((sel) => [...document.querySelectorAll(sel)].filter((b) => b.getClientRects().length).map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.width * 10) / 10, Math.round(r.height * 10) / 10] }), sel)
 
