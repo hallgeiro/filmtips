@@ -103,8 +103,9 @@ function renderDirector() {
 							runtime: f.runtime,
 							notes:
 								(f.media_type === 'tv' ? `<div class="text-xs text-amber-300">${ik('tv')} TV-serie</div>` : '') +
-								(dirState.role === 'all' ? `<div>${roleBadges(f)}</div>` : '') +
-								(f.as ? `<div class="text-xs text-slate-400">${dirState.role === 'actor' ? 'som ' : ''}${esc(f.as)}</div>` : '') +
+								// Listevisningen (punkt 558): «som …»-rollen skjules på mobil (CSS .dir-liste-roller i ikoner.css), ikke på PC
+								(dirState.role === 'all' ? `<div class="dir-liste-roller">${roleBadges(f)}</div>` : '') +
+								(f.as ? `<div class="${dirState.role === 'actor' ? 'dir-liste-som ' : ''}text-xs text-slate-400">${dirState.role === 'actor' ? 'som ' : ''}${esc(f.as)}</div>` : '') +
 								(f.original_title && f.original_title !== f.title ? `<div class="text-xs text-slate-500">${esc(f.original_title)}</div>` : ''),
 						})
 					);

@@ -117,7 +117,8 @@ function roleBadges(f) {
 	return ROLE_ORDER.filter((r) => (f.roles || []).includes(r))
 		.map((r) => {
 			const text = r === 'actor' && f.character ? `som ${f.character}` : r === 'writer' && f.jobs ? `Manus (${f.jobs})` : ROLE_SHORT[r];
-			return `<span class="mr-1 mt-1 inline-block rounded-full bg-slate-700 px-2 py-0.5 text-xs text-slate-200">${ROLE_ICON[r]} ${esc(text)}</span>`;
+			// rolle-som: skuespillerrollen («som …» eller «Skuespiller»), som skjules i listevisningen på mobil (punkt 558)
+			return `<span class="${r === 'actor' ? 'rolle-som ' : ''}mr-1 mt-1 inline-block rounded-full bg-slate-700 px-2 py-0.5 text-xs text-slate-200">${ROLE_ICON[r]} ${esc(text)}</span>`;
 		})
 		.join('');
 }

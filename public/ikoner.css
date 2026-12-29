@@ -424,3 +424,9 @@ html:not(.lys) select { color-scheme: dark; }
 	.rad-fast .rad-bunn { flex-wrap: nowrap; white-space: nowrap; }
 	.rad-fast .rad-lagt { display: none; }
 }
+/* Personsiden i listevisning på mobil (punkt 558, eieren 2026-12-29): skuespillerrollen («som …» og «Skuespiller») vises
+   ikke, så radene blir roligere. Regi, manus og foto står fortsatt, og PC og plakatkortene er uendret. */
+@media (max-width: 639px) {
+	.dir-liste-roller .rolle-som, .dir-liste-som { display: none; }
+	.dir-liste-roller:not(:has(span:not(.rolle-som))) { display: none; }
+}
