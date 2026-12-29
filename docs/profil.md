@@ -53,7 +53,7 @@ for mye ut flere steder i appen». Valgt skisse A («én stil for alt»), og Sam
   kant (Hallgeir 2026-12-29 valgte «Liten (12 px)» etter før/etter-bilder i `filmtips/bibliotek-liste/forslag/fs-*.png`:
   «syns ikonene er for brede, de skal ikke klikkes på»). 3 rem er det smaleste «Filmtip» i 12 px får plass i.
 - **Andre opplysninger og tagger:** grå piller (bunn som flate-dempet/`--chip`, helt runde).
-- **Handlinger i film-/albumvinduet:** like knapper i to kolonner, helt runde, hvite med kant, ikon og kort tekst
+- **Handlinger i film-/albumvinduet:** like knapper i to kolonner, 44 px høye med 12 px hjørner (knapperegelen under; før helt runde), hvite med kant, ikon og kort tekst
   (Filmtip: Mitt bibliotek, Vil kjøpe, Del i chat, Fjern; Samler: Rediger, Lister, Flere valg). «Fjern» har bare rød tekst.
   Et åpent skjema tar hele bredden. En hovedhandling som står alene (Samler: «Kjøpt, flytt til biblioteket») er svart og
   tar hele bredden.
@@ -82,6 +82,20 @@ Hallgeir sa ja til alle de 15 designforslagene i `docs/designforslag.md` (22.12.
   som piller, valgt del i hovedknappfargen. Filmtip: Mine lister/Referanselister og delene i Statistikk. Samler:
   Liste/Kort/Bilder, Cover/Liste, Mine lister/Referanselister, Alle/Annet/Samlet og fanene i skjemaene.
 - **Brikker (nr. 3):** uvalgte brikker har kort-bunn og tynn kant, og 14 px tekst, i begge appene.
+
+## Knapperegelen (Hallgeir 2026-12-29)
+
+Hallgeir: «Er knappene her i ulik størrelse, og hadde de vært finere mer firkantet?» om filmvinduet, der knappene var 40, 44
+og 48 px høye, noen helt runde og noen med 12 px hjørner. Valgt forslag A (bilder i prosjektmappen `filmtips/knapper-filmvindu/`).
+
+- **Alt man trykker på for å gjøre noe** (handlinger, «Sett»/«Vil se», hovedknapper som «Anbefal», «Lagre», «Opprett»):
+  **44 px høyt og 12 px hjørner**, det samme som feltene. Ingen knapper som piller, og ingen hovedknapp høyere enn de andre.
+- **Segmentvelger i samme område** (Anbefalinger/Kommentarer): skinnen 44 px med 12 px hjørner, og den valgte delen fyller hele høyden (44 px, 12 px), så alle gule flater er like høye.
+- **Valg, brikker og tagger** (formatvalg, «Hvordan så du den?», karakterbrikker, filterbrikker) er fortsatt piller.
+- **Tekstknapper** («Avbryt», «Fjern» under stjernene) har ingen ramme, men trykkflaten er minst 44 px høy på mobil.
+- Filmtip: `.film-knapp` og `.ak-hoved` i `public/ikoner.css`; bruk dem i stedet for egne Tailwind-klasser.
+- Gjelder filmvinduet i Filmtip fra punkt 580. Resten av Filmtip (utgaver, utlån, kjøpeønsker, segmentvelgerne i Lister og
+  Statistikk) og albumvinduet i Samler følger når Hallgeir sier ja.
 
 ## Designrunde 3 (23.12.2026, designforslag 1)
 

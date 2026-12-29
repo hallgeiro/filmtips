@@ -108,11 +108,11 @@ async function initModalLists(movie, mt, message = '', keepOpen = false) {
 		</details>`
 				: '<p class="text-slate-400">Du har ingen lister ennå.</p>'
 		}
-		<button id="ml-new-toggle" class="mt-2 w-full rounded-lg bg-slate-900 border border-slate-700 hover:border-amber-400 py-2 text-sm font-semibold">${ik('plus')} Opprett ny liste med denne filmen</button>
+		<button id="ml-new-toggle" class="mt-2 w-full rounded-lg bg-slate-900 border border-slate-700 hover:border-amber-400 min-h-[44px] text-sm font-semibold">${ik('plus')} Opprett ny liste med denne filmen</button>
 		<div id="ml-new" class="hidden mt-2 space-y-2">
 			<input id="ml-title" maxlength="100" autocomplete="off" placeholder="Navn på ny liste, f.eks. Film noir" class="${INPUT_CLS}" />
 			<label class="flex items-center gap-2 text-sm text-slate-300"><input id="ml-ranked" type="checkbox" /> Rangert liste (nummerert)</label>
-			<button id="ml-create" class="w-full rounded-lg bg-amber-400 text-slate-900 font-semibold py-2 text-sm">Opprett og legg til</button>
+			<button id="ml-create" class="w-full rounded-lg bg-amber-400 text-slate-900 font-semibold min-h-[44px] text-sm">Opprett og legg til</button>
 		</div>
 		<p id="ml-msg" class="text-sm mt-2 ${message ? 'text-emerald-300' : 'hidden'}">${esc(message)}</p>
 		${
@@ -530,10 +530,10 @@ function initLibRemove(movie, mt, rows) {
 			? `<div class="mt-2 space-y-2 rounded-xl bg-slate-900 p-3">
 				<div class="text-sm font-semibold">Fjern fra biblioteket</div>
 				<div class="flex flex-wrap gap-2">
-					${formats.map((f) => `<button type="button" data-lib-rm="${esc(f)}" class="min-h-[40px] rounded-full border border-red-400/50 bg-slate-800 px-3 text-sm text-red-300">Fjern ${esc(fmtLabel(f))}</button>`).join('')}
-					${formats.length > 1 ? '<button type="button" data-lib-rm="" class="min-h-[40px] rounded-full bg-red-600 px-3 text-sm font-semibold text-white">Fjern hele filmen</button>' : ''}
+					${formats.map((f) => `<button type="button" data-lib-rm="${esc(f)}" class="min-h-[44px] rounded-lg border border-red-400/50 bg-slate-800 px-3 text-sm text-red-300">Fjern ${esc(fmtLabel(f))}</button>`).join('')}
+					${formats.length > 1 ? '<button type="button" data-lib-rm="" class="min-h-[44px] rounded-lg bg-red-600 px-3 text-sm font-semibold text-white">Fjern hele filmen</button>' : ''}
 				</div>
-				<button type="button" data-lib-rm-cancel class="min-h-[40px] text-sm text-slate-400 underline">Avbryt</button>
+				<button type="button" data-lib-rm-cancel class="min-h-[44px] text-sm text-slate-400 underline">Avbryt</button>
 			</div>`
 			: `<button type="button" data-lib-rm-open class="film-knapp film-knapp-fjern" title="Fjern fra biblioteket">${ik('trash-2')} Fjern</button>${message}`;
 	};
@@ -581,7 +581,7 @@ function initLibAdd(movie, mt) {
 				<div class="flex flex-wrap gap-2">${FORMAT_FILTERS.map(
 					(f) => `<button type="button" data-lib-fmt="${esc(f)}" aria-pressed="${valgt.has(f)}" class="rounded-full px-3 min-h-[40px] text-sm ${valgt.has(f) ? 'bg-amber-400 text-slate-900 font-semibold' : 'bg-slate-800 border border-slate-700 text-slate-300'}">${f === 'Digital' ? `${ik('hard-drive')} Fil (digital)` : esc(f)}</button>`,
 				).join('')}</div>
-				<div class="flex items-center gap-4"><button type="button" data-lib-save class="rounded-lg bg-emerald-600 font-semibold px-4 min-h-[40px]">Legg til</button><button type="button" data-lib-cancel class="text-slate-400 underline min-h-[40px]">Avbryt</button></div>
+				<div class="flex items-center gap-4"><button type="button" data-lib-save class="rounded-lg bg-emerald-600 font-semibold px-4 min-h-[44px]">Legg til</button><button type="button" data-lib-cancel class="text-slate-400 underline min-h-[44px]">Avbryt</button></div>
 				<p id="lib-add-error" class="text-red-400 text-sm hidden"></p>
 			</div>`
 			: `<button type="button" data-lib-open class="film-knapp" title="Legg til i mitt bibliotek">${ik('plus')} Mitt bibliotek</button>${message}`;
@@ -721,7 +721,7 @@ function setFilmImages(lists) {
 		? `<details class="film-bilde-meny mt-1"><summary class="cursor-pointer select-none text-center text-xs text-slate-400 hover:text-white">${ik('camera')} Bilde</summary>
 			<div class="mt-1 flex flex-col gap-1">
 				${mine.length > 1 ? `<select data-film-ed class="w-full rounded bg-slate-800 border border-slate-700 px-1 py-1 text-xs" aria-label="Utgave">${mine.map((e, i) => `<option value="${i}">${esc([edFmt(e.format), e.label, e.edition].filter(Boolean).join(' · '))}</option>`).join('')}</select>` : ''}
-				${[['front', 'Forside'], ['back', 'Bakside'], ['other', 'Annet']].map(([k, l]) => `<button type="button" data-film-img="${k}" class="rounded-full border border-slate-700 px-2 py-1 text-xs text-slate-300 hover:text-white">${l}</button>`).join('')}
+				${[['front', 'Forside'], ['back', 'Bakside'], ['other', 'Annet']].map(([k, l]) => `<button type="button" data-film-img="${k}" class="rounded-lg border border-slate-700 px-2 min-h-[44px] text-xs text-slate-300 hover:text-white">${l}</button>`).join('')}
 			</div></details>`
 		: '';
 	opp.onclick = (ev) => {
