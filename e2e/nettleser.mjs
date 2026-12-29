@@ -428,9 +428,9 @@ await steg('film uten TMDB kan legges i en liste og åpnes med omslaget (punkt 5
 	ingenProblemer()
 })
 
-await steg('bytte mellom liste og plakater i en åpen liste tegner om med en gang, uten å hente listen på nytt (punkt 568)', async () => {
+await steg('bytte mellom liste og plakater i en åpen liste tegner om med en gang, uten å hente listen på nytt (punkt 570)', async () => {
 	await til(synlig('#list-view'), 'visningsknappen')
-	// Sjekkes i samme øyeblikk som trykket: før punkt 568 sto de gamle radene i rutenettet til listen var hentet på nytt
+	// Sjekkes i samme øyeblikk som trykket: før punkt 570 sto de gamle radene i rutenettet til listen var hentet på nytt
 	for (let i = 0; i < 2; i++) {
 		const r = await ev(`(() => { const f = window.fetch; let hentet = 0; window.fetch = (...a) => (String(a[0]).includes('/api/lists') && hentet++, f(...a)); document.querySelector('#list-view').click(); window.fetch = f; const el = document.querySelector('#list-items'), kort = el.querySelectorAll('.plakatkort').length, alle = el.querySelectorAll('.list-movie').length; return { grid: el.classList.contains('grid'), kort, alle, hentet } })()`)
 		assert.ok(r.hentet === 0 && r.alle > 0 && (r.grid ? r.kort === r.alle : r.kort === 0), JSON.stringify(r))

@@ -355,7 +355,7 @@ function toggleView() {
 		localStorage.setItem('filmtips_lib_view', lib.view);
 	} catch {}
 	applyLibView();
-	// En åpen liste tegnes på nytt i valgt visning, med det som alt er hentet (punkt 568). Før ble listen hentet fra
+	// En åpen liste tegnes på nytt i valgt visning, med det som alt er hentet (punkt 570). Før ble listen hentet fra
 	// serveren igjen, og mens den ble hentet sto de gamle radene i rutenettet (eller plakatene i listen), så det blinket.
 	if (!$('#list-detail').classList.contains('hidden')) {
 		if (combinedKey) combinedShown?.key === combinedKey ? renderCombinedItems() : openCombined(combinedKey);

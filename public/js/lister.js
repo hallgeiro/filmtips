@@ -651,7 +651,7 @@ async function openCombined(key) {
 }
 
 // Filmene i en åpen felles liste. Egen funksjon, så bytte mellom liste og plakater tegner på nytt uten å hente
-// listen fra serveren igjen (punkt 568: ellers sto de gamle radene et øyeblikk i rutenettet og det blinket).
+// listen fra serveren igjen (punkt 570: ellers sto de gamle radene et øyeblikk i rutenettet og det blinket).
 let combinedShown = null;
 function renderCombinedItems() {
 	const g = combinedShown;
