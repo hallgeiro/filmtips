@@ -141,7 +141,8 @@ export const KILDER: Kilde[] = [
 	{ id: 'bluray', navn: 'Blu-ray.com', url: 'https://www.blu-ray.com/rss/newreleasesfeed.xml', les: lesBlurayRss, grunnlinje: false },
 	{ id: 'eureka', navn: 'Eureka', url: 'https://www.eurekavideo.co.uk/wp-json/wc/store/v1/products?per_page=50&orderby=date&order=desc', les: (b) => lesWoo(json(b), 'Eureka'), grunnlinje: true },
 	shopify('radiance', 'www.radiancefilms.co.uk', 'Radiance Films'),
-	shopify('88films', '88films.co.uk', '88 Films'),
+	// 88films.co.uk er bare en ramme rundt butikken på myshopify.com og gir 404 på JSON (punkt 575; som labelkatalogen)
+	shopify('88films', '88-films.myshopify.com', '88 Films'),
 	shopify('vinegar', 'vinegarsyndrome.com', 'Vinegar Syndrome'),
 	shopify('severin', 'severinfilms.com', 'Severin Films'),
 	shopify('secondsight', 'secondsightfilms.co.uk', 'Second Sight'),
