@@ -151,7 +151,7 @@ $('#lists-list').addEventListener(
 // Bilde for et nivå under en kategori i Referanselister (punkt 512), f.eks. forsiden av festivalkatalogen for et år.
 // Nøkkelen er hele kategorien slik den står på listene («Kategori / nivå»).
 // Festivalårene med forsidebilde i public/bilder/referanser/ (punkt 514: ett år om gangen fra festivalkatalogene)
-const FESTIVAL_AAR = [1995, 1996, 1997, 1998, 1999, 2000, 2001, 2003, 2004, 2022, 2023, 2024, 2025, 2026];
+const FESTIVAL_AAR = [1995, 1996, 1997, 1998, 1999, 2000, 2001, 2003, 2004, 2005, 2006, 2022, 2023, 2024, 2025, 2026];
 const REF_BILDER = Object.fromEntries(FESTIVAL_AAR.map((a) => [`Den Norske Filmfestivalen / ${a}`, `/bilder/referanser/den-norske-filmfestivalen-${a}.jpg`]));
 // «Den Norske Filmfestivalen / 1996» → kategori «Den Norske Filmfestivalen», nivå «1996» (punkt 512). Uten « / » er det ingen nivåer.
 const refDel = (k) => {
