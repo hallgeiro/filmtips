@@ -354,7 +354,12 @@ body:has(#tab-library:not(.hidden)):not(:has(#tab-library.kjop-pa)):not(:has(#ta
 
 /* ---------- Designrunde 5 (punkt 418, 2026-12-23, designforslag 13 og 14): store sidetitler og myke overganger ---------- */
 .side-tittel { margin: 0 0 12px; font-size: 28px; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; color: rgb(var(--tekst-sterk)); }
-.topp-tittel { margin-left: .5rem; font-size: 16px; font-weight: 600; color: rgb(var(--tekst-dempet)); opacity: 0; transition: opacity .2s; }
+/* Toppen skal aldri bli bredere enn skjermen (punkt 568, funnet av Safari-testen: «Filmtip · Bibliotek», terningen, bjella og
+   profilknappen ble 5 px for brede i WebKit, og i alle nettlesere under 375 px). Sidenavnet kortes med … i stedet. */
+#app > header > h1 { display: flex; align-items: baseline; min-width: 0; flex-shrink: 1; }
+#app > header > h1 > a { flex-shrink: 0; white-space: nowrap; }
+#app > header > :not(h1) { flex-shrink: 0; }
+.topp-tittel { margin-left: .5rem; font-size: 16px; font-weight: 600; color: rgb(var(--tekst-dempet)); opacity: 0; transition: opacity .2s; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topp-tittel:not(:empty)::before { content: '·'; margin-right: .5rem; }
 body.tittel-ute .topp-tittel { opacity: 1; }
 /* Grå plassholder bak plakater mens de lastes */
