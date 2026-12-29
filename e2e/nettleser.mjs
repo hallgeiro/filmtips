@@ -64,7 +64,7 @@ if (!process.env.FILMTIP_ADRESSE) {
 	d1('--command', "INSERT INTO library_editions (library_id, format, label, edition) VALUES (6, 'Blu-ray', 'HBO', 'Sesong 1')")
 	// Serie uten registrerte sesonger (punkt 501): «Har alle»
 	d1('--command', "INSERT INTO library (title, year, formats, owner, tmdb_id, media_type) VALUES ('Tomserien', 2015, 'Blu-ray', 'Hallgeir', 990011, 'tv')")
-	// Lang tittel i listevisningen på mobil (punkt 553): raden skal ikke bli altfor høy (id 9)
+	// Lang tittel i listevisningen på mobil (punkt 553b): raden skal ikke bli altfor høy (id 9)
 	d1('--command', "INSERT INTO library (title, year, formats, owner, director, runtime) VALUES ('Female Prisoner Scorpion: #701''s Grudge Song', 1973, 'Blu-ray', 'Hallgeir', 'Yasuharu Hasebe|Roscoe ''Fatty'' Arbuckle|Buster Keaton', 89)")
 	// Referanselister med nivå under kategorien (punkt 512): Den Norske Filmfestivalen → 1996, og en vanlig referanseliste
 	d1('--command', "INSERT INTO film_lists (username, title, ranked, locked, category) VALUES ('Hallgeir', 'Den Norske Filmfestivalen 1996: Hovedprogram', 0, 1, 'Den Norske Filmfestivalen / 1996'), ('Hallgeir', 'Den Norske Filmfestivalen 1996: Barnefilmfest', 0, 1, 'Den Norske Filmfestivalen / 1996'), ('Hallgeir', 'Den Norske Filmfestivalen 1995: Hovedprogram', 0, 1, 'Den Norske Filmfestivalen / 1995'), ('Hallgeir', 'IMDb 250', 1, 1, 'Nettsteder')")
@@ -227,7 +227,7 @@ await steg('Tittel A–Å og Å–A har bokstaver som kan foldes sammen (2026-12
 	ingenProblemer()
 })
 
-await steg('listevisning på mobil: alle radene er like høye, plakaten er hel i 2:3, og ingen «Rett» oppå plakaten (punkt 553–559)', async () => {
+await steg('listevisning på mobil: alle radene er like høye, plakaten er hel i 2:3, og ingen «Rett» oppå plakaten (punkt 553b–559)', async () => {
 	await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true })
 	await trykk('[data-tab="library"]')
 	await til(`${libTekst}.includes('Female Prisoner')`, 'den lange tittelen')
@@ -236,7 +236,7 @@ await steg('listevisning på mobil: alle radene er like høye, plakaten er hel i
 	await til(`${tilListe} && !!document.querySelector('#lib-list [data-lid="9"]')`, 'listevisningen')
 	const m = await ev(`(() => { const knapp = document.querySelector('#lib-list [data-lid="9"]'), rad = knapp.parentElement, plakat = knapp.firstElementChild.getBoundingClientRect(); return { hoyde: rad.getBoundingClientRect().height, bredde: plakat.width, plakatHoyde: plakat.height, rett: document.querySelectorAll('#lib-list .fix-btn').length, fiks: knapp.hasAttribute('data-fixitem') } })()`)
 	assert.ok(m.hoyde <= 150, `raden er for høy: ${JSON.stringify(m)}`)
-	assert.ok(Math.abs(m.plakatHoyde / m.bredde - 1.5) < 0.02, `plakaten er ikke 2:3 (punkt 555): ${JSON.stringify(m)}`)
+	assert.ok(Math.abs(m.plakatHoyde / m.bredde - 1.5) < 0.02, `plakaten er ikke 2:3 (punkt 555b): ${JSON.stringify(m)}`)
 	assert.equal(m.rett, 0, '«Rett» skal ikke stå oppå plakatene (punkt 559)')
 	assert.ok(m.fiks, 'en film uten TMDB skal åpne Rett match når man trykker på den (punkt 559)')
 	const hoyder = await ev(`[...new Set([...document.querySelectorAll('#lib-list .lib-item')].filter((b) => b.getClientRects().length).map((b) => Math.round(b.parentElement.getBoundingClientRect().height)))]`)

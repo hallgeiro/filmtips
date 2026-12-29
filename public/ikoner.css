@@ -408,7 +408,7 @@ html:not(.lys) select { color-scheme: dark; }
 .prove-merke { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
 .prove-ok { background: rgb(16 185 129 / 0.18); color: #10b981; }
 .prove-feil { background: rgb(225 29 72 / 0.18); color: #f43f5e; }
-/* Bibliotek i listevisning på mobil (punkt 554–555): alle radene er like høye, filmer og box set, og plakaten er hel i 2:3
+/* Bibliotek i listevisning på mobil (punkt 554b–555b): alle radene er like høye, filmer og box set, og plakaten er hel i 2:3
    (6 × 9 rem, verken beskåret eller strukket). Tittelen kortes ned til to linjer og regissørene til én, med «…»; format,
    lengde og dato står på én bunnlinje («Lagt til:» skjules), og resten av toppen skjæres av før bunnlinjen. */
 /* Punkt 556: alle filmradene (personsiden, Lister, Søk, Sett, Stream) har også hel plakat i 2:3 øverst i raden på mobil,
