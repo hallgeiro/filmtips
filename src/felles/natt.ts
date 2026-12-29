@@ -9,6 +9,7 @@ import { kopiVakt } from './kopivakt'
 import { loggJobb, ryddRapport } from './nattrapport'
 import { nattOpprydding } from './opprydding'
 import { fyllOriginaltitler } from './originaltitler'
+import { fyllFilmInfo } from './filminfo'
 import { NIGHT_PAGES_PER_RUN, nightlyStream, STREAM_CRON } from './strom-henting'
 import type { Bindings } from './typer'
 import { nattligeVarsler, VARSEL_CRON } from './varsler'
@@ -25,11 +26,13 @@ export async function nattjobb(cron: string, env: Bindings) {
 	if (cron === STREAM_CRON) {
 		const s = await loggJobb(env, 'strom', () => nightlyStream(env), (r) => `${tall(r.pages)} sider hentet, ${tall(r.finished)} kataloger ferdige`)
 		console.log('Stream-natt', s.verdi)
-		// Originaltitler fra TMDB (2026-12-28): opptil 400 per timekjøring, innenfor 1000 deloppslag sammen med strømmesidene
+		// Originaltitler fra TMDB (2026-12-28): opptil 400 per timekjøring, innenfor 1000 deloppslag sammen med strømmesidene og filminfo (40)
 		const sider = s.verdi?.pages ?? NIGHT_PAGES_PER_RUN
-		await loggJobb(env, 'originaltitler', () => fyllOriginaltitler(env, Math.min(400, Math.max(0, 900 - sider))), (r) => ({
+		await loggJobb(env, 'originaltitler', () => fyllOriginaltitler(env, Math.min(400, Math.max(0, 860 - sider))), (r) => ({
 			tekst: `${tall(r.titles)} titler${r.failed ? `, ${tall(r.failed)} uten svar fra TMDB` : ''}`,
 		}))
+		// Språk, land og TMDB-snitt for filmer i biblioteket som mangler det (punkt 565), 40 per timekjøring
+		await loggJobb(env, 'filminfo', () => fyllFilmInfo(env, 40), (r) => `${tall(r.filmer)} filmer${r.failed ? `, ${tall(r.failed)} uten svar fra TMDB` : ''}`)
 		return
 	}
 	if (cron === VARSEL_CRON) {

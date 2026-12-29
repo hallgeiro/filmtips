@@ -133,3 +133,30 @@ export async function fillDirectors(c: Ctx, rows: any[], idKey: 'id' | 'tmdb_id'
 	for (const r of rows) delete r.info_at // bare til bruk her
 	return rows
 }
+
+// Nattjobben (punkt 565): filmene i biblioteket uten rad i film_info (eller uten land) får den hentet fra TMDB, `max` om gangen.
+// TMDB 404 og andre feil lagrer countries = '', så filmen ikke prøves hver natt (sett NULL for å prøve på nytt).
+export async function fyllFilmInfo(env: Ctx['env'], max = 40): Promise<{ filmer: number; failed: number }> {
+	const c = { env } as unknown as Ctx
+	const { results } = await env.DB.prepare(
+		`SELECT DISTINCT l.media_type, l.tmdb_id FROM library l WHERE l.tmdb_id > 0 AND l.media_type IN ('movie', 'tv')
+		 AND NOT EXISTS (SELECT 1 FROM film_info fi WHERE fi.media_type = l.media_type AND fi.tmdb_id = l.tmdb_id AND fi.countries IS NOT NULL) LIMIT ?`,
+	)
+		.bind(max)
+		.all<{ media_type: 'movie' | 'tv'; tmdb_id: number }>()
+	let failed = 0
+	await Promise.all(
+		results.map(async (r) => {
+			infoCache.delete(`${r.media_type}:${r.tmdb_id}`)
+			if (await filmInfoFor(c, r.media_type, r.tmdb_id)) return
+			failed++
+			await env.DB.prepare(
+				`INSERT INTO film_info (media_type, tmdb_id, countries, fetched_at) VALUES (?, ?, '', datetime('now'))
+				 ON CONFLICT (media_type, tmdb_id) DO UPDATE SET countries = COALESCE(film_info.countries, '')`,
+			)
+				.bind(r.media_type, r.tmdb_id)
+				.run()
+		}),
+	)
+	return { filmer: results.length, failed }
+}

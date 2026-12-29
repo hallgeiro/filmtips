@@ -2,6 +2,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { barcodeVariants, cleanProductTitle, rettTegn, formatFromTitle, lesBiblioteksentralen, lesRarewaves, tittelvarianter } from '../src/ruter/legg-til'
 import { api, DB, lagSkjema, loggInn } from './hjelp'
+import { nfkNummer } from '../src/felles/norskefilmklassikere'
 
 let roy = ''
 let egil = ''
@@ -97,6 +98,14 @@ describe('Biblioteksentralen', () => {
 		const serie = (t: string) => `,"series":[1,[[0,{"collection_category":[0,"bokserier"],"id":[0,"s"],"is_subscribable":[0,false],"title":[0,"${t}"],"number_in_series":[0,"NFK0061"]}]]]`
 		expect(lesBiblioteksentralen(bibsentSide('7041889411535', 'Armand', serie('Norske filmklassikere (Film)') + ',"publication_date":[0,"2025-08-04"]'), '7041889411535')).toMatchObject({ label: 'Norske Filmklassikere', catalog: 'NFK0061', released: '2025-08-04' })
 		expect(lesBiblioteksentralen(bibsentSide('7041889411535', 'Armand', serie('Den norske filmarven')), '7041889411535')?.label).toBeNull()
+	})
+	it('serien kjennes igjen på strekkode og tittel når Biblioteksentralen ikke oppgir den (punkt 565)', async () => {
+		expect(nfkNummer('7041889411726', 'Brev til kongen')).toBe('NFK0080')
+		expect(nfkNummer('5021866000000', 'Brev til kongen')).toBeNull()
+		expect(nfkNummer('7041889411726', 'En helt annen film')).toBeNull()
+		falskeKilder({}, {}, false, 'ny', { '7041889411726': 'Brev til kongen' })
+		const r = await api('/api/admin/barcode/7041889411726', { cookie: egil })
+		expect(r.data).toMatchObject({ label: 'Norske Filmklassikere', utgave: { label: 'Norske Filmklassikere', catalog: 'NFK0080' } })
 	})
 	it('blir spurt først og gir format og regi', async () => {
 		const spurt = falskeKilder({ '7041889411528': 'Feil' }, {}, false, 'ny', { '7041889411528': 'Ellos eatnu - La elva leve' })

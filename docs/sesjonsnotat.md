@@ -4,6 +4,8 @@ Sist oppdatert 2026-12-29. Formålet er at neste økt (som ikke husker denne) ka
 
 ## Start her neste sesjon: Oppsummering 2026-12-29 natt (festivalkatalogene)
 
+**Norske Filmklassikere, oppfølging (punkt 565, 2026-12-29, egen tråd):** skanningen kjenner nå igjen serien fra Wikipedia-listen når Biblioteksentralen ikke oppgir den, og `film_info` (språk og land) hentes når en film legges til og i nattjobben (40 per time 00–05). Seks filmer fikk labelen og fire utgaven i D1 etter eierens ja. Sjekk morgenen etter at Lyst, Hjemsøkt, Jakten, Gylne ungdom, Bobbys krig og Dagny har språk og land (nattrapporten, linjen «filminfo»).
+
 **Den Norske Filmfestivalen 1979–2026 (punkt 512–551, tråden «Lag filmlister fra Filmfestivalen-PDF»):** eieren la seg og ba om «bare jobb på». Alle årene det finnes kilde for, er nå lagt inn i D1 og er live under Referanselister → Den Norske Filmfestivalen, med forsiden som bilde: **1979, 1981, 1983–2001, 2003–2011 og 2021–2026**, 36 år, 2919 plasser. PR #515–#535 er slått sammen (ingen åpne fra tråden). 2021 er bygget fra lommeprogrammet (PR #535), 1979–1985 fra festivalrapportene og Filmdokumentasjon-heftet.
 - **Ingen kilde:** 1980 og 1982 finnes ikke i arkivet, 2002-katalogen er fjernet hos Adobe, og 2012–2020 har verken katalog eller lommeprogram (lommeprogram finnes bare for 2021–2026).
 - **Usikre punkter (97, sortert etter år):** [festivalkataloger-usikre.md](festivalkataloger-usikre.md) (også i prosjektmappen `filmtips/festivalkataloger/usikre.md`). Hallgeir tar dem når han har anledning.
