@@ -466,6 +466,10 @@ function refreshLibBadge(movie, mt) {
 			const el = $('#lib-badge');
 			if (el) el.innerHTML = libBadge(results.map((r) => ownedTag(r.owner, r.formats)).join('|'), true); // formatikoner (2026-12-15)
 			initLibRemove(movie, mt, results.filter((r) => r.owner === myLibrary));
+			// «Rett match» for raden i biblioteket som vises (punkt 559)
+			const fixRad = canFixLib() && results.find((r) => r.owner === (libOwner || myLibrary));
+			const fixBox = $('#lib-fix-box');
+			if (fixBox) fixBox.innerHTML = fixRad ? fixKnapp({ id: fixRad.id, title: fixRad.title, shown: fixRad.tmdb_title || fixRad.title, year: fixRad.year, director: fixRad.director, poster_path: fixRad.poster_path }) : '';
 			initLoanBox(movie, results.filter((r) => r.owner === myLibrary)); // utlån (punkt 420, public/js/utlan.js)
 			renderEditions(results); // utgavene (punkt 348, public/js/utgaver.js)
 		})
@@ -598,6 +602,7 @@ async function openEpisode(m) {
 				${m.director ? dirNames(m.director) : ''}
 				<div id="ep-info" class="text-xs text-slate-500 mt-1"></div>
 				<p id="ep-overview" class="text-sm text-slate-300 mt-2"></p>
+				${canFixLib() && m.id ? `<div class="mt-3">${fixKnapp({ id: m.id, title: m.title, shown: m.title, year: m.year, director: m.director, poster_path: m.poster_path })}</div>` : ''}
 			</div>
 		</div>
 		<div id="credits" data-for="episode:${esc(m.episode)}" class="mt-4 text-sm text-slate-400">Henter medvirkende…</div>
@@ -782,6 +787,7 @@ async function openMovie(movie) {
 			<div id="loan-box"></div>
 			<div><button type="button" id="share-chat" class="film-knapp">${ik('message-circle')} Del i chat</button></div>
 			<div id="lib-remove-box"></div>
+			<div id="lib-fix-box"></div>
 		</div>
 
 		<!-- Medvirkende rett under plakaten (eieren 2026-12-17, punkt 395) -->

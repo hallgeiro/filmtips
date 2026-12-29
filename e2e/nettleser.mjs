@@ -227,20 +227,20 @@ await steg('Tittel A–Å og Å–A har bokstaver som kan foldes sammen (2026-12
 	ingenProblemer()
 })
 
-await steg('listevisning på mobil: alle radene er like høye, plakaten er hel i 2:3, og «Rett» står øverst på plakaten under topplinjen (punkt 553–555)', async () => {
+await steg('listevisning på mobil: alle radene er like høye, plakaten er hel i 2:3, og ingen «Rett» oppå plakaten (punkt 553–559)', async () => {
 	await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true })
 	await trykk('[data-tab="library"]')
 	await til(`${libTekst}.includes('Female Prisoner')`, 'den lange tittelen')
 	const tilListe = `localStorage.getItem('filmtips_lib_view') === 'list'`
 	if (!(await ev(tilListe))) await trykk('#lib-view')
 	await til(`${tilListe} && !!document.querySelector('#lib-list [data-lid="9"]')`, 'listevisningen')
-	const m = await ev(`(() => { const knapp = document.querySelector('#lib-list [data-lid="9"]'), rad = knapp.parentElement, fix = rad.querySelector('.fix-btn'), plakat = knapp.firstElementChild.getBoundingClientRect(), f = fix.getBoundingClientRect(); return { hoyde: rad.getBoundingClientRect().height, bredde: plakat.width, plakatHoyde: plakat.height, paPlakat: f.left >= plakat.left && f.right <= plakat.right + 1 && f.top - plakat.top < 12, z: getComputedStyle(fix.parentElement).zIndex } })()`)
+	const m = await ev(`(() => { const knapp = document.querySelector('#lib-list [data-lid="9"]'), rad = knapp.parentElement, plakat = knapp.firstElementChild.getBoundingClientRect(); return { hoyde: rad.getBoundingClientRect().height, bredde: plakat.width, plakatHoyde: plakat.height, rett: document.querySelectorAll('#lib-list .fix-btn').length, fiks: knapp.hasAttribute('data-fixitem') } })()`)
 	assert.ok(m.hoyde <= 150, `raden er for høy: ${JSON.stringify(m)}`)
 	assert.ok(Math.abs(m.plakatHoyde / m.bredde - 1.5) < 0.02, `plakaten er ikke 2:3 (punkt 555): ${JSON.stringify(m)}`)
-	assert.equal(m.z, 'auto', '«Rett» skal ligge under topplinjen når man ruller (punkt 555)')
+	assert.equal(m.rett, 0, '«Rett» skal ikke stå oppå plakatene (punkt 559)')
+	assert.ok(m.fiks, 'en film uten TMDB skal åpne Rett match når man trykker på den (punkt 559)')
 	const hoyder = await ev(`[...new Set([...document.querySelectorAll('#lib-list .lib-item')].filter((b) => b.getClientRects().length).map((b) => Math.round(b.parentElement.getBoundingClientRect().height)))]`)
 	assert.equal(hoyder.length, 1, `radene har ulik høyde: ${JSON.stringify(hoyder)}`)
-	assert.ok(m.paPlakat, `«Rett» står ikke på plakaten: ${JSON.stringify(m)}`)
 	await bilde('bibliotek-liste-mobil')
 	await trykk('#lib-view')
 	await til(`localStorage.getItem('filmtips_lib_view') !== 'list'`, 'tilbake til bildegalleriet')

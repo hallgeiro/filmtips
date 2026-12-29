@@ -13,6 +13,7 @@ export type TingAProve = {
 }
 
 export const TING_A_PROVE: TingAProve[] = [
+	{ id: 'p559', punkt: '559', dato: '2026-12-29', tittel: '«Rett match» i filmvinduet', prove: 'I Bibliotek skal ingen «Rett» ligge oppå plakatene. Åpne en film: «Rett match» står blant knappene. Trykk på en film merket «ikke funnet i TMDB»: Rett match åpnes direkte.' },
 	{ id: 'p558', punkt: '558', dato: '2026-12-29', tittel: 'Personsiden uten «som …» på iPhone', prove: 'Åpne Robert Mitchum i listevisning på iPhone. Rollen («som Lieutenant Elgart» o.l.) skal ikke stå i radene, men Regi og Manus står. På PC står rollen som før.' },
 	{ id: 'p557', punkt: '556–557', dato: '2026-12-29', tittel: 'Svart Filmtip-merke og hele plakater overalt', prove: 'Åpne Robert Mitchum i listevisning på iPhone. Plakatene skal være hele, og Filmtip-merket svart med hvit tekst, likt som i filmvinduet til Cape Fear. IMDb er fortsatt gult.' },
 	{ id: 'p553', punkt: '553–555', dato: '2026-12-29', tittel: 'Like høye rader i Bibliotek-listen på iPhone', prove: 'Åpne Bibliotek → Alle i listevisning på iPhone og bla forbi Buster Keaton-samlingen og Female Prisoner Scorpion. Alle radene skal være like høye, lange titler kortes til to linjer med «…», plakatene vises hele (ikke beskåret), og «Rett» står øverst på plakaten og forsvinner under topplinjen når du ruller.' },

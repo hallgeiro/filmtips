@@ -600,7 +600,12 @@ function libItemHtml(m) {
 			: m.collection
 				? `data-clzbox='${esc(JSON.stringify({ id: m.id, owner: m.owner, title: m.title, formats: m.formats, distributor: m.distributor, poster_path: m.poster_path }))}'` // gammelt CLZ-box set (punkt 433)
 				: 'aria-disabled="true"'); // ikke «disabled»: filmen må kunne velges i «Velg flere»
-	const hover = m.tmdb_id || m.episode || m.collection ? 'hover:ring-2 hover:ring-amber-400' : 'opacity-70';
+	// «Rett match» (punkt 559): ingen knapp oppå plakaten lenger. Filmer uten TMDB åpner Rett match når man trykker på dem;
+	// de andre har knappen i filmvinduet (eller episodevinduet).
+	const fixData = esc(JSON.stringify({ id: m.id, title: m.title, shown: m.tmdb_title || m.title, year: m.year, director: m.director, poster_path: m.poster_path }));
+	const unmatched = !m.tmdb_id && !m.episode && !m.collection;
+	const fixAttr = unmatched && canFixLib() ? ` data-fixitem='${fixData}'` : '';
+	const hover = m.tmdb_id || m.episode || m.collection ? 'hover:ring-2 hover:ring-amber-400' : `opacity-70${fixAttr ? ' hover:ring-2 hover:ring-amber-400' : ''}`;
 	// Box set-filteret (punkt 362): et box set fra Utgaver vises med navnet sitt, ikke som filmen det står under
 	const boxName = lib.box && m.box_name ? m.box_name : '';
 	const title = boxName || shown;
@@ -619,9 +624,6 @@ function libItemHtml(m) {
 	const loanNote = m.loan_to ? `<div class="text-xs utlant-tekst">Lånt ut til ${esc(m.loan_to)}</div>` : '';
 	const loanTag = m.loan_to ? `<span class="utlant-merke" title="Lånt ut til ${esc(m.loan_to)}">Utlånt</span>` : '';
 	const meta = [m.year || '', m.media_type === 'tv' ? 'TV' : '', m.runtime ? `${esc(m.runtime)} min` : '', esc(m.formats.split('|').map(fmtLabel).join(' · '))].filter(Boolean).join(' · ');
-	const fix = canFixLib()
-		? `<button data-fix='${esc(JSON.stringify({ id: m.id, title: m.title, shown: m.tmdb_title || m.title, year: m.year, director: m.director, poster_path: m.poster_path }))}' class="fix-btn absolute ${list ? 'top-1/2 -translate-y-1/2 right-2' : 'top-2 right-2'} rounded bg-slate-900/90 text-xs px-2 py-1 hover:bg-amber-400 hover:text-slate-900">Rett</button>`
-		: '';
 	if (box) {
 		// Box set-raden viser box setet selv: forside, navn, antall filmer, format, label og plater (ikke filmen det står under)
 		const boxInfo = [box.label, box.discs ? `${box.discs} ${box.discs === 1 ? 'plate' : 'plater'}` : ''].filter(Boolean).join(' · ');
@@ -641,7 +643,7 @@ function libItemHtml(m) {
 	}
 	if (list) {
 		return filmRow({
-			attr: movieAttr,
+			attr: movieAttr + fixAttr,
 			cls: 'lib-item',
 			poster: m.poster_path,
 			title,
@@ -655,10 +657,6 @@ function libItemHtml(m) {
 			info: libInfoText(m),
 			directors: m.director,
 			notes: notes + loanNote,
-			// «Rett» tar en egen kolonne til høyre bare på bredere skjermer. På mobil står knappen øverst på plakaten, ellers blir
-			// tittelen så smal at lange titler brytes over fem linjer og raden blir altfor høy (punkt 553). Øverst, ikke nederst,
-			// fordi tittelen på de egne omslagene står nederst (punkt 554)
-			trail: canFixLib() ? `<div class="absolute left-1 top-1 sm:static sm:flex sm:items-center sm:pr-2">${fix.replace('absolute top-1/2 -translate-y-1/2 right-2', 'relative')}</div>` : '',
 			dim: !m.tmdb_id && !m.episode,
 			fast: true, // samme høyde på alle radene på mobil (punkt 554)
 		});
@@ -670,7 +668,7 @@ function libItemHtml(m) {
 			: '';
 	return `
 			<div class="relative">
-			<button ${movieAttr}
+			<button ${movieAttr}${fixAttr}
 				class="lib-item flex h-full w-full flex-col justify-start text-left bg-slate-800 plakatkort overflow-hidden ${hover}">
 				<div class="relative aspect-[2/3] bg-slate-700">${posterTag(m.poster_path, title, 'w342', { genres: m.genres, year: m.year, tv: m.media_type === 'tv' })}${yearTag}${loanTag}</div>
 				<div class="p-2">
@@ -679,9 +677,16 @@ function libItemHtml(m) {
 					${dirTag}${genreLine(m.genres)}${notes}${loanNote}
 				</div>
 			</button>
-			${fix}
 			</div>`;
 }
+
+// Knappen «Rett match» i filmvinduet og episodevinduet (punkt 559), i stedet for «Rett» oppå plakaten i Bibliotek
+const fixKnapp = (item) =>
+	`<button type="button" data-fix='${esc(JSON.stringify(item))}' class="film-knapp" title="Rett hvilken film dette er hos TMDB">${ik('pen-line')} Rett match</button>`;
+$('#modal-body').addEventListener('click', (e) => {
+	const f = e.target.closest('[data-fix]');
+	if (f) openFix(JSON.parse(f.dataset.fix));
+});
 
 // Søket og filtrene i Bibliotek som URL-parametre (til /api/library og antallene per format i /api/library/folders)
 function libParams() {
@@ -930,8 +935,6 @@ $('#lib-dice').addEventListener('click', async () => {
 	}
 });
 $('#lib-list').addEventListener('click', (e) => {
-	const fix = e.target.closest('.fix-btn');
-	if (fix) return openFix(JSON.parse(fix.dataset.fix));
 	const gh = e.target.closest('[data-gruppe]');
 	if (gh) {
 		const k = gh.dataset.gruppe;
@@ -958,7 +961,9 @@ $('#lib-list').addEventListener('click', (e) => {
 	const ep = e.target.closest('.lib-item[data-episode]');
 	if (ep) return openEpisode(JSON.parse(ep.dataset.episode));
 	const b = e.target.closest('.lib-item[data-movie]');
-	if (b) openMovie(JSON.parse(b.dataset.movie));
+	if (b) return openMovie(JSON.parse(b.dataset.movie));
+	const uf = e.target.closest('.lib-item[data-fixitem]'); // film uten TMDB: trykk åpner Rett match (punkt 559)
+	if (uf) openFix(JSON.parse(uf.dataset.fixitem));
 });
 
 // ⋯-menyen i Bibliotek (designrunde 3, punkt 415): lukkes når et valg er trykket, og når man trykker utenfor
