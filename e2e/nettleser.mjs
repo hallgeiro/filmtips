@@ -482,6 +482,43 @@ await steg('Karakter-delen i filmvinduet: Sett og Vil se som like knapper, hele 
 	ingenProblemer()
 })
 
+await steg('Anbefalinger og kommentarer i filmvinduet som faner, med felt og Send i samme høyde (punkt 574)', async () => {
+	await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }) // bildene er til eieren
+	// Uten TMDB i testen: filmvinduet åpnes med opplysningene vi har (medvirkende og strømmetjenester mangler da)
+	await ev(`window.confirm = () => true; openMovie({ id: 990001, title: 'Felles film', year: 1982, media_type: 'movie' })`)
+	await til(`${synlig('[data-ak="recs"]')} && document.querySelector('#recs')?.textContent.includes('Ingen har anbefalt')`, 'fanene')
+	let r = await ev(`({ recs: !document.querySelector('[data-ak-panel="recs"]').hidden, kom: document.querySelector('[data-ak-panel="comments"]').hidden, knapp: document.querySelector('#rec-btn').disabled, tekst: document.querySelector('#rec-btn').textContent.trim() })`)
+	assert.ok(r.recs && r.kom && r.knapp && r.tekst === 'Gi karakter først', JSON.stringify(r))
+	await trykk('[data-ak="comments"]')
+	await til(synlig('[data-fc-form] textarea'), 'kommentarfeltet')
+	const h = await ev(`(() => { const t = document.querySelector('[data-fc-form] textarea').getBoundingClientRect(), b = document.querySelector('[data-fc-form] button').getBoundingClientRect(); return { t: t.height, b: b.height, topp: Math.round(t.top) === Math.round(b.top) } })()`)
+	assert.ok(h.t === 44 && h.b === 44 && h.topp, 'feltet og Send er like høye ' + JSON.stringify(h))
+	await ev(`(() => { const t = document.querySelector('[data-fc-form] textarea'); t.value = 'Musikken er nydelig.'; t.closest('form').requestSubmit() })()`)
+	await til(`document.querySelector('#film-comments .ak-innlegg')?.textContent.includes('Musikken') && document.querySelector('[data-ak-antall="comments"]').textContent === '1'`, 'kommentaren og antallet')
+	await bilde('faner-kommentarer')
+	// Med karakter blir anbefal-knappen aktiv og viser karakteren
+	await ev(`(() => { const r = document.querySelector('#rate-stars'); for (let i = 0; i < 15; i++) r.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })) })()`)
+	await til(`document.querySelector('#rec-btn') && !document.querySelector('#rec-btn').disabled && document.querySelector('#rec-btn').textContent.includes('Anbefal med')`, 'anbefal-knappen med karakter')
+	await trykk('[data-ak="recs"]')
+	await ev(`document.querySelector('[data-ak-panel="recs"]').scrollIntoView()`)
+	await bilde('faner-anbefalinger')
+	const smaa = await ev(`[...document.querySelectorAll('[data-ak-panel] *, .ak-faner *')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12).map((e) => e.textContent.trim())`)
+	assert.deepEqual(smaa, [], 'tekst under 12 px')
+	// Rydd: slett kommentaren og karakteren
+	await trykk('[data-ak="comments"]')
+	await trykk('[data-fc-del]')
+	await til(`!document.querySelector('[data-fc-del]')`, 'kommentaren slettet')
+	await trykk('#rate-clear')
+	await til(`document.querySelector('#rec-btn')?.disabled`, 'karakteren fjernet')
+	await trykk('#seen-btn')
+	await til(`document.querySelector('#seen-btn')?.getAttribute('aria-pressed') === 'false'`, 'ikke sett')
+	await trykk('#modal-close')
+	await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false })
+	// TMDB-kallene for den falske filmen svarer 502 i testen; det er ventet
+	for (let k = problemer.length - 1; k >= 0; k--) if (/\/api\/movie\/990001\/(trailer|credits|providers)/.test(problemer[k])) problemer.splice(k, 1)
+	ingenProblemer()
+})
+
 await steg('bytte mellom liste og plakater i en åpen liste tegner om med en gang, uten å hente listen på nytt (punkt 570)', async () => {
 	await til(synlig('#list-view'), 'visningsknappen')
 	// Sjekkes i samme øyeblikk som trykket: før punkt 570 sto de gamle radene i rutenettet til listen var hentet på nytt

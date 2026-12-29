@@ -88,26 +88,35 @@ function initFilmComments(movie, mt) {
 		try {
 			const { results } = await api(`/api/film-comments?tmdb_id=${movie.id}&media_type=${mt}`);
 			if (box.dataset.for !== key || !box.isConnected) return;
+			// Fanen Kommentarer i filmvinduet (punkt 574): navn og dato over teksten, søppelbøtte på egne, og ett lavt felt
+			// med Send ved siden av i samme høyde. Feltet vokser når teksten blir lengre.
 			box.innerHTML =
+				(results.length ? '' : '<p class="ak-hint">Ingen kommentarer ennå. Alle ser kommentarene, og bare du kan slette dine.</p>') +
 				results
 					.map(
-						(cm) => `<div class="bg-slate-900 rounded-lg px-3 py-2">
-							<div class="text-xs text-slate-400">${esc(cm.username)} · ${fmtDate(cm.created_at)}${cm.username === me || isAdmin ? ` <button type="button" data-fc-del="${cm.id}" class="ml-2 text-red-400 hover:underline">Slett</button>` : ''}</div>
-							<p class="text-slate-200 break-words whitespace-pre-line">${esc(cm.body)}</p>
+						(cm) => `<div class="ak-innlegg">
+							<div class="ak-topp"><b>${esc(cm.username)}</b><span class="ak-dato">${fmtDate(cm.created_at)}</span>${cm.username === me || isAdmin ? `<button type="button" data-fc-del="${cm.id}" class="knapp-ik knapp-lav ak-slett" aria-label="Slett kommentaren" title="Slett kommentaren">${ik('trash-2')}</button>` : ''}</div>
+							<p class="ak-tekst whitespace-pre-line">${esc(cm.body)}</p>
 						</div>`,
 					)
 					.join('') +
 				(me
-					? `<form data-fc-form class="flex gap-2">
-						<textarea rows="2" maxlength="1000" placeholder="Skriv en kommentar…"
-							class="flex-1 min-w-0 rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
-						<button class="self-end rounded-lg bg-amber-400 text-slate-900 text-sm font-semibold px-3 py-2">Send</button>
+					? `<form data-fc-form class="ak-skriv mt-3">
+						<textarea rows="1" maxlength="1000" placeholder="Skriv en kommentar…" class="ak-felt" aria-label="Skriv en kommentar"></textarea>
+						<button class="ak-send">Send</button>
 					</form>`
-					: '<p class="text-xs text-slate-500">Velg navnet ditt for å skrive en kommentar.</p>');
+					: '<p class="ak-hint mt-2">Velg navnet ditt for å skrive en kommentar.</p>');
+			window.settAkAntall?.('comments', results.length);
 		} catch (err) {
 			if (box.dataset.for === key) box.innerHTML = `<div class="text-xs text-red-400">${esc(err.message)}</div>`;
 		}
 	};
+	box.addEventListener('input', (e) => {
+		const t = e.target.closest('[data-fc-form] textarea');
+		if (!t) return;
+		t.style.height = 'auto';
+		t.style.height = `${Math.min(t.scrollHeight + 2, 200)}px`;
+	});
 	box.addEventListener('submit', async (e) => {
 		const form = e.target.closest('[data-fc-form]');
 		if (!form) return;
