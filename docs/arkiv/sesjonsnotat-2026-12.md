@@ -1,6 +1,37 @@
 # Sesjonsnotat, arkiv desember 2026
 
-Flyttet uendret fra [../sesjonsnotat.md](../sesjonsnotat.md) 2026-12-22, 2026-12-23, 2026-12-27, 2026-12-28 og 2026-12-29. Lenker i teksten er skrevet ut fra `docs/`.
+Flyttet uendret fra [../sesjonsnotat.md](../sesjonsnotat.md) 2026-12-22, 2026-12-23, 2026-12-27, 2026-12-28, 2026-12-29 og 2026-12-30. Lenker i teksten er skrevet ut fra `docs/`.
+
+## Oppsummering 2026-12-28 kveld (eieren tar kveld)
+
+**«Nytt i Filmtip» (punkt 510, 2026-12-28 kveld, egen tråd):** etter en ny versjon viser appen én gang en kort melding med nyhetene siden sist (fast liste i `public/js/nytt.js`, huskes på enheten, ingen D1-endring). Admin-nyheter bare for admin. Alt igjen under «Nytt i Filmtip» i profilmenyen. **Husk:** legg til et punkt i `NYTT` når noe synlig for brukerne er nytt. Ikke testet på iPhone. Samme kan lages i Samler.
+
+**Nattrapport i Admin (punkt 508, 2026-12-28 kveld, egen tråd):** knappen «Nattrapport» i admin-linjen viser hva nattjobbene gjorde de siste 14 nettene, grønt eller rødt. Lagres i R2 (`filmtips-backup/rapport/`), ingen D1-endring. Første ekte rapport kommer natten etter publisering; sjekk den 29.12 eller 30.12. Samme knapp lages i Samler. Ikke testet mot ekte R2 eller på iPhone.
+
+**«Legg til tagg» på iPhone (punkt 507, 2026-12-28 kveld, egen tråd):** velgeren åpnet seg langt nede i filmvinduet, under medvirkende og omtale, så det så ut som ingenting skjedde. Nå ruller vinduet ned til velgeren (tagger og sjangre). Ingen D1-endring. Ikke testet på iPhone.
+
+**Live i dag (PR #428–#494, alle slått sammen, ingen åpne):** strekkodeoppslaget (Biblioteksentralen, Rarewaves, «Norske filmer på disk», strekkoder i labelkatalogen, UPCitemdb via Droplet-proxyen), labelkatalogen utvidet (Criterion, Eureka, Arrow, Indicator, BFI, Kino Lorber, Warner Archive), «Knytt til min film» og «Legg i mitt bibliotek», «Hent nå», sortering (Å–A, uten The/A/An, tegn først, huskes), originaltitler og bedre søk, Wikipedia-omtale, personsiden (alle filmer, TV-serier, «Sett»-linjen), TV-sesonger som utgaver med varsel om ny sesong, «Ikke utgitt på disk», semi-offisielle utgaver og «Har alle», «Om listen», omslag i 40-tallsstil, filmer uten TMDB i lister, og varsel når sikkerhetskopien svikter. D1-endring 9–13 er kjørt.
+
+**Bekreftet av Hallgeir i dag:** «Lagt til» og søket (punkt 468–469), «Hent nå» (Ghosts of Mars), western-settenes omslag, «Knytt til min film», «Sett»-telleren på Mitchum, 40-tallsomslagene, UPCitemdb via proxyen, og at Droplet-en er oppdatert med kopivarselet (cd-samling PR #133).
+
+**Sjekk i morgen tidlig (29.12):**
+- Første kopivakt kl. 07.29: ingen varsel i bjella = alt i orden. Kommer det varsel, les teksten (den sier hva som mangler).
+- Nattjobbene: box set-omslag og labelstrekkoder (`SELECT * FROM app_errors WHERE source LIKE 'butikk-%'`), de fire CLZ-samlingene 1720, 2482, 2030 og 2063 skal være borte fra `library` (punkt 438), originaltitler (400 per time kl. 00–05), varsel om ny sesong (første natt huskes bare sesongene).
+
+**Morgensjekken 29.12 kl. 08.00 (gjort):** ingen kopivarsel i bjella (kopivakten fant ingen feil), ingen feil i `app_errors` 28.–29.12, ingen nye varsler om sesonger. Samlingene 2482, 2030 og 2063 er gjort om til box set; **Herzog-samlingen (1720) står fortsatt som CLZ-samling** uten feil i loggen, trolig fordi noen av de 18 filmene fortsatt ikke finnes hos TMDB (punkt 438). Ikke undersøkt videre.
+
+**Venter på Hallgeir:** prøve på iPhone det som ikke er sett der (sesongraden, «Har alle», filmer uten TMDB i lister, omslagene, personsiden med Ken Stott/Messiah og Spielberg/Duel); merke Dag sesong 4 «Ikke utgitt på disk»; si om Fargo har sesong 4; importere CLZ-filen på nytt for box set-forslagene (punkt 435). Ingen pull request venter på ham.
+
+**Ikke testet:** skanning med kamera på telefon med ekte plater, Rarewaves og Wikipedia fra Workeren mot ekte tjenester, blank side etter oppdatering på iPad (punkt 459).
+
+**Fem forslag til i morgen (ikke bestilt, Hallgeir velger):**
+1. **Nattrapport i Admin (Filmtip, passer også i Samler):** én side som viser hva nattjobbene gjorde sist natt (omslag hentet, strekkoder, Rarewaves, originaltitler, samlinger gjort om, kopivakten) og feilene fra `app_errors`, så Hallgeir slipper å be Claude kjøre SQL hver morgen. Ingen D1-endring.
+2. **Omslag for album uten cover i Samler (fra Filmtip punkt 494/497):** album uten cover får et generisk plateomslag etter sjanger med artist, tittel og år, i stil med gamle LP-omslag. Bare klienten, ingen D1-endring.
+3. **Varsel om nytt album i Samler (som ny sesong i Filmtip, punkt 490):** nattjobben ser etter nye utgivelser (MusicBrainz release groups) fra artistene Hallgeir har flest album av, og varsler i bjella og på telefonen. Forsiktig med MusicBrainz-kvoten (få artister per natt, via proxyen).
+4. **«Ting å prøve» for eieren (Filmtip og Samler):** sesjonsnotatet har nå rundt 27 punkter med «ikke testet». En enkel liste i Admin (eller i Hjelp) med det som er nytt og ikke bekreftet, med knappene «Virker» og «Feil», så bekreftelser havner ett sted og ikke må fanges opp i chatten. Krever trolig en liten tabell (D1, spør først), eller kan starte som en fast liste i koden.
+5. **«Nytt i Filmtip» for familien:** når «Ny versjon» lastes inn, vises en kort melding med de viktigste nyhetene siden sist (hentet fra en fast liste i koden), så Odd Harald og de andre ser «Knytt til min film», TV-sesonger og personsiden uten å lese Hjelp. Samme kan gjøres i Samler. Ingen D1-endring.
+
+**Effektivitet:** øverst i dette notatet står nå mange løse avsnitt fra 28.12. De er beholdt under «Detaljer fra 2026-12-28» under. Neste økt bør skrive nye punkter kort her og la detaljene stå i arbeidsloggen.
 
 ## Flyttet 2026-12-29 (gjennomgangen): detaljer fra 28.12, «Ikke testet» og «Bestemt for neste økt»
 
