@@ -2,6 +2,8 @@
 
 Sist oppdatert 2026-12-30. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
+**2026-12-31 (punkt 589, tråden «Vis spilletid i filmvinduet»):** filmvinduet viser spilletiden etter året, flere ulike lengder i biblioteket med skråstrek («103 / 107 min»), ellers TMDBs. Ingen D1-endring. Ikke sett i Safari på iPhone.
+
 ## Start her neste sesjon: Oppsummering 2026-12-30 (roligere periode)
 
 **Pause i arbeidet:** Hallgeir 2026-12-30: «vi tar ned aktivitetsnivået på denne appen nå. Venter på tilbakemeldinger fra Odd Harald (bruker) men ting ser ut til å virke fint». Ingen nye funksjoner er startet. Neste økt starter med det Odd Harald melder.

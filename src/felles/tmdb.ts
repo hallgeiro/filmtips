@@ -258,17 +258,22 @@ export async function credits(c: Ctx, kind: 'movie' | 'tv') {
 		// Sjangre (punkt 180): fra film_info/TMDB (samme oppslag som i listene), «A | B» som liste
 		// Rettet av en bruker (punkt 246): gjelder foran TMDB, og `genres_by` sier hvem som rettet sist
 		// Ellers bibliotekets sjangre først, som i listene (filminfo.ts), og så film_info/TMDB
-		const [info, edit, lib] = await Promise.all([
+		const [info, edit, lib, rts] = await Promise.all([
 			filmInfoFor(c, kind, id),
 			genreEdit(c, kind, id),
 			c.env.DB.prepare(`SELECT MAX(genres) AS g FROM library WHERE tmdb_id = ? AND media_type = ? AND genres <> ''`).bind(id, kind).first<{ g: string | null }>(),
+			c.env.DB.prepare(`SELECT DISTINCT runtime FROM library WHERE tmdb_id = ? AND media_type = ? AND runtime > 0 ORDER BY runtime`).bind(id, kind).all<{ runtime: number }>(),
 		])
+		// Spilletid til filmvinduet (punkt 589): alle ulike lengder på utgavene i biblioteket (f.eks. 102 og 117 min for
+		// kinoversjon og regissørversjon), ellers TMDBs spilletid. Som i søket og listene: biblioteket først, så TMDB.
+		const libRt = (rts.results ?? []).map((r) => Number(r.runtime)).filter((n) => n > 0)
+		const runtimes = libRt.length ? libRt : info?.runtime ? [info.runtime] : []
 		const genres = String(edit?.genres || lib?.g || info?.genres || '').split('|').map((g) => g.trim()).filter(Boolean)
 		// TV-serier (punkt 248): antall sesonger og episoder til filmvinduet
 		// Bare sesonger som er sendt, og neste sesong med dato (punkt 487); hentes fra TMDB med ett døgns hurtigbuffer
 		const ses = kind === 'tv' ? await sesongStatus(c, id) : null
 		return c.json({
-			directors, photo, writers, cast, genres, genres_by: edit?.edited_by ?? null,
+			directors, photo, writers, cast, genres, genres_by: edit?.edited_by ?? null, runtimes,
 			seasons: ses?.utgitt ?? info?.seasons ?? null, episodes: ses?.episoder ?? info?.episodes ?? null, next_season: ses?.kommer ?? null,
 		})
 	} catch {

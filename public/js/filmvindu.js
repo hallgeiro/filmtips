@@ -1021,7 +1021,13 @@ async function openMovie(movie) {
 			// TV-serier (punkt 248): antall sesonger og episoder etter året, foran sjangrene
 			// Bare sesonger som er sendt, og neste sesong med dato når den er kjent (punkt 487)
 			const neste = mt === 'tv' && cr.next_season ? ` · sesong ${cr.next_season.nr} kommer${cr.next_season.dato ? ` ${datoTekst(cr.next_season.dato)}` : ''}` : '';
-			const len = mt === 'tv' ? ((rtOf({ media_type: 'tv', seasons: cr.seasons, episodes: cr.episodes }) || '') + neste).replace(/^ · /, '') : '';
+			// Filmer (punkt 589): spilletiden som i søket, flere ulike lengder på utgavene med skråstrek («102 / 117 min»)
+			const len =
+				mt === 'tv'
+					? ((rtOf({ media_type: 'tv', seasons: cr.seasons, episodes: cr.episodes }) || '') + neste).replace(/^ · /, '')
+					: cr.runtimes?.length
+						? `${cr.runtimes.join(' / ')} min`
+						: '';
 			if (len && $('#modal-genres')) $('#modal-genres').insertAdjacentHTML('beforebegin', `<span>${movie.year ? ' · ' : ''}${esc(len)}</span>`);
 			// På mobil står etiketten over navnene (smal skjerm), fra sm og oppover ved siden av
 			const LBL = 'text-xs uppercase tracking-wide text-slate-500 sm:w-24 sm:shrink-0 sm:pt-0.5';
