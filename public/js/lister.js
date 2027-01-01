@@ -161,7 +161,8 @@ const refDel = (k) => {
 };
 // Kategorier som vises under en annen kategori i Referanselister (punkt 586, eieren 2026-12-29). Bare visningen;
 // kategorien på listene i D1 er den samme. Finnes ikke foreldrekategorien på noen liste, vises den likevel med barna under.
-const REF_FORELDER = { 'Den Norske Filmfestivalen': 'Filmfestivaler og Filmpriser' };
+// DVDBeaver under Nettsteder (punkt 590, eieren 2027-01-01): årslistene «DVDBeaver / 2026» osv.
+const REF_FORELDER = { 'Den Norske Filmfestivalen': 'Filmfestivaler og Filmpriser', DVDBeaver: 'Nettsteder' };
 const refForelder = (k) => REF_FORELDER[k] || k;
 // Under et nivå er «Den Norske Filmfestivalen 1996: » overflødig foran navnet på listen
 const refKortTittel = (title, top, sub) => {
@@ -173,6 +174,13 @@ const refKortTittel = (title, top, sub) => {
 const FESTIVAL_HOVED = ['hovedprogram', 'nye spillefilmer'];
 const festivalRekkefolge = (del) =>
 	[...del].sort((a, b) => FESTIVAL_HOVED.includes(b.title.toLowerCase()) - FESTIVAL_HOVED.includes(a.title.toLowerCase()) || b.count - a.count || a.title.localeCompare(b.title, 'nb'));
+// Fast rekkefølge under et DVDBeaver-år (punkt 590): som i avstemningen, Bokser, Blu-ray, 4K UHD og DVD, resten etter navn
+const DVDBEAVER_REKKE = ['bokser', 'blu-ray', '4k uhd', 'dvd'];
+const dvdbeaverPlass = (t) => {
+	const i = DVDBEAVER_REKKE.indexOf(t.toLowerCase());
+	return i < 0 ? 99 : i;
+};
+const dvdbeaverRekkefolge = (del) => [...del].sort((a, b) => dvdbeaverPlass(a.title) - dvdbeaverPlass(b.title) || a.title.localeCompare(b.title, 'nb'));
 // Merknader for et festivalår (punkt 554): usikre punkter og det som ikke er lagt inn, som nedtrekk over listene
 function refMerknader(top, sub) {
 	const m = top === 'Den Norske Filmfestivalen' && typeof FESTIVAL_MERKNADER !== 'undefined' ? FESTIVAL_MERKNADER[sub] : null;
@@ -206,6 +214,7 @@ function renderRefLists() {
 				const key = `${k} / ${sub}`;
 				let del = these.filter((it) => refDel(it.category)[1] === sub).map((it) => ({ ...it, title: refKortTittel(it.title, k, sub) }));
 				if (k === 'Den Norske Filmfestivalen') del = festivalRekkefolge(del);
+				if (k === 'DVDBeaver') del = dvdbeaverRekkefolge(del);
 				const bilde = REF_BILDER[key];
 				const forside = bilde
 					? `<img src="${bilde}" alt="Forsiden for ${esc(key)}" loading="lazy" class="h-20 w-14 shrink-0 rounded object-cover ring-1 ring-slate-600" />`

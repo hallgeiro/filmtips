@@ -13,6 +13,7 @@ export type TingAProve = {
 }
 
 export const TING_A_PROVE: TingAProve[] = [
+	{ id: 'p590', punkt: '590', dato: '2027-01-01', tittel: 'DVDBeavers årslister under Nettsteder', prove: 'Åpne Lister → Referanselister → Nettsteder → DVDBeaver og et år (f.eks. 2026). Bokser, Blu-ray og 4K UHD skal stå i den rekkefølgen, uten «DVDBeaver 2026:» foran navnet. Trykk «Hent plakater» i admin-linjen hvis filmene mangler plakat.' },
 	{ id: 'p586', punkt: '586', dato: '2026-12-29', tittel: 'Filmfestivalen under Filmfestivaler og Filmpriser', prove: 'Åpne Lister → Referanselister: Den Norske Filmfestivalen skal ligge under Filmfestivaler og Filmpriser, med årene og forsidene som før. Åpne en liste under et år og trykk Tilbake: året skal stå åpent.' },
 	{ id: 'p583', punkt: '583', dato: '2026-12-29', tittel: 'Hent plakater og Last opp plakat', prove: 'Trykk «Hent plakater» i admin-linjen og vent til den er ferdig. Åpne Den Norske Filmfestivalen 2009: Looking for Eric skal ha plakat. Åpne Frygtelig lykkelig: har den fortsatt tegnet omslag, trykk «Last opp plakat» under omslaget og velg plakaten fra bildene på iPhone.' },
 	{ id: 'p567', punkt: '567', dato: '2026-12-29', tittel: 'Svarte eierinitialer i filmradene', prove: 'Åpne en liste i listevisning på iPhone (f.eks. en Robert Mitchum-liste). Initialene (HO, OHS, RR …) skal være svarte med hvit tekst, også dine egne, i lyst og mørkt utseende, likt som i filmvinduet.' },

@@ -68,6 +68,8 @@ if (!process.env.FILMTIP_ADRESSE) {
 	d1('--command', "INSERT INTO library (title, year, formats, owner, director, runtime) VALUES ('Female Prisoner Scorpion: #701''s Grudge Song', 1973, 'Blu-ray', 'Hallgeir', 'Yasuharu Hasebe|Roscoe ''Fatty'' Arbuckle|Buster Keaton', 89)")
 	// Referanselister med nivå under kategorien (punkt 512): Den Norske Filmfestivalen → 1996, og en vanlig referanseliste
 	d1('--command', "INSERT INTO film_lists (username, title, ranked, locked, category) VALUES ('Hallgeir', 'Den Norske Filmfestivalen 1996: Hovedprogram', 0, 1, 'Den Norske Filmfestivalen / 1996'), ('Hallgeir', 'Den Norske Filmfestivalen 1996: Barnefilmfest', 0, 1, 'Den Norske Filmfestivalen / 1996'), ('Hallgeir', 'Den Norske Filmfestivalen 1995: Hovedprogram', 0, 1, 'Den Norske Filmfestivalen / 1995'), ('Hallgeir', 'IMDb 250', 1, 1, 'Nettsteder'), ('Hallgeir', 'Gullpalmen', 0, 1, 'Filmfestivaler og Filmpriser')")
+	// DVDBeaver under Nettsteder (punkt 590): år som nivå, Bokser før Blu-ray og 4K UHD
+	d1('--command', "INSERT INTO film_lists (username, title, ranked, locked, category) VALUES ('Hallgeir', 'DVDBeaver 2026: 4K UHD', 1, 1, 'DVDBeaver / 2026'), ('Hallgeir', 'DVDBeaver 2026: Blu-ray', 1, 1, 'DVDBeaver / 2026'), ('Hallgeir', 'DVDBeaver 2026: Bokser', 1, 1, 'DVDBeaver / 2026')")
 	start('npx', ['wrangler', 'dev', `--port=${PORT}`, `--persist-to=${DATA}`, '--var', 'APP_PASSWORD:test-signeringsnokkel', '--var', `ADMIN_PASSWORD:${ADMIN}`, '--var', 'TMDB_API_KEY:test'])
 }
 await vent(async () => (await fetch(`${BASE}/api/login-info`)).ok, 'serveren starter', 90_000)
@@ -548,6 +550,10 @@ await steg('Referanselister: kategori med nivå (år) og forsidebilde, korte nav
 	const f = await ev(`(() => { const p = document.querySelector('[data-ref-cat="Filmfestivaler og Filmpriser"]'); const barn = p?.querySelector('[data-ref-cat="Den Norske Filmfestivalen"]'); return { p: p?.querySelector('summary').textContent, barn: !!barn, egen: p?.textContent.includes('Gullpalmen'), forst: barn && p.querySelector('[data-ref-cat]') === barn, toppniva: [...document.querySelectorAll('#lists-list > [data-ref-cat]')].map((d) => d.dataset.refCat) } })()`)
 	assert.ok(f.p?.includes('(4)') && f.barn && f.egen && f.forst && !f.toppniva.includes('Den Norske Filmfestivalen'), JSON.stringify(f))
 	assert.equal(await ev(`fetch('${r.bilde}').then((x) => x.status)`), 200, 'forsidebildet finnes')
+	// DVDBeaver ligger under Nettsteder med året som nivå, i fast rekkefølge og uten «DVDBeaver 2026:» foran (punkt 590)
+	const dv = await ev(`(() => { const n = document.querySelector('[data-ref-cat="Nettsteder"]'); const aar = n?.querySelector('[data-ref-cat="DVDBeaver"] [data-ref-cat="DVDBeaver / 2026"]'); return { n: n?.querySelector('summary').textContent, aar: !!aar, navn: aar ? [...aar.querySelectorAll('[data-list]')].map((x) => x.textContent.trim()) : [], topp: [...document.querySelectorAll('#lists-list > [data-ref-cat]')].map((d) => d.dataset.refCat) } })()`)
+	assert.ok(dv.n?.includes('(4)') && dv.aar && !dv.topp.includes('DVDBeaver'), JSON.stringify(dv))
+	assert.ok(dv.navn.length === 3 && dv.navn[0].startsWith('Bokser') && dv.navn[1].startsWith('Blu-ray') && dv.navn[2].startsWith('4K UHD') && !dv.navn.some((x) => x.includes('DVDBeaver 2026:')), JSON.stringify(dv.navn))
 	await ev(`document.querySelector('[data-ref-cat="Den Norske Filmfestivalen"]').scrollIntoView()`)
 	await bilde('referanser-festival')
 	// Tilbake fra en liste under året går til året, åpent og synlig (punkt 517)
