@@ -13,7 +13,7 @@ export type TingAProve = {
 }
 
 export const TING_A_PROVE: TingAProve[] = [
-	{ id: 'p592', punkt: '592', dato: '2027-01-01', tittel: 'Boksomslag på DVDBeavers bokser', prove: 'Åpne Lister → Referanselister → Nettsteder → DVDBeaver → 2026 → Bokser. Radical Japan, Fantastique og Stockholm After Dark skal vise forsiden av boksen fra biblioteket, ikke fire plakater.' },
+	{ id: 'p593', punkt: '593', dato: '2027-01-01', tittel: 'Boksomslag på DVDBeavers bokser', prove: 'Åpne Lister → Referanselister → Nettsteder → DVDBeaver → 2026 → Bokser. Radical Japan, Fantastique og Stockholm After Dark skal vise forsiden av boksen fra biblioteket, ikke fire plakater.' },
 	{ id: 'p590', punkt: '590', dato: '2027-01-01', tittel: 'DVDBeavers årslister under Nettsteder', prove: 'Åpne Lister → Referanselister → Nettsteder → DVDBeaver og et år (f.eks. 2026). Bokser, Blu-ray og 4K UHD skal stå i den rekkefølgen, uten «DVDBeaver 2026:» foran navnet. Trykk «Hent plakater» i admin-linjen hvis filmene mangler plakat.' },
 	{ id: 'p586', punkt: '586', dato: '2026-12-29', tittel: 'Filmfestivalen under Filmfestivaler og Filmpriser', prove: 'Åpne Lister → Referanselister: Den Norske Filmfestivalen skal ligge under Filmfestivaler og Filmpriser, med årene og forsidene som før. Åpne en liste under et år og trykk Tilbake: året skal stå åpent.' },
 	{ id: 'p583', punkt: '583', dato: '2026-12-29', tittel: 'Hent plakater og Last opp plakat', prove: 'Trykk «Hent plakater» i admin-linjen og vent til den er ferdig. Åpne Den Norske Filmfestivalen 2009: Looking for Eric skal ha plakat. Åpne Frygtelig lykkelig: har den fortsatt tegnet omslag, trykk «Last opp plakat» under omslaget og velg plakaten fra bildene på iPhone.' },

@@ -40,7 +40,7 @@ app.get('/api/lists', async (c) => {
 			).all<{ list_id: number; poster_path: string }>()
 	const byList = new Map<number, string[]>()
 	for (const p of posters) byList.set(p.list_id, [...(byList.get(p.list_id) ?? []), p.poster_path])
-	// Bokslister (kategori «… / Bokser», punkt 592): vis forsiden til samme box set i et bibliotek i stedet for plakatene.
+	// Bokslister (kategori «… / Bokser», punkt 593): vis forsiden til samme box set i et bibliotek i stedet for plakatene.
 	// Boksen er utgaven (i hvilket som helst bibliotek) som har flest av listens filmer, minst to og minst halvparten.
 	const { results: bokser } = tmdbId
 		? { results: [] as { list_id: number; edition_id: number }[] }

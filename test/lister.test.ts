@@ -179,7 +179,7 @@ describe('Plakatene i listeoversikten', () => {
 	})
 })
 
-// Bokslister under Referanselister viser forsiden til samme box set i et bibliotek (punkt 592)
+// Bokslister under Referanselister viser forsiden til samme box set i et bibliotek (punkt 593)
 describe('Boksomslag på bokslister', () => {
 	it('finner box setet med flest av listens filmer, og bare bokslister får omslag', async () => {
 		const lag = async (title: string, category: string) =>
