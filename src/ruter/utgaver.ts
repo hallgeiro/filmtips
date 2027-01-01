@@ -569,6 +569,9 @@ export async function removeEditionFormat(c: Ctx, libId: number, format: string 
 // finnes én av (et nytt bilde erstatter det gamle), «andre» kan være flere. Nettleseren gjør bildet mindre før opplasting.
 const IMG_KINDS = ['front', 'back', 'other'] as const
 const MAX_IMG_BYTES = 3_000_000
+// Bilder fra butikkene kan være større: blu-ray.com har baksider på 4–5 MB (Iron Monkey 201805_back.jpg er 4,4 MB),
+// og de ble hoppet over og ga «fant ingen bilder» i nattrapporten hver natt (punkt 604)
+const MAX_SHOP_IMG_BYTES = 10_000_000
 const MAX_IMAGES = 12
 const imgPrefix = (eid: number) => `utgaver/${eid}/`
 const IMG_NAME = /^(front|back|other)-\d{10,16}\.(jpg|png|webp)$/
@@ -700,6 +703,7 @@ async function applyProduct(c: Ctx, e: Edition, p: Product, opt: { text: boolean
 		const have = new Set(opt.have ?? [])
 		let n = 0
 		let skipped = 0
+		const grunner: string[] = []
 		for (const [i, src] of p.images.slice(0, MAX_IMAGES * 2).entries()) {
 			if (n >= MAX_IMAGES) break
 			const kind = imgKind(src, i)
@@ -714,17 +718,27 @@ async function applyProduct(c: Ctx, e: Edition, p: Product, opt: { text: boolean
 				continue
 			}
 			if (u.protocol !== 'https:') continue
+			const navn = u.pathname.split('/').pop() || src
 			const img = await fetch(u.toString(), { headers: { 'user-agent': SHOP_UA } }).catch(() => null)
-			if (!img?.ok) continue
+			if (!img?.ok) {
+				grunner.push(`${navn} ${img ? `HTTP ${img.status}` : 'svarte ikke'}`)
+				continue
+			}
 			const type = (img.headers.get('content-type') ?? '').split(';')[0].trim()
 			const ext = IMG_TYPES[type]
-			if (!ext) continue
+			if (!ext) {
+				grunner.push(`${navn} er ${type || 'ukjent type'}`)
+				continue
+			}
 			const buf = await img.arrayBuffer()
-			if (!buf.byteLength || buf.byteLength > MAX_IMG_BYTES) continue
+			if (!buf.byteLength || buf.byteLength > MAX_SHOP_IMG_BYTES) {
+				grunner.push(`${navn} ${buf.byteLength ? `er ${String(Math.round(buf.byteLength / 1e5) / 10).replace('.', ',')} MB` : 'er tomt'}`)
+				continue
+			}
 			await c.env.IMAGES.put(`${imgPrefix(e.id)}${kind}-${Date.now()}${String(n).padStart(2, '0')}.${ext}`, buf, { httpMetadata: { contentType: type } })
 			n++
 		}
-		if (!n && p.images.length > skipped) throw new Error('fant ingen bilder som kunne lagres')
+		if (!n && p.images.length > skipped) throw new Error(`fant ingen bilder som kunne lagres${grunner.length ? ` (${grunner.slice(0, 3).join(', ')})` : ''}`)
 		saved = n
 	}
 	return { filled, saved }

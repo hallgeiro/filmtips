@@ -206,6 +206,16 @@ export function treff(varer: (Vare & { kilde: string })[], liste: Onske[]): Nytt
 	return [...ut.values()]
 }
 
+/** Svar som betyr at butikken sperrer automatiske oppslag (ikke en feil hos oss). */
+export const SPERRET = [401, 403, 429]
+/** «Vinegar Syndrome (HTTP 401)» for kildene som svarte `sperret: …`. */
+export function sperrede(svar: Record<string, string> | { feil: string } | undefined, kilder: { id: string; navn: string }[]): string[] {
+	if (!svar || 'feil' in svar) return []
+	return Object.entries(svar)
+		.filter(([, v]) => typeof v === 'string' && v.startsWith('sperret:'))
+		.map(([id, v]) => `${kilder.find((k) => k.id === id)?.navn ?? id} (${v.replace(/^sperret:\s*/, '')})`)
+}
+
 // Henter kildene og lager varsler for nye varer. Gir antall varer lest og varsler laget per kilde.
 export async function sjekkUtgaver(env: Bindings, kilder = KILDER, hent: typeof fetch = fetch): Promise<Record<string, string>> {
 	const svar: Record<string, string> = {}
@@ -213,6 +223,12 @@ export async function sjekkUtgaver(env: Bindings, kilder = KILDER, hent: typeof 
 	for (const k of kilder) {
 		try {
 			const res = await hent(k.url, { headers: { 'user-agent': SHOP_UA, accept: 'application/json, application/xml, text/xml' } })
+			// En butikk som sperrer automatiske oppslag (Vinegar Syndrome svarte 401 fra 2027-01-01), er ikke en feil i appen:
+			// den står som «sperret» i nattrapporten uten rød linje, og nye utgaver derfra kommer fortsatt via Blu-ray.com (punkt 604)
+			if (SPERRET.includes(res.status)) {
+				svar[k.id] = `sperret: HTTP ${res.status}`
+				continue
+			}
 			if (!res.ok) throw new Error(`HTTP ${res.status}`)
 			const varer = k.les(await res.text())
 			if (!varer.length) {
