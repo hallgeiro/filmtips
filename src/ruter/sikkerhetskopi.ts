@@ -23,7 +23,7 @@ export const BACKUP_TABLES = [
 	'boxset_katalog', 'boxset_svar',
 	// Svarene på «Ting å prøve» (punkt 509)
 	'prove_svar',
-	// Tekster om stedene i Referanselister (punkt 595)
+	// Tekster om stedene i Referanselister (punkt 598)
 	'ref_tekster',
 	// Sesonger som ikke finnes på disk (punkt 491)
 	'sesong_uten_disk',

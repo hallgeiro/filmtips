@@ -195,7 +195,7 @@ function refMerknader(top, sub) {
 	const punkter = m.map(([liste, tekst]) => `<li>${liste ? `<span class="font-semibold text-slate-300">${esc(liste)}:</span> ` : ''}${esc(tekst)}</li>`).join('');
 	return `<details class="festival-merknader mb-3 rounded-lg bg-slate-800/60 px-3 py-2 text-sm text-slate-400"><summary class="cursor-pointer select-none text-slate-300">Merknader for ${esc(sub)} (${m.length})</summary><ul class="mt-2 list-disc space-y-1 pl-5">${punkter}</ul></details>`;
 }
-// Teksten om stedet øverst i en kategori eller et nivå (punkt 595), f.eks. om Nettsteder eller DVDBeaver. Admin kan skrive og
+// Teksten om stedet øverst i en kategori eller et nivå (punkt 598), f.eks. om Nettsteder eller DVDBeaver. Admin kan skrive og
 // endre den på kategoriene og nivåene under dem (nøkler uten « / »); årene viser en tekst bare hvis den finnes.
 function refTekst(key) {
 	const t = listsUi.tekster[key];
@@ -457,7 +457,7 @@ $('#list-new').addEventListener('click', () => {
 	box.querySelector('[name=title]').focus();
 });
 
-// Skrive teksten om et sted i Referanselister (punkt 595, bare admin): feltet kommer der teksten står
+// Skrive teksten om et sted i Referanselister (punkt 598, bare admin): feltet kommer der teksten står
 async function refTekstKlikk(e) {
 	const red = e.target.closest('[data-ref-tekst-rediger]');
 	if (red) {

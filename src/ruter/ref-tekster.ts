@@ -1,4 +1,4 @@
-// Tekster om stedene i Referanselister (punkt 595, eieren 2027-01-01: «mulighet til å legge en liten tekst om hvert
+// Tekster om stedene i Referanselister (punkt 598, eieren 2027-01-01: «mulighet til å legge en liten tekst om hvert
 // Nettsted, Magasin og lignende inn for å gi kontekst til listene»). Nøkkelen er kategorien eller nivået slik Lister viser
 // det (f.eks. «Nettsteder» eller «DVDBeaver»). Alle kan lese, bare admin kan skrive (tabellen ref_tekster, D1-endring 15).
 import { Hono } from 'hono'

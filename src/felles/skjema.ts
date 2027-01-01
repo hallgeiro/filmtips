@@ -323,7 +323,7 @@ const ENDRING_14 = [
 	)`,
 ]
 
-// Endring 15 (punkt 595, eieren 2027-01-01: «Ny liten tabell i D1» på kortet «Skal teksten om hvert nettsted og magasin
+// Endring 15 (punkt 598, eieren 2027-01-01: «Ny liten tabell i D1» på kortet «Skal teksten om hvert nettsted og magasin
 // lagres i en ny tabell i D1?», og «legg inn kort tekst på alt som allerede er lagt inn i referanselister»). Ny tabell:
 // en kort tekst per kategori eller nivå i Referanselister (nøkkel som i Lister, f.eks. «Nettsteder» eller «DVDBeaver»),
 // og de første tekstene. INSERT OR IGNORE, så tekster som alt finnes, blir stående. Rører ingen andre data.

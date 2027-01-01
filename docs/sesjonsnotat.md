@@ -2,7 +2,7 @@
 
 Sist oppdatert 2027-01-01. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
-**2027-01-01 (punkt 595, samme tråd):** kort tekst øverst i hver kategori i Referanselister, admin skriver med «Rediger tekst». **D1-endring 15** (ny tabell `ref_tekster` med sju første tekster). Kategorien «Regisører velger filmer» er stavet feil i D1; ikke endret.
+**2027-01-01 (punkt 598, samme tråd):** kort tekst øverst i hver kategori i Referanselister, admin skriver med «Rediger tekst». **D1-endring 15** (ny tabell `ref_tekster` med sju første tekster). Kategorien «Regisører velger filmer» er stavet feil i D1; ikke endret.
 
 **2027-01-01 (punkt 594, samme tråd):** tallet bak en kategori på øverste nivå i Referanselister teller det som ligger rett under (Nettsteder = 3: IMDb, Letterboxd og DVDBeaver); nivåene under viser antall lister. Ingen D1-endring.
 
@@ -18,9 +18,9 @@ Sist oppdatert 2027-01-01. Formålet er at neste økt (som ikke husker denne) ka
 
 - **Punkt 592 (PR #586, live):** Mine lister og de to øverste nivåene i Referanselister står alltid som rader; lenger ned (år og grupper) og inne i en liste gjelder valget ▦/☰. Knappen ▦/☰ i verktøylinjen i Mine lister er skjult.
 - **Punkt 594 (PR #587, live):** tallet bak en kategori på øverste nivå er det som ligger rett under den (Nettsteder = 3, ikke 63). Nivåene under viser antall lister.
-- **Punkt 595 (PR #589):** kort tekst øverst i hver kategori og underkategori i Referanselister, **D1-endring 15** (ny tabell `ref_tekster`, sju første tekster skrevet av Claude). Admin endrer med «Rediger tekst». Hallgeir valgte tabellen på kortet og sa «gjør dette ferdig» før pausen, så PR #589 slås sammen når testene er grønne.
+- **Punkt 598 (PR #589):** kort tekst øverst i hver kategori og underkategori i Referanselister, **D1-endring 15** (ny tabell `ref_tekster`, sju første tekster skrevet av Claude). Admin endrer med «Rediger tekst». Hallgeir valgte tabellen på kortet og sa «gjør dette ferdig» før pausen, så PR #589 slås sammen når testene er grønne.
 
-**Ikke testet:** ingenting av dette er sett i Safari på iPhone; står som `p595` i «Ting å prøve». Tekstene er korte og generelle; Hallgeir bør lese dem og rette det han vil.
+**Ikke testet:** ingenting av dette er sett i Safari på iPhone; står som `p598` i «Ting å prøve». Tekstene er korte og generelle; Hallgeir bør lese dem og rette det han vil.
 
 **Lagt merke til:** kategorien heter «Regisører velger filmer» i D1 (stavefeil for «Regissører»). Ikke endret; spør Hallgeir om den skal rettes (det er en dataendring i `film_lists.category`, og nøkkelen i `ref_tekster` må endres samtidig).
 
