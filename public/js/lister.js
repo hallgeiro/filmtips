@@ -293,6 +293,9 @@ function renderLists() {
 	$('#lists-filter').classList.toggle('hidden', ref);
 	$('#lists-feed').classList.toggle('hidden', ref);
 	$('#lists-ref-info').classList.toggle('hidden', !ref);
+	// ▦/☰ i Referanselister (punkt 605, eieren 2027-01-01: «får ikke velge listevisning her»): gjelder nivåene under de to
+	// øverste (år, grupper, Sjangerlister). I Mine lister står listene alltid som rader, så der er knappen skjult (punkt 592).
+	$('#lists-overview-view').classList.toggle('hidden', !ref);
 	if (ref) {
 		$('#lists-fix').classList.add('hidden');
 		$('#lists-sort').value = listsUi.sort;
