@@ -9,6 +9,8 @@ import { actAs, getIdentity, getUsers } from '../felles/tilgang'
 import { POSTER_RE } from '../felles/tmdb'
 import type { Ctx } from '../felles/typer'
 import { fyllUtgaveomslag } from '../felles/utgaveomslag'
+import { velgBoksomslag } from '../felles/boksomslag'
+import type { BoksKandidat } from '../felles/boksomslag'
 import { lesWikiLenke, wikiFraLenke } from '../felles/wikipedia'
 
 const app = new Hono<{ Bindings: Bindings }>()
@@ -41,25 +43,30 @@ app.get('/api/lists', async (c) => {
 			).all<{ list_id: number; poster_path: string }>()
 	const byList = new Map<number, string[]>()
 	for (const p of posters) byList.set(p.list_id, [...(byList.get(p.list_id) ?? []), p.poster_path])
-	// Bokslister (kategori «… / Bokser», punkt 593): vis forsiden til samme box set i et bibliotek i stedet for plakatene.
-	// Boksen er utgaven (i hvilket som helst bibliotek) som har flest av listens filmer, minst to og minst halvparten.
-	const { results: bokser } = tmdbId
-		? { results: [] as { list_id: number; edition_id: number }[] }
+	// Bokslister (kategori «… / Bokser», punkt 593 og 603): vis forsiden til samme box set i et bibliotek over plakatene.
+	// Kandidatene er alle utgaver (også enkeltutgaver) som inneholder minst én av listens filmer; velgBoksomslag velger.
+	const { results: kandidater } = tmdbId
+		? { results: [] as BoksKandidat[] }
 		: await c.env.DB.prepare(
-				`SELECT list_id, edition_id FROM (
-				   SELECT i.list_id, b.edition_id, COUNT(DISTINCT i.id) AS hits,
-				          (SELECT COUNT(*) FROM film_list_items x WHERE x.list_id = i.list_id) AS n,
-				          ROW_NUMBER() OVER (PARTITION BY i.list_id ORDER BY COUNT(DISTINCT i.id) DESC, b.edition_id) AS rn
-				   FROM film_list_items i
-				   JOIN film_lists fl ON fl.id = i.list_id AND fl.category LIKE '% / Bokser'
-				   JOIN library lb ON lb.tmdb_id = i.tmdb_id AND lb.media_type = i.media_type
-				   JOIN (SELECT edition_id, library_id FROM edition_films
-				         UNION SELECT e.id, e.library_id FROM library_editions e WHERE EXISTS (SELECT 1 FROM edition_films f WHERE f.edition_id = e.id)) b
-				     ON b.library_id = lb.id
-				   GROUP BY i.list_id, b.edition_id)
-				 WHERE rn = 1 AND hits >= 2 AND hits * 2 >= n`,
-			).all<{ list_id: number; edition_id: number }>()
-	const boks = new Map(bokser.map((b) => [b.list_id, `/api/library/editions/${b.edition_id}/front`]))
+				`SELECT i.list_id, b.edition_id, COUNT(DISTINCT i.id) AS hits,
+				        (SELECT COUNT(*) FROM film_list_items x WHERE x.list_id = i.list_id) AS n,
+				        e.edition, e.label, e.format
+				 FROM film_list_items i
+				 JOIN film_lists fl ON fl.id = i.list_id AND fl.category LIKE '% / Bokser'
+				 JOIN library lb ON lb.tmdb_id = i.tmdb_id AND lb.media_type = i.media_type
+				 JOIN (SELECT edition_id, library_id FROM edition_films UNION SELECT id, library_id FROM library_editions) b
+				   ON b.library_id = lb.id
+				 JOIN library_editions e ON e.id = b.edition_id
+				 GROUP BY i.list_id, b.edition_id`,
+			).all<BoksKandidat>()
+	const titler = new Map(results.map((l) => [l.id, l.title]))
+	const perListe = new Map<number, BoksKandidat[]>()
+	for (const k of kandidater) perListe.set(k.list_id, [...(perListe.get(k.list_id) ?? []), k])
+	const boks = new Map<number, string>()
+	for (const [id, ks] of perListe) {
+		const eid = velgBoksomslag(titler.get(id) ?? '', ks)
+		if (eid) boks.set(id, `/api/library/editions/${eid}/front`)
+	}
 	return c.json({
 		results: results.map((l) => ({ ...l, members: l.members ? String(l.members).split('|') : [], posters: byList.get(l.id) ?? [], box_cover: boks.get(l.id) ?? null })),
 	})

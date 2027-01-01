@@ -84,9 +84,17 @@ try {
 } catch {}
 
 // Bokslister under Referanselister (punkt 593): forsiden til box setet fra et bibliotek legges over plakatene. Finnes det
-// ingen forside (404), fjernes bildet og plakatene vises som før.
+// ingen forside (404), fjernes bildet og plakatene vises som før. Inline onerror stoppes av CSP-en (Safari viste et
+// ødelagt bilde, punkt 603), så feilen fanges av lytteren under.
+document.addEventListener(
+	'error',
+	(e) => {
+		if (e.target instanceof HTMLImageElement && e.target.hasAttribute('data-boksomslag')) e.target.remove();
+	},
+	true,
+);
 const boxCoverImg = (url) =>
-	url ? `<img src="${esc(url)}" alt="" loading="lazy" onerror="this.remove()" class="absolute inset-0 h-full w-full bg-slate-800 object-contain" data-boksomslag />` : '';
+	url ? `<img src="${esc(url)}" alt="" loading="lazy" class="absolute inset-0 h-full w-full bg-slate-800 object-contain" data-boksomslag />` : '';
 function listCollage(posters, empty, cover) {
 	if (cover) return `<div class="relative">${listCollage(posters, empty)}${boxCoverImg(cover)}</div>`;
 	const pp = posters.slice(0, 4);
