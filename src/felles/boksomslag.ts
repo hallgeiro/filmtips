@@ -1,4 +1,4 @@
-// Omslag på DVDBeavers bokslister (punkt 593, skjerpet i punkt 603). Eieren 2027-01-01: boksen skal vise forsiden til
+// Omslag på DVDBeavers bokslister (punkt 593, skjerpet i punkt 607). Eieren 2027-01-01: boksen skal vise forsiden til
 // akkurat den boksen, ikke en annen utgave med de samme filmene (f.eks. Indicators Dietrich-boks på Criterions).
 // Listetittelen er «DVDBeaver ÅR: n. Navn (Label[, Format])». En utgave velges når
 //   - formatet stemmer (når listen oppgir format), og labelen ikke er en annen (Indicator = Powerhouse, Masters of Cinema = Eureka),

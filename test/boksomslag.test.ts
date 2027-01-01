@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { lesBoksTittel, velgBoksomslag } from '../src/felles/boksomslag'
 import type { BoksKandidat } from '../src/felles/boksomslag'
 
-// Omslag på DVDBeavers bokslister (punkt 603): ekte tilfeller fra D1 2027-01-01
+// Omslag på DVDBeavers bokslister (punkt 607): ekte tilfeller fra D1 2027-01-01
 const k = (edition_id: number, hits: number, n: number, edition: string | null, label: string | null, format: string): BoksKandidat => ({
 	list_id: 1,
 	edition_id,
