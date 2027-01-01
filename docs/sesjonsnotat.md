@@ -4,6 +4,10 @@ Sist oppdatert 2027-01-01. Formålet er at neste økt (som ikke husker denne) ka
 
 **2027-01-01 (punkt 600, samme tråd):** kort tekst øverst i hver kategori i Referanselister, admin skriver med «Rediger tekst». **D1-endring 16** (ny tabell `ref_tekster` med sju første tekster). Kategorien «Regisører velger filmer» er stavet feil i D1; ikke endret.
 
+**2027-01-01 (punkt 598, samme tråd):** omslagene i DVDBeavers årslister kommer nå fra DVDBeavers egne avstemningssider (bildet av akkurat den utgaven), lagt i `label_releases` med `source = 'dvdbeaver'`: 150 av 189 filmer for 2022–2026. Nye år må få bildene på samme måte (`/tmp`-verktøyet er borte etter økta; se punkt 598). Ingen skjemaendring.
+
+**2027-01-01 (punkt 597, samme tråd):** knappen ved utgaven er et lite merke «+ Mitt bibliotek»; før brøt den opp raden (knapp i knapp). «Lagt til» går på egen linje på mobil når det ikke er plass. Ingen D1-endring.
+
 **2027-01-01 (punkt 596, samme tråd):** filmene i DVDBeaver-listene viser omslaget til utgaven (fra bibliotekene eller labelkatalogen, via `/api/label-bilde/:id`) over plakaten; ellers plakaten. Utgavene for 2022–2026 er fylt inn i D1 (167 av 189 enkeltfilmer, 361 boksfilmer). Ingen D1-endring. Ikke sett på iPhone.
 
 **2027-01-01 (punkt 594, samme tråd):** tallet bak en kategori på øverste nivå i Referanselister teller det som ligger rett under (Nettsteder = 3: IMDb, Letterboxd og DVDBeaver); nivåene under viser antall lister. Ingen D1-endring.

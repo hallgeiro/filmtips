@@ -160,7 +160,7 @@ function filmRow(o) {
 					<div class="kar-kolonne text-sm text-slate-300"><div class="kar-aar">${esc(o.year ?? '')}${o.tv ? ' · TV' : ''}</div>${ratingBadge(o.rating, o.ratingTitle)}<span class="imdb-slot"></span></div>
 				</div>
 				${o.notes ?? ''}
-				<div class="flex items-end justify-between gap-2 text-xs text-slate-400">
+				<div class="rad-fot flex items-end justify-between gap-2 text-xs text-slate-400">
 					<div class="rad-bunn flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">${left}</div>
 					<div class="rad-hoyre shrink-0 text-right">${o.right ?? ''}</div>
 				</div>
