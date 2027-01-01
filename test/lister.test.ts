@@ -210,3 +210,37 @@ describe('Utgave på filmer i lister', () => {
 		expect(l.data.items.map((m: any) => m.edition)).toEqual(['Radiance, Blu-ray', null])
 	})
 })
+
+// Omslaget til utgaven (punkt 596): fra labelkatalogen når ingen i familien har utgaven med forside
+describe('Utgaveomslag i lister', () => {
+	it('finner bildet av samme label og format i labelkatalogen, og lar filmens plakat være', async () => {
+		const id = (await DB.prepare(`INSERT INTO film_lists (username, title, ranked, locked, category) VALUES ('Daniel', 'DVDBeaver 2024: Blu-ray', 1, 1, 'DVDBeaver / 2024')`).run()).meta.last_row_id
+		await DB.prepare(
+			`INSERT INTO film_list_items (list_id, tmdb_id, media_type, title, year, poster_path, position, edition) VALUES (?, 9201, 'movie', 'Häxan', '1922', '/tmdb.jpg', 1, 'Radiance, Blu-ray'), (?, 9202, 'movie', 'Vampyr', '1932', NULL, 2, 'Masters of Cinema, Blu-ray'), (?, 9203, 'movie', 'Annen', '1950', NULL, 3, 'Criterion, Blu-ray')`,
+		)
+			.bind(id, id, id)
+			.run()
+		const rel = async (source: string, label: string, title: string, tkey: string, format: string | null, image: string) =>
+			(await DB.prepare(`INSERT INTO label_releases (source, key, label, title, tkey, format, image) VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(source, `${source}:${tkey}:${format}`, label, title, tkey, format, image).run()).meta.last_row_id
+		await rel('criterion', 'The Criterion Collection', 'Häxan', 'haxan', null, 'https://example.com/c.jpg')
+		const rad = await rel('radiance', 'Radiance Films', 'Häxan', 'haxan', 'Blu-ray', 'https://example.com/r.jpg')
+		await rel('eureka', 'Masters of Cinema', 'Vampyr', 'vampyr', 'DVD', 'https://example.com/dvd.jpg')
+		const l = await api(`/api/lists/${id}`, { cookie: daniel })
+		const [a, b, c] = l.data.items
+		expect(a.edition_cover).toBe(`/api/label-bilde/${rad}`)
+		expect(a.poster_path).toBe('/tmdb.jpg')
+		expect(b.edition_cover).toBeUndefined() // bare DVD-utgaven har bilde
+		expect(c.edition_cover).toBeUndefined()
+	})
+})
+
+describe('labelNokkel', () => {
+	it('slår sammen navn på samme label', async () => {
+		const { labelNokkel } = await import('../src/felles/utgaveomslag')
+		expect(labelNokkel('The Criterion Collection')).toBe(labelNokkel('Criterion'))
+		expect(labelNokkel('Radiance Films')).toBe('radiance')
+		expect(labelNokkel('Masters of Cinema')).toBe(labelNokkel('Eureka'))
+		expect(labelNokkel('Indicator')).toBe(labelNokkel('Powerhouse Films'))
+		expect(labelNokkel('Fun City')).toBe(labelNokkel('Fun City Editions'))
+	})
+})
