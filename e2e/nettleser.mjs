@@ -290,6 +290,23 @@ await steg('en film kan lånes ut, får merket «Utlånt», står i listen og ko
 	ingenProblemer()
 })
 
+await steg('«Legg utgaven i mitt bibliotek» fra en DVDBeaver-liste fyller inn skjemaet for ny utgave (punkt 594)', async () => {
+	// Knappen i Lister setter forslaget og åpner filmvinduet; her tegnes Utgaver alene, som i steget under
+	assert.deepEqual(await ev(`utgaveFraTekst('Radiance, Blu-ray')`), { label: 'Radiance', format: 'Blu-ray', edition: '' })
+	assert.deepEqual(await ev(`utgaveFraTekst('Radical Japan: Survival and Desire (Radiance)')`), { label: 'Radiance', format: 'Blu-ray', edition: 'Radical Japan: Survival and Desire' })
+	assert.equal(await ev(`utgaveFraTekst('Bruce Lee at Golden Harvest (Arrow, 4K UHD)').format`), '4K UHD')
+	await ev(`(() => { const d = document.createElement('div'); d.id = 'editions'; d.dataset.for = 'movie:990001'; d.dataset.open = '1'
+		d.style.cssText = 'position:fixed;inset:0;z-index:9999;overflow:auto;padding:12px;background:#0f172a'; document.body.prepend(d)
+		utgaveForslag = { id: 990001, media_type: 'movie', label: 'Radiance', format: '4K UHD', edition: 'Testboks' } })()`)
+	await ev(`api('/api/library?tmdb_id=990001&media_type=movie&all=1').then((d) => renderEditions(d.results))`)
+	await til(`document.querySelector('#editions [data-f="label"]')?.value === 'Radiance'`, 'skjemaet med labelen fylt inn')
+	const f = await ev(`({ navn: document.querySelector('#editions [data-f="edition"]').value, fmt: [...document.querySelectorAll('#editions [data-fmt-knapp][aria-pressed="true"]')].map((b) => b.dataset.fmtKnapp), brukt: utgaveForslag })`)
+	assert.deepEqual(f, { navn: 'Testboks', fmt: ['4K UHD'], brukt: null })
+	await bilde('utgave-fra-liste')
+	await ev(`document.querySelector('#editions').remove()`)
+	ingenProblemer()
+})
+
 await steg('«Knytt til min film» gir en kopi av utgaven Odd Harald har (punkt 460)', async () => {
 	// Filmvinduet trenger TMDB, så boksen Utgaver tegnes alene her, med de samme radene som filmvinduet bruker
 	await ev(`(() => { const d = document.createElement('div'); d.id = 'editions'; d.dataset.for = 'test'; d.dataset.open = '1'

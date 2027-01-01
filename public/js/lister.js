@@ -501,6 +501,23 @@ $('#list-back').addEventListener('click', () => {
 
 // Plakatvisning i lister (samme valg som Søk og Bibliotek): nummer i hjørnet, ◀ ▶ ✕ under kortet for dem som kan endre
 // bottom: legges nederst i kortet, så det står på linje på tvers av kortene i samme rad (f.eks. rollene på personsiden)
+// Utgaven filmen i listen gjelder (punkt 594), f.eks. DVDBeavers «Radiance, Blu-ray» eller boksen filmen er med i
+// («Radical Japan: Survival and Desire (Radiance)»). Knappen åpner filmvinduet med en ny utgave fylt inn i ditt bibliotek.
+function utgaveFraTekst(t) {
+	const enkel = /^(.+), (4K UHD|Blu-ray|DVD)$/.exec(t);
+	if (enkel) return { label: enkel[1], format: enkel[2], edition: '' };
+	const boks = /^(.+) \(([^(),]+)(?:, ([^()]+))?\)$/.exec(t);
+	if (boks) return { label: boks[2], format: /4K/.test(boks[3] || '') ? '4K UHD' : 'Blu-ray', edition: boks[1] };
+	return { label: '', format: '', edition: t };
+}
+const utgaveLinje = (m) =>
+	m.edition
+		? `<div class="mt-0.5 text-xs text-amber-200/80" data-utgave>Utgave: ${esc(m.edition)}${
+				myLibrary && m.tmdb_id > 0
+					? ` <button type="button" data-utgave-legg='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, ...utgaveFraTekst(m.edition) }))}' class="ml-1 underline text-amber-300 hover:text-white">Legg utgaven i mitt bibliotek</button>`
+					: ''
+			}</div>`
+		: '';
 function listGridCard({ attr, cls = 'list-movie', poster, title, year, tv, rating, formats, runtime, genres, rank, controls = '', extra = '', bottom = '' }) {
 	const meta = `${esc(year ?? '')}${tv ? ' · TV' : ''}`;
 	return `<div class="flex flex-col">
@@ -615,6 +632,7 @@ function renderListItems() {
 								runtime: rtOf(m),
 					genres: m.genres,
 								rank: list.ranked ? i + 1 : 0,
+								extra: utgaveLinje(m),
 								controls: can_edit
 									? `${list.ranked && !filtered ? `<button data-item-move="${m.id}" data-dir="up" ${i === 0 ? 'disabled' : ''} class="knapp-ik text-slate-300 disabled:opacity-25" aria-label="Flytt opp">${ik('chevron-left')}</button><button data-item-move="${m.id}" data-dir="down" ${i === items.length - 1 ? 'disabled' : ''} class="knapp-ik text-slate-300 disabled:opacity-25" aria-label="Flytt ned">${ik('chevron-right')}</button>` : ''}<button data-item-del="${m.id}" class="knapp-ik text-red-400" aria-label="Fjern fra listen">${ik('x')}</button>`
 									: '',
@@ -631,6 +649,7 @@ function renderListItems() {
 						formats: m.library_formats,
 						runtime: rtOf(m),
 					genres: m.genres,
+						notes: utgaveLinje(m),
 						right: m.added_day ? `Lagt til: ${esc(fmtDay(m.added_day))}` : '',
 						lead: list.ranked ? `<div class="flex w-9 shrink-0 items-center justify-center text-lg font-bold text-amber-300">${i + 1}</div>` : '',
 						trail: can_edit
@@ -917,6 +936,9 @@ $('#tab-lists').addEventListener('click', async (e) => {
 		return;
 	}
 	const mov = e.target.closest('.list-movie');
+	// «Legg utgaven i mitt bibliotek» (punkt 594): filmvinduet åpnes og utgaveskjemaet fylles inn (public/js/utgaver.js)
+	const legg = e.target.closest('[data-utgave-legg]');
+	utgaveForslag = legg ? JSON.parse(legg.dataset.utgaveLegg) : null;
 	if (mov) openMovie(JSON.parse(mov.dataset.movie));
 });
 
