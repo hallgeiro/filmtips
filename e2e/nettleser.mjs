@@ -554,6 +554,25 @@ await steg('bytte mellom liste og plakater i en åpen liste tegner om med en gan
 	ingenProblemer()
 })
 
+await steg('raden med utgave i en DVDBeaver-liste holder seg hel på PC og iPhone, med en liten knapp ved utgaven (punkt 597)', async () => {
+	// Kolonnen edition kommer med endring 15, som Workeren kjører selv, så raden legges inn her og ikke før serveren starter
+	if (!process.env.FILMTIP_ADRESSE) execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--local', `--persist-to=${DATA}`, '--command', "INSERT INTO film_list_items (list_id, tmdb_id, media_type, title, year, position, edition) SELECT id, 990001, 'movie', 'Felles film', '1950', 1, 'Radiance, Blu-ray' FROM film_lists WHERE title = 'DVDBeaver 2026: Blu-ray'"], { stdio: 'pipe' })
+	await trykk('[data-tab="lists"]')
+	const lid = await ev(`api('/api/lists').then((d) => (d.lists || d.results).find((l) => l.title === 'DVDBeaver 2026: Blu-ray').id)`)
+	if ((await ev('lib.view')) !== 'list') await trykk('#list-view')
+	for (const [w, h, mobil, navn] of [[1280, 800, false, 'utgave-rad-pc'], [390, 844, true, 'utgave-rad-iphone']]) {
+		await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: mobil ? 2 : 1, mobile: mobil })
+		await ev(`openList(${lid})`)
+		await til(`!!document.querySelector('#list-items [data-utgave]')`, 'utgavelinjen')
+		const r = await ev(`(() => { const u = document.querySelector('#list-items [data-utgave]'); const rad = u.closest('button.list-movie'); const k = u.querySelector('[data-utgave-legg]'); return { iRaden: !!rad, bunn: !!rad?.querySelector('.rad-bunn'), knappIRad: !!k && rad.contains(k), knapperIRad: rad?.querySelectorAll('button').length, hoyde: k?.getBoundingClientRect().height, bredde: k?.getBoundingClientRect().width } })()`)
+		assert.ok(r.iRaden && r.bunn && r.knappIRad && r.knapperIRad === 0 && r.hoyde < 26 && r.bredde < 140, JSON.stringify(r))
+		await bilde(navn)
+	}
+	await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false })
+	await trykk('#list-back')
+	ingenProblemer()
+})
+
 await steg('Referanselister: kategori med nivå (år) og forsidebilde, korte navn under året (punkt 512), året lukket til det åpnes (punkt 514), Tilbake går til året (punkt 517)', async () => {
 	await trykk('[data-tab="lists"]')
 	if (await ev(synlig('#list-back'))) await trykk('#list-back')

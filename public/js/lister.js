@@ -516,9 +516,10 @@ function utgaveFraTekst(t) {
 }
 const utgaveLinje = (m) =>
 	m.edition
-		? `<div class="mt-0.5 text-xs text-amber-200/80" data-utgave>Utgave: ${esc(m.edition)}${
+		? `<div class="text-xs text-amber-200/80" data-utgave>Utgave: ${esc(m.edition)}${
 				myLibrary && m.tmdb_id > 0
-					? ` <button type="button" data-utgave-legg='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, ...utgaveFraTekst(m.edition) }))}' class="ml-1 underline text-amber-300 hover:text-white">Legg utgaven i mitt bibliotek</button>`
+					? // Ikke <button>: raden er selv en knapp, og en knapp i en knapp bryter raden opp i nettleseren (punkt 597)
+						` <span role="button" data-utgave-legg='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, ...utgaveFraTekst(m.edition) }))}' title="Legg utgaven i mitt bibliotek" class="ml-1 inline-block whitespace-nowrap rounded border border-amber-300/40 px-1.5 leading-5 text-amber-300 hover:bg-amber-300/10">+ Mitt bibliotek</span>`
 					: ''
 			}</div>`
 		: '';

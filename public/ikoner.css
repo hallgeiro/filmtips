@@ -440,6 +440,12 @@ html:not(.lys) select { color-scheme: dark; }
 	.rad-fast .rad-bunn { flex-wrap: nowrap; white-space: nowrap; }
 	.rad-fast .rad-lagt { display: none; }
 }
+/* Punkt 597: to eiere med format og «Lagt til» får ikke plass på én linje på mobil; da går «Lagt til» ned på neste linje i stedet for å legge seg over formatet */
+@media (max-width: 639px) {
+	.rad-fot { flex-wrap: wrap; }
+	.rad-fot .rad-bunn { flex-shrink: 1; }
+	.rad-fot .rad-hoyre { margin-left: auto; }
+}
 /* Personsiden i listevisning på mobil (punkt 558, eieren 2026-12-29): skuespillerrollen («som …» og «Skuespiller») vises
    ikke, så radene blir roligere. Regi, manus og foto står fortsatt, og PC og plakatkortene er uendret. */
 @media (max-width: 639px) {
