@@ -2,6 +2,8 @@
 
 Sist oppdatert 2027-01-01. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
+**2027-01-01 (punkt 602, samme tråd):** DVDBeaver 2019–2007 lagt rett i D1 med bokser, utgaver og omslag der de finnes; de eldste årene har DVD-lister. Ingen skjemaendring. Mange plakater mangler (Hent plakater).
+
 **2027-01-01 (punkt 601, tråden om DVDBeaver):** DVDBeaver 2021 og 2020 og ni sjangerlister (`DVDBeaver / Sjangerlister`, 1 184 filmer) lagt rett i D1, 19 flere utgaveomslag for 2022–2026 fra DVDBeavers anmeldelser. «DVDBeaver: Giallo» vises som «Giallo». Ingen skjemaendring. 2019 og eldre gjenstår; rundt 690 filmer mangler plakat (Hent plakater).
 
 **2027-01-01 (punkt 600, samme tråd):** kort tekst øverst i hver kategori i Referanselister, admin skriver med «Rediger tekst». **D1-endring 16** (ny tabell `ref_tekster` med sju første tekster). Kategorien «Regisører velger filmer» er stavet feil i D1; ikke endret.
@@ -20,7 +22,21 @@ Sist oppdatert 2027-01-01. Formålet er at neste økt (som ikke husker denne) ka
 
 **2026-12-31 (punkt 589, tråden «Vis spilletid i filmvinduet»):** filmvinduet viser spilletiden etter året, flere ulike lengder i biblioteket med skråstrek («103 / 107 min»), ellers TMDBs. Ingen D1-endring. Ikke sett i Safari på iPhone.
 
-## Start her neste sesjon: Oppsummering 2027-01-01 kveld (DVDBeaver)
+## Start her neste sesjon: Oppsummering 2027-01-01 natt (DVDBeaver 2007–2019)
+
+**Live (data rett i D1, ingen skjemaendring, punkt 602):** DVDBeavers årslister for alle år 2007–2026 under Referanselister → Nettsteder → DVDBeaver, med bokser som eget nivå, utgave under hver film og omslag fra DVDBeavers avstemningssider der de finnes. De eldste årene har DVD-lister (2007 bare DVD). Når bokser og enkeltfilmer var i samme kåring, står plassen i boksnavnet. Til sammen 224 årslister.
+
+**Gjenstår for Hallgeir:** trykke «Hent plakater» i admin-linjen (mange eldre filmer mangler plakat), se over listene og si fra om feil.
+
+**Utelatt med vilje (står i «Om listen»):** TV-serier, kortfilmsamlinger, bokser med uklart innhold og noen titler uten sikkert TMDB-treff.
+
+**Ikke testet:** ikke sett på iPhone. Letterboxd-treffene er sjekket for avvikende år og titler, ikke film for film.
+
+**Neste steg:** ingen flere DVDBeaver-år (avstemningene begynner rundt 2007). Vent på tilbakemelding fra Hallgeir.
+
+**Lærdom:** `build4.py` sjekker at antall boksfilmer stemmer; fjernes en film, må den fjernes både i spesifikasjonen og i treff-fila.
+
+## Oppsummering 2027-01-01 kveld (DVDBeaver)
 
 **Hallgeir tok pause 1.1. ettermiddag** og ba om at DVDBeaver-arbeidet ble gjort ferdig uten å vente.
 
@@ -38,22 +54,6 @@ Sist oppdatert 2027-01-01. Formålet er at neste økt (som ikke husker denne) ka
 **Forslag til Samler:** DVDBeavers lister gjelder film og passer ikke i Samler.
 
 **Lærdom:** D1-verktøyet tar store INSERT-er med flere setninger i ett kall (60 rader per VALUES gikk fint). TMDB-nettsiden blokkerer automatiske oppslag fra økta («Just a moment»); Letterboxd og DVDBeaver svarer. Når en DVDBeaver-anmeldelse sammenligner flere utgaver, er omslaget i den nyeste mappen (`../../NN/`) den nyeste utgaven.
-
-## Oppsummering 2027-01-01 ettermiddag (Lister og Referanselister)
-
-**Hallgeir tok pause 1.1. kl. 16.56** («Gjør dette ferdig ikke vent på meg, jeg tar en pause noen timer»). Tråden «Gjør listevisning til standard i Lister» gjorde tre ting:
-
-- **Punkt 592 (PR #586, live):** Mine lister og de to øverste nivåene i Referanselister står alltid som rader; lenger ned (år og grupper) og inne i en liste gjelder valget ▦/☰. Knappen ▦/☰ i verktøylinjen i Mine lister er skjult.
-- **Punkt 594 (PR #587, live):** tallet bak en kategori på øverste nivå er det som ligger rett under den (Nettsteder = 3, ikke 63). Nivåene under viser antall lister.
-- **Punkt 600 (PR #589):** kort tekst øverst i hver kategori og underkategori i Referanselister, **D1-endring 16** (ny tabell `ref_tekster`, sju første tekster skrevet av Claude). Admin endrer med «Rediger tekst». Hallgeir valgte tabellen på kortet og sa «gjør dette ferdig» før pausen, så PR #589 slås sammen når testene er grønne.
-
-**Ikke testet:** ingenting av dette er sett i Safari på iPhone; står som `p600` i «Ting å prøve». Tekstene er korte og generelle; Hallgeir bør lese dem og rette det han vil.
-
-**Lagt merke til:** kategorien heter «Regisører velger filmer» i D1 (stavefeil for «Regissører»). Ikke endret; spør Hallgeir om den skal rettes (det er en dataendring i `film_lists.category`, og nøkkelen i `ref_tekster` må endres samtidig).
-
-**Forslag til Samler:** Samler har ingen kategorier i flere nivåer, så tekst per kategori passer ikke der nå.
-
-**Lærdom:** i skyøkta feiler 1–2 tester i `test/sett.test.ts`/`test/strom.test.ts` i full kjøring også på main (oppslag mot nettet); de går grønt alene og i GitHub.
 
 ## Hva prosjektet er
 
