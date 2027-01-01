@@ -323,11 +323,16 @@ const ENDRING_14 = [
 	)`,
 ]
 
-// Endring 15 (punkt 598, eieren 2027-01-01: «Ny liten tabell i D1» på kortet «Skal teksten om hvert nettsted og magasin
+// Endring 15 (punkt 595, eieren 2027-01-01: «Utgavene er vesentlig i DVDbeavers lister og det bør komme klart frem hvilken
+// utgave som gjelder under hver film og hvert boksset»). Ny kolonne: utgaven en film i en liste gjelder, f.eks. «Radiance,
+// Blu-ray» eller boksen den er med i. Tom for alle eksisterende rader; rører ingen andre data.
+const ENDRING_15 = ['ALTER TABLE film_list_items ADD COLUMN edition TEXT']
+
+// Endring 16 (punkt 598, eieren 2027-01-01: «Ny liten tabell i D1» på kortet «Skal teksten om hvert nettsted og magasin
 // lagres i en ny tabell i D1?», og «legg inn kort tekst på alt som allerede er lagt inn i referanselister»). Ny tabell:
 // en kort tekst per kategori eller nivå i Referanselister (nøkkel som i Lister, f.eks. «Nettsteder» eller «DVDBeaver»),
 // og de første tekstene. INSERT OR IGNORE, så tekster som alt finnes, blir stående. Rører ingen andre data.
-const ENDRING_15 = [
+const ENDRING_16 = [
 	`CREATE TABLE IF NOT EXISTS ref_tekster (
 		kategori   TEXT PRIMARY KEY,
 		tekst      TEXT NOT NULL,
@@ -344,7 +349,7 @@ const ENDRING_15 = [
 			('Regisører velger filmer', 'Filmer som regissører har valgt ut og anbefalt, som Martin Scorsese om film noir og Edgar Wrights 1000 favorittfilmer.')`,
 ]
 
-export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4, ENDRING_5, ENDRING_6, ENDRING_7, ENDRING_8, ENDRING_9, ENDRING_10, ENDRING_11, ENDRING_12, ENDRING_13, ENDRING_14, ENDRING_15]
+export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4, ENDRING_5, ENDRING_6, ENDRING_7, ENDRING_8, ENDRING_9, ENDRING_10, ENDRING_11, ENDRING_12, ENDRING_13, ENDRING_14, ENDRING_15, ENDRING_16]
 
 // Én rad som sier hvilket nummer databasen er kommet til
 const VERSJONSTABELL = 'CREATE TABLE IF NOT EXISTS schema_version (id INTEGER PRIMARY KEY CHECK (id = 1), nr INTEGER NOT NULL)'

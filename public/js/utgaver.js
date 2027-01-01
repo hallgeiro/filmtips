@@ -9,6 +9,11 @@ const ED_FORMATS = ['4K UHD', 'Blu-ray', 'DVD', 'Digital'];
 const edFmt = (f) => String(f ?? '').split('|').filter(Boolean).map((x) => (x === 'Digital' ? 'Fil' : x)).join(' + ');
 
 // rows: radene fra /api/library?tmdb_id=…&all=1 (alle bibliotekene som har filmen)
+// Utgave foreslått fra en referanseliste (punkt 595): { id, media_type, label, format, edition }. Settes av knappen
+// «Legg utgaven i mitt bibliotek» i Lister og brukes én gang, når filmvinduet for den filmen viser utgavene.
+let utgaveForslag = null;
+const forslagFor = (key) => (utgaveForslag && `${utgaveForslag.media_type}:${utgaveForslag.id}` === key ? utgaveForslag : null);
+
 async function renderEditions(rows) {
 	const box = document.getElementById('editions');
 	if (!box) return;
@@ -84,6 +89,7 @@ async function renderEditions(rows) {
 			</div>
 		</details>`;
 	box.querySelector('details').addEventListener('toggle', (ev) => (box.dataset.open = ev.target.open ? '1' : ''));
+	brukForslag(box, lists);
 	box.onclick = async (ev) => {
 		const neu = ev.target.closest('[data-ed-new]');
 		const edit = ev.target.closest('[data-ed-edit]');
@@ -642,7 +648,20 @@ function splittMerknad(note) {
 }
 
 // Skjemaet i filmvinduet (Skriv selv og blyanten på en utgave)
-function visSkjema(box, libId, e, row) {
+// Åpner skjemaet for en ny utgave med forslaget fylt inn, når du har filmen i biblioteket
+function brukForslag(box, lists) {
+	const f = forslagFor(box.dataset.for);
+	const min = lists.find((l) => l.row.owner === myLibrary);
+	if (!f || !min) return;
+	utgaveForslag = null;
+	box.dataset.open = '1';
+	const d = box.querySelector('details');
+	if (d) d.open = true;
+	visSkjema(box, min.row.id, null, min.row, f);
+	box.querySelector(`[data-ed-form-for="${min.row.id}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+function visSkjema(box, libId, e, row, forslag = null) {
 	const slot = box.querySelector(`[data-ed-form-for="${libId}"]`) || box.querySelector('[data-ed-form-for]');
 	if (!slot) return;
 	const tittel = (typeof currentModalMovie !== 'undefined' && currentModalMovie?.title) || '';
@@ -651,6 +670,7 @@ function visSkjema(box, libId, e, row) {
 		libId,
 		owner: row.owner,
 		films: [{ id: libId, title: tittel, year: '' }],
+		forslag,
 		onDone: () => {
 			box.dataset.open = '1';
 			editionsChanged();
@@ -664,11 +684,11 @@ function visSkjema(box, libId, e, row) {
 // opt: { e (utgaven, null = ny), libId (filmen den står under / legges under), owner, films [{ id, title, year }], box, onDone(eid), onDeleted }
 function utgaveSkjema(slot, opt) {
 	const e = opt.e;
-	const valgt = new Set(String(e?.format ?? (opt.box ? 'Blu-ray' : '')).split('|').filter(Boolean));
+	const valgt = new Set(String(e?.format ?? opt.forslag?.format ?? (opt.box ? 'Blu-ray' : '')).split('|').filter(Boolean));
 	const m = splittMerknad(e?.note);
 	const fylt = (k) => e && e[k] != null && e[k] !== '' && e[k] !== '–';
 	const åpne = ['country', 'region', 'discs', 'released', 'years', 'cert', 'catalog', 'limited', 'color', 'specs', 'extras'].some(fylt) || !!m.tekst;
-	const v = (k) => (fylt(k) ? e[k] : '');
+	const v = (k) => (fylt(k) ? e[k] : (!e && opt.forslag?.[k]) || '');
 	// TV-serie (punkt 487): kryss av for sesongene i utgaven; navnet fylles inn («Sesong 1–4») når det er tomt eller laget her
 	const serie = !opt.box && serieNå ? serieNå : null;
 	const fraFør = e ? sesongerI(e, serie?.utgitt || 0) : [];

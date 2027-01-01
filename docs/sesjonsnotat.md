@@ -2,13 +2,15 @@
 
 Sist oppdatert 2027-01-01. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
-**2027-01-01 (punkt 598, samme tråd):** kort tekst øverst i hver kategori i Referanselister, admin skriver med «Rediger tekst». **D1-endring 15** (ny tabell `ref_tekster` med sju første tekster). Kategorien «Regisører velger filmer» er stavet feil i D1; ikke endret.
+**2027-01-01 (punkt 598, samme tråd):** kort tekst øverst i hver kategori i Referanselister, admin skriver med «Rediger tekst». **D1-endring 16** (ny tabell `ref_tekster` med sju første tekster). Kategorien «Regisører velger filmer» er stavet feil i D1; ikke endret.
+
+**2027-01-01 (punkt 596, samme tråd):** filmene i DVDBeaver-listene viser omslaget til utgaven (fra bibliotekene eller labelkatalogen, via `/api/label-bilde/:id`) over plakaten; ellers plakaten. Utgavene for 2022–2026 er fylt inn i D1 (167 av 189 enkeltfilmer, 361 boksfilmer). Ingen D1-endring. Ikke sett på iPhone.
 
 **2027-01-01 (punkt 594, samme tråd):** tallet bak en kategori på øverste nivå i Referanselister teller det som ligger rett under (Nettsteder = 3: IMDb, Letterboxd og DVDBeaver); nivåene under viser antall lister. Ingen D1-endring.
 
 **2027-01-01 (punkt 592, tråden «Gjør listevisning til standard i Lister»):** Mine lister og de to øverste nivåene i Referanselister står alltid som rader; under et år og i grupper følger listene valget ▦/☰ (som inne i en liste). Ingen D1-endring. Ikke sett i Safari på iPhone.
 
-**2027-01-01 (punkt 590, tråden «Legg inn DVDBeavers årslister som referanselister»):** DVDBeavers årslister under Referanselister → Nettsteder → DVDBeaver, ett nivå per år (gruppen Bokser med én liste per boks, Blu-ray, 4K UHD, eldre år DVD; punkt 591). Data rett i D1, ingen skjemaendring. TMDB-id fra Letterboxd; plakatene kommer med «Hent plakater». Status per år står i ARBEIDSLOGG punkt 590. Bokslistene viser forsiden til samme box set fra et bibliotek når den finnes (punkt 593).
+**2027-01-01 (punkt 590, tråden «Legg inn DVDBeavers årslister som referanselister»):** DVDBeavers årslister under Referanselister → Nettsteder → DVDBeaver, ett nivå per år (gruppen Bokser med én liste per boks, Blu-ray, 4K UHD, eldre år DVD; punkt 591). Data rett i D1, ingen skjemaendring. TMDB-id fra Letterboxd; plakatene kommer med «Hent plakater». Status per år står i ARBEIDSLOGG punkt 590. Bokslistene viser forsiden til samme box set fra et bibliotek når den finnes (punkt 593). Utgaven under hver film med «Legg utgaven i mitt bibliotek» (ny kolonne `film_list_items.edition`, D1-endring 15, punkt 595).
 
 **2026-12-31 (punkt 589, tråden «Vis spilletid i filmvinduet»):** filmvinduet viser spilletiden etter året, flere ulike lengder i biblioteket med skråstrek («103 / 107 min»), ellers TMDBs. Ingen D1-endring. Ikke sett i Safari på iPhone.
 
@@ -18,7 +20,7 @@ Sist oppdatert 2027-01-01. Formålet er at neste økt (som ikke husker denne) ka
 
 - **Punkt 592 (PR #586, live):** Mine lister og de to øverste nivåene i Referanselister står alltid som rader; lenger ned (år og grupper) og inne i en liste gjelder valget ▦/☰. Knappen ▦/☰ i verktøylinjen i Mine lister er skjult.
 - **Punkt 594 (PR #587, live):** tallet bak en kategori på øverste nivå er det som ligger rett under den (Nettsteder = 3, ikke 63). Nivåene under viser antall lister.
-- **Punkt 598 (PR #589):** kort tekst øverst i hver kategori og underkategori i Referanselister, **D1-endring 15** (ny tabell `ref_tekster`, sju første tekster skrevet av Claude). Admin endrer med «Rediger tekst». Hallgeir valgte tabellen på kortet og sa «gjør dette ferdig» før pausen, så PR #589 slås sammen når testene er grønne.
+- **Punkt 598 (PR #589):** kort tekst øverst i hver kategori og underkategori i Referanselister, **D1-endring 16** (ny tabell `ref_tekster`, sju første tekster skrevet av Claude). Admin endrer med «Rediger tekst». Hallgeir valgte tabellen på kortet og sa «gjør dette ferdig» før pausen, så PR #589 slås sammen når testene er grønne.
 
 **Ikke testet:** ingenting av dette er sett i Safari på iPhone; står som `p598` i «Ting å prøve». Tekstene er korte og generelle; Hallgeir bør lese dem og rette det han vil.
 

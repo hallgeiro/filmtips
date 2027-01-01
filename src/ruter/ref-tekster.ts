@@ -1,6 +1,6 @@
 // Tekster om stedene i Referanselister (punkt 598, eieren 2027-01-01: «mulighet til å legge en liten tekst om hvert
 // Nettsted, Magasin og lignende inn for å gi kontekst til listene»). Nøkkelen er kategorien eller nivået slik Lister viser
-// det (f.eks. «Nettsteder» eller «DVDBeaver»). Alle kan lese, bare admin kan skrive (tabellen ref_tekster, D1-endring 15).
+// det (f.eks. «Nettsteder» eller «DVDBeaver»). Alle kan lese, bare admin kan skrive (tabellen ref_tekster, D1-endring 16).
 import { Hono } from 'hono'
 import { getIdentity, isAdmin } from '../felles/tilgang'
 import type { Bindings } from '../felles/typer'
