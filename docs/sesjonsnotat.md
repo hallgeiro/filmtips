@@ -2,6 +2,8 @@
 
 Sist oppdatert 2026-12-30. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
+**2027-01-01 (punkt 598, samme tråd):** omslagene i DVDBeavers årslister kommer nå fra DVDBeavers egne avstemningssider (bildet av akkurat den utgaven), lagt i `label_releases` med `source = 'dvdbeaver'`: 150 av 189 filmer for 2022–2026. Nye år må få bildene på samme måte (`/tmp`-verktøyet er borte etter økta; se punkt 598). Ingen skjemaendring.
+
 **2027-01-01 (punkt 597, samme tråd):** knappen ved utgaven er et lite merke «+ Mitt bibliotek»; før brøt den opp raden (knapp i knapp). «Lagt til» går på egen linje på mobil når det ikke er plass. Ingen D1-endring.
 
 **2027-01-01 (punkt 596, samme tråd):** filmene i DVDBeaver-listene viser omslaget til utgaven (fra bibliotekene eller labelkatalogen, via `/api/label-bilde/:id`) over plakaten; ellers plakaten. Utgavene for 2022–2026 er fylt inn i D1 (167 av 189 enkeltfilmer, 361 boksfilmer). Ingen D1-endring. Ikke sett på iPhone.

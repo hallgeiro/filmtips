@@ -184,7 +184,7 @@ app.get('/api/lists/:id', async (c) => {
 		delete r.egen_director
 	}
 	await fillDirectors(c, results)
-	await fyllUtgaveomslag(c, results).catch(() => {}) // omslaget til utgaven (punkt 596)
+	await fyllUtgaveomslag(c, results, id).catch(() => {}) // omslaget til utgaven (punkt 596)
 	return c.json({ list, items: results, members: await listMembers(c, id), can_edit: await canEditItems(c, list), is_owner: await canEditList(c, list), max_items: MAX_LIST_ITEMS, categories: LIST_CATEGORIES })
 })
 
