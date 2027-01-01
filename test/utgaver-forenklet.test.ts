@@ -213,6 +213,32 @@ describe('utfylling fra blu-ray.com (punkt 445)', () => {
 		// Neste natt: utfyllingen er gjort og prøves ikke igjen
 		expect((await nattButikk(env as any, 80, 480_000, 0)).utfylt).toBe(0)
 	})
+	it('store baksider fra blu-ray.com lagres (4,4 MB, Iron Monkey, punkt 604)', async () => {
+		const note = 'Eureka: https://eurekavideo.co.uk/movie/apen-blu-ray/\nBlu-ray.com: https://www.blu-ray.com/movies/Apen-Blu-ray/201805/'
+		const id = await ny('U603', 9603)
+		const eid = (await api(`/api/library/${id}/editions`, { cookie: roy, body: { format: 'Blu-ray', label: 'Eureka', note } })).data.id
+		await DB.prepare(`UPDATE library_editions SET description = 'Omtale fra Eureka.' WHERE id = ?`).bind(eid).run()
+		await (env as any).IMAGES.put(`utgaver/${eid}/front-1700000000000.jpg`, new Uint8Array([1]), { httpMetadata: { contentType: 'image/jpeg' } })
+		await (env as any).IMAGES.put(`utgaver/${eid}/other-1700000000001.jpg`, new Uint8Array([1]), { httpMetadata: { contentType: 'image/jpeg' } })
+		const real = globalThis.fetch
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+			const url = new URL(typeof input === 'string' ? input : input.url)
+			if (url.hostname === 'www.blu-ray.com') {
+				const img = (k: string) => `<img src="https://images.static-bluray.com/movies/covers/201805_${k}.jpg">`
+				return new Response(`<html><head><title>Apen Blu-ray</title></head><body>Region B${['front', 'back', 'slip', 'slipback'].map(img).join('')}</body></html>`, { headers: { 'content-type': 'text/html' } })
+			}
+			if (url.hostname === 'images.static-bluray.com') {
+				if (url.pathname.endsWith('_slipback.jpg')) return new Response('Not found', { status: 404 })
+				return new Response(new Uint8Array(url.pathname.endsWith('_back.jpg') ? 4_396_115 : 10), { headers: { 'content-type': 'image/jpeg' } })
+			}
+			return real(input, init)
+		})
+		const r = await nattButikk(env as any, 80, 480_000, 0)
+		vi.restoreAllMocks()
+		expect(r.errors.filter((e: string) => e.startsWith(`${eid} `))).toEqual([])
+		const keys = (await (env as any).IMAGES.list({ prefix: `utgaver/${eid}/` })).objects.map((o: any) => o.key.split('/').pop().split('-')[0])
+		expect(keys.sort()).toEqual(['back', 'front', 'other', 'utfylt'])
+	})
 	it('en butikk som avviser oss, prøves ikke mer den natten og får ikke «–» (punkt 447)', async () => {
 		await DB.prepare(`UPDATE library_editions SET description = 'x' WHERE description IS NULL`).run()
 		const a = (await api(`/api/library/${await ny('U2', 9312)}/editions`, { cookie: roy, body: { format: 'Blu-ray', note: 'Kilde: https://www.blu-ray.com/movies/A-Blu-ray/1/' } })).data.id

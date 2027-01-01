@@ -12,7 +12,8 @@ import { fyllOriginaltitler } from './originaltitler'
 import { fyllFilmInfo } from './filminfo'
 import { NIGHT_PAGES_PER_RUN, nightlyStream, STREAM_CRON } from './strom-henting'
 import type { Bindings } from './typer'
-import { nattligeVarsler, VARSEL_CRON } from './varsler'
+import { KILDER, nattligeVarsler, sperrede, VARSEL_CRON } from './varsler'
+import { KATALOGER } from './labelkatalog'
 import { nightlyBackup } from '../ruter/sikkerhetskopi'
 import { nattButikk } from '../ruter/utgaver'
 
@@ -41,6 +42,11 @@ export async function nattjobb(cron: string, env: Bindings) {
 				`Personer: ${tall(r.personer.personer)} sjekket, ${tall(r.personer.varsler)} varsler`,
 				'serier' in r.sesonger ? `Serier: ${tall(r.sesonger.serier)} sjekket, ${tall(r.sesonger.varsler)} varsler` : '',
 				`Push: ${tall(r.push)}`,
+				// Butikker som sperrer automatiske oppslag (punkt 604): vises, men gir ikke rød linje
+				(() => {
+					const s = [...new Set([...sperrede(r.utgaver, KILDER), ...sperrede(r.katalog, KATALOGER)])]
+					return s.length ? `Sperret oss: ${s.join(', ')}` : ''
+				})(),
 			].filter(Boolean).join(' · '),
 		)
 		// Vakt for sikkerhetskopiene (2026-12-28): varsel til eieren når en kopi mangler eller har feilet. Rød linje når noe er galt.

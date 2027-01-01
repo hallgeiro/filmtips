@@ -188,6 +188,13 @@ describe('katalogen og «Fra label»', () => {
 		expect(r2.radiance).toBe('1 utgivelser, 1 borte')
 	})
 
+	it('en butikk som sperrer oss, beholder det gamle og står som «sperret» (punkt 604)', async () => {
+		const sperret = (async (url: string) => (url === 'https://wiki' ? new Response(WIKI) : new Response('', { status: 401 }))) as any
+		const r = await oppdaterKatalog(E, { alle: true, kilder, hent: sperret })
+		expect(r.radiance).toBe('sperret: HTTP 401')
+		expect(await DB.prepare(`SELECT COUNT(*) n FROM label_releases WHERE source = 'radiance'`).first('n')).toBe(1)
+	})
+
 	it('filmvinduet finner utgivelsene på engelsk tittel og år, og eieren legger inn en', async () => {
 		const r = await api(`/api/library/${libId}/label-releases`, { cookie: egil })
 		expect(r.status).toBe(200)

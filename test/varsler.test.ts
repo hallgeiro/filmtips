@@ -3,7 +3,8 @@ import { env } from 'cloudflare:test'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Bindings } from '../src/felles/typer'
 import { shopOrigin } from '../src/felles/butikk'
-import { filmtittel, formatAv, KILDER, lesBlurayRss, lesShopify, sjekkPersoner, sjekkUtgaver, treff, type Onske } from '../src/felles/varsler'
+import { filmtittel, formatAv, KILDER, lesBlurayRss, lesShopify, sjekkPersoner, sjekkUtgaver, sperrede, treff, type Onske } from '../src/felles/varsler'
+import { fangedeFeil } from '../src/felles/nattrapport'
 import { api, DB, lagSkjema, loggInn } from './hjelp'
 
 const E = env as unknown as Bindings
@@ -81,6 +82,17 @@ describe('nattjobben', () => {
 		const hent = async () => new Response(JSON.stringify({ products: [{ handle: 'the-gentlemen', title: 'The Gentlemen 4K UHD' }] }))
 		const kilder = [{ id: 'prove', navn: 'Prøve', url: 'https://example.com/products.json', les: (b: string) => lesShopify(JSON.parse(b), 'https://example.com', 'Prøve'), grunnlinje: true }]
 		expect((await sjekkUtgaver(E, kilder, hent as any)).prove).toBe('1 varer, 1 nye (første gang: bare lagret), 0 varsler')
+	})
+	it('en butikk som sperrer oss (401), står som «sperret» og gir ikke rød linje (punkt 604)', async () => {
+		const hent = async () => new Response('Unauthorized', { status: 401 })
+		const kilder = [{ id: 'vinegar', navn: 'Vinegar Syndrome', url: 'https://example.com/products.json', les: () => [], grunnlinje: true }]
+		const r = await sjekkUtgaver(E, kilder, hent as any)
+		expect(r.vinegar).toBe('sperret: HTTP 401')
+		expect(sperrede(r, kilder)).toEqual(['Vinegar Syndrome (HTTP 401)'])
+		expect(fangedeFeil({ utgaver: r })).toEqual([])
+		// Andre feil er fortsatt røde
+		const r2 = await sjekkUtgaver(E, kilder, (async () => new Response('', { status: 500 })) as any)
+		expect(fangedeFeil({ utgaver: r2 })).toEqual(['utgaver vinegar: HTTP 500'])
 	})
 	it('følg en regissør: kommende filmer varsles, nye filmer senere også', async () => {
 		const real = globalThis.fetch
