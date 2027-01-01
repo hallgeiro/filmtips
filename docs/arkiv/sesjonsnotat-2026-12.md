@@ -1,6 +1,22 @@
 # Sesjonsnotat, arkiv desember 2026
 
-Flyttet uendret fra [../sesjonsnotat.md](../sesjonsnotat.md) 2026-12-22, 2026-12-23, 2026-12-27, 2026-12-28, 2026-12-29, 2026-12-30 og 2027-01-01 (to ganger). Lenker i teksten er skrevet ut fra `docs/`.
+Flyttet uendret fra [../sesjonsnotat.md](../sesjonsnotat.md) 2026-12-22, 2026-12-23, 2026-12-27, 2026-12-28, 2026-12-29, 2026-12-30 og 2027-01-01 (tre ganger). Lenker i teksten er skrevet ut fra `docs/`.
+
+## Oppsummering 2027-01-01 ettermiddag (Lister og Referanselister)
+
+**Hallgeir tok pause 1.1. kl. 16.56** («Gjør dette ferdig ikke vent på meg, jeg tar en pause noen timer»). Tråden «Gjør listevisning til standard i Lister» gjorde tre ting:
+
+- **Punkt 592 (PR #586, live):** Mine lister og de to øverste nivåene i Referanselister står alltid som rader; lenger ned (år og grupper) og inne i en liste gjelder valget ▦/☰. Knappen ▦/☰ i verktøylinjen i Mine lister er skjult.
+- **Punkt 594 (PR #587, live):** tallet bak en kategori på øverste nivå er det som ligger rett under den (Nettsteder = 3, ikke 63). Nivåene under viser antall lister.
+- **Punkt 600 (PR #589):** kort tekst øverst i hver kategori og underkategori i Referanselister, **D1-endring 16** (ny tabell `ref_tekster`, sju første tekster skrevet av Claude). Admin endrer med «Rediger tekst». Hallgeir valgte tabellen på kortet og sa «gjør dette ferdig» før pausen, så PR #589 slås sammen når testene er grønne.
+
+**Ikke testet:** ingenting av dette er sett i Safari på iPhone; står som `p600` i «Ting å prøve». Tekstene er korte og generelle; Hallgeir bør lese dem og rette det han vil.
+
+**Lagt merke til:** kategorien heter «Regisører velger filmer» i D1 (stavefeil for «Regissører»). Ikke endret; spør Hallgeir om den skal rettes (det er en dataendring i `film_lists.category`, og nøkkelen i `ref_tekster` må endres samtidig).
+
+**Forslag til Samler:** Samler har ingen kategorier i flere nivåer, så tekst per kategori passer ikke der nå.
+
+**Lærdom:** i skyøkta feiler 1–2 tester i `test/sett.test.ts`/`test/strom.test.ts` i full kjøring også på main (oppslag mot nettet); de går grønt alene og i GitHub.
 
 ## Oppsummering 2026-12-30 (roligere periode)
 
