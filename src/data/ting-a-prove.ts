@@ -13,6 +13,7 @@ export type TingAProve = {
 }
 
 export const TING_A_PROVE: TingAProve[] = [
+	{ id: 'p597', punkt: '597', dato: '2027-01-01', tittel: 'Hel rad med liten knapp ved utgaven', prove: 'Åpne Lister → Referanselister → Nettsteder → DVDBeaver → 2022 → Blu-ray i listevisning, på PC og på iPhone. Raden skal se ut som i andre lister, med «+ Mitt bibliotek» som et lite merke etter «Utgave: …», og format og «Lagt til» inne i kortet.' },
 	{ id: 'p596', punkt: '596', dato: '2027-01-01', tittel: 'Utgavens omslag i DVDBeaver-listene', prove: 'Åpne Lister → Referanselister → Nettsteder → DVDBeaver → 2024 → Blu-ray. Häxan og L\'Amour fou skal vise Radiance-omslaget, ikke filmplakaten. Åpne filmen: filmvinduet skal vise den vanlige plakaten.' },
 	{ id: 'p595', punkt: '595', dato: '2027-01-01', tittel: 'Utgaven under filmene i DVDBeaver-listene', prove: 'Åpne Lister → Referanselister → Nettsteder → DVDBeaver → 2024 → Blu-ray. Under L\'Amour fou skal det stå «Utgave: Radiance, Blu-ray». I en boks skal boksen stå som utgave.' },
 	{ id: 'p593', punkt: '593', dato: '2027-01-01', tittel: 'Boksomslag på DVDBeavers bokser', prove: 'Åpne Lister → Referanselister → Nettsteder → DVDBeaver → 2026 → Bokser. Radical Japan, Fantastique og Stockholm After Dark skal vise forsiden av boksen fra biblioteket, ikke fire plakater.' },
