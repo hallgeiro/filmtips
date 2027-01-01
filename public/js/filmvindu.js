@@ -574,7 +574,7 @@ function initLibAdd(movie, mt) {
 	if (!box || !myLibrary) return; // legger alltid til i ditt eget bibliotek
 	let open = false;
 	const valgt = new Set();
-	// Fra «Legg utgaven i mitt bibliotek» i Lister (punkt 594): formatet er valgt, og utgaven fylles inn når filmen er lagt til
+	// Fra «Legg utgaven i mitt bibliotek» i Lister (punkt 595): formatet er valgt, og utgaven fylles inn når filmen er lagt til
 	const forslag = typeof forslagFor === 'function' ? forslagFor(`${mt}:${movie.id}`) : null;
 	if (forslag?.format) valgt.add(forslag.format);
 	const hint = forslag ? `<p class="mt-1 text-xs text-amber-200/80">Har du ikke filmen ennå? Legg den til her, så fylles utgaven inn under Utgaver.</p>` : '';

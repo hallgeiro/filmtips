@@ -201,7 +201,7 @@ describe('Boksomslag på bokslister', () => {
 	})
 })
 
-// Utgaven en film i en liste gjelder (punkt 594)
+// Utgaven en film i en liste gjelder (punkt 595)
 describe('Utgave på filmer i lister', () => {
 	it('sendes med filmene i listen', async () => {
 		const id = (await DB.prepare(`INSERT INTO film_lists (username, title, ranked, locked, category) VALUES ('Daniel', 'DVDBeaver 2026: Blu-ray', 1, 1, 'DVDBeaver / 2026')`).run()).meta.last_row_id

@@ -323,7 +323,7 @@ const ENDRING_14 = [
 	)`,
 ]
 
-// Endring 15 (punkt 594, eieren 2027-01-01: «Utgavene er vesentlig i DVDbeavers lister og det bør komme klart frem hvilken
+// Endring 15 (punkt 595, eieren 2027-01-01: «Utgavene er vesentlig i DVDbeavers lister og det bør komme klart frem hvilken
 // utgave som gjelder under hver film og hvert boksset»). Ny kolonne: utgaven en film i en liste gjelder, f.eks. «Radiance,
 // Blu-ray» eller boksen den er med i. Tom for alle eksisterende rader; rører ingen andre data.
 const ENDRING_15 = ['ALTER TABLE film_list_items ADD COLUMN edition TEXT']

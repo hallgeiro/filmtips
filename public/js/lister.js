@@ -261,7 +261,11 @@ function renderRefLists() {
 				.join('');
 			const egne = these.filter((it) => refDel(it.category)[0] === k);
 			const inner = barn.length ? `<div class="space-y-3">${underkat}${egne.length ? katInnhold(k, egne, 1) : ''}</div>` : katInnhold(k, egne, 1);
-			return refDetails(k, k, these.length, isOpen(k), inner);
+			// Tallet bak en kategori på øverste nivå er det som ligger rett under den (punkt 594, eieren 2027-01-01: «det burde
+			// stått tre (…imdb, letterboxd og dvdbeaver) og så kom listeantall på neste nivå»): underkategorier, nivåer og
+			// lister uten nivå. Nivåene lenger ned viser fortsatt antall lister.
+			const rettUnder = barn.length + new Set(egne.map((it) => refDel(it.category)[1]).filter(Boolean)).size + egne.filter((it) => !refDel(it.category)[1]).length;
+			return refDetails(k, k, rettUnder, isOpen(k), inner);
 		})
 		.join('');
 }
@@ -501,7 +505,7 @@ $('#list-back').addEventListener('click', () => {
 
 // Plakatvisning i lister (samme valg som Søk og Bibliotek): nummer i hjørnet, ◀ ▶ ✕ under kortet for dem som kan endre
 // bottom: legges nederst i kortet, så det står på linje på tvers av kortene i samme rad (f.eks. rollene på personsiden)
-// Utgaven filmen i listen gjelder (punkt 594), f.eks. DVDBeavers «Radiance, Blu-ray» eller boksen filmen er med i
+// Utgaven filmen i listen gjelder (punkt 595), f.eks. DVDBeavers «Radiance, Blu-ray» eller boksen filmen er med i
 // («Radical Japan: Survival and Desire (Radiance)»). Knappen åpner filmvinduet med en ny utgave fylt inn i ditt bibliotek.
 function utgaveFraTekst(t) {
 	const enkel = /^(.+), (4K UHD|Blu-ray|DVD)$/.exec(t);
@@ -936,7 +940,7 @@ $('#tab-lists').addEventListener('click', async (e) => {
 		return;
 	}
 	const mov = e.target.closest('.list-movie');
-	// «Legg utgaven i mitt bibliotek» (punkt 594): filmvinduet åpnes og utgaveskjemaet fylles inn (public/js/utgaver.js)
+	// «Legg utgaven i mitt bibliotek» (punkt 595): filmvinduet åpnes og utgaveskjemaet fylles inn (public/js/utgaver.js)
 	const legg = e.target.closest('[data-utgave-legg]');
 	utgaveForslag = legg ? JSON.parse(legg.dataset.utgaveLegg) : null;
 	if (mov) openMovie(JSON.parse(mov.dataset.movie));

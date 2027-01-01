@@ -9,7 +9,7 @@ const ED_FORMATS = ['4K UHD', 'Blu-ray', 'DVD', 'Digital'];
 const edFmt = (f) => String(f ?? '').split('|').filter(Boolean).map((x) => (x === 'Digital' ? 'Fil' : x)).join(' + ');
 
 // rows: radene fra /api/library?tmdb_id=…&all=1 (alle bibliotekene som har filmen)
-// Utgave foreslått fra en referanseliste (punkt 594): { id, media_type, label, format, edition }. Settes av knappen
+// Utgave foreslått fra en referanseliste (punkt 595): { id, media_type, label, format, edition }. Settes av knappen
 // «Legg utgaven i mitt bibliotek» i Lister og brukes én gang, når filmvinduet for den filmen viser utgavene.
 let utgaveForslag = null;
 const forslagFor = (key) => (utgaveForslag && `${utgaveForslag.media_type}:${utgaveForslag.id}` === key ? utgaveForslag : null);
