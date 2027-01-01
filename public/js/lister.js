@@ -261,7 +261,11 @@ function renderRefLists() {
 				.join('');
 			const egne = these.filter((it) => refDel(it.category)[0] === k);
 			const inner = barn.length ? `<div class="space-y-3">${underkat}${egne.length ? katInnhold(k, egne, 1) : ''}</div>` : katInnhold(k, egne, 1);
-			return refDetails(k, k, these.length, isOpen(k), inner);
+			// Tallet bak en kategori på øverste nivå er det som ligger rett under den (punkt 594, eieren 2027-01-01: «det burde
+			// stått tre (…imdb, letterboxd og dvdbeaver) og så kom listeantall på neste nivå»): underkategorier, nivåer og
+			// lister uten nivå. Nivåene lenger ned viser fortsatt antall lister.
+			const rettUnder = barn.length + new Set(egne.map((it) => refDel(it.category)[1]).filter(Boolean)).size + egne.filter((it) => !refDel(it.category)[1]).length;
+			return refDetails(k, k, rettUnder, isOpen(k), inner);
 		})
 		.join('');
 }
