@@ -53,7 +53,7 @@ describe('databaseendringer', () => {
 	})
 })
 
-// Tekster om stedene i Referanselister (punkt 598): alle innloggede leser, bare admin skriver, tom tekst fjerner
+// Tekster om stedene i Referanselister (punkt 600): alle innloggede leser, bare admin skriver, tom tekst fjerner
 describe('tekster i Referanselister', () => {
 	beforeAll(lagSkjema)
 	it('de første tekstene ligger inne, og admin kan endre og fjerne', async () => {

@@ -113,7 +113,7 @@ app.route('/', utlan)
 app.route('/', feil)
 app.route('/', nattrapport)
 app.route('/', tingAProve)
-app.route('/', refTekster) // punkt 598: tekster om stedene i Referanselister
+app.route('/', refTekster) // punkt 600: tekster om stedene i Referanselister
 
 app.notFound((c) => (c.req.path.startsWith('/api/') ? c.json({ error: 'Ikke funnet' }, 404) : c.env.ASSETS.fetch(c.req.raw)))
 

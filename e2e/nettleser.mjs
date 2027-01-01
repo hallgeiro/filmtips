@@ -743,7 +743,7 @@ await steg('admin kan laste opp plakat på en film uten plakat (punkt 583)', asy
 	ingenProblemer()
 })
 
-await steg('tekst om stedene i Referanselister: de første tekstene, og admin kan endre (punkt 598)', async () => {
+await steg('tekst om stedene i Referanselister: de første tekstene, og admin kan endre (punkt 600)', async () => {
 	await trykk('[data-tab="lists"]')
 	if (await ev(synlig('#list-back'))) await trykk('#list-back')
 	await trykk('[data-lists-section="ref"]')
