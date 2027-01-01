@@ -205,6 +205,9 @@ function refTekst(key) {
 	const knapp = kan ? ` <button type="button" data-ref-tekst-rediger="${esc(key)}" class="text-xs text-slate-500 underline">${t ? 'Rediger tekst' : 'Legg til tekst'}</button>` : '';
 	return `<div class="ref-tekst mb-3 text-sm text-slate-400" data-ref-tekst="${esc(key)}">${t ? `<p class="whitespace-pre-line">${esc(t)}</p>` : ''}${knapp}</div>`;
 }
+// Antall lister i tallet bak et nivå (punkt 606, eieren 2027-01-01: «box set listen teller antall box set men det er en
+// liste med box sets»): en gruppe under et år (f.eks. Bokser) teller som én liste. Bak selve gruppen står antall bokser.
+const refAntall = (these) => new Set(these.map((it) => { const d = it.category.split(' / '); return d.length >= 3 ? d.slice(0, 3).join(' / ') : `#${it.attr}`; })).size;
 function refDetails(key, label, count, open, inner, extra = '') {
 	return `<details data-ref-cat="${esc(key)}" ${open ? 'open' : ''}><summary class="mb-2 flex cursor-pointer list-none select-none items-center gap-1 text-sm font-semibold text-slate-300">${ik(open ? 'chevron-down' : 'chevron-right')} ${extra}${esc(label)} <span class="font-normal text-slate-500">(${count})</span></summary>${refTekst(key)}${inner}</details>`;
 }
@@ -252,7 +255,7 @@ function renderRefLists() {
 					? `<img src="${bilde}" alt="Forsiden for ${esc(key)}" loading="lazy" class="h-20 w-14 shrink-0 rounded object-cover ring-1 ring-slate-600" />`
 					: '';
 				const inner = grupper ? `<div class="space-y-3">${grupper}${del.length ? grid(del, niva + 1) : ''}</div>` : grid(del, niva + 1);
-				return `<div class="ml-3 border-l border-slate-700 pl-3">${refDetails(key, sub, alle.length, isOpen(key), refMerknader(k, sub) + inner, forside ? `${forside} ` : '')}</div>`;
+				return `<div class="ml-3 border-l border-slate-700 pl-3">${refDetails(key, sub, refAntall(alle), isOpen(key), refMerknader(k, sub) + inner, forside ? `${forside} ` : '')}</div>`;
 			})
 			.join('');
 		return `<div class="space-y-3">${nivaer}${flat.length ? grid(flat, niva) : ''}</div>`;
@@ -266,7 +269,7 @@ function renderRefLists() {
 			const underkat = barn
 				.map((b) => {
 					const del = these.filter((it) => refDel(it.category)[0] === b);
-					return `<div class="ml-3 border-l border-slate-700 pl-3">${refDetails(b, b, del.length, isOpen(b), katInnhold(b, del, 2))}</div>`;
+					return `<div class="ml-3 border-l border-slate-700 pl-3">${refDetails(b, b, refAntall(del), isOpen(b), katInnhold(b, del, 2))}</div>`;
 				})
 				.join('');
 			const egne = these.filter((it) => refDel(it.category)[0] === k);
