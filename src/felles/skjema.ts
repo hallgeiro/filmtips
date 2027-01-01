@@ -323,7 +323,28 @@ const ENDRING_14 = [
 	)`,
 ]
 
-export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4, ENDRING_5, ENDRING_6, ENDRING_7, ENDRING_8, ENDRING_9, ENDRING_10, ENDRING_11, ENDRING_12, ENDRING_13, ENDRING_14]
+// Endring 15 (punkt 595, eieren 2027-01-01: «Ny liten tabell i D1» på kortet «Skal teksten om hvert nettsted og magasin
+// lagres i en ny tabell i D1?», og «legg inn kort tekst på alt som allerede er lagt inn i referanselister»). Ny tabell:
+// en kort tekst per kategori eller nivå i Referanselister (nøkkel som i Lister, f.eks. «Nettsteder» eller «DVDBeaver»),
+// og de første tekstene. INSERT OR IGNORE, så tekster som alt finnes, blir stående. Rører ingen andre data.
+const ENDRING_15 = [
+	`CREATE TABLE IF NOT EXISTS ref_tekster (
+		kategori   TEXT PRIMARY KEY,
+		tekst      TEXT NOT NULL,
+		endret_av  TEXT,
+		endret_at  TEXT NOT NULL DEFAULT (datetime('now'))
+	)`,
+	`INSERT OR IGNORE INTO ref_tekster (kategori, tekst) VALUES
+			('Nettsteder', 'Lister fra filmnettsteder. IMDb Top 250 er rangert etter stemmene fra brukerne på IMDb, og Letterboxd Top 500 er filmene med høyest snitt blant brukerne på Letterboxd. DVDBeaver anmelder disk-utgaver og kårer årets beste utgivelser.'),
+			('DVDBeaver', 'DVDBeaver (dvdbeaver.com), startet av Gary Tooze, anmelder og sammenligner DVD-, Blu-ray- og 4K-utgaver av filmer. Hvert år kåres årets beste utgivelser. Her står listene per år, med bokser, Blu-ray og 4K UHD hver for seg.'),
+			('Filmfestivaler og Filmpriser', 'Vinnerne av de store festivalprisene, som Gullpalmen i Cannes og Gulløven i Venezia, og programmet for Den Norske Filmfestivalen i Haugesund.'),
+			('Den Norske Filmfestivalen', 'Den Norske Filmfestivalen arrangeres i Haugesund hver august, og Amanda-prisen deles ut der. Listene er programmet for hvert år, hentet fra festivalkatalogene og programmene.'),
+			('Magasiner', 'Lister fra filmmagasiner. Sight and Sound, som gis ut av British Film Institute, spør kritikere og regissører hvert tiende år om tidenes beste filmer. Den siste avstemningen var i 2022.'),
+			('Bøker og kritikere', 'Lister fra filmbøker og kritikere, som The Aurum Film Encyclopedia om westernfilmen.'),
+			('Regisører velger filmer', 'Filmer som regissører har valgt ut og anbefalt, som Martin Scorsese om film noir og Edgar Wrights 1000 favorittfilmer.')`,
+]
+
+export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4, ENDRING_5, ENDRING_6, ENDRING_7, ENDRING_8, ENDRING_9, ENDRING_10, ENDRING_11, ENDRING_12, ENDRING_13, ENDRING_14, ENDRING_15]
 
 // Én rad som sier hvilket nummer databasen er kommet til
 const VERSJONSTABELL = 'CREATE TABLE IF NOT EXISTS schema_version (id INTEGER PRIMARY KEY CHECK (id = 1), nr INTEGER NOT NULL)'

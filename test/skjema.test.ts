@@ -1,10 +1,10 @@
 // Databaseendringene (punkt 403): kjøres én gang, i rekkefølge, og en publisert endring kan ikke redigeres.
 import { beforeAll, describe, expect, it } from 'vitest'
 import { ENDRINGER, oppgraderSkjema } from '../src/felles/skjema'
-import { api, DB, lagSkjema } from './hjelp'
+import { api, DB, lagSkjema, loggInn, loggInnAdmin } from './hjelp'
 
 // Fingeravtrykket til hver publiserte endring. Ny endring: legg til en linje. Endre aldri en som står her.
-const PUBLISERT = ['4fb1dc30f1f31cd5', 'f03406ab19b0e6f5', 'c2a28a562662feff', '16fafd6457c284c1', '2b7e098bf589f0c7', '7c0c553f62ebc27c', '5b5458af2b2de843', 'd931e5f3c88bb378', '9d74c633e70f6d51', 'f9ed6465bae0c2a1', 'd59e675818a21037', '3a521bc52f275cfa', '8b2e241887852353', 'ccfcffd07d236677']
+const PUBLISERT = ['4fb1dc30f1f31cd5', 'f03406ab19b0e6f5', 'c2a28a562662feff', '16fafd6457c284c1', '2b7e098bf589f0c7', '7c0c553f62ebc27c', '5b5458af2b2de843', 'd931e5f3c88bb378', '9d74c633e70f6d51', 'f9ed6465bae0c2a1', 'd59e675818a21037', '3a521bc52f275cfa', '8b2e241887852353', 'ccfcffd07d236677', 'c73348bef2b583bf']
 
 async function avtrykk(sql: string[]): Promise<string> {
 	const tekst = sql.map((s) => s.replace(/\s+/g, ' ').trim()).join(';')
@@ -50,5 +50,23 @@ describe('databaseendringer', () => {
 		await expect(oppgraderSkjema(db(), [['CREATE TABLE prove (a INTEGER)', 'DETTE ER IKKE SQL']])).rejects.toThrow()
 		expect(await nr()).toBeUndefined()
 		expect(await db().prepare("SELECT name FROM sqlite_master WHERE name = 'prove'").first()).toBeNull()
+	})
+})
+
+// Tekster om stedene i Referanselister (punkt 595): alle innloggede leser, bare admin skriver, tom tekst fjerner
+describe('tekster i Referanselister', () => {
+	beforeAll(lagSkjema)
+	it('de første tekstene ligger inne, og admin kan endre og fjerne', async () => {
+		const bruker = await loggInn('Roy')
+		const lest = await api('/api/ref-tekster', { cookie: bruker })
+		expect(lest.status).toBe(200)
+		expect(lest.data.tekster.Nettsteder).toContain('IMDb')
+		expect(lest.data.tekster.DVDBeaver).toContain('DVDBeaver')
+		expect((await api('/api/ref-tekster', { method: 'PUT', cookie: bruker, body: { kategori: 'Magasiner', tekst: 'x' } })).status).toBe(403)
+		const admin = await loggInnAdmin()
+		expect((await api('/api/ref-tekster', { method: 'PUT', cookie: admin, body: { kategori: 'Magasiner', tekst: ' Ny tekst ' } })).status).toBe(200)
+		expect((await api('/api/ref-tekster', { cookie: bruker })).data.tekster.Magasiner).toBe('Ny tekst')
+		await api('/api/ref-tekster', { method: 'PUT', cookie: admin, body: { kategori: 'Magasiner', tekst: '' } })
+		expect((await api('/api/ref-tekster', { cookie: bruker })).data.tekster.Magasiner).toBeUndefined()
 	})
 })
