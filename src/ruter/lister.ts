@@ -40,7 +40,28 @@ app.get('/api/lists', async (c) => {
 			).all<{ list_id: number; poster_path: string }>()
 	const byList = new Map<number, string[]>()
 	for (const p of posters) byList.set(p.list_id, [...(byList.get(p.list_id) ?? []), p.poster_path])
-	return c.json({ results: results.map((l) => ({ ...l, members: l.members ? String(l.members).split('|') : [], posters: byList.get(l.id) ?? [] })) })
+	// Bokslister (kategori «… / Bokser», punkt 592): vis forsiden til samme box set i et bibliotek i stedet for plakatene.
+	// Boksen er utgaven (i hvilket som helst bibliotek) som har flest av listens filmer, minst to og minst halvparten.
+	const { results: bokser } = tmdbId
+		? { results: [] as { list_id: number; edition_id: number }[] }
+		: await c.env.DB.prepare(
+				`SELECT list_id, edition_id FROM (
+				   SELECT i.list_id, b.edition_id, COUNT(DISTINCT i.id) AS hits,
+				          (SELECT COUNT(*) FROM film_list_items x WHERE x.list_id = i.list_id) AS n,
+				          ROW_NUMBER() OVER (PARTITION BY i.list_id ORDER BY COUNT(DISTINCT i.id) DESC, b.edition_id) AS rn
+				   FROM film_list_items i
+				   JOIN film_lists fl ON fl.id = i.list_id AND fl.category LIKE '% / Bokser'
+				   JOIN library lb ON lb.tmdb_id = i.tmdb_id AND lb.media_type = i.media_type
+				   JOIN (SELECT edition_id, library_id FROM edition_films
+				         UNION SELECT e.id, e.library_id FROM library_editions e WHERE EXISTS (SELECT 1 FROM edition_films f WHERE f.edition_id = e.id)) b
+				     ON b.library_id = lb.id
+				   GROUP BY i.list_id, b.edition_id)
+				 WHERE rn = 1 AND hits >= 2 AND hits * 2 >= n`,
+			).all<{ list_id: number; edition_id: number }>()
+	const boks = new Map(bokser.map((b) => [b.list_id, `/api/library/editions/${b.edition_id}/front`]))
+	return c.json({
+		results: results.map((l) => ({ ...l, members: l.members ? String(l.members).split('|') : [], posters: byList.get(l.id) ?? [], box_cover: boks.get(l.id) ?? null })),
+	})
 })
 
 app.post('/api/lists', async (c) => {

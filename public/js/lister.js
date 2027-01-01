@@ -83,7 +83,12 @@ try {
 	listsUi.sort = localStorage.getItem('filmtips_lists_sort') || 'updated';
 } catch {}
 
-function listCollage(posters, empty) {
+// Bokslister under Referanselister (punkt 592): forsiden til box setet fra et bibliotek legges over plakatene. Finnes det
+// ingen forside (404), fjernes bildet og plakatene vises som før.
+const boxCoverImg = (url) =>
+	url ? `<img src="${esc(url)}" alt="" loading="lazy" onerror="this.remove()" class="absolute inset-0 h-full w-full bg-slate-800 object-contain" data-boksomslag />` : '';
+function listCollage(posters, empty, cover) {
+	if (cover) return `<div class="relative">${listCollage(posters, empty)}${boxCoverImg(cover)}</div>`;
 	const pp = posters.slice(0, 4);
 	if (!pp.length) return `<div class="flex aspect-[2/3] items-center justify-center bg-slate-700 text-4xl text-slate-300">${empty}</div>`;
 	if (pp.length === 1) return `<div class="aspect-[2/3] bg-slate-700"><img src="${posterSrc(pp[0], 'w342')}" alt="" loading="lazy" class="h-full w-full object-cover" /></div>`;
@@ -94,7 +99,7 @@ function listCollage(posters, empty) {
 
 function listCard(it) {
 	return `<button ${it.attr} class="flex flex-col justify-start text-left bg-slate-800 plakatkort overflow-hidden hover:ring-2 hover:ring-amber-400 ${it.ring || ''}">
-				${listCollage(it.posters, it.empty)}
+				${listCollage(it.posters, it.empty, it.cover)}
 				<div class="p-2">
 					<div class="text-sm font-semibold leading-tight break-words">${it.icon ? `${it.icon} ` : ''}${esc(it.title)}</div>
 					<div class="mt-0.5 text-xs text-slate-400">${it.sub}</div>
@@ -103,7 +108,7 @@ function listCard(it) {
 }
 function listRowHtml(it) {
 	return `<button ${it.attr} class="${ROW_CLS} w-full text-left hover:bg-slate-700/60 ${it.ring || ''}">
-				<div class="flex h-[4.5rem] w-12 shrink-0 items-center justify-center overflow-hidden bg-slate-700 text-xl text-slate-300">${it.posters[0] ? `<img src="${posterSrc(it.posters[0], 'w92')}" alt="" loading="lazy" class="h-full w-full object-cover" />` : it.empty}</div>
+				<div class="relative flex h-[4.5rem] w-12 shrink-0 items-center justify-center overflow-hidden bg-slate-700 text-xl text-slate-300">${boxCoverImg(it.cover)}${it.posters[0] ? `<img src="${posterSrc(it.posters[0], 'w92')}" alt="" loading="lazy" class="h-full w-full object-cover" />` : it.empty}</div>
 				<div class="flex min-w-0 flex-1 flex-col justify-center px-3 py-2">
 					<div class="break-words text-sm font-semibold leading-tight">${it.icon ? `${it.icon} ` : ''}${esc(it.title)}</div>
 					<div class="mt-0.5 text-xs text-slate-400">${it.sub}</div>
@@ -327,6 +332,7 @@ async function loadLists() {
 					title: l.title,
 					sub: `${l.locked ? '' : `av ${esc([l.username, ...members].join(' + '))} · `}${filmer(l.item_count)}${l.ranked ? ' · rangert' : ''}`,
 					posters: l.posters,
+					cover: l.box_cover,
 					empty: ik('list'),
 					count: l.item_count,
 					updated: l.updated_at || '',
