@@ -522,11 +522,11 @@ const utgaveLinje = (m) =>
 					: ''
 			}</div>`
 		: '';
-function listGridCard({ attr, cls = 'list-movie', poster, title, year, tv, rating, formats, runtime, genres, rank, controls = '', extra = '', bottom = '' }) {
+function listGridCard({ attr, cls = 'list-movie', poster, cover = '', title, year, tv, rating, formats, runtime, genres, rank, controls = '', extra = '', bottom = '' }) {
 	const meta = `${esc(year ?? '')}${tv ? ' · TV' : ''}`;
 	return `<div class="flex flex-col">
 		<button ${attr} class="${cls} flex w-full flex-1 flex-col justify-start text-left bg-slate-800 plakatkort overflow-hidden hover:ring-2 hover:ring-amber-400">
-			<div class="relative aspect-[2/3] bg-slate-700">${posterTag(poster, title, 'w342', { genres, year, tv })}${rank ? `<span class="absolute left-1 top-1 rounded-full bg-slate-900/85 px-2 py-0.5 text-sm font-bold text-amber-300">${rank}</span>` : ''}</div>
+			<div class="relative aspect-[2/3] bg-slate-700">${posterTag(poster, title, 'w342', { genres, year, tv })}${cover ? boxCoverImg(cover) : ''}${rank ? `<span class="absolute left-1 top-1 rounded-full bg-slate-900/85 px-2 py-0.5 text-sm font-bold text-amber-300">${rank}</span>` : ''}</div>
 			<div class="${bottom ? 'flex flex-1 flex-col ' : ''}p-2">
 				${gridTitle(title, rating)}
 				<div class="text-xs text-slate-400">${withRuntime(meta, runtime)}</div>
@@ -628,6 +628,7 @@ function renderListItems() {
 						? listGridCard({
 								attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path, ...(m.tmdb_id < 0 ? { genres: m.genres, director: m.director } : {}) }))}'`,
 								poster: m.poster_path,
+								cover: m.edition_cover, // omslaget til utgaven over plakaten (punkt 596); plakaten vises hvis bildet ikke lastes
 								title: m.title,
 								year: m.year,
 								tv: m.media_type === 'tv',
@@ -645,6 +646,7 @@ function renderListItems() {
 						attr: `data-movie='${esc(JSON.stringify({ id: m.tmdb_id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path, ...(m.tmdb_id < 0 ? { genres: m.genres, director: m.director } : {}) }))}'`,
 						cls: 'list-movie',
 						poster: m.poster_path,
+						img: m.edition_cover ? posterTag(m.poster_path, m.title, 'w154', { tv: m.media_type === 'tv', genres: m.genres, year: m.year }) + boxCoverImg(m.edition_cover) : '',
 						title: m.title,
 						directors: m.director,
 						year: m.year,

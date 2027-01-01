@@ -8,6 +8,7 @@ import type { ListRow } from '../felles/lister'
 import { actAs, getIdentity, getUsers } from '../felles/tilgang'
 import { POSTER_RE } from '../felles/tmdb'
 import type { Ctx } from '../felles/typer'
+import { fyllUtgaveomslag } from '../felles/utgaveomslag'
 import { lesWikiLenke, wikiFraLenke } from '../felles/wikipedia'
 
 const app = new Hono<{ Bindings: Bindings }>()
@@ -183,6 +184,7 @@ app.get('/api/lists/:id', async (c) => {
 		delete r.egen_director
 	}
 	await fillDirectors(c, results)
+	await fyllUtgaveomslag(c, results).catch(() => {}) // omslaget til utgaven (punkt 596)
 	return c.json({ list, items: results, members: await listMembers(c, id), can_edit: await canEditItems(c, list), is_owner: await canEditList(c, list), max_items: MAX_LIST_ITEMS, categories: LIST_CATEGORIES })
 })
 
@@ -204,6 +206,20 @@ app.patch('/api/lists/:id', async (c) => {
 		.bind(...[f.title, f.description, f.ranked, f.locked, f.category, ...(om ? [f.about, f.about_url] : []), id])
 		.run()
 	return c.json({ ok: true })
+})
+
+// Bildet av en utgivelse i labelkatalogen (punkt 596), til omslaget på filmer i lister. Bare adressen som står i
+// label_releases hentes, så ruten kan ikke brukes til å hente andre sider. Hurtigbufres i Cloudflare et døgn.
+app.get('/api/label-bilde/:id', async (c) => {
+	const id = Number(c.req.param('id'))
+	if (!Number.isInteger(id) || id <= 0) return c.json({ error: 'Ikke funnet' }, 404)
+	const rad = await c.env.DB.prepare(`SELECT image FROM label_releases WHERE id = ?`).bind(id).first<{ image: string | null }>()
+	const url = rad?.image && /^https:\/\//.test(rad.image) ? rad.image : null
+	if (!url) return c.json({ error: 'Ikke funnet' }, 404)
+	const svar = await fetch(url, { cf: { cacheTtl: 86400, cacheEverything: true } } as RequestInit).catch(() => null)
+	const type = svar?.headers.get('content-type') ?? ''
+	if (!svar?.ok || !/^image\//.test(type)) return c.json({ error: 'Ikke funnet' }, 404)
+	return new Response(svar.body, { headers: { 'content-type': type, 'cache-control': 'private, max-age=86400' } })
 })
 
 // «Hent fra Wikipedia» i skjemaet for «Om listen» (punkt 486): innledningen til artikkelen bak lenken i Kilde-feltet.
