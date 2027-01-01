@@ -387,6 +387,8 @@ export async function oppdaterKatalog(env: Bindings, opt: { alle?: boolean; kild
 				const res = await hent(url, { headers: { 'user-agent': SHOP_UA, accept: 'application/json, text/plain' } })
 				if (!res.ok) {
 					if (n > 1 && (res.status === 400 || res.status === 404)) break // WooCommerce svarer 400 etter siste side
+					// Butikken sperrer oss (punkt 604): det gamle i katalogen beholdes, og nattrapporten viser «sperret» uten rød linje
+					if ([401, 403, 429].includes(res.status)) throw new Sperret(res.status)
 					throw new Error(`HTTP ${res.status}`)
 				}
 				const del = k.les(await res.text())
@@ -417,10 +419,15 @@ export async function oppdaterKatalog(env: Bindings, opt: { alle?: boolean; kild
 			const borte = await env.DB.prepare(`DELETE FROM label_releases WHERE source = ? AND seen_at < ?`).bind(k.id, stempel).run()
 			svar[k.id] = `${rader.length} utgivelser${borte.meta.changes ? `, ${borte.meta.changes} borte` : ''}`
 		} catch (e) {
-			svar[k.id] = `feil: ${(e as Error).message}`
+			svar[k.id] = e instanceof Sperret ? `sperret: HTTP ${e.status}` : `feil: ${(e as Error).message}`
 		}
 	}
 	return svar
+}
+class Sperret extends Error {
+	constructor(readonly status: number) {
+		super(`HTTP ${status}`)
+	}
 }
 
 // ---------- Strekkoder (punkt 467) ----------
