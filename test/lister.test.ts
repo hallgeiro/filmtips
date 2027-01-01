@@ -1,7 +1,7 @@
 // Store lister: Letterboxd-import av IMDb Top 250 ble kuttet til 200 (punkt 217)
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { lesWikiLenke } from '../src/felles/wikipedia'
-import { api, lagSkjema, loggInn } from './hjelp'
+import { api, DB, lagSkjema, loggInn } from './hjelp'
 
 let daniel = ''
 beforeAll(async () => {
@@ -176,5 +176,27 @@ describe('Plakatene i listeoversikten', () => {
 		expect(rad.has_item).toBe(1)
 		expect(rad.item_rank).toBe(3)
 		expect(rad.posters).toEqual([])
+	})
+})
+
+// Bokslister under Referanselister viser forsiden til samme box set i et bibliotek (punkt 593)
+describe('Boksomslag på bokslister', () => {
+	it('finner box setet med flest av listens filmer, og bare bokslister får omslag', async () => {
+		const lag = async (title: string, category: string) =>
+			(await DB.prepare(`INSERT INTO film_lists (username, title, ranked, locked, category) VALUES ('Daniel', ?, 0, 1, ?)`).bind(title, category).run()).meta.last_row_id
+		const boks = await lag('DVDBeaver 2026: 1. Boks', 'DVDBeaver / 2026 / Bokser')
+		const vanlig = await lag('DVDBeaver 2026: Blu-ray', 'DVDBeaver / 2026')
+		const bib: number[] = []
+		for (const [i, t] of [9001, 9002, 9003].entries()) {
+			for (const l of [boks, vanlig])
+				await DB.prepare(`INSERT INTO film_list_items (list_id, tmdb_id, media_type, title, position) VALUES (?, ?, 'movie', ?, ?)`).bind(l, t, `F${t}`, i + 1).run()
+			bib.push((await DB.prepare(`INSERT INTO library (owner, title, tmdb_id, media_type, formats) VALUES ('Daniel', ?, ?, 'movie', 'Blu-ray')`).bind(`F${t}`, t).run()).meta.last_row_id)
+		}
+		const eid = (await DB.prepare(`INSERT INTO library_editions (library_id, format) VALUES (?, 'Blu-ray')`).bind(bib[0]).run()).meta.last_row_id
+		for (const [i, id] of bib.slice(1).entries()) await DB.prepare(`INSERT INTO edition_films (edition_id, library_id, ord) VALUES (?, ?, ?)`).bind(eid, id, i).run()
+		const r = await api('/api/lists', { cookie: daniel })
+		const av = (id: number) => (r.data.results as any[]).find((l) => l.id === id)
+		expect(av(boks).box_cover).toBe(`/api/library/editions/${eid}/front`)
+		expect(av(vanlig).box_cover).toBeNull()
 	})
 })
