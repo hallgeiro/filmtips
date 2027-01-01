@@ -2,6 +2,8 @@
 
 Sist oppdatert 2027-01-01. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
+**2027-01-01 (punkt 601, tråden om DVDBeaver):** DVDBeaver 2021 og 2020 og ni sjangerlister (`DVDBeaver / Sjangerlister`, 1 184 filmer) lagt rett i D1, 19 flere utgaveomslag for 2022–2026 fra DVDBeavers anmeldelser. «DVDBeaver: Giallo» vises som «Giallo». Ingen skjemaendring. 2019 og eldre gjenstår; rundt 690 filmer mangler plakat (Hent plakater).
+
 **2027-01-01 (punkt 600, samme tråd):** kort tekst øverst i hver kategori i Referanselister, admin skriver med «Rediger tekst». **D1-endring 16** (ny tabell `ref_tekster` med sju første tekster). Kategorien «Regisører velger filmer» er stavet feil i D1; ikke endret.
 
 **2027-01-01 (punkt 598, samme tråd):** omslagene i DVDBeavers årslister kommer nå fra DVDBeavers egne avstemningssider (bildet av akkurat den utgaven), lagt i `label_releases` med `source = 'dvdbeaver'`: 150 av 189 filmer for 2022–2026. Nye år må få bildene på samme måte (`/tmp`-verktøyet er borte etter økta; se punkt 598). Ingen skjemaendring.
@@ -18,7 +20,26 @@ Sist oppdatert 2027-01-01. Formålet er at neste økt (som ikke husker denne) ka
 
 **2026-12-31 (punkt 589, tråden «Vis spilletid i filmvinduet»):** filmvinduet viser spilletiden etter året, flere ulike lengder i biblioteket med skråstrek («103 / 107 min»), ellers TMDBs. Ingen D1-endring. Ikke sett i Safari på iPhone.
 
-## Start her neste sesjon: Oppsummering 2027-01-01 ettermiddag (Lister og Referanselister)
+## Start her neste sesjon: Oppsummering 2027-01-01 kveld (DVDBeaver)
+
+**Hallgeir tok pause 1.1. ettermiddag** og ba om at DVDBeaver-arbeidet ble gjort ferdig uten å vente.
+
+**Live (data rett i D1, ingen skjemaendring):** DVDBeavers årslister for 2020–2026 med bokser, Blu-ray og 4K UHD, utgave under hver film og omslag fra DVDBeavers egne sider (punkt 590–598, 601). Ni sjangerlister under Nettsteder → DVDBeaver → Sjangerlister (punkt 601). 169 av 189 filmer i Blu-ray- og 4K-listene for 2022–2026 har omslag fra DVDBeaver. Koden i punkt 601 (kortere titler under Sjangerlister) er live når pull requesten er slått sammen.
+
+**Gjenstår:**
+- Årene 2019 og eldre (DVDBeaver har avstemninger tilbake til rundt 2007; eldre år har også DVD). Rå sider og verktøy lå i `/tmp/dvdb` i økta og er borte nå; se punkt 590 og 598 for framgangsmåten (Letterboxd-treff for TMDB-id, utgaver fra teksten, omslag fra bildefilnavnene på siden).
+- Rundt 690 filmer mangler plakat, mest i sjangerlistene. TMDB-nettsiden svarte med en sjekk fra økta, så plakatene må hentes med «Hent plakater» i admin-linjen (Hallgeir).
+- 15 filmer i 2022–2026 har verken DVDBeaver-bilde eller omslag fra bibliotek/katalog (bl.a. Se7en, Drive, King Lear); de viser plakaten.
+
+**Ikke testet:** ingenting av dette er sett på iPhone. Utgavene i sjangerlistene er lest maskinelt fra anmeldelsene og kan være feil for enkeltfilmer. Letterboxd-treffene i sjangerlistene er sjekket for avvikende år og titler, ikke film for film.
+
+**Neste steg:** Hallgeir ser på listene og sier fra om feil; så 2019 og bakover hvis han vil ha dem.
+
+**Forslag til Samler:** DVDBeavers lister gjelder film og passer ikke i Samler.
+
+**Lærdom:** D1-verktøyet tar store INSERT-er med flere setninger i ett kall (60 rader per VALUES gikk fint). TMDB-nettsiden blokkerer automatiske oppslag fra økta («Just a moment»); Letterboxd og DVDBeaver svarer. Når en DVDBeaver-anmeldelse sammenligner flere utgaver, er omslaget i den nyeste mappen (`../../NN/`) den nyeste utgaven.
+
+## Oppsummering 2027-01-01 ettermiddag (Lister og Referanselister)
 
 **Hallgeir tok pause 1.1. kl. 16.56** («Gjør dette ferdig ikke vent på meg, jeg tar en pause noen timer»). Tråden «Gjør listevisning til standard i Lister» gjorde tre ting:
 
@@ -33,28 +54,6 @@ Sist oppdatert 2027-01-01. Formålet er at neste økt (som ikke husker denne) ka
 **Forslag til Samler:** Samler har ingen kategorier i flere nivåer, så tekst per kategori passer ikke der nå.
 
 **Lærdom:** i skyøkta feiler 1–2 tester i `test/sett.test.ts`/`test/strom.test.ts` i full kjøring også på main (oppslag mot nettet); de går grønt alene og i GitHub.
-
-## Oppsummering 2026-12-30 (roligere periode)
-
-**Pause i arbeidet:** Hallgeir 2026-12-30: «vi tar ned aktivitetsnivået på denne appen nå. Venter på tilbakemeldinger fra Odd Harald (bruker) men ting ser ut til å virke fint». Ingen nye funksjoner er startet. Neste økt starter med det Odd Harald melder.
-
-**Live (alt slått sammen, ingen åpne pull requests i filmtips eller cd-samling 30.12 kl. 11):** PR #573–#580 fra 29.12: like knapper og firkantede knapper overalt (punkt 580–582), Hent plakater og Last opp plakat (583, 585), datofeltet i «Dine visninger» (584), Den Norske Filmfestivalen under Filmfestivaler og Filmpriser (586) og Kantonesisk og Mandarin som ett språk (587). Detaljene står i oppsummeringen under.
-
-**Sjekket i D1 30.12 formiddag:**
-- Språk og land for de seks norske filmene (Lyst, Hjemsøkt, Jakten, Gylne ungdom, Bobbys krig, Dagny) er fylt inn i natt: språk `no`, land `NO` (Dagny `NO|PL`). Punkt 565 er dermed i orden.
-- **142 listerader** med TMDB-id mangler fortsatt plakat (137 av dem i festivallistene), som ved sjekken 29.12. TMDB har trolig ingen plakat, eller id-en fra Letterboxd er feil. Kan tas med «Last opp plakat» eller id-kontroll ved anledning.
-- Hentingen av omtaler og opplysninger til utgaver (butikklenker) går videre om natten: **382 utgaver venter** (425 den 29.12). Med rundt 40–45 per natt er det cirka ni netter igjen; anslaget 29.12 var cirka seks netter, så det går litt saktere enn ventet. Ingen handling trengs.
-- «Ting å prøve»: 35 svar, alle «virker» (siste fra Hallgeir 29.12 kl. 18.38: punkt 583 og 586). Ingen «feil».
-
-**Venter på Hallgeir:** tilbakemeldinger fra Odd Harald; de usikre festivalpunktene i [festivalkataloger-usikre.md](festivalkataloger-usikre.md) når han har anledning. Resten av «Ikke sett i Safari på iPhone» under står i «Ting å prøve».
-
-**Samler:** ikke endret i denne økta. Den nye knappestilen fra Filmtip (punkt 580–582) står på to-do-listen der (cd-samling PR #138 og #139), ikke bygget.
-
-**Ikke sjekket:** nattrapporten 30.12 (linjen «Varsler om nytt» etter 88 Films-rettelsen, punkt 575) er ikke lest fra økta; se den i Admin → Nattrapport. Hjelp-siden er ikke endret (ingen synlige endringer i dag).
-
-**Neste steg:** rette det Odd Harald melder; ellers «Bestemt for neste økt» under.
-
-**Lærdom:** tabellene for lister heter `film_lists` og `film_list_items` i D1 (ikke `lists`/`list_items`); utgaver som venter på henting er `library_editions` med butikklenke i `note` og `description IS NULL`.
 
 ## Hva prosjektet er
 
