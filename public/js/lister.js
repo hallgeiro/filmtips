@@ -170,9 +170,10 @@ const refDel = (k) => {
 const REF_FORELDER = { 'Den Norske Filmfestivalen': 'Filmfestivaler og Filmpriser', DVDBeaver: 'Nettsteder' };
 const refForelder = (k) => REF_FORELDER[k] || k;
 // Under et nivå er «Den Norske Filmfestivalen 1996: » overflødig foran navnet på listen
+// «DVDBeaver: Giallo» under DVDBeaver / Sjangerlister blir også «Giallo» (punkt 601)
 const refKortTittel = (title, top, sub) => {
 	const m = title.match(/^(.*?):\s+(.+)$/);
-	return m && m[1].toLowerCase() === `${top} ${sub}`.toLowerCase() ? m[2] : title;
+	return m && [`${top} ${sub}`.toLowerCase(), top.toLowerCase()].includes(m[1].toLowerCase()) ? m[2] : title;
 };
 // Fast rekkefølge under et festivalår (punkt 555, eieren 2026-12-29): Hovedprogrammet først, så flest filmer først.
 // Gjelder uansett sorteringsvalget i Lister. I 1979 heter hovedprogrammet «Nye spillefilmer».

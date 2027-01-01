@@ -1,6 +1,28 @@
 # Sesjonsnotat, arkiv desember 2026
 
-Flyttet uendret fra [../sesjonsnotat.md](../sesjonsnotat.md) 2026-12-22, 2026-12-23, 2026-12-27, 2026-12-28, 2026-12-29, 2026-12-30 og 2027-01-01. Lenker i teksten er skrevet ut fra `docs/`.
+Flyttet uendret fra [../sesjonsnotat.md](../sesjonsnotat.md) 2026-12-22, 2026-12-23, 2026-12-27, 2026-12-28, 2026-12-29, 2026-12-30 og 2027-01-01 (to ganger). Lenker i teksten er skrevet ut fra `docs/`.
+
+## Oppsummering 2026-12-30 (roligere periode)
+
+**Pause i arbeidet:** Hallgeir 2026-12-30: «vi tar ned aktivitetsnivået på denne appen nå. Venter på tilbakemeldinger fra Odd Harald (bruker) men ting ser ut til å virke fint». Ingen nye funksjoner er startet. Neste økt starter med det Odd Harald melder.
+
+**Live (alt slått sammen, ingen åpne pull requests i filmtips eller cd-samling 30.12 kl. 11):** PR #573–#580 fra 29.12: like knapper og firkantede knapper overalt (punkt 580–582), Hent plakater og Last opp plakat (583, 585), datofeltet i «Dine visninger» (584), Den Norske Filmfestivalen under Filmfestivaler og Filmpriser (586) og Kantonesisk og Mandarin som ett språk (587). Detaljene står i oppsummeringen under.
+
+**Sjekket i D1 30.12 formiddag:**
+- Språk og land for de seks norske filmene (Lyst, Hjemsøkt, Jakten, Gylne ungdom, Bobbys krig, Dagny) er fylt inn i natt: språk `no`, land `NO` (Dagny `NO|PL`). Punkt 565 er dermed i orden.
+- **142 listerader** med TMDB-id mangler fortsatt plakat (137 av dem i festivallistene), som ved sjekken 29.12. TMDB har trolig ingen plakat, eller id-en fra Letterboxd er feil. Kan tas med «Last opp plakat» eller id-kontroll ved anledning.
+- Hentingen av omtaler og opplysninger til utgaver (butikklenker) går videre om natten: **382 utgaver venter** (425 den 29.12). Med rundt 40–45 per natt er det cirka ni netter igjen; anslaget 29.12 var cirka seks netter, så det går litt saktere enn ventet. Ingen handling trengs.
+- «Ting å prøve»: 35 svar, alle «virker» (siste fra Hallgeir 29.12 kl. 18.38: punkt 583 og 586). Ingen «feil».
+
+**Venter på Hallgeir:** tilbakemeldinger fra Odd Harald; de usikre festivalpunktene i [festivalkataloger-usikre.md](festivalkataloger-usikre.md) når han har anledning. Resten av «Ikke sett i Safari på iPhone» under står i «Ting å prøve».
+
+**Samler:** ikke endret i denne økta. Den nye knappestilen fra Filmtip (punkt 580–582) står på to-do-listen der (cd-samling PR #138 og #139), ikke bygget.
+
+**Ikke sjekket:** nattrapporten 30.12 (linjen «Varsler om nytt» etter 88 Films-rettelsen, punkt 575) er ikke lest fra økta; se den i Admin → Nattrapport. Hjelp-siden er ikke endret (ingen synlige endringer i dag).
+
+**Neste steg:** rette det Odd Harald melder; ellers «Bestemt for neste økt» under.
+
+**Lærdom:** tabellene for lister heter `film_lists` og `film_list_items` i D1 (ikke `lists`/`list_items`); utgaver som venter på henting er `library_editions` med butikklenke i `note` og `description IS NULL`.
 
 ## Oppsummering 2026-12-29 natt (festivalkatalogene)
 
