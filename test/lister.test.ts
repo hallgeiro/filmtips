@@ -244,3 +244,18 @@ describe('labelNokkel', () => {
 		expect(labelNokkel('Fun City')).toBe(labelNokkel('Fun City Editions'))
 	})
 })
+
+// Omslaget fra kildesiden (punkt 598): DVDBeavers bilde av akkurat utgaven går foran bibliotek og labelkatalog
+describe('Utgaveomslag fra DVDBeaver', () => {
+	it('bruker bildet med nøkkelen dv:<liste>:<tmdb-id>, og bare for den listen', async () => {
+		const id = (await DB.prepare(`INSERT INTO film_lists (username, title, ranked, locked, category) VALUES ('Daniel', 'DVDBeaver 2026: Blu-ray', 1, 1, 'DVDBeaver / 2026')`).run()).meta.last_row_id
+		await DB.prepare(`INSERT INTO film_list_items (list_id, tmdb_id, media_type, title, year, position, edition) VALUES (?, 9301, 'movie', 'Last Summer', '1969', 1, 'Warner Archive, Blu-ray'), (?, 9302, 'movie', 'Annen', '1970', 2, NULL)`)
+			.bind(id, id)
+			.run()
+		const rad = (await DB.prepare(`INSERT INTO label_releases (source, key, label, title, tkey, format, image) VALUES ('dvdbeaver', ?, 'Warner Archive', 'Last Summer', '~dv', 'Blu-ray', 'https://www.dvdbeaver.com/x.jpg')`).bind(`dv:${id}:9301`).run()).meta.last_row_id
+		await DB.prepare(`INSERT INTO label_releases (source, key, label, title, tkey, format, image) VALUES ('dvdbeaver', 'dv:999999:9302', 'X', 'Annen', '~dv', 'Blu-ray', 'https://www.dvdbeaver.com/y.jpg')`).run()
+		const l = await api(`/api/lists/${id}`, { cookie: daniel })
+		expect(l.data.items[0].edition_cover).toBe(`/api/label-bilde/${rad}`)
+		expect(l.data.items[1].edition_cover).toBeUndefined()
+	})
+})

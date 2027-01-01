@@ -28,8 +28,24 @@ export const lesUtgave = (t: string | null | undefined) => {
 
 type Rad = Record<string, unknown>
 
-export async function fyllUtgaveomslag(c: Ctx, rader: Rad[]) {
-	const aktuelle = rader.map((r) => ({ r, u: lesUtgave(r.edition as string) })).filter((x) => x.u && Number(x.r.tmdb_id) > 0)
+export async function fyllUtgaveomslag(c: Ctx, rader: Rad[], listId = 0) {
+	// (0) Bildet av akkurat denne utgaven fra kildesiden (punkt 598): DVDBeavers avstemningssider har omslaget til hver
+	// utgave. Adressen ligger i label_releases med source 'dvdbeaver' og nøkkelen dv:<liste>:<tmdb-id>; tkey er '~dv',
+	// så radene aldri blir treff i labelkatalogen i filmvinduet.
+	if (listId > 0 && rader.length) {
+		const { results } = await c.env.DB.prepare(`SELECT id, key FROM label_releases WHERE source = 'dvdbeaver' AND key LIKE ? AND image IS NOT NULL`)
+			.bind(`dv:${listId}:%`)
+			.all<{ id: number; key: string }>()
+		const kilde = new Map(results.map((r) => [r.key, r.id]))
+		for (const r of rader) {
+			const id = kilde.get(`dv:${listId}:${r.tmdb_id}`)
+			if (id) r.edition_cover = `/api/label-bilde/${id}`
+		}
+	}
+	const aktuelle = rader
+		.filter((r) => !r.edition_cover)
+		.map((r) => ({ r, u: lesUtgave(r.edition as string) }))
+		.filter((x) => x.u && Number(x.r.tmdb_id) > 0)
 	if (!aktuelle.length) return
 	// (1) Samme utgave i et bibliotek
 	const ids = [...new Set(aktuelle.map((x) => Number(x.r.tmdb_id)))]
