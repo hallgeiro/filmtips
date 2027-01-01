@@ -323,7 +323,12 @@ const ENDRING_14 = [
 	)`,
 ]
 
-export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4, ENDRING_5, ENDRING_6, ENDRING_7, ENDRING_8, ENDRING_9, ENDRING_10, ENDRING_11, ENDRING_12, ENDRING_13, ENDRING_14]
+// Endring 15 (punkt 595, eieren 2027-01-01: «Utgavene er vesentlig i DVDbeavers lister og det bør komme klart frem hvilken
+// utgave som gjelder under hver film og hvert boksset»). Ny kolonne: utgaven en film i en liste gjelder, f.eks. «Radiance,
+// Blu-ray» eller boksen den er med i. Tom for alle eksisterende rader; rører ingen andre data.
+const ENDRING_15 = ['ALTER TABLE film_list_items ADD COLUMN edition TEXT']
+
+export const ENDRINGER: string[][] = [ENDRING_1, ENDRING_2, ENDRING_3, ENDRING_4, ENDRING_5, ENDRING_6, ENDRING_7, ENDRING_8, ENDRING_9, ENDRING_10, ENDRING_11, ENDRING_12, ENDRING_13, ENDRING_14, ENDRING_15]
 
 // Én rad som sier hvilket nummer databasen er kommet til
 const VERSJONSTABELL = 'CREATE TABLE IF NOT EXISTS schema_version (id INTEGER PRIMARY KEY CHECK (id = 1), nr INTEGER NOT NULL)'

@@ -167,7 +167,7 @@ app.get('/api/lists/:id', async (c) => {
 	const list = await getList(c, id)
 	if (!list) return c.json({ error: 'Listen finnes ikke' }, 404)
 	const { results } = await c.env.DB.prepare(
-		`SELECT i.id, i.tmdb_id, i.media_type, i.title, i.year, i.poster_path, i.position, substr(i.added_at, 1, 10) AS added_day,
+		`SELECT i.id, i.tmdb_id, i.media_type, i.title, i.year, i.poster_path, i.position, substr(i.added_at, 1, 10) AS added_day, i.edition,
 		        i.genres AS egen_genres, i.director AS egen_director,
 		        (SELECT ROUND(AVG(r.rating), 1) FROM ratings r WHERE r.tmdb_id = i.tmdb_id AND r.media_type = i.media_type) AS avg_rating,
 		        ${filmInfoCols('i')}

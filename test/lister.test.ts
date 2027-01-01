@@ -200,3 +200,13 @@ describe('Boksomslag på bokslister', () => {
 		expect(av(vanlig).box_cover).toBeNull()
 	})
 })
+
+// Utgaven en film i en liste gjelder (punkt 595)
+describe('Utgave på filmer i lister', () => {
+	it('sendes med filmene i listen', async () => {
+		const id = (await DB.prepare(`INSERT INTO film_lists (username, title, ranked, locked, category) VALUES ('Daniel', 'DVDBeaver 2026: Blu-ray', 1, 1, 'DVDBeaver / 2026')`).run()).meta.last_row_id
+		await DB.prepare(`INSERT INTO film_list_items (list_id, tmdb_id, media_type, title, position, edition) VALUES (?, 9101, 'movie', 'Ossessione', 1, 'Radiance, Blu-ray'), (?, 9102, 'movie', 'Uten', 2, NULL)`).bind(id, id).run()
+		const l = await api(`/api/lists/${id}`, { cookie: daniel })
+		expect(l.data.items.map((m: any) => m.edition)).toEqual(['Radiance, Blu-ray', null])
+	})
+})
