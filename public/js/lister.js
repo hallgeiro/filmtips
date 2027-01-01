@@ -180,6 +180,8 @@ const dvdbeaverPlass = (t) => {
 	const i = DVDBEAVER_REKKE.indexOf(t.toLowerCase());
 	return i < 0 ? 99 : i;
 };
+// Lister i en gruppe med nummer foran (f.eks. «1. The Complete Kubrick» under Bokser) står i nummerrekkefølge
+const refNummerRekkefolge = (del) => [...del].sort((a, b) => (parseInt(a.title, 10) || 999) - (parseInt(b.title, 10) || 999) || a.title.localeCompare(b.title, 'nb'));
 const dvdbeaverRekkefolge = (del) => [...del].sort((a, b) => dvdbeaverPlass(a.title) - dvdbeaverPlass(b.title) || a.title.localeCompare(b.title, 'nb'));
 // Merknader for et festivalår (punkt 554): usikre punkter og det som ikke er lagt inn, som nedtrekk over listene
 function refMerknader(top, sub) {
@@ -208,18 +210,29 @@ function renderRefLists() {
 	// Innholdet i én kategori: nivåene (f.eks. årstall, nyeste først) og så listene uten nivå
 	const katInnhold = (k, these) => {
 		const flat = these.filter((it) => !refDel(it.category)[1]);
-		const subs = [...new Set(these.map((it) => refDel(it.category)[1]).filter(Boolean))].sort((a, b) => b.localeCompare(a, 'nb', { numeric: true }));
+		// Et nivå kan ha et nivå til under seg (punkt 590): «DVDBeaver / 2026 / Bokser» gir året 2026 med gruppen Bokser
+		const aarAv = (it) => refDel(refDel(it.category)[1])[0];
+		const subs = [...new Set(these.map(aarAv).filter(Boolean))].sort((a, b) => b.localeCompare(a, 'nb', { numeric: true }));
 		const nivaer = subs
 			.map((sub) => {
 				const key = `${k} / ${sub}`;
-				let del = these.filter((it) => refDel(it.category)[1] === sub).map((it) => ({ ...it, title: refKortTittel(it.title, k, sub) }));
+				const alle = these.filter((it) => aarAv(it) === sub).map((it) => ({ ...it, title: refKortTittel(it.title, k, sub) }));
+				let del = alle.filter((it) => !refDel(refDel(it.category)[1])[1]);
 				if (k === 'Den Norske Filmfestivalen') del = festivalRekkefolge(del);
 				if (k === 'DVDBeaver') del = dvdbeaverRekkefolge(del);
+				const grupper = [...new Set(alle.map((it) => refDel(refDel(it.category)[1])[1]).filter(Boolean))]
+					.map((g) => {
+						const gkey = `${key} / ${g}`;
+						const gdel = refNummerRekkefolge(alle.filter((it) => refDel(refDel(it.category)[1])[1] === g));
+						return `<div class="ml-3 border-l border-slate-700 pl-3">${refDetails(gkey, g, gdel.length, isOpen(gkey), grid(gdel))}</div>`;
+					})
+					.join('');
 				const bilde = REF_BILDER[key];
 				const forside = bilde
 					? `<img src="${bilde}" alt="Forsiden for ${esc(key)}" loading="lazy" class="h-20 w-14 shrink-0 rounded object-cover ring-1 ring-slate-600" />`
 					: '';
-				return `<div class="ml-3 border-l border-slate-700 pl-3">${refDetails(key, sub, del.length, isOpen(key), refMerknader(k, sub) + grid(del), forside ? `${forside} ` : '')}</div>`;
+				const inner = grupper ? `<div class="space-y-3">${grupper}${del.length ? grid(del) : ''}</div>` : grid(del);
+				return `<div class="ml-3 border-l border-slate-700 pl-3">${refDetails(key, sub, alle.length, isOpen(key), refMerknader(k, sub) + inner, forside ? `${forside} ` : '')}</div>`;
 			})
 			.join('');
 		return `<div class="space-y-3">${nivaer}${flat.length ? grid(flat) : ''}</div>`;
@@ -442,9 +455,12 @@ $('#lists-list').addEventListener('click', (e) => {
 // av alle lister (punkt 517). Gjelder også telefonens tilbakebevegelse, som trykker på denne knappen (navigasjon.js).
 function aapneRefNiva(kat) {
 	const [top, sub] = refDel(kat);
+	// Alle nivåene over listen åpnes, også et nivå under året (punkt 590)
+	const deler = kat.split(' / ');
+	const nivaer = deler.slice(2).map((_, i) => deler.slice(0, i + 3).join(' / ')).concat(sub ? [deler.slice(0, 2).join(' / ')] : []);
 	try {
 		localStorage.setItem('filmtips_ref_closed', JSON.stringify(refClosed().filter((x) => x !== top && x !== refForelder(top))));
-		if (sub && !refOpened().includes(kat)) localStorage.setItem('filmtips_ref_open', JSON.stringify([...refOpened(), kat]));
+		localStorage.setItem('filmtips_ref_open', JSON.stringify([...new Set([...refOpened(), ...nivaer])]));
 	} catch {}
 }
 function rullTilRef(kat) {
@@ -531,7 +547,7 @@ async function openList(id) {
 		currentList = { ...list, members };
 		// Tilbakeknappen sier hvor den går: til året for en referanseliste med nivå (punkt 517)
 		const [refTop, refSub] = list.locked && list.category ? refDel(list.category) : ['', ''];
-		$('#list-back').textContent = refSub ? `← ${refTop} ${refSub}` : '← Alle lister';
+		$('#list-back').textContent = refSub ? `← ${refTop} ${refSub.replace(/ \/ /g, ' ')}` : '← Alle lister';
 		listKeys = new Set(items.map((i) => `${i.media_type}:${i.tmdb_id}`));
 		$('#list-head').innerHTML = `
 			<h2 class="text-xl font-bold break-words">${esc(list.title)}</h2>
