@@ -203,12 +203,17 @@ function renderRefLists() {
 	items = sortListItems(items);
 	$('#lists-status').textContent = items.length ? '' : total ? 'Ingen referanselister passer søket.' : 'Ingen referanselister ennå. Åpne en liste under «Mine lister», trykk «Rediger» og kryss av for «Lås som referanseliste».';
 	const cats = [...new Set(items.map((it) => refForelder(refDel(it.category)[0])))].sort((a, b) => catRank(a) - catRank(b) || a.localeCompare(b, 'nb'));
-	const rows = lib.view === 'list';
-	const grid = (these) => `<div class="${rows ? 'flex flex-col rounded-xl overflow-hidden border border-slate-700' : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3'}">${these.map(rows ? listRowHtml : listCard).join('')}</div>`;
+	// Listevisning på de to øverste nivåene (punkt 592, eieren 2027-01-01), f.eks. Nettsteder og DVDBeaver; lister dypere
+	// nede (år og grupper under et år) vises i den visningen som ble valgt sist (☰ eller plakater)
+	const grid = (these, niva) => {
+		const rows = niva <= 2 || lib.view === 'list';
+		return `<div class="${rows ? 'flex flex-col rounded-xl overflow-hidden border border-slate-700' : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3'}">${these.map(rows ? listRowHtml : listCard).join('')}</div>`;
+	};
 	// Hver kategori og hvert nivå kan foldes sammen (punkt 285); sammenfoldede huskes i nettleseren. Under søk vises alle treff åpne.
 	const isOpen = (k) => q || (k.includes(' / ') ? refOpened().includes(k) : !refClosed().includes(k));
 	// Innholdet i én kategori: nivåene (f.eks. årstall, nyeste først) og så listene uten nivå
-	const katInnhold = (k, these) => {
+	// niva: nivået kategorien k står på (1 øverst, 2 for en kategori under en annen)
+	const katInnhold = (k, these, niva) => {
 		const flat = these.filter((it) => !refDel(it.category)[1]);
 		// Et nivå kan ha et nivå til under seg (punkt 590): «DVDBeaver / 2026 / Bokser» gir året 2026 med gruppen Bokser
 		const aarAv = (it) => refDel(refDel(it.category)[1])[0];
@@ -224,18 +229,18 @@ function renderRefLists() {
 					.map((g) => {
 						const gkey = `${key} / ${g}`;
 						const gdel = refNummerRekkefolge(alle.filter((it) => refDel(refDel(it.category)[1])[1] === g));
-						return `<div class="ml-3 border-l border-slate-700 pl-3">${refDetails(gkey, g, gdel.length, isOpen(gkey), grid(gdel))}</div>`;
+						return `<div class="ml-3 border-l border-slate-700 pl-3">${refDetails(gkey, g, gdel.length, isOpen(gkey), grid(gdel, niva + 2))}</div>`;
 					})
 					.join('');
 				const bilde = REF_BILDER[key];
 				const forside = bilde
 					? `<img src="${bilde}" alt="Forsiden for ${esc(key)}" loading="lazy" class="h-20 w-14 shrink-0 rounded object-cover ring-1 ring-slate-600" />`
 					: '';
-				const inner = grupper ? `<div class="space-y-3">${grupper}${del.length ? grid(del) : ''}</div>` : grid(del);
+				const inner = grupper ? `<div class="space-y-3">${grupper}${del.length ? grid(del, niva + 1) : ''}</div>` : grid(del, niva + 1);
 				return `<div class="ml-3 border-l border-slate-700 pl-3">${refDetails(key, sub, alle.length, isOpen(key), refMerknader(k, sub) + inner, forside ? `${forside} ` : '')}</div>`;
 			})
 			.join('');
-		return `<div class="space-y-3">${nivaer}${flat.length ? grid(flat) : ''}</div>`;
+		return `<div class="space-y-3">${nivaer}${flat.length ? grid(flat, niva) : ''}</div>`;
 	};
 	$('#lists-list').className = 'space-y-4';
 	$('#lists-list').innerHTML = cats
@@ -246,11 +251,11 @@ function renderRefLists() {
 			const underkat = barn
 				.map((b) => {
 					const del = these.filter((it) => refDel(it.category)[0] === b);
-					return `<div class="ml-3 border-l border-slate-700 pl-3">${refDetails(b, b, del.length, isOpen(b), katInnhold(b, del))}</div>`;
+					return `<div class="ml-3 border-l border-slate-700 pl-3">${refDetails(b, b, del.length, isOpen(b), katInnhold(b, del, 2))}</div>`;
 				})
 				.join('');
 			const egne = these.filter((it) => refDel(it.category)[0] === k);
-			const inner = barn.length ? `<div class="space-y-3">${underkat}${egne.length ? katInnhold(k, egne) : ''}</div>` : katInnhold(k, egne);
+			const inner = barn.length ? `<div class="space-y-3">${underkat}${egne.length ? katInnhold(k, egne, 1) : ''}</div>` : katInnhold(k, egne, 1);
 			return refDetails(k, k, these.length, isOpen(k), inner);
 		})
 		.join('');
@@ -290,8 +295,9 @@ function renderLists() {
 				? 'Ingen lister passer søket.'
 				: 'Ingen lister her. Prøv «Alle».'
 			: 'Ingen lister ennå. Lag den første!';
-	// ☰: listene som rader (liten plakat, navn, eier og antall), samme valg som ellers i appen
-	const rows = lib.view === 'list';
+	// Listene som rader (liten plakat, navn, eier og antall). Alltid listevisning her, som på de to øverste nivåene i
+	// Referanselister (punkt 592); valget ☰/plakater gjelder innholdet i en liste og nivåene lenger ned
+	const rows = true;
 	$('#lists-list').className = rows ? 'flex flex-col rounded-xl overflow-hidden border border-slate-700' : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3';
 	$('#lists-list').innerHTML = items.map(rows ? listRowHtml : listCard).join('');
 }
