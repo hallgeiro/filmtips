@@ -1,6 +1,8 @@
 # Sesjonsnotat
 
-Sist oppdatert 2026-12-30. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
+Sist oppdatert 2027-01-01. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
+
+**2027-01-01 (punkt 600, samme tråd):** kort tekst øverst i hver kategori i Referanselister, admin skriver med «Rediger tekst». **D1-endring 16** (ny tabell `ref_tekster` med sju første tekster). Kategorien «Regisører velger filmer» er stavet feil i D1; ikke endret.
 
 **2027-01-01 (punkt 598, samme tråd):** omslagene i DVDBeavers årslister kommer nå fra DVDBeavers egne avstemningssider (bildet av akkurat den utgaven), lagt i `label_releases` med `source = 'dvdbeaver'`: 150 av 189 filmer for 2022–2026. Nye år må få bildene på samme måte (`/tmp`-verktøyet er borte etter økta; se punkt 598). Ingen skjemaendring.
 
@@ -16,7 +18,23 @@ Sist oppdatert 2026-12-30. Formålet er at neste økt (som ikke husker denne) ka
 
 **2026-12-31 (punkt 589, tråden «Vis spilletid i filmvinduet»):** filmvinduet viser spilletiden etter året, flere ulike lengder i biblioteket med skråstrek («103 / 107 min»), ellers TMDBs. Ingen D1-endring. Ikke sett i Safari på iPhone.
 
-## Start her neste sesjon: Oppsummering 2026-12-30 (roligere periode)
+## Start her neste sesjon: Oppsummering 2027-01-01 ettermiddag (Lister og Referanselister)
+
+**Hallgeir tok pause 1.1. kl. 16.56** («Gjør dette ferdig ikke vent på meg, jeg tar en pause noen timer»). Tråden «Gjør listevisning til standard i Lister» gjorde tre ting:
+
+- **Punkt 592 (PR #586, live):** Mine lister og de to øverste nivåene i Referanselister står alltid som rader; lenger ned (år og grupper) og inne i en liste gjelder valget ▦/☰. Knappen ▦/☰ i verktøylinjen i Mine lister er skjult.
+- **Punkt 594 (PR #587, live):** tallet bak en kategori på øverste nivå er det som ligger rett under den (Nettsteder = 3, ikke 63). Nivåene under viser antall lister.
+- **Punkt 600 (PR #589):** kort tekst øverst i hver kategori og underkategori i Referanselister, **D1-endring 16** (ny tabell `ref_tekster`, sju første tekster skrevet av Claude). Admin endrer med «Rediger tekst». Hallgeir valgte tabellen på kortet og sa «gjør dette ferdig» før pausen, så PR #589 slås sammen når testene er grønne.
+
+**Ikke testet:** ingenting av dette er sett i Safari på iPhone; står som `p600` i «Ting å prøve». Tekstene er korte og generelle; Hallgeir bør lese dem og rette det han vil.
+
+**Lagt merke til:** kategorien heter «Regisører velger filmer» i D1 (stavefeil for «Regissører»). Ikke endret; spør Hallgeir om den skal rettes (det er en dataendring i `film_lists.category`, og nøkkelen i `ref_tekster` må endres samtidig).
+
+**Forslag til Samler:** Samler har ingen kategorier i flere nivåer, så tekst per kategori passer ikke der nå.
+
+**Lærdom:** i skyøkta feiler 1–2 tester i `test/sett.test.ts`/`test/strom.test.ts` i full kjøring også på main (oppslag mot nettet); de går grønt alene og i GitHub.
+
+## Oppsummering 2026-12-30 (roligere periode)
 
 **Pause i arbeidet:** Hallgeir 2026-12-30: «vi tar ned aktivitetsnivået på denne appen nå. Venter på tilbakemeldinger fra Odd Harald (bruker) men ting ser ut til å virke fint». Ingen nye funksjoner er startet. Neste økt starter med det Odd Harald melder.
 
@@ -37,63 +55,6 @@ Sist oppdatert 2026-12-30. Formålet er at neste økt (som ikke husker denne) ka
 **Neste steg:** rette det Odd Harald melder; ellers «Bestemt for neste økt» under.
 
 **Lærdom:** tabellene for lister heter `film_lists` og `film_list_items` i D1 (ikke `lists`/`list_items`); utgaver som venter på henting er `library_editions` med butikklenke i `note` og `description IS NULL`.
-
-## Oppsummering 2026-12-29 natt (festivalkatalogene)
-
-**Kantonesisk og Mandarin som ett språk (punkt 587, tråden «Slå sammen kinesiske språk i Filmtip»):** språkfilteret i Bibliotek viste både «Cn» (TMDBs kode for kantonesisk, som nettleseren ikke kjenner) og «Kinesisk» (zh). TMDB blander de to, så nå er de ett valg, «Kantonesisk og Mandarin», i språkfilteret i Bibliotek, Sett, Vil se og lister, på info-linjen i Bibliotek, i Statistikk og i språkvalget i Stream. Ny fil `src/felles/sprak.ts`; dataene i D1 er ikke endret (ingen D1-endring). Ikke sett i Safari på iPhone.
-
-**Festivalen under Filmfestivaler og Filmpriser (punkt 586, tråden «Flytt Filmfestivalen under Festivaler og filmpriser»):** Hallgeir ville ha Haugesund-festivalen under «Filmfestivaler og Filmpriser» i Referanselister. Bare visningen er endret (`REF_FORELDER` i `public/js/lister.js`); kategorien på listene i D1 er den samme, så ingen D1-endring. Årene, forsidene, merknadene, rekkefølgen og Tilbake til året er som før (nettlesertesten sjekker det). Ikke sett i Safari på iPhone. Samler har ingen kategorier i flere nivåer, så det passer ikke der nå.
-
-**Datofeltet i «Dine visninger» (punkt 584, tråden «Rett datofeltet i Dine visninger»):** datoen sto øverst i feltet på iPhone. Feltet sentrerer nå teksten loddrett (`public/ikoner.css`). Ikke sett i Safari på iPhone før Hallgeir sjekker.
-
-**Plakater på filmer uten plakat (punkt 583, tråden «Legg inn plakat på festivalfilmer»):** Hallgeir spurte hvordan han legger inn plakaten på Frygtelig lykkelig. 1 158 listerader i 210 lister (nesten alle festivallistene) har TMDB-id men ingen plakat. Nytt: **Hent plakater** i admin-linjen fyller inn plakatene fra TMDB (bare tomme felt), og **Last opp plakat** under omslaget i filmvinduet (admin) lagrer et eget bilde i R2. Ingen ny tabell i D1, men knappene skriver `poster_path`. Første kjøring ga bare 256 av 1 158 (TMDB fikk for mange oppslag samtidig); rettet i punkt 585 med 5 om gangen og nytt forsøk. Andre kjøring (29.12 ettermiddag): 1 016 av 1 158 har nå plakat, også Frygtelig lykkelig og Looking for Eric; **142 mangler fortsatt** (TMDB har trolig ingen plakat, eller id-en fra Letterboxd er feil). Hallgeir: «Alt virker» 29.12. Ingen plakater er lastet opp i appen ennå. Tidligere tekst:; deretter kan id-kontrollen for Letterboxd-treffene (under) gjøres. Ikke testet mot ekte TMDB eller på iPhone.
-
-**Like knapper i filmvinduet (punkt 580, tråden «Gjør knappene i filmvinduet like»):** knappene var 40, 44 og 48 px, noen runde og noen med hjørner. Hallgeir fikk før og to forslag (`filmtips/knapper-filmvindu/`). Med A er alle knappene i filmvinduet 44 px med 12 px hjørner som feltene, og regelen står i `docs/profil.md` («Knapperegelen»). Ikke sett i Safari på iPhone. Live med PR #572. Punkt 581: resten av Filmtip har fått 12 px hjørner med samme høyde som før (Hallgeir: «firkantet men likevel like høye som nå»), og segmentvelgerne i Lister og Statistikk ser ut som fanene i filmvinduet. Punkt 582: også valg, brikker og verktøy er firkantet (8 px på lave knapper), og personsiden er ryddet, etter Hallgeirs «Sjekk over alt». Samler venter (to-do-punktet der må få med punkt 582).
-
-**Andres lister som nedtrekk (punkt 578, tråden «Gjør listene i filmvinduet til nedtrekk»):** «På andres lister og referanselister» i filmvinduet er et lukket nedtrekk med antallet, som «Velg lister». Festivalnavn og år står ikke lenger to ganger på raden. Hallgeir valgte det etter før/etter-bilde (`filmtips/andres-lister/`). Ikke sett i Safari på iPhone. Samler: albumvinduet kan få samme nedtrekk hvis det viser mange lister.
-
-**Tidsavbrudd i testene (punkt 579, tråden «Få slutt på tidsavbrudd i testene»):** nettlesertesten feilet 9 ganger 29.12 og gikk gjennom på nytt forsøk. Årsaken var tre kappløp i appen: innloggingen ble vist to ganger og tømte PIN-en, appen satte Søk over en fane man rakk å trykke på ved oppstart, og et tregt svar for en liste man hadde gått fra ble tegnet over den neste listen. Alle tre er rettet, og et nytt teststeg gjør svarene trege med vilje så de prøves hver gang. Tidsgrensene er ikke endret. Grønn 5 ganger på rad lokalt; følg med på om «Tester» holder seg grønn i GitHub de neste dagene.
-
-**88 Films-varsler (punkt 575, tråden «Rett varsler om nye 88 Films-utgaver»):** nattrapporten viste «utgaver 88films: HTTP 404». Kilden for varsler leser nå fra `88-films.myshopify.com` (88films.co.uk er bare en ramme), som labelkatalogen alt gjorde, og butikklenker fra 88films.co.uk hentes også derfra. «Personer: 0 sjekket» er riktig, ingen følger noen person. Sjekk nattrapporten 30.12 at linjen «Varsler om nytt» er grønn.
-
-**Karakter-delen i filmvinduet (punkt 573, tråden «Rydd Karakter-delen i filmvinduet»):** Hallgeir fikk fire forslag (før/etter-bilder i prosjektmappen `filmtips/karakter-delen/`) og valgte B med familien kompakt og uten overskriften «Familien»: «Sett» og «Vil se» som like knapper, verdien i overskriften over stjernene, visninger i like høye felt med kryss i datofeltet og søppelbøtte, og de andres karakterer som brikker under snittet. Live med PR #564 (bygget og live-sjekken grønne 29.12). Ikke sett i Safari på iPhone av Hallgeir. **Hjelp-bildet `public/hjelp/karakter.jpg` viser fortsatt den gamle utgaven**; lag det på nytt med `scripts/hjelpebilder/bilder.mjs` når TMDB virker fra økta. **Anbefalinger og kommentarer som faner (punkt 574):** Hallgeir valgte forslag D (bilder i `filmtips/kommentarer-anbefalinger/`): segmentvelger nederst i filmvinduet, ett skrivefelt om gangen, «Anbefal med ★ 8» (grå uten karakter). Live med PR #565. Ikke sett i Safari på iPhone av Hallgeir; hjelpebildet `anbefal.jpg` må også lages på nytt. Samme ryddeprinsipp (like knapper, felt i 44 px, kompakte brikker) kan passe i albumvinduet i Samler.
-
-**Leie/Kjøp i filmvinduet (punkt 576–577, tråden «Slå sammen leie og kjøp i filmvinduet»):** «Hvor kan du se den i Norge?» har én gruppe «Leie/Kjøp» der hver tjeneste står én gang (Hallgeirs formulering). Etter skjermbildet fra iPhone valgte Hallgeir forslag A: etiketten over, 36 px logoer med lik rute og tynn kant så mørke logoer ikke ser mindre ut. Ikke sett i Safari på iPhone. Kan passe i Samler hvis albumvinduet viser butikker med logoer.
-
-**Raskere filmvindu (punkt 571, tråden «Få filmvinduet til å åpne raskere»):** filmvinduet hentet alle listene med de fire første plakatene per liste, og plakatspørringen leste 1,8 millioner rader (ca. 210 ms i D1) etter at festivallistene kom (5 771 listefilmer, 4 718 av dem fra 24.12.). Nå hoppes plakatene over i filmvinduet, og Lister henter dem med `ROW_NUMBER` (16 000 rader, ca. 3 ms, samme svar). Gjelder både Lister og Bibliotek. Ikke målt med innlogging i appen.
-
-**Blinking ved bytte til plakatvisning (punkt 570, tråden «Fjern blinking ved bytte til plakatvisning»):** en åpen liste tegnes nå om uten å hentes på nytt når man bytter mellom liste og plakater. Ikke sett i Safari på iPhone ennå. Live med PR #561. Bibliotek har fått samme rettelse (punkt 572), unntatt når alle overskrifter er foldet sammen; der hentes listen på nytt som før.
-
-**Safari-test (punkt 568, 2026-12-29, tråden «Fang Safari-feil før de går live»):** `e2e/safari.mjs` (`npm run test:safari`) kjører appen i WebKit, motoren i Safari, i iPhone 13-størrelse med Playwright (ny utviklingspakke). Den sjekker fanene, Bibliotek-listen (radhøyde, 2:3, merkene 48 × 16 px), filmvinduet og Den Norske Filmfestivalen med Tilbake og Rediger. Testen går som egen jobb «Safari (WebKit, iPhone)» samtidig med «tester», tar rundt 70 s og gjør ikke sjekkene tregere. Innloggingen skjer via API-et, så punkt 501 arves ikke. Første funn: toppen var 5 px for bred i Bibliotek (også under 375 px i Chrome), og nå kortes sidenavnet med …. WebKit kan ikke lastes ned i skyøkta; der kjøres `MOTOR=chromium`. Testen er ikke en ekte iPhone (tastatur og iOS-rulling fanges ikke). **Forslag:** legg nye Safari-feil inn som steg her når de rettes. Samler kan få det samme senere, men har regelen «ingen npm-pakker».
-
-**Karaktermerkene (punkt 566, tråden «Rett radhøyden i Bibliotek-listen»):** Hallgeir valgte «Liten (12 px)» etter før/etter-bilder: Filmtip- og IMDb-merket er 3 × 1 rem, uten kant. Ikke sett i Safari på iPhone ennå.
-
-**Norske Filmklassikere, oppfølging (punkt 565, 2026-12-29, egen tråd):** skanningen kjenner nå igjen serien fra Wikipedia-listen når Biblioteksentralen ikke oppgir den, og `film_info` (språk og land) hentes når en film legges til og i nattjobben (40 per time 00–05). Seks filmer fikk labelen og fire utgaven i D1 etter eierens ja. Sjekk morgenen etter at Lyst, Hjemsøkt, Jakten, Gylne ungdom, Bobbys krig og Dagny har språk og land (nattrapporten, linjen «filminfo»).
-
-**Den Norske Filmfestivalen 1979–2026 (punkt 512–551, tråden «Lag filmlister fra Filmfestivalen-PDF»):** eieren la seg og ba om «bare jobb på». Alle årene det finnes kilde for, er nå lagt inn i D1 og er live under Referanselister → Den Norske Filmfestivalen, med forsiden som bilde: **1979, 1981, 1983–2001, 2003–2011 og 2021–2026**, 36 år, 2919 plasser. PR #515–#535 er slått sammen (ingen åpne fra tråden). 2021 er bygget fra lommeprogrammet (PR #535), 1979–1985 fra festivalrapportene og Filmdokumentasjon-heftet.
-- **Ingen kilde:** 1980 og 1982 finnes ikke i arkivet, 2002-katalogen er fjernet hos Adobe, og 2012–2020 har verken katalog eller lommeprogram (lommeprogram finnes bare for 2021–2026).
-- **Usikre punkter (97, sortert etter år):** [festivalkataloger-usikre.md](festivalkataloger-usikre.md) (også i prosjektmappen `filmtips/festivalkataloger/usikre.md`). Hallgeir tar dem når han har anledning.
-- **Uten TMDB:** 247 plasser er egne filmer (negativ `tmdb_id`, siste brukte -246).
-- **Id fra Letterboxd, uten plakat:** TMDB var sperret fra skyøkta, så id-ene for mange filmer er hentet via Letterboxd. **895 plasser** med TMDB-id mangler plakat (mest 1979–1994, 2006–2011 og 2021). Når TMDB svarer igjen: hent plakatene og kontroller at id-ene stemmer (finn dem med `SELECT … WHERE f.category LIKE 'Den Norske Filmfestivalen / %' AND i.tmdb_id>0 AND i.poster_path IS NULL`).
-- **Ikke testet:** listene er ikke sett i appen på telefon; bare `lister.js` og forsidebildene er sjekket live.
-
-**Feil rettet om morgenen (punkt 552):** de andre referanselistene forsvant fra Lister fordi oversikten bare hentet 200 lister. Grensen er nå 5000. Lærdom: sjekk grenser i API-ene før man legger inn hundrevis av rader.
-
-**Feil rettet om morgenen (punkt 553b):** radene i Bibliotek-listen ble altfor høye på iPhone fordi «Rett»-knappen hadde egen kolonne og tittelen ble smal. På mobil står «Rett» nå på plakaten (PR #538). Etter Hallgeirs nye skjermbilde (box set ujevne) har alle bibliotekradene på mobil fast høyde, tittelen kortes til to linjer og regissørene til én, og «Rett» står øverst på plakaten (punkt 554b, PR #543). Etter neste skjermbilde (plakatene beskåret, «Rett» over topplinjen) er raden 9rem og plakaten nøyaktig 2:3, datoen står uten «Lagt til:», og «Rett» havner under topplinjen (punkt 555b, PR #545). Samme hele 2:3-plakat i de andre filmradene på mobil (personsiden, Lister, Søk, Sett, Stream; punkt 556). Filmtip-merket er nå svart med hvit tekst overalt, som i filmvinduet (punkt 557, etter «Det viktigste er at design oppsettet følges som bestemt tidligere»; regelen i `docs/profil.md`). Personsiden i listevisning på iPhone viser ikke lenger «som …»-rollen (punkt 558). «Rett» ligger ikke lenger oppå plakatene: «Rett match» er en knapp i filmvinduet, og filmer uten TMDB åpner Rett match når man trykker på dem (punkt 559). Filmtip- og IMDb-merket har fast, lik størrelse (punkt 562); ikke testet i Safari. Testet i nettlesertesten på 390 px; ikke sett av Hallgeir på iPhone. Bibliotek-listen på iPhone følger nå forslag A «Rolig» som Hallgeir valgte: tittel, «år · regissør», karakterene til høyre, format og lengde nederst (punkt 564). Nye Filmtip/IMDb-merker (samme skrift, bredere, uten kantlinje) venter på Hallgeirs godkjenning av skisser.
-
-**Gjennomgang og rydding (punkt 559b–561 og 563, tråden «Gå gjennom og rydd i begge appene»):** grensene i Statistikk → Lister (100 → 2000) og box set (200 → 5000) hevet (PR #548), ingen tekst under 12 px (PR #549), festivallistene i «Nytt i Filmtip» og «Ting å prøve» (PR #550), sesjonsnotatet kortet ned og doble punktnumre i arbeidsloggen merket b/c (dette steget). Eierinitialene er svarte overalt (punkt 567, steg 5). Samler er ikke endret.
-
-**Feil liste etter Rediger (punkt 556):** redigeringsskjemaet ble stående når man gikk til en annen liste; nå lukkes det.
-
-**Rekkefølge under årene (punkt 555):** Hovedprogram først, så flest filmer, låst uansett sortering.
-
-**Merknader under årene (punkt 554):** de usikre punktene vises nå som nedtrekket «Merknader for ÅR» under hvert festivalår (fra `public/js/festival-merknader.js`, laget fra `docs/festivalkataloger-usikre.md`). Jernanger og Vegas er koblet til TMDB (punkt 553).
-
-**Venter på Hallgeir:** se gjennom de usikre punktene og si hva som skal rettes. Resten fra 28.12 kveld under gjelder fortsatt.
-
-**Neste steg:** plakater og id-kontroll for Letterboxd-treffene når TMDB virker; rette det Hallgeir avklarer i den usikre lista.
-
-**Lærdom:** TMDB kan være sperret fra skyøkta i timevis; Letterboxd-sidene har `data-tmdb-id` og holder som reserve (800 ms mellom oppslag). Skannede kataloger med oppslag over to sider må deles i venstre og høyre før OCR. Buffer med engelske titler gir engelske navn i listene: sett norsk navn eksplisitt. Sider kan mangle i skannet (1981, 1994), og da må listen bygges fra andre deler av katalogen. Tilfeldige tidsavbrudd i nettlesertesten var kappløp i appen (punkt 579), ikke for korte tidsgrenser: les hvilket steg som feilet og gjenskap det med et tregt svar (`treg()` i `e2e/nettleser.mjs`) før du kjører på nytt.
 
 ## Hva prosjektet er
 

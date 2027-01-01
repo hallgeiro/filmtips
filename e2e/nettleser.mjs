@@ -762,6 +762,20 @@ await steg('admin kan laste opp plakat på en film uten plakat (punkt 583)', asy
 	ingenProblemer()
 })
 
+await steg('tekst om stedene i Referanselister: de første tekstene, og admin kan endre (punkt 600)', async () => {
+	await trykk('[data-tab="lists"]')
+	if (await ev(synlig('#list-back'))) await trykk('#list-back')
+	await trykk('[data-lists-section="ref"]')
+	await til(`(document.querySelector('[data-ref-tekst="Nettsteder"]')?.textContent || '').includes('IMDb')`, 'teksten under Nettsteder')
+	await ev(`document.querySelector('[data-ref-tekst-rediger="Nettsteder"]').click()`)
+	await til(synlig('[data-ref-tekst="Nettsteder"] textarea'), 'tekstfeltet')
+	await ev(`(() => { const t = document.querySelector('[data-ref-tekst="Nettsteder"] textarea'); t.value = 'Ny tekst om nettstedene'; document.querySelector('[data-ref-tekst-lagre="Nettsteder"]').click() })()`)
+	await til(`(document.querySelector('[data-ref-tekst="Nettsteder"]')?.textContent || '').includes('Ny tekst om nettstedene')`, 'den nye teksten')
+	const lagret = await ev(`fetch('/api/ref-tekster').then((r) => r.json()).then((j) => j.tekster.Nettsteder)`)
+	assert.equal(lagret, 'Ny tekst om nettstedene')
+	ingenProblemer()
+})
+
 await steg('«Ting å prøve» i Admin: antall, «Virker», «Feil» med merknad og angre (punkt 509)', async () => {
 	await ev(`proveSjekket = false; sjekkProve()`)
 	await til(`/^\\d+$/.test(document.querySelector('#prove-count').textContent)`, 'antallet på knappen')

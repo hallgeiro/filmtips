@@ -13,6 +13,7 @@ export type TingAProve = {
 }
 
 export const TING_A_PROVE: TingAProve[] = [
+	{ id: 'p600', punkt: '592, 594–600', dato: '2027-01-01', tittel: 'Tekst om stedene, tallene og rader i Referanselister', prove: 'Åpne Lister → Referanselister på iPhone. Nettsteder skal ha (3) og en kort tekst øverst, DVDBeaver og Den Norske Filmfestivalen har også tekst. Listene på de to øverste nivåene står som rader. Logg inn som admin, trykk «Rediger tekst» under Magasiner, endre teksten og trykk Lagre.' },
 	{ id: 'p598', punkt: '598', dato: '2027-01-01', tittel: 'DVDBeavers omslag på utgavene', prove: 'Åpne Lister → Referanselister → Nettsteder → DVDBeaver → 2026 → Blu-ray. Last Summer skal vise omslaget til Warner Archive-utgaven, og Crime Wave og The Narrow Margin sine Warner Archive-omslag. Åpne en film: filmvinduet viser den vanlige plakaten.' },
 	{ id: 'p597', punkt: '597', dato: '2027-01-01', tittel: 'Hel rad med liten knapp ved utgaven', prove: 'Åpne Lister → Referanselister → Nettsteder → DVDBeaver → 2022 → Blu-ray i listevisning, på PC og på iPhone. Raden skal se ut som i andre lister, med «+ Mitt bibliotek» som et lite merke etter «Utgave: …», og format og «Lagt til» inne i kortet.' },
 	{ id: 'p596', punkt: '596', dato: '2027-01-01', tittel: 'Utgavens omslag i DVDBeaver-listene', prove: 'Åpne Lister → Referanselister → Nettsteder → DVDBeaver → 2024 → Blu-ray. Häxan og L\'Amour fou skal vise Radiance-omslaget, ikke filmplakaten. Åpne filmen: filmvinduet skal vise den vanlige plakaten.' },

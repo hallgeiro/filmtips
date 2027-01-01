@@ -76,7 +76,7 @@ function listFormHtml(v = {}) {
 // Kategorier i Referanselister (punkt 279), i denne rekkefølgen; egne kategorier kommer etter, sortert på navn. Samme liste som LIST_CATEGORIES i src/felles/lister.ts
 const LIST_CATEGORIES = ['Nettsteder', 'Magasiner', 'Labels', 'Priser og festivaler', 'Bøker og kritikere', 'Institusjoner', 'Andre'];
 const LIST_FILTERS = [['mine', 'Mine'], ['shared', 'Delt med meg'], ['others', 'Andres'], ['combined', 'Felles'], ['seen', 'Sett'], ['want', 'Vil se'], ['all', 'Alle']];
-const listsUi = { items: [], filter: 'mine', sort: 'updated', q: '', section: 'lists' };
+const listsUi = { items: [], filter: 'mine', sort: 'updated', q: '', section: 'lists', tekster: {} };
 try {
 	listsUi.section = localStorage.getItem('filmtips_lists_section') === 'ref' ? 'ref' : 'lists';
 	listsUi.filter = localStorage.getItem('filmtips_lists_filter') || 'mine';
@@ -195,8 +195,17 @@ function refMerknader(top, sub) {
 	const punkter = m.map(([liste, tekst]) => `<li>${liste ? `<span class="font-semibold text-slate-300">${esc(liste)}:</span> ` : ''}${esc(tekst)}</li>`).join('');
 	return `<details class="festival-merknader mb-3 rounded-lg bg-slate-800/60 px-3 py-2 text-sm text-slate-400"><summary class="cursor-pointer select-none text-slate-300">Merknader for ${esc(sub)} (${m.length})</summary><ul class="mt-2 list-disc space-y-1 pl-5">${punkter}</ul></details>`;
 }
+// Teksten om stedet øverst i en kategori eller et nivå (punkt 600), f.eks. om Nettsteder eller DVDBeaver. Admin kan skrive og
+// endre den på kategoriene og nivåene under dem (nøkler uten « / »); årene viser en tekst bare hvis den finnes.
+function refTekst(key) {
+	const t = listsUi.tekster[key];
+	const kan = isAdmin && !key.includes(' / ');
+	if (!t && !kan) return '';
+	const knapp = kan ? ` <button type="button" data-ref-tekst-rediger="${esc(key)}" class="text-xs text-slate-500 underline">${t ? 'Rediger tekst' : 'Legg til tekst'}</button>` : '';
+	return `<div class="ref-tekst mb-3 text-sm text-slate-400" data-ref-tekst="${esc(key)}">${t ? `<p class="whitespace-pre-line">${esc(t)}</p>` : ''}${knapp}</div>`;
+}
 function refDetails(key, label, count, open, inner, extra = '') {
-	return `<details data-ref-cat="${esc(key)}" ${open ? 'open' : ''}><summary class="mb-2 flex cursor-pointer list-none select-none items-center gap-1 text-sm font-semibold text-slate-300">${ik(open ? 'chevron-down' : 'chevron-right')} ${extra}${esc(label)} <span class="font-normal text-slate-500">(${count})</span></summary>${inner}</details>`;
+	return `<details data-ref-cat="${esc(key)}" ${open ? 'open' : ''}><summary class="mb-2 flex cursor-pointer list-none select-none items-center gap-1 text-sm font-semibold text-slate-300">${ik(open ? 'chevron-down' : 'chevron-right')} ${extra}${esc(label)} <span class="font-normal text-slate-500">(${count})</span></summary>${refTekst(key)}${inner}</details>`;
 }
 
 // Referanselister: låste lister for alle, gruppert etter kategori (punkt 279), med nivåer under en kategori (punkt 512)
@@ -319,6 +328,7 @@ async function loadLists() {
 	$('#lists-status').textContent = 'Henter…';
 	try {
 		const seenUsers = [...(users.includes(me) ? [me] : []), ...users.filter((u) => u !== me)];
+		const teksterP = api('/api/ref-tekster').then((r) => r.tekster || {}).catch(() => ({}));
 		const [{ results }, combined, ...rest] = await Promise.all([
 			api('/api/lists'),
 			api('/api/lists/combined').then((r) => r.results).catch(() => []),
@@ -326,6 +336,7 @@ async function loadLists() {
 			...seenUsers.map((u) => api(`/api/watchlist/${encodeURIComponent(u)}?summary=1`).catch(() => ({ count: 0, posters: [] }))),
 			me ? api(`/api/import/fix?summary=1&username=${encodeURIComponent(me)}`).catch(() => ({ count: 0 })) : Promise.resolve({ count: 0 }),
 		]);
+		listsUi.tekster = await teksterP;
 		const fixSum = rest.pop();
 		const seenAll = rest.slice(0, seenUsers.length);
 		const wantAll = rest.slice(seenUsers.length);
@@ -446,7 +457,36 @@ $('#list-new').addEventListener('click', () => {
 	box.querySelector('[name=title]').focus();
 });
 
+// Skrive teksten om et sted i Referanselister (punkt 600, bare admin): feltet kommer der teksten står
+async function refTekstKlikk(e) {
+	const red = e.target.closest('[data-ref-tekst-rediger]');
+	if (red) {
+		const key = red.dataset.refTekstRediger;
+		red.closest('[data-ref-tekst]').innerHTML = `<textarea maxlength="3000" rows="4" placeholder="Kort tekst om ${esc(key)}" class="${INPUT_CLS}">${esc(listsUi.tekster[key] ?? '')}</textarea><div class="mt-2 flex gap-2"><button type="button" data-ref-tekst-lagre="${esc(key)}" class="rounded-lg bg-amber-400 px-3 py-1 text-sm font-semibold text-slate-900">Lagre</button><button type="button" data-ref-tekst-avbryt class="rounded-lg bg-slate-800 px-3 py-1 text-sm text-slate-300">Avbryt</button></div>`;
+		return true;
+	}
+	if (e.target.closest('[data-ref-tekst-avbryt]')) return renderLists(), true;
+	const lagre = e.target.closest('[data-ref-tekst-lagre]');
+	if (lagre) {
+		const key = lagre.dataset.refTekstLagre;
+		const tekst = lagre.closest('[data-ref-tekst]').querySelector('textarea').value.trim();
+		lagre.disabled = true;
+		try {
+			await api('/api/ref-tekster', { method: 'PUT', body: JSON.stringify({ kategori: key, tekst }) });
+			if (tekst) listsUi.tekster[key] = tekst;
+			else delete listsUi.tekster[key];
+			renderLists();
+		} catch (err) {
+			lagre.disabled = false;
+			lagre.parentElement.insertAdjacentHTML('beforeend', `<span class="self-center text-xs text-red-400">Kunne ikke lagre: ${esc(err.message)}</span>`);
+		}
+		return true;
+	}
+	return false;
+}
+
 $('#lists-list').addEventListener('click', (e) => {
+	if (e.target.closest('[data-ref-tekst]')) return void refTekstKlikk(e);
 	const wb = e.target.closest('[data-list-want]');
 	if (wb) {
 		wantState.user = wb.dataset.listWant;
