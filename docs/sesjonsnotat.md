@@ -7,6 +7,8 @@ Sist oppdatert 2027-01-01. Formålet er at neste økt (som ikke husker denne) ka
 **2027-01-01 kveld (punkt 605, tråden «Gjør listevisning til standard i Lister»):** knappen ▦/☰ er tilbake i Referanselister, ved søkefeltet, og bytter visning på nivåene under de to øverste (f.eks. Sjangerlister). Ingen D1-endring. Kategorien «Regissører velger filmer» er rettet i D1 (punkt 603).
 **2027-01-01 (punkt 604, tråden «Rett feilene i nattrapporten»):** bilder fra butikkene kan være opptil 10 MB (blu-ray.com-baksider på 4–5 MB ga «fant ingen bilder»), og en butikk som sperrer automatiske oppslag (Vinegar Syndrome, HTTP 401) står som «Sperret oss» uten rød linje. Ingen D1-endring. Sees i nattrapporten neste natt.
 
+**2027-01-01 (punkt 607, tråden om DVDBeaver):** boksene i DVDBeaver viser forsiden til akkurat den boksen (navn, label og format må stemme), og en boks uten forside viser plakaten i stedet for et ødelagt bilde. Ingen D1-endring.
+
 **2027-01-01 (punkt 602, samme tråd):** DVDBeaver 2019–2007 lagt rett i D1 med bokser, utgaver og omslag der de finnes; de eldste årene har DVD-lister. Ingen skjemaendring. Mange plakater mangler (Hent plakater).
 
 **2027-01-01 (punkt 601, tråden om DVDBeaver):** DVDBeaver 2021 og 2020 og ni sjangerlister (`DVDBeaver / Sjangerlister`, 1 184 filmer) lagt rett i D1, 19 flere utgaveomslag for 2022–2026 fra DVDBeavers anmeldelser. «DVDBeaver: Giallo» vises som «Giallo». Ingen skjemaendring. 2019 og eldre gjenstår; rundt 690 filmer mangler plakat (Hent plakater).
