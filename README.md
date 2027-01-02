@@ -106,7 +106,7 @@ Appen sier selv fra når en ny versjon er lagt ut: `GET /api/version` gir id-en 
 
 ## Sikkerhetskopi og gjenoppretting
 
-Se [docs/gjenoppretting.md](docs/gjenoppretting.md). Kopiene (nedlasting og nattlig i R2) har alle tabeller unntatt `user_pins` og `login_locks`, også medvirkende.
+Se [docs/gjenoppretting.md](docs/gjenoppretting.md). Drift uten Claude: [docs/drift.md](docs/drift.md). Kopiene (nedlasting og nattlig i R2) har alle tabeller unntatt `user_pins` og `login_locks`, også medvirkende.
 
 ## Tester
 

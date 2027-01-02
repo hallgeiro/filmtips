@@ -108,7 +108,7 @@ async function sjekkNattkopi() {
 	if (!r || !r.late) return;
 	const el = $('#backup-warn');
 	el.textContent = r.latest ? `Nattkopien mangler (siste ${new Date(r.latest).toLocaleDateString('nb-NO')})` : 'Ingen nattkopi i skyen';
-	el.title = 'Den nattlige sikkerhetskopien er ikke tatt siste 36 timer. Last ned en kopi med «Sikkerhetskopi», og si fra til Claude.';
+	el.title = 'Den nattlige sikkerhetskopien er ikke tatt siste 36 timer. Last ned en kopi med «Sikkerhetskopi». Hva du gjør videre, står i driftsveiledningen (docs/drift.md).';
 	el.classList.remove('hidden');
 }
 
@@ -157,7 +157,7 @@ function visNattrapport(linjer, dager) {
 		netter.get(d).push(l);
 	}
 	const sist = Date.now() - Date.parse(linjer[0].start);
-	const advarsel = sist > 36 * 3600 * 1000 ? `<div class="mb-2 font-semibold text-rose-500">${ik('triangle-alert')} Ingen nattjobber har kjørt de siste 36 timene. Si fra til Claude.</div>` : '';
+	const advarsel = sist > 36 * 3600 * 1000 ? `<div class="mb-2 font-semibold text-rose-500">${ik('triangle-alert')} Ingen nattjobber har kjørt de siste 36 timene. Ta en kopi med «Sikkerhetskopi». Hva du gjør videre, står i driftsveiledningen (docs/drift.md).</div>` : '';
 	return (
 		advarsel +
 		[...netter].map(([dag, ls]) => {

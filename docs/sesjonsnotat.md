@@ -2,6 +2,8 @@
 
 Sist oppdatert 2027-01-02. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
+**2027-01-02 (punkt 617, samtalen om Prosjekt IT):** ny driftsveiledning i [drift.md](drift.md) for drift uten Claude, og «si fra til Claude» er borte fra admin og Hjelp. Ingen D1-endring. Ikke gått gjennom av eieren.
+
 **2027-01-02 (punkt 616, samme tråd):** skanning av en strekkode som står på én film, men er en boks, gir «Gjør om til bokssett» (labelkatalogen), ellers lenken «Er det en boks?». Ni bokser rettet rett i D1 (Herzog, del Toro, Battles Without Honor, Rohmer, Black Society, King Kong, Ghost Ship/Bedlam, Yojimbo/Sanjuro, Lock Stock/Revolver); angre i `del-ab-angre.sql`. Ikke testet av eieren.
 
 **2027-01-02 (punkt 615, samme tråd):** skanning av en boks der bare navnet er kjent («Essential Jacques Tati», «… Trilogy») foreslår filmene fra TMDB (samling, eller regissørens filmer med avkrysning). Tati-boksen lagt rett i D1; **Hallgeir må laste opp bildene selv** i box set-vinduet. Ingen skjemaendring.
