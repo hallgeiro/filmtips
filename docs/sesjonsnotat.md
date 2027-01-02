@@ -2,6 +2,8 @@
 
 Sist oppdatert 2027-01-02. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
+**2027-01-02 (punkt 609, samme tråd):** «TV på Blu-ray» for hvert år 2020–2026 og årets labels som tekst øverst i hvert år, rett i D1. Ingen skjemaendring.
+
 **2027-01-02 (punkt 608, tråden om DVDBeaver):** bokser utenfor topp ti for 2020–2023, Woulda Coulda Shoulda, film noir og giallo for 2020–2026, fire ekstra 2026-lister og favorittkommentatorene som tekst per år, alt rett i D1. Ingen skjemaendring.
 
 **2027-01-01 kveld (punkt 606, samme tråd):** Bokser teller som én liste i tallet bak året og bak DVDBeaver (2019 = 3, ikke 11). Ingen D1-endring.
@@ -31,15 +33,15 @@ Sist oppdatert 2027-01-02. Formålet er at neste økt (som ikke husker denne) ka
 
 **2026-12-31 (punkt 589, tråden «Vis spilletid i filmvinduet»):** filmvinduet viser spilletiden etter året, flere ulike lengder i biblioteket med skråstrek («103 / 107 min»), ellers TMDBs. Ingen D1-endring. Ikke sett i Safari på iPhone.
 
-## Start her neste sesjon: Oppsummering 2027-01-02 (flere DVDBeaver-lister 2020–2026)
+## Start her neste sesjon: Oppsummering 2027-01-02 (flere DVDBeaver-lister 2020–2026, punkt 608–609)
 
-**Live (data rett i D1, ingen skjemaendring, punkt 608):** 160 bokser utenfor topp ti for 2020–2023 under Bokser (118 med filmer, 42 bare med navn fordi DVDBeaver bare viser omslaget), «Woulda Coulda Shoulda», «Film noir» og «Giallo» for hvert år 2020–2026, og for 2026 også beste 4K- og Blu-ray-oppgraderinger, «Disc-overies» og Tim Lucas' topp 10. Favorittkommentatorene står som tekst øverst i hvert år. Omslag uten sikkert navn står som tekst øverst i Bokser for 2021–2023.
+**Live (data rett i D1, ingen skjemaendring, punkt 608):** 160 bokser utenfor topp ti for 2020–2023 under Bokser (118 med filmer, 42 bare med navn fordi DVDBeaver bare viser omslaget), «Woulda Coulda Shoulda», «Film noir» og «Giallo» for hvert år 2020–2026, og for 2026 også beste 4K- og Blu-ray-oppgraderinger, «Disc-overies» og Tim Lucas' topp 10. Favorittkommentatorene står som tekst øverst i hvert år. Omslag uten sikkert navn står som tekst øverst i Bokser for 2021–2023. **Punkt 609:** «TV på Blu-ray» for hvert år 2020–2026 (220 titler, med plakat) og årets topp ti labels i teksten øverst i hvert år.
 
-**Gjenstår for Hallgeir:** trykke «Hent plakater» (rundt 800 av de nye filmene mangler plakat), se over listene og svare på forslagene til flere lister (TV på Blu-ray, beste omslag, årets labels som tekst, 2026 Most Wanted, 2020 «Top digital restorations» og Garys «Short List», Hammer 2020).
+**Gjenstår for Hallgeir:** trykke «Hent plakater» (rundt 800 av de nye filmene mangler plakat), se over listene og si fra om feil. Av forslagene valgte han TV på Blu-ray og labels (punkt 609); de andre (beste omslag, Most Wanted 2026, 2020-listene, Hammer 2020) er ikke tatt med.
 
 **Ikke testet:** ikke sett på iPhone. Letterboxd-treffene er sjekket for avvikende år og titler, ikke film for film. Utgavene er lest maskinelt fra DVDBeavers tekst.
 
-**Neste steg:** vent på svar om forslagene.
+**Neste steg:** vent på tilbakemelding. TMDBs søkeside svarte fra økta 2.1.; da kan manglende plakater også hentes derfra hvis «Hent plakater» ikke tar alle.
 
 **Lærdom:** D1-verktøyet tar flere setninger i ett kall, også UPDATE-er; hold hvert kall under rundt 22 kB. Bruk faste id-er i INSERT når mange lister og filmer legges inn i flere kall, så filmene kan peke på listene uten oppslag.
 
