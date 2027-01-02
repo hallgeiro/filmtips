@@ -132,7 +132,7 @@ const sortListItems = (items) =>
 			: [...items].sort((a, b) => b.updated.localeCompare(a.updated));
 const catRank = (k) => (LIST_CATEGORIES.includes(k) ? LIST_CATEGORIES.indexOf(k) : LIST_CATEGORIES.length - 1.5); // egne kategorier før «Andre»
 
-// Referanselister som mapper (punkt 608, eieren 2027-01-02, forslag A: «den kan være litt tungvint å klikke seg nedover
+// Referanselister som mapper (punkt 612, eieren 2027-01-02, forslag A: «den kan være litt tungvint å klikke seg nedover
 // i»): én side per nivå med stien øverst (Referanselister › Nettsteder › DVDBeaver › 2025), i stedet for nivåer som
 // foldes ut inni hverandre. Hvert ledd i stien kan trykkes, og ← går ett nivå opp. Nivået huskes i nettleseren.
 const refHentSti = () => {
@@ -236,7 +236,7 @@ function refGaa(sti) {
 	window.scrollTo({ top: rad ? Math.max(0, rad.getBoundingClientRect().top + window.scrollY - innerHeight / 3) : 0 });
 }
 
-// Referanselister: låste lister for alle (punkt 279), ett nivå om gangen (punkt 608). Under søk vises alle treff med stien.
+// Referanselister: låste lister for alle (punkt 279), ett nivå om gangen (punkt 612). Under søk vises alle treff med stien.
 function renderRefLists() {
 	const q = listsUi.q.toLowerCase();
 	let items = listsUi.items.filter((it) => it.groups.includes('ref'));
@@ -548,7 +548,7 @@ $('#lists-list').addEventListener('click', (e) => {
 	if (b) openList(Number(b.dataset.list));
 });
 
-// Tilbake fra en referanseliste går til nivået den ligger på (punkt 517, som side per nivå fra punkt 608), ikke til toppen
+// Tilbake fra en referanseliste går til nivået den ligger på (punkt 517, som side per nivå fra punkt 612), ikke til toppen
 // av alle lister. Gjelder også telefonens tilbakebevegelse, som trykker på denne knappen (navigasjon.js).
 $('#list-back').addEventListener('click', () => {
 	const kat = listId && currentList?.locked && listsUi.section === 'ref' && !listsUi.q ? currentList.category : null;
@@ -1087,7 +1087,7 @@ $('#list-q').addEventListener('input', (e) => {
 	}, 350);
 });
 
-// Sveip mot høyre på et nivå i Referanselister går ett nivå opp (punkt 608), som sveipet som lukker et vindu (punkt 156):
+// Sveip mot høyre på et nivå i Referanselister går ett nivå opp (punkt 612), som sveipet som lukker et vindu (punkt 156):
 // appen fra startskjermen på iPhone har ingen tilbake. Samme krav til sveipet; helt ytterst til venstre er nettleserens eget.
 let refSveip = null;
 $('#lists-view').addEventListener(

@@ -1,6 +1,25 @@
 # Sesjonsnotat, arkiv desember 2026
 
-Flyttet uendret fra [../sesjonsnotat.md](../sesjonsnotat.md) 2026-12-22, 2026-12-23, 2026-12-27, 2026-12-28, 2026-12-29, 2026-12-30 og 2027-01-01 (tre ganger). Lenker i teksten er skrevet ut fra `docs/`.
+Flyttet uendret fra [../sesjonsnotat.md](../sesjonsnotat.md) 2026-12-22, 2026-12-23, 2026-12-27, 2026-12-28, 2026-12-29, 2026-12-30 2027-01-01 (tre ganger) og 2027-01-02. Lenker i teksten er skrevet ut fra `docs/`.
+
+## Oppsummering 2027-01-01 kveld (DVDBeaver)
+
+**Hallgeir tok pause 1.1. ettermiddag** og ba om at DVDBeaver-arbeidet ble gjort ferdig uten å vente.
+
+**Live (data rett i D1, ingen skjemaendring):** DVDBeavers årslister for 2020–2026 med bokser, Blu-ray og 4K UHD, utgave under hver film og omslag fra DVDBeavers egne sider (punkt 590–598, 601). Ni sjangerlister under Nettsteder → DVDBeaver → Sjangerlister (punkt 601). 169 av 189 filmer i Blu-ray- og 4K-listene for 2022–2026 har omslag fra DVDBeaver. Koden i punkt 601 (kortere titler under Sjangerlister) er live når pull requesten er slått sammen.
+
+**Gjenstår:**
+- Årene 2019 og eldre (DVDBeaver har avstemninger tilbake til rundt 2007; eldre år har også DVD). Rå sider og verktøy lå i `/tmp/dvdb` i økta og er borte nå; se punkt 590 og 598 for framgangsmåten (Letterboxd-treff for TMDB-id, utgaver fra teksten, omslag fra bildefilnavnene på siden).
+- Rundt 690 filmer mangler plakat, mest i sjangerlistene. TMDB-nettsiden svarte med en sjekk fra økta, så plakatene må hentes med «Hent plakater» i admin-linjen (Hallgeir).
+- 15 filmer i 2022–2026 har verken DVDBeaver-bilde eller omslag fra bibliotek/katalog (bl.a. Se7en, Drive, King Lear); de viser plakaten.
+
+**Ikke testet:** ingenting av dette er sett på iPhone. Utgavene i sjangerlistene er lest maskinelt fra anmeldelsene og kan være feil for enkeltfilmer. Letterboxd-treffene i sjangerlistene er sjekket for avvikende år og titler, ikke film for film.
+
+**Neste steg:** Hallgeir ser på listene og sier fra om feil; så 2019 og bakover hvis han vil ha dem.
+
+**Forslag til Samler:** DVDBeavers lister gjelder film og passer ikke i Samler.
+
+**Lærdom:** D1-verktøyet tar store INSERT-er med flere setninger i ett kall (60 rader per VALUES gikk fint). TMDB-nettsiden blokkerer automatiske oppslag fra økta («Just a moment»); Letterboxd og DVDBeaver svarer. Når en DVDBeaver-anmeldelse sammenligner flere utgaver, er omslaget i den nyeste mappen (`../../NN/`) den nyeste utgaven.
 
 ## Oppsummering 2027-01-01 ettermiddag (Lister og Referanselister)
 

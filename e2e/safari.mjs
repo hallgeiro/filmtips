@@ -169,7 +169,7 @@ await steg('filmvinduet åpnes, passer i bredden, har like store merker, og lukk
 	ingenProblemer()
 })
 
-await steg('Lister → Den Norske Filmfestivalen: én side per nivå (punkt 608), Tilbake går til året, og Rediger følger ikke med til neste liste (punkt 517 og 556)', async () => {
+await steg('Lister → Den Norske Filmfestivalen: én side per nivå (punkt 612), Tilbake går til året, og Rediger følger ikke med til neste liste (punkt 517 og 556)', async () => {
 	const mappe = (sti) => `#lists-list > div > [data-ref-mappe="${sti}"]`
 	const paNiva = (k) => side.waitForFunction((k) => document.querySelector('[data-ref-hode]')?.dataset.refHode === k && [...document.querySelectorAll('#lists-list [data-list]')].some((b) => b.getClientRects().length), k)
 	const liste = (navn) => side.locator('#lists-list [data-list]', { hasText: navn })

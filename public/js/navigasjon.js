@@ -123,7 +123,7 @@ document.addEventListener(
 // visningen fra steget igjen, uten å legge inn et nytt.
 const START_VIEW = { tab: 'search', sub: 'lists', list: null, combined: null, night: null, ref: '' };
 const currentTab = () => document.querySelector('.tab.bg-amber-400')?.dataset.tab || 'search';
-// ref: nivået i Referanselister (punkt 608), så tilbake går ett nivå opp, f.eks. fra DVDBeaver 2025 til DVDBeaver
+// ref: nivået i Referanselister (punkt 612), så tilbake går ett nivå opp, f.eks. fra DVDBeaver 2025 til DVDBeaver
 const refNiva = () => (listsUi.section === 'ref' ? listsUi.refSti.join(' / ') : '');
 const currentView = () => ({ tab: currentTab(), sub: listsSub, list: listId, combined: combinedKey, night: nightId, ref: refNiva() });
 const viewKey = (v) => JSON.stringify([v.tab, v.tab === 'lists' ? [v.sub, v.list, v.combined, v.list || v.combined ? '' : v.ref || ''] : null, v.tab === 'nights' ? v.night : null]);

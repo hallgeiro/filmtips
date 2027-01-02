@@ -573,7 +573,7 @@ await steg('raden med utgave i en DVDBeaver-liste holder seg hel på PC og iPhon
 	ingenProblemer()
 })
 
-await steg('Referanselister: én side per nivå med sti (punkt 608), forsidebilde og korte navn under året (punkt 512), Tilbake går til nivået (punkt 517)', async () => {
+await steg('Referanselister: én side per nivå med sti (punkt 612), forsidebilde og korte navn under året (punkt 512), Tilbake går til nivået (punkt 517)', async () => {
 	await trykk('[data-tab="lists"]')
 	if (await ev(synlig('#list-back'))) await trykk('#list-back')
 	await til(synlig('[data-lists-section="ref"]'), 'knappen Referanselister')
@@ -816,7 +816,7 @@ await steg('tekst om stedene i Referanselister: de første tekstene, og admin ka
 	if (await ev(synlig('#list-back'))) await trykk('#list-back')
 	await ev(`localStorage.setItem('filmtips_ref_sti', '[]')`)
 	await trykk('[data-lists-section="ref"]')
-	// Teksten står øverst på siden for Nettsteder (punkt 608)
+	// Teksten står øverst på siden for Nettsteder (punkt 612)
 	await til(synlig('#lists-list > div > [data-ref-mappe="Nettsteder"]'), 'Nettsteder')
 	await trykk('#lists-list > div > [data-ref-mappe="Nettsteder"]')
 	await til(`(document.querySelector('[data-ref-tekst="Nettsteder"]')?.textContent || '').includes('IMDb')`, 'teksten under Nettsteder')
