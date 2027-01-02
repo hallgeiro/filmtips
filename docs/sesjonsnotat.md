@@ -1,6 +1,10 @@
 # Sesjonsnotat
 
-Sist oppdatert 2027-01-01. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
+Sist oppdatert 2027-01-02. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
+
+**2027-01-02 (punkt 609, samme tråd):** «TV på Blu-ray» for hvert år 2020–2026 og årets labels som tekst øverst i hvert år, rett i D1. Ingen skjemaendring.
+
+**2027-01-02 (punkt 608, tråden om DVDBeaver):** bokser utenfor topp ti for 2020–2023, Woulda Coulda Shoulda, film noir og giallo for 2020–2026, fire ekstra 2026-lister og favorittkommentatorene som tekst per år, alt rett i D1. Ingen skjemaendring.
 
 **2027-01-01 kveld (punkt 606, samme tråd):** Bokser teller som én liste i tallet bak året og bak DVDBeaver (2019 = 3, ikke 11). Ingen D1-endring.
 
@@ -29,7 +33,19 @@ Sist oppdatert 2027-01-01. Formålet er at neste økt (som ikke husker denne) ka
 
 **2026-12-31 (punkt 589, tråden «Vis spilletid i filmvinduet»):** filmvinduet viser spilletiden etter året, flere ulike lengder i biblioteket med skråstrek («103 / 107 min»), ellers TMDBs. Ingen D1-endring. Ikke sett i Safari på iPhone.
 
-## Start her neste sesjon: Oppsummering 2027-01-01 natt (DVDBeaver 2007–2019)
+## Start her neste sesjon: Oppsummering 2027-01-02 (flere DVDBeaver-lister 2020–2026, punkt 608–609)
+
+**Live (data rett i D1, ingen skjemaendring, punkt 608):** 160 bokser utenfor topp ti for 2020–2023 under Bokser (118 med filmer, 42 bare med navn fordi DVDBeaver bare viser omslaget), «Woulda Coulda Shoulda», «Film noir» og «Giallo» for hvert år 2020–2026, og for 2026 også beste 4K- og Blu-ray-oppgraderinger, «Disc-overies» og Tim Lucas' topp 10. Favorittkommentatorene står som tekst øverst i hvert år. Omslag uten sikkert navn står som tekst øverst i Bokser for 2021–2023. **Punkt 609:** «TV på Blu-ray» for hvert år 2020–2026 (220 titler, med plakat) og årets topp ti labels i teksten øverst i hvert år.
+
+**Gjenstår for Hallgeir:** trykke «Hent plakater» (rundt 800 av de nye filmene mangler plakat), se over listene og si fra om feil. Av forslagene valgte han TV på Blu-ray og labels (punkt 609); de andre (beste omslag, Most Wanted 2026, 2020-listene, Hammer 2020) er ikke tatt med.
+
+**Ikke testet:** ikke sett på iPhone. Letterboxd-treffene er sjekket for avvikende år og titler, ikke film for film. Utgavene er lest maskinelt fra DVDBeavers tekst.
+
+**Neste steg:** vent på tilbakemelding. TMDBs søkeside svarte fra økta 2.1.; da kan manglende plakater også hentes derfra hvis «Hent plakater» ikke tar alle.
+
+**Lærdom:** D1-verktøyet tar flere setninger i ett kall, også UPDATE-er; hold hvert kall under rundt 22 kB. Bruk faste id-er i INSERT når mange lister og filmer legges inn i flere kall, så filmene kan peke på listene uten oppslag.
+
+## Oppsummering 2027-01-01 natt (DVDBeaver 2007–2019)
 
 **Live (data rett i D1, ingen skjemaendring, punkt 602):** DVDBeavers årslister for alle år 2007–2026 under Referanselister → Nettsteder → DVDBeaver, med bokser som eget nivå, utgave under hver film og omslag fra DVDBeavers avstemningssider der de finnes. De eldste årene har DVD-lister (2007 bare DVD). Når bokser og enkeltfilmer var i samme kåring, står plassen i boksnavnet. Til sammen 224 årslister.
 
@@ -42,25 +58,6 @@ Sist oppdatert 2027-01-01. Formålet er at neste økt (som ikke husker denne) ka
 **Neste steg:** ingen flere DVDBeaver-år (avstemningene begynner rundt 2007). Vent på tilbakemelding fra Hallgeir.
 
 **Lærdom:** `build4.py` sjekker at antall boksfilmer stemmer; fjernes en film, må den fjernes både i spesifikasjonen og i treff-fila.
-
-## Oppsummering 2027-01-01 kveld (DVDBeaver)
-
-**Hallgeir tok pause 1.1. ettermiddag** og ba om at DVDBeaver-arbeidet ble gjort ferdig uten å vente.
-
-**Live (data rett i D1, ingen skjemaendring):** DVDBeavers årslister for 2020–2026 med bokser, Blu-ray og 4K UHD, utgave under hver film og omslag fra DVDBeavers egne sider (punkt 590–598, 601). Ni sjangerlister under Nettsteder → DVDBeaver → Sjangerlister (punkt 601). 169 av 189 filmer i Blu-ray- og 4K-listene for 2022–2026 har omslag fra DVDBeaver. Koden i punkt 601 (kortere titler under Sjangerlister) er live når pull requesten er slått sammen.
-
-**Gjenstår:**
-- Årene 2019 og eldre (DVDBeaver har avstemninger tilbake til rundt 2007; eldre år har også DVD). Rå sider og verktøy lå i `/tmp/dvdb` i økta og er borte nå; se punkt 590 og 598 for framgangsmåten (Letterboxd-treff for TMDB-id, utgaver fra teksten, omslag fra bildefilnavnene på siden).
-- Rundt 690 filmer mangler plakat, mest i sjangerlistene. TMDB-nettsiden svarte med en sjekk fra økta, så plakatene må hentes med «Hent plakater» i admin-linjen (Hallgeir).
-- 15 filmer i 2022–2026 har verken DVDBeaver-bilde eller omslag fra bibliotek/katalog (bl.a. Se7en, Drive, King Lear); de viser plakaten.
-
-**Ikke testet:** ingenting av dette er sett på iPhone. Utgavene i sjangerlistene er lest maskinelt fra anmeldelsene og kan være feil for enkeltfilmer. Letterboxd-treffene i sjangerlistene er sjekket for avvikende år og titler, ikke film for film.
-
-**Neste steg:** Hallgeir ser på listene og sier fra om feil; så 2019 og bakover hvis han vil ha dem.
-
-**Forslag til Samler:** DVDBeavers lister gjelder film og passer ikke i Samler.
-
-**Lærdom:** D1-verktøyet tar store INSERT-er med flere setninger i ett kall (60 rader per VALUES gikk fint). TMDB-nettsiden blokkerer automatiske oppslag fra økta («Just a moment»); Letterboxd og DVDBeaver svarer. Når en DVDBeaver-anmeldelse sammenligner flere utgaver, er omslaget i den nyeste mappen (`../../NN/`) den nyeste utgaven.
 
 ## Hva prosjektet er
 
@@ -184,7 +181,7 @@ Den gamle lista (eierens valg 2026-12-12 til 2026-12-23, utsatte og avslåtte fo
 
 ## Oppstartsprompt til neste økt
 
-Oppdatert 2026-12-30 (roligere periode, venter på Odd Harald). Kopier blokken under inn som første melding i en ny økt.
+Oppdatert 2027-01-02 (DVDBeaver-listene er ferdige, venter på Hallgeirs svar om flere lister). Kopier blokken under inn som første melding i en ny økt.
 
 ```
 Du fortsetter arbeidet på «Filmtips», en filmapp for familie og venner (Cloudflare Worker + Hono + D1 + R2 + vanlig JS i public/). Svar på norsk. Repoet er hallgeiro/filmtips (gren main, offentlig). Live: https://filmtip.fun (appen heter «Filmtip» for brukerne, punkt 214; gammel adresse https://filmtips.hallgeirolsen.com virker fortsatt).
