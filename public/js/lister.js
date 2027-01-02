@@ -132,35 +132,23 @@ const sortListItems = (items) =>
 			: [...items].sort((a, b) => b.updated.localeCompare(a.updated));
 const catRank = (k) => (LIST_CATEGORIES.includes(k) ? LIST_CATEGORIES.indexOf(k) : LIST_CATEGORIES.length - 1.5); // egne kategorier før «Andre»
 
-const refLagret = (navn) => {
+// Referanselister som mapper (punkt 608, eieren 2027-01-02, forslag A: «den kan være litt tungvint å klikke seg nedover
+// i»): én side per nivå med stien øverst (Referanselister › Nettsteder › DVDBeaver › 2025), i stedet for nivåer som
+// foldes ut inni hverandre. Hvert ledd i stien kan trykkes, og ← går ett nivå opp. Nivået huskes i nettleseren.
+const refHentSti = () => {
 	try {
-		return JSON.parse(localStorage.getItem(navn) || '[]');
+		const s = JSON.parse(localStorage.getItem('filmtips_ref_sti') || '[]');
+		return Array.isArray(s) ? s.map(String) : [];
 	} catch {
 		return [];
 	}
 };
-// Kategorier er åpne til de lukkes; nivåer (f.eks. årstall) er lukket til de åpnes, så mange år ikke gir en endeløs side (punkt 514)
-const refClosed = () => refLagret('filmtips_ref_closed');
-const refOpened = () => refLagret('filmtips_ref_open');
-// «toggle» bobler ikke, så den fanges på vei ned
-$('#lists-list').addEventListener(
-	'toggle',
-	(e) => {
-		// Bare kategorien eller nivået selv, ikke et nedtrekk inni (f.eks. merknadene for et år, punkt 554)
-		const d = e.target.closest?.('[data-ref-cat]');
-		if (!d || d !== e.target || listsUi.q) return;
-		const k = d.dataset.refCat;
-		const niva = k.includes(' / ');
-		const liste = (niva ? refOpened() : refClosed()).filter((x) => x !== k);
-		if (niva ? d.open : !d.open) liste.push(k);
-		try {
-			localStorage.setItem(niva ? 'filmtips_ref_open' : 'filmtips_ref_closed', JSON.stringify(liste));
-		} catch {}
-		const arrow = d.querySelector('summary use');
-		if (arrow) arrow.setAttribute('href', `/ikoner.svg#${d.open ? 'chevron-down' : 'chevron-right'}`);
-	},
-	true,
-);
+listsUi.refSti = refHentSti();
+try {
+	// Hvilke nivåer som var foldet ut (punkt 285/514), brukes ikke lenger
+	localStorage.removeItem('filmtips_ref_open');
+	localStorage.removeItem('filmtips_ref_closed');
+} catch {}
 
 // Bilde for et nivå under en kategori i Referanselister (punkt 512), f.eks. forsiden av festivalkatalogen for et år.
 // Nøkkelen er hele kategorien slik den står på listene («Kategori / nivå»).
@@ -213,14 +201,42 @@ function refTekst(key) {
 	const knapp = kan ? ` <button type="button" data-ref-tekst-rediger="${esc(key)}" class="text-xs text-slate-500 underline">${t ? 'Rediger tekst' : 'Legg til tekst'}</button>` : '';
 	return `<div class="ref-tekst mb-3 text-sm text-slate-400" data-ref-tekst="${esc(key)}">${t ? `<p class="whitespace-pre-line">${esc(t)}</p>` : ''}${knapp}</div>`;
 }
-// Antall lister i tallet bak et nivå (punkt 606, eieren 2027-01-01: «box set listen teller antall box set men det er en
-// liste med box sets»): en gruppe under et år (f.eks. Bokser) teller som én liste. Bak selve gruppen står antall bokser.
-const refAntall = (these) => new Set(these.map((it) => { const d = it.category.split(' / '); return d.length >= 3 ? d.slice(0, 3).join(' / ') : `#${it.attr}`; })).size;
-function refDetails(key, label, count, open, inner, extra = '') {
-	return `<details data-ref-cat="${esc(key)}" ${open ? 'open' : ''}><summary class="mb-2 flex cursor-pointer list-none select-none items-center gap-1 text-sm font-semibold text-slate-300">${ik(open ? 'chevron-down' : 'chevron-right')} ${extra}${esc(label)} <span class="font-normal text-slate-500">(${count})</span></summary>${refTekst(key)}${inner}</details>`;
+// Stien til en liste: «DVDBeaver / 2025 / Bokser» → Nettsteder › DVDBeaver › 2025 › Bokser (foreldrekategorien fra
+// REF_FORELDER kommer først). Nøkkelen for et nivå er kategorien slik den står på listene (uten foreldrekategorien),
+// samme nøkler som tekstene (punkt 600) og forsidebildene (punkt 512).
+const refSti = (kat) => {
+	const d = kat.split(' / ').map((x) => x.trim());
+	return REF_FORELDER[d[0]] ? [REF_FORELDER[d[0]], ...d] : d;
+};
+const refNokkel = (sti) => (sti.length > 1 && REF_FORELDER[sti[1]] === sti[0] ? sti.slice(1) : sti).join(' / ');
+const erAar = (x) => /^\d{4}$/.test(x);
+// Overskriften for et nivå: «DVDBeaver 2025», «Bokser 2025», ellers navnet
+function refTittel(sti) {
+	const [forrige, siste] = [sti[sti.length - 2], sti[sti.length - 1]];
+	if (!siste) return 'Referanselister';
+	if (forrige && erAar(siste)) return `${forrige} ${siste}`;
+	if (forrige && erAar(forrige)) return `${siste} ${forrige}`;
+	return siste;
+}
+// Mappene på et nivå: foreldrekategorier etter den faste rekkefølgen øverst, ellers navn først (f.eks. Sjangerlister)
+// og så årene med nyeste først
+const refMappeRekke = (n) => (a, b) =>
+	n === 0 ? catRank(a) - catRank(b) || a.localeCompare(b, 'nb') : erAar(a) - erAar(b) || (erAar(a) ? b.localeCompare(a) : a.localeCompare(b, 'nb'));
+function refGaa(sti) {
+	const gammel = listsUi.refSti || [];
+	const opp = sti.length < gammel.length && sti.every((x, i) => gammel[i] === x);
+	listsUi.refSti = sti;
+	try {
+		localStorage.setItem('filmtips_ref_sti', JSON.stringify(sti));
+	} catch {}
+	renderLists();
+	// Opp: raden man kom fra, står midt på skjermen. Ned: toppen av det nye nivået.
+	const fra = opp ? gammel.slice(0, sti.length + 1).join(' / ') : null;
+	const rad = fra && [...document.querySelectorAll('#lists-list [data-ref-mappe]')].find((x) => x.dataset.refMappe === fra && !x.closest('nav'));
+	window.scrollTo({ top: rad ? Math.max(0, rad.getBoundingClientRect().top + window.scrollY - innerHeight / 3) : 0 });
 }
 
-// Referanselister: låste lister for alle, gruppert etter kategori (punkt 279), med nivåer under en kategori (punkt 512)
+// Referanselister: låste lister for alle (punkt 279), ett nivå om gangen (punkt 608). Under søk vises alle treff med stien.
 function renderRefLists() {
 	const q = listsUi.q.toLowerCase();
 	let items = listsUi.items.filter((it) => it.groups.includes('ref'));
@@ -228,67 +244,74 @@ function renderRefLists() {
 	if (q) items = items.filter((it) => textMatch(it.search, q));
 	items = sortListItems(items);
 	$('#lists-status').textContent = items.length ? '' : total ? 'Ingen referanselister passer søket.' : 'Ingen referanselister ennå. Åpne en liste under «Mine lister», trykk «Rediger» og kryss av for «Lås som referanseliste».';
-	const cats = [...new Set(items.map((it) => refForelder(refDel(it.category)[0])))].sort((a, b) => catRank(a) - catRank(b) || a.localeCompare(b, 'nb'));
-	// Listevisning på de to øverste nivåene (punkt 592, eieren 2027-01-01), f.eks. Nettsteder og DVDBeaver; lister dypere
-	// nede (år og grupper under et år) vises i den visningen som ble valgt sist (☰ eller plakater)
-	const grid = (these, niva) => {
-		const rows = niva <= 2 || lib.view === 'list';
-		return `<div class="${rows ? 'flex flex-col rounded-xl overflow-hidden border border-slate-700' : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3'}">${these.map(rows ? listRowHtml : listCard).join('')}</div>`;
+	const el = $('#lists-list');
+	const radKlasse = 'flex flex-col rounded-xl overflow-hidden border border-slate-700';
+	const kortTittel = (it) => {
+		const d = it.category.split(' / ').map((x) => x.trim());
+		return d.length > 1 ? refKortTittel(it.title, d[0], d[1]) : it.title;
 	};
-	// Hver kategori og hvert nivå kan foldes sammen (punkt 285); sammenfoldede huskes i nettleseren. Under søk vises alle treff åpne.
-	const isOpen = (k) => q || (k.includes(' / ') ? refOpened().includes(k) : !refClosed().includes(k));
-	// Innholdet i én kategori: nivåene (f.eks. årstall, nyeste først) og så listene uten nivå
-	// niva: nivået kategorien k står på (1 øverst, 2 for en kategori under en annen)
-	const katInnhold = (k, these, niva) => {
-		const flat = these.filter((it) => !refDel(it.category)[1]);
-		// Et nivå kan ha et nivå til under seg (punkt 590): «DVDBeaver / 2026 / Bokser» gir året 2026 med gruppen Bokser
-		const aarAv = (it) => refDel(refDel(it.category)[1])[0];
-		const subs = [...new Set(these.map(aarAv).filter(Boolean))].sort((a, b) => b.localeCompare(a, 'nb', { numeric: true }));
-		const nivaer = subs
-			.map((sub) => {
-				const key = `${k} / ${sub}`;
-				const alle = these.filter((it) => aarAv(it) === sub).map((it) => ({ ...it, title: refKortTittel(it.title, k, sub) }));
-				let del = alle.filter((it) => !refDel(refDel(it.category)[1])[1]);
-				if (k === 'Den Norske Filmfestivalen') del = festivalRekkefolge(del);
-				if (k === 'DVDBeaver') del = dvdbeaverRekkefolge(del);
-				const grupper = [...new Set(alle.map((it) => refDel(refDel(it.category)[1])[1]).filter(Boolean))]
-					.map((g) => {
-						const gkey = `${key} / ${g}`;
-						const gdel = refNummerRekkefolge(alle.filter((it) => refDel(refDel(it.category)[1])[1] === g));
-						return `<div class="ml-3 border-l border-slate-700 pl-3">${refDetails(gkey, g, gdel.length, isOpen(gkey), grid(gdel, niva + 2))}</div>`;
-					})
-					.join('');
-				const bilde = REF_BILDER[key];
-				const forside = bilde
-					? `<img src="${bilde}" alt="Forsiden for ${esc(key)}" loading="lazy" class="h-20 w-14 shrink-0 rounded object-cover ring-1 ring-slate-600" />`
-					: '';
-				const inner = grupper ? `<div class="space-y-3">${grupper}${del.length ? grid(del, niva + 1) : ''}</div>` : grid(del, niva + 1);
-				return `<div class="ml-3 border-l border-slate-700 pl-3">${refDetails(key, sub, refAntall(alle), isOpen(key), refMerknader(k, sub) + inner, forside ? `${forside} ` : '')}</div>`;
-			})
-			.join('');
-		return `<div class="space-y-3">${nivaer}${flat.length ? grid(flat, niva) : ''}</div>`;
-	};
-	$('#lists-list').className = 'space-y-4';
-	$('#lists-list').innerHTML = cats
-		.map((k) => {
-			const these = items.filter((it) => refForelder(refDel(it.category)[0]) === k);
-			// Kategorier som ligger under denne (punkt 586), f.eks. Den Norske Filmfestivalen under Filmfestivaler og Filmpriser
-			const barn = [...new Set(these.map((it) => refDel(it.category)[0]).filter((b) => b !== k))].sort((a, b) => a.localeCompare(b, 'nb'));
-			const underkat = barn
-				.map((b) => {
-					const del = these.filter((it) => refDel(it.category)[0] === b);
-					return `<div class="ml-3 border-l border-slate-700 pl-3">${refDetails(b, b, refAntall(del), isOpen(b), katInnhold(b, del, 2))}</div>`;
-				})
-				.join('');
-			const egne = these.filter((it) => refDel(it.category)[0] === k);
-			const inner = barn.length ? `<div class="space-y-3">${underkat}${egne.length ? katInnhold(k, egne, 1) : ''}</div>` : katInnhold(k, egne, 1);
-			// Tallet bak en kategori på øverste nivå er det som ligger rett under den (punkt 594, eieren 2027-01-01: «det burde
-			// stått tre (…imdb, letterboxd og dvdbeaver) og så kom listeantall på neste nivå»): underkategorier, nivåer og
-			// lister uten nivå. Nivåene lenger ned viser fortsatt antall lister.
-			const rettUnder = barn.length + new Set(egne.map((it) => refDel(it.category)[1]).filter(Boolean)).size + egne.filter((it) => !refDel(it.category)[1]).length;
-			return refDetails(k, k, rettUnder, isOpen(k), inner);
-		})
-		.join('');
+	if (q) {
+		$('#lists-ref-info').classList.add('hidden');
+		el.className = items.length ? radKlasse : '';
+		el.innerHTML = items.map((it) => listRowHtml({ ...it, title: kortTittel(it), sub: `<span class="text-amber-300">${esc(refSti(it.category).join(' › '))}</span> · ${it.sub}` })).join('');
+		return;
+	}
+	const under = (s) => items.filter((it) => {
+		const p = refSti(it.category);
+		return p.length >= s.length && s.every((x, i) => p[i] === x);
+	});
+	// Et nivå som ikke finnes lenger (f.eks. omdøpt kategori), gir nivået over
+	let sti = listsUi.refSti || [];
+	while (sti.length && !under(sti).length) sti = sti.slice(0, -1);
+	listsUi.refSti = sti;
+	const n = sti.length;
+	const these = under(sti);
+	$('#lists-ref-info').classList.toggle('hidden', n > 0);
+	// Mappene rett under: kategorier, år og grupper (f.eks. Bokser)
+	const navn = [...new Set(these.map((it) => refSti(it.category)).filter((p) => p.length > n).map((p) => p[n]))].sort(refMappeRekke(n));
+	const mapper = navn.map((m) => {
+		const s = [...sti, m];
+		const del = under(s);
+		const k = del.map((it) => refSti(it.category));
+		// Tallet er det som ligger rett under (punkt 594 og 606): mapper og lister, en gruppe som Bokser teller som én
+		const antall = new Set(k.filter((p) => p.length > n + 1).map((p) => p[n + 1])).size + k.filter((p) => p.length === n + 1).length;
+		const bareMapper = k.every((p) => p.length > n + 1);
+		return listRowHtml({
+			attr: `data-ref-mappe="${esc(s.join(' / '))}"`,
+			title: m,
+			sub: `${antall} ${bareMapper ? (antall === 1 ? 'mappe' : 'mapper') : antall === 1 ? 'liste' : 'lister'}`,
+			posters: del.find((it) => it.posters?.length)?.posters || [],
+			cover: REF_BILDER[refNokkel(s)] || '',
+			empty: ik('folder'),
+		});
+	});
+	// Listene på dette nivået, med kort navn og fast rekkefølge under et festivalår, et DVDBeaver-år og i en gruppe
+	let lister = these.filter((it) => refSti(it.category).length === n).map((it) => ({ ...it, title: kortTittel(it) }));
+	const key = refNokkel(sti);
+	const kd = key.split(' / ');
+	if (kd.length === 2 && kd[0] === 'Den Norske Filmfestivalen') lister = festivalRekkefolge(lister);
+	else if (kd.length === 2 && kd[0] === 'DVDBeaver') lister = dvdbeaverRekkefolge(lister);
+	else if (kd.length >= 3) lister = refNummerRekkefolge(lister);
+	// De to øverste nivåene står som rader (punkt 592); lenger ned følger listene valget ▦/☰ (punkt 605)
+	const rader = n <= 2 || lib.view === 'list';
+	const listeHtml = lister.length ? `<div class="${rader ? radKlasse : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3'}">${lister.map(rader ? listRowHtml : listCard).join('')}</div>` : '';
+	let hode = '';
+	if (n) {
+		const ledd = [['Referanselister', []], ...sti.map((x, i) => [x, sti.slice(0, i + 1)])];
+		const stiHtml = ledd
+			.map(([t, s], i) => (i === ledd.length - 1 ? `<span class="font-semibold text-amber-300">${esc(t)}</span>` : `<button type="button" data-ref-mappe="${esc(s.join(' / '))}" class="hover:text-white hover:underline">${esc(t)}</button>`))
+			.join(' <span class="text-slate-600">›</span> ');
+		const bilde = REF_BILDER[key];
+		const forside = bilde ? `<img src="${bilde}" alt="Forsiden for ${esc(key)}" loading="lazy" class="h-20 w-14 shrink-0 rounded object-cover ring-1 ring-slate-600" />` : '';
+		const [top, sub] = refDel(key);
+		hode = `<div data-ref-hode="${esc(key)}">
+			<nav class="mb-2 text-xs text-slate-400" aria-label="Sti">${stiHtml}</nav>
+			<button type="button" data-ref-opp class="mb-2 text-sm text-amber-300 hover:underline">← ${esc(n > 1 ? refTittel(sti.slice(0, -1)) : 'Referanselister')}</button>
+			<div class="mb-2 flex items-center gap-3">${forside}<h2 class="text-xl font-bold break-words">${esc(refTittel(sti))}</h2></div>
+			${refTekst(key)}${refMerknader(top, sub)}</div>`;
+	}
+	el.className = 'space-y-3';
+	el.innerHTML = `${hode}${mapper.length ? `<div class="${radKlasse}">${mapper.join('')}</div>` : ''}${listeHtml}`;
 }
 
 function renderLists() {
@@ -372,7 +395,7 @@ async function loadLists() {
 					empty: ik('list'),
 					count: l.item_count,
 					updated: l.updated_at || '',
-					search: `${l.title} ${l.description ?? ''} ${l.username} ${members.join(' ')}`.toLowerCase(),
+					search: `${l.title} ${l.description ?? ''} ${l.username} ${members.join(' ')}${l.locked ? ` ${(l.category || '').replace(/ \/ /g, ' ')}` : ''}`.toLowerCase(),
 				};
 			}),
 			...combined.map((g) => ({
@@ -502,6 +525,9 @@ async function refTekstKlikk(e) {
 
 $('#lists-list').addEventListener('click', (e) => {
 	if (e.target.closest('[data-ref-tekst]')) return void refTekstKlikk(e);
+	const mappe = e.target.closest('[data-ref-mappe]');
+	if (mappe) return refGaa(mappe.dataset.refMappe ? mappe.dataset.refMappe.split(' / ') : []);
+	if (e.target.closest('[data-ref-opp]')) return refGaa(listsUi.refSti.slice(0, -1));
 	const wb = e.target.closest('[data-list-want]');
 	if (wb) {
 		wantState.user = wb.dataset.listWant;
@@ -522,22 +548,8 @@ $('#lists-list').addEventListener('click', (e) => {
 	if (b) openList(Number(b.dataset.list));
 });
 
-// Tilbake fra en referanseliste under et nivå (f.eks. Hovedprogram 1996) går til året, åpent og synlig, ikke til toppen
-// av alle lister (punkt 517). Gjelder også telefonens tilbakebevegelse, som trykker på denne knappen (navigasjon.js).
-function aapneRefNiva(kat) {
-	const [top, sub] = refDel(kat);
-	// Alle nivåene over listen åpnes, også et nivå under året (punkt 590)
-	const deler = kat.split(' / ');
-	const nivaer = deler.slice(2).map((_, i) => deler.slice(0, i + 3).join(' / ')).concat(sub ? [deler.slice(0, 2).join(' / ')] : []);
-	try {
-		localStorage.setItem('filmtips_ref_closed', JSON.stringify(refClosed().filter((x) => x !== top && x !== refForelder(top))));
-		localStorage.setItem('filmtips_ref_open', JSON.stringify([...new Set([...refOpened(), ...nivaer])]));
-	} catch {}
-}
-function rullTilRef(kat) {
-	const d = [...document.querySelectorAll('#lists-list [data-ref-cat]')].find((x) => x.dataset.refCat === kat);
-	if (d) window.scrollTo({ top: Math.max(0, d.getBoundingClientRect().top + window.scrollY - 80) });
-}
+// Tilbake fra en referanseliste går til nivået den ligger på (punkt 517, som side per nivå fra punkt 608), ikke til toppen
+// av alle lister. Gjelder også telefonens tilbakebevegelse, som trykker på denne knappen (navigasjon.js).
 $('#list-back').addEventListener('click', () => {
 	const kat = listId && currentList?.locked && listsUi.section === 'ref' && !listsUi.q ? currentList.category : null;
 	listId = null;
@@ -547,15 +559,18 @@ $('#list-back').addEventListener('click', () => {
 	$('#list-q').value = '';
 	$('#list-back').textContent = '← Alle lister';
 	if (!kat) return loadLists();
-	aapneRefNiva(kat);
-	// Vis listene vi har fra før med en gang, så året står der mens listene hentes på nytt
+	listsUi.refSti = refSti(kat);
+	try {
+		localStorage.setItem('filmtips_ref_sti', JSON.stringify(listsUi.refSti));
+	} catch {}
+	// Vis listene vi har fra før med en gang, så nivået står der mens listene hentes på nytt
 	if (listsUi.items.length) {
 		$('#lists-view').classList.remove('hidden');
 		$('#list-detail').classList.add('hidden');
 		renderLists();
-		rullTilRef(kat);
 	}
-	loadLists().then(() => rullTilRef(kat));
+	window.scrollTo({ top: 0 });
+	loadLists();
 });
 
 // Plakatvisning i lister (samme valg som Søk og Bibliotek): nummer i hjørnet, ◀ ▶ ✕ under kortet for dem som kan endre
@@ -635,8 +650,7 @@ async function openList(id) {
 		if (listId !== id) return;
 		currentList = { ...list, members };
 		// Tilbakeknappen sier hvor den går: til året for en referanseliste med nivå (punkt 517)
-		const [refTop, refSub] = list.locked && list.category ? refDel(list.category) : ['', ''];
-		$('#list-back').textContent = refSub ? `← ${refTop} ${refSub.replace(/ \/ /g, ' ')}` : '← Alle lister';
+		$('#list-back').textContent = list.locked ? `← ${refTittel(refSti(list.category || 'Andre'))}` : '← Alle lister';
 		listKeys = new Set(items.map((i) => `${i.media_type}:${i.tmdb_id}`));
 		$('#list-head').innerHTML = `
 			<h2 class="text-xl font-bold break-words">${esc(list.title)}</h2>
@@ -1072,3 +1086,32 @@ $('#list-q').addEventListener('input', (e) => {
 			section(`${ik('globe')} Fra TMDB`, tmdbRows, 'tmdb', tmdb.status === 'fulfilled' ? 'Ingen treff i TMDB.' : 'Kunne ikke søke i TMDB.');
 	}, 350);
 });
+
+// Sveip mot høyre på et nivå i Referanselister går ett nivå opp (punkt 608), som sveipet som lukker et vindu (punkt 156):
+// appen fra startskjermen på iPhone har ingen tilbake. Samme krav til sveipet; helt ytterst til venstre er nettleserens eget.
+let refSveip = null;
+$('#lists-view').addEventListener(
+	'touchstart',
+	(e) => {
+		refSveip = null;
+		if (e.touches.length !== 1 || listsUi.section !== 'ref' || listsUi.q || !listsUi.refSti?.length) return;
+		const t = e.touches[0];
+		if (t.clientX < 24 || t.clientX > window.innerWidth / 2) return;
+		if (e.target.closest('input, textarea, select, .overflow-x-auto, [data-no-swipe]')) return;
+		refSveip = { x: t.clientX, y: t.clientY, at: Date.now() };
+	},
+	{ passive: true },
+);
+$('#lists-view').addEventListener(
+	'touchend',
+	(e) => {
+		const s = refSveip;
+		refSveip = null;
+		if (!s || Date.now() - s.at > 800 || (typeof openOverlays === 'function' && openOverlays().length)) return;
+		const t = e.changedTouches[0];
+		const dx = t.clientX - s.x;
+		if (dx < 80 || Math.abs(t.clientY - s.y) > dx / 2) return;
+		document.querySelector('#lists-list [data-ref-opp]')?.click();
+	},
+	{ passive: true },
+);

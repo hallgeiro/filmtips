@@ -2,6 +2,8 @@
 
 Sist oppdatert 2027-01-01. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
+**2027-01-02 (punkt 610, tråden «Gjør Referanselister lettere å navigere»):** Referanselister er mapper med én side per nivå, sti øverst, ← ett nivå opp (også tilbake og sveip) og søk som viser stien. Eieren valgte forslag A av tre. Ingen D1-endring. Ikke sett på en ekte iPhone.
+
 **2027-01-01 kveld (punkt 606, samme tråd):** Bokser teller som én liste i tallet bak året og bak DVDBeaver (2019 = 3, ikke 11). Ingen D1-endring.
 
 **2027-01-01 kveld (punkt 605, tråden «Gjør listevisning til standard i Lister»):** knappen ▦/☰ er tilbake i Referanselister, ved søkefeltet, og bytter visning på nivåene under de to øverste (f.eks. Sjangerlister). Ingen D1-endring. Kategorien heter nå «Regissører» i D1 (punkt 603, rettet igjen 2.1.).
