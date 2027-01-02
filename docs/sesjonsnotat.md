@@ -2,6 +2,8 @@
 
 Sist oppdatert 2027-01-02. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
+**2027-01-02 (punkt 612, samme tråd):** 46 bokser står nå som egne rader i Tim Lucas' topp 10 (2026) og Woulda Coulda Shoulda 2021–2026, rett i D1. Uten plakat ennå. Ikke sett av eieren.
+
 **2027-01-02 (punkt 611, samme tråd):** «Plakat fra lenke» i filmvinduet (admin): lim inn et bilde fra DVDBeaver eller en Letterboxd-side. TV-seriene i DVDBeaver-listene (Lonesome Dove, Broken Trail m.fl.) peker nå på TV-id-en, og Small Axe har plakater. Ikke testet av eieren.
 
 **2027-01-02 (punkt 610, samme tråd):** 669 manglende plakater i DVDBeaver-listene hentet fra TMDB, og plakater vi allerede hadde kopiert inn i alle referanselister, rett i D1. Letterboxd kan ikke brukes automatisk (robots.txt stenger Claude ute). Igjen: 15 DVDBeaver-filmer og rundt 380 festival-/bokfilmer uten plakat noe sted.
