@@ -10,6 +10,7 @@ let scanStop = null;
 let addSel = null;
 let addFormats = new Set();
 let addTimer;
+let addBoksInfo = null; // navn, label og år for «Legg til alle som bokssett» (punkt 612)
 let addBoks = null; // filmene i en boks fra «Norske filmer på disk» (punkt 480): blir stående til alle er valgt
 let addUtgave = null; // utgaven skanningen fant (serien hos Biblioteksentralen, punkt 470), legges inn med filmen
 let addLabel = null; // labelen fra strekkoden (labelkatalogen eller serien hos Biblioteksentralen, punkt 470)
@@ -223,7 +224,12 @@ function resetAddPick() {
 }
 
 function renderAddResults(results) {
-	$('#add-results').innerHTML = results
+	// Boks (punkt 612): «Legg til alle» øverst så hele boksen blir ett bokssett
+	const alle =
+		addBoks && addBoksInfo && results === addBoks && results.length > 1
+			? `<button class="add-alle w-full rounded-lg bg-emerald-600 py-3 px-3 font-semibold hover:bg-emerald-500">${ik('package')} Legg til alle ${results.length} som bokssett</button>`
+			: '';
+	$('#add-results').innerHTML = alle + results
 		.map(
 			(m) => `
 		<button data-add='${esc(JSON.stringify({ id: m.id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'
@@ -254,6 +260,7 @@ async function lookupBarcode(code) {
 	addLabel = null;
 	addUtgave = null;
 	addBoks = null;
+	addBoksInfo = null;
 	$('#add-results').innerHTML = '';
 	if (code.length < 8 || code.length > 14) return addError('Strekkoden må være 8–14 siffer.');
 	$('#add-status').textContent = 'Slår opp…';
@@ -271,7 +278,8 @@ async function lookupBarcode(code) {
 			renderAddResults(r.results);
 		} else if (r.boks) {
 			addBoks = r.results;
-			$('#add-status').textContent = `Strekkoden er en boks: «${r.product_title}» med ${r.boks} filmer (fra ${r.source}). Trykk på hver film du vil legge til:`;
+			addBoksInfo = { navn: r.product_title, label: r.boks_label || null, year: r.boks_year || null };
+			$('#add-status').textContent = `Strekkoden er en boks: «${r.product_title}» med ${r.boks} filmer (fra ${r.source}). Legg til alle som ett bokssett, eller trykk på hver film du vil legge til:`;
 			renderAddResults(addBoks);
 		} else if (r.product_title) {
 			$('#add-status').textContent = `Strekkoden gir: «${r.product_title}»${r.director ? `, regi ${r.director}` : ''}${r.source ? ` (fra ${r.source})` : ''}${r.label && r.label !== r.source ? `, label ${r.label}` : ''}. Velg riktig film:`;
@@ -293,6 +301,7 @@ async function searchAdd() {
 	if (q.length < 2) return;
 	$('#add-status').textContent = 'Søker…';
 	addBoks = null;
+	addBoksInfo = null;
 	if (!$('#add-code').value.trim()) (addFormatGuess = null), (addLabel = null), (addUtgave = null);
 	try {
 		const { results } = await api('/api/search?type=multi&q=' + encodeURIComponent(q));
@@ -331,6 +340,15 @@ $('#add-q').addEventListener('input', () => {
 	addTimer = setTimeout(searchAdd, 400);
 });
 $('#add-results').addEventListener('click', (e) => {
+	if (e.target.closest('.add-alle')) {
+		addSel = { alle: true };
+		addFormats = new Set(addFormatGuess ? [addFormatGuess] : []);
+		$('#add-picked').textContent = `Hele boksen: «${addBoksInfo.navn}» (${addBoks.length} filmer) som ett bokssett`;
+		renderAddFormats();
+		$('#add-pick').classList.remove('hidden');
+		$('#add-pick').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+		return;
+	}
 	const b = e.target.closest('.add-pick');
 	if (!b) return;
 	addSel = JSON.parse(b.dataset.add);
@@ -350,6 +368,7 @@ $('#add-save').addEventListener('click', async () => {
 	if (!addSel) return;
 	if (!addFormats.size) return addError('Velg minst ett format.');
 	addError('');
+	if (addSel.alle) return leggTilHeleBoksen();
 	try {
 		const r = await api('/api/admin/library/add', {
 			method: 'POST',
@@ -379,6 +398,46 @@ $('#add-save').addEventListener('click', async () => {
 		addError(err.message);
 	}
 });
+
+// Hele boksen som ett bokssett (punkt 612): alle filmene legges til, og boksen blir én utgave med filmene i
+async function leggTilHeleBoksen() {
+	const knapp = $('#add-save');
+	knapp.disabled = true;
+	$('#add-status').textContent = `Legger til ${addBoks.length} filmer …`;
+	try {
+		const r = await api('/api/admin/library/add-boks', {
+			method: 'POST',
+			body: JSON.stringify({
+				films: addBoks.map((m) => ({ id: m.id, media_type: m.media_type })),
+				formats: [...addFormats],
+				barcode: $('#add-code').value,
+				navn: addBoksInfo.navn,
+				label: addBoksInfo.label,
+				year: addBoksInfo.year,
+			}),
+		});
+		const nye = r.films.filter((f) => !f.existed).length;
+		$('#add-status').textContent =
+			`✓ Bokssettet «${addBoksInfo.navn}» er lagt til med ${r.films.length} filmer (${nye} nye, ${r.films.length - nye} fantes fra før og fikk boksen som utgave).` +
+			(r.feil?.length ? ` ${r.feil.length} filmer kunne ikke legges til: ${r.feil.join(', ')}.` : '') +
+			' Klar for neste strekkode.';
+		addBoks = null;
+		addBoksInfo = null;
+		$('#add-code').value = '';
+		addFormatGuess = null;
+		addLabel = null;
+		addUtgave = null;
+		$('#add-q').value = '';
+		$('#add-results').innerHTML = '';
+		resetAddPick();
+		if (!$('#tab-library').classList.contains('hidden')) loadLibrary(true);
+	} catch (err) {
+		$('#add-status').textContent = '';
+		addError(err.message);
+	} finally {
+		knapp.disabled = false;
+	}
+}
 
 /* ---------- Rett match (admin) ---------- */
 let fixTarget = null;
