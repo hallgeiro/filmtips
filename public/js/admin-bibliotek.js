@@ -266,6 +266,11 @@ async function lookupBarcode(code) {
 	$('#add-status').textContent = 'Slår opp…';
 	try {
 		const r = await api('/api/admin/barcode/' + code);
+		if (r.own?.boxset) {
+			const bs = r.own.boxset;
+			$('#add-status').innerHTML = `Allerede i biblioteket som bokssettet «${esc(bs.name || 'uten navn')}» med ${bs.films.length} filmer: ${bs.films.map((f) => esc(f.title)).join(', ')}. <button class="underline text-amber-400" data-apne-boks="${bs.id}">Åpne bokssettet</button> for å endre filmene.`;
+			return;
+		}
 		if (r.own) {
 			$('#add-status').textContent = `Allerede i biblioteket: ${r.own.title}${r.own.year ? ` (${r.own.year})` : ''} – ${r.own.formats.split('|').join(' · ')}. Søk på tittel for å legge til et annet format.`;
 			return;
@@ -338,6 +343,10 @@ $('#add-code').addEventListener('keydown', (e) => e.key === 'Enter' && lookupBar
 $('#add-q').addEventListener('input', () => {
 	clearTimeout(addTimer);
 	addTimer = setTimeout(searchAdd, 400);
+});
+$('#add-status').addEventListener('click', (e) => {
+	const b = e.target.closest('[data-apne-boks]');
+	if (b) closeAdd().then(() => openBoxSet(Number(b.dataset.apneBoks)));
 });
 $('#add-results').addEventListener('click', (e) => {
 	if (e.target.closest('.add-alle')) {

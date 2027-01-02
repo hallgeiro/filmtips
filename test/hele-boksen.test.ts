@@ -59,3 +59,11 @@ describe('hele boksen som bokssett (punkt 613)', () => {
 		expect((await api('/api/admin/library/add-boks', { cookie: ho, body: { films, formats: ['DVD'], navn: '' } })).status).toBe(400)
 	})
 })
+
+describe('skanning av et box set man har (punkt 613)', () => {
+	it('viser navnet og alle filmene i boksen', async () => {
+		const s = await api('/api/admin/barcode/7071750230088', { cookie: ho })
+		expect(s.data.own.boxset.name).toBe('Bent Hamer Samlebox')
+		expect(s.data.own.boxset.films.map((f: any) => f.year)).toEqual([2014, 1995, 2007])
+	})
+})

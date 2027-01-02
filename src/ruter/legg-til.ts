@@ -275,7 +275,24 @@ app.get('/api/admin/barcode/:code', async (c) => {
 	)
 		.bind(owner, ...codes, ...codes)
 		.first()
-	if (own) return c.json({ code, own, product_title: null, results: [] })
+	if (own) {
+		// Strekkoden er et box set i biblioteket (punkt 613): navnet og alle filmene, ikke bare filmen det står under
+		const box = await c.env.DB.prepare(
+			`SELECT e.id, e.edition FROM library_editions e JOIN library l ON l.id = e.library_id
+			 WHERE l.owner = ? AND e.barcode IN (${q}) AND e.id IN (SELECT edition_id FROM edition_films) ORDER BY e.id LIMIT 1`,
+		)
+			.bind(owner, ...codes)
+			.first<{ id: number; edition: string | null }>()
+		if (box) {
+			const { results: films } = await c.env.DB.prepare(
+				`SELECT COALESCE(NULLIF(l.tmdb_title, ''), l.title) AS title, l.year FROM edition_films f JOIN library l ON l.id = f.library_id WHERE f.edition_id = ? ORDER BY f.ord, l.title`,
+			)
+				.bind(box.id)
+				.all<{ title: string; year: number | null }>()
+			return c.json({ code, own: { ...own, boxset: { id: box.id, name: box.edition, films } }, product_title: null, results: [] })
+		}
+		return c.json({ code, own, product_title: null, results: [] })
+	}
 
 	const known = await knownBarcode(c, codes)
 	if (known) {
