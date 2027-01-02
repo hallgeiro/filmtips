@@ -792,6 +792,7 @@ function visPlakatOpp(movie) {
 	const id = Number(movie.id ?? movie.tmdb_id);
 	box.innerHTML = `<div class="mt-1 flex flex-col gap-1">
 		<button type="button" data-plakat-opp class="rounded-lg border border-slate-700 px-2 min-h-[44px] text-sm text-slate-300 hover:text-white">${ik('camera')} ${egen ? 'Ny plakat' : 'Last opp plakat'}</button>
+		<button type="button" data-plakat-lenke class="rounded-lg border border-slate-700 px-2 min-h-[44px] text-sm text-slate-300 hover:text-white">${ik('globe')} Plakat fra lenke</button>
 		${egen ? `<button type="button" data-plakat-fjern class="rounded-lg border border-slate-700 px-2 min-h-[44px] text-sm text-red-400 hover:text-red-300">Fjern plakat</button>` : ''}
 	</div>`;
 	const ferdig = (poster) => {
@@ -823,6 +824,19 @@ function visPlakatOpp(movie) {
 			}
 		};
 		inp.click();
+	};
+	// Plakat fra lenke (punkt 611): lim inn adressen til et bilde, f.eks. fra DVDBeaver, eller en Letterboxd-side
+	box.querySelector('[data-plakat-lenke]').onclick = async (ev) => {
+		const btn = ev.currentTarget;
+		const url = prompt('Lim inn lenken til bildet (f.eks. fra DVDBeaver) eller en Letterboxd-side:');
+		if (!url?.trim()) return;
+		btn.textContent = 'Henter…';
+		try {
+			const r = await api(`/api/admin/plakat/${mt}/${id}/lenke`, { method: 'POST', body: JSON.stringify({ url: url.trim() }) });
+			ferdig(r.poster_path);
+		} catch (err) {
+			btn.textContent = err.message;
+		}
 	};
 	const fjern = box.querySelector('[data-plakat-fjern]');
 	if (fjern)

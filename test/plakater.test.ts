@@ -113,3 +113,48 @@ describe('Last opp plakat', () => {
 		expect(borte.status).toBe(404)
 	})
 })
+
+// Plakat fra lenke (punkt 611): bilde fra DVDBeaver eller en side med og:image (Letterboxd)
+describe('Plakat fra lenke', () => {
+	const bildeSvar = () => new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 9, 9]), { headers: { 'content-type': 'image/jpeg' } })
+	const falskNett = () => {
+		const real = globalThis.fetch
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any, init?: any) => {
+			const url = new URL(typeof input === 'string' ? input : input.url)
+			if (url.hostname === 'www.dvdbeaver.com') return url.pathname.endsWith('.jpg') ? bildeSvar() : new Response('nei', { status: 404 })
+			if (url.hostname === 'letterboxd.com')
+				return new Response('<html><head><meta property="og:image" content="https://a.ltrbxd.com/p.jpg?v=1&amp;x=2"></head></html>', { headers: { 'content-type': 'text/html; charset=utf-8' } })
+			if (url.hostname === 'a.ltrbxd.com') return bildeSvar()
+			if (url.hostname === 'example.com') return new Response('tekst', { headers: { 'content-type': 'text/plain' } })
+			return real(input, init)
+		})
+	}
+	it('krever admin og en gyldig lenke', async () => {
+		expect((await api('/api/admin/plakat/movie/958202/lenke', { body: { url: 'https://www.dvdbeaver.com/a.jpg' }, cookie: roy })).status).toBe(403)
+		expect((await api('/api/admin/plakat/movie/958202/lenke', { body: { url: 'ikke en lenke' }, cookie: admin })).status).toBe(400)
+		expect((await api('/api/admin/plakat/movie/958202/lenke', { body: { url: 'file:///etc/passwd' }, cookie: admin })).status).toBe(400)
+	})
+	it('henter bildet fra DVDBeaver og setter det inn der plakaten mangler', async () => {
+		falskNett()
+		await DB.prepare(`INSERT INTO film_list_items (list_id, tmdb_id, media_type, title, position) VALUES (?, 958205, 'movie', 'Fra DVDBeaver', 9)`).bind(liste).run()
+		const r = await api('/api/admin/plakat/movie/958205/lenke', { body: { url: 'https://www.dvdbeaver.com/film/cover.jpg' }, cookie: admin })
+		expect(r.status).toBe(200)
+		expect(r.data.poster_path).toMatch(/^\/api\/plakat\/movie\/958205\/\d+\.jpg$/)
+		expect(await plakat(958205)).toBe(r.data.poster_path)
+	})
+	it('finner bildet på en Letterboxd-side (og:image)', async () => {
+		falskNett()
+		await DB.prepare(`INSERT INTO film_list_items (list_id, tmdb_id, media_type, title, position) VALUES (?, 958206, 'movie', 'Fra Letterboxd', 10)`).bind(liste).run()
+		const r = await api('/api/admin/plakat/movie/958206/lenke', { body: { url: 'https://letterboxd.com/film/noe/' }, cookie: admin })
+		expect(r.status).toBe(200)
+		expect(await plakat(958206)).toBe(r.data.poster_path)
+	})
+	it('sier fra når lenken ikke gir et bilde', async () => {
+		falskNett()
+		const a = await api('/api/admin/plakat/movie/958202/lenke', { body: { url: 'https://example.com/x' }, cookie: admin })
+		expect(a.status).toBe(400)
+		const b = await api('/api/admin/plakat/movie/958202/lenke', { body: { url: 'https://www.dvdbeaver.com/mangler' }, cookie: admin })
+		expect(b.status).toBe(400)
+		expect(b.data.error).toContain('404')
+	})
+})
