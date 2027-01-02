@@ -13,6 +13,7 @@ import { boksnavn, filmerIDisken, finnNorskDisk, rensDiskTittel } from '../felle
 import { fellesLabel, kjentLabel } from '../felles/labelnavn'
 import { nfkNummer } from '../felles/norskefilmklassikere'
 import { filmInfoFor } from '../felles/filminfo'
+import { finnKjentBoks, type KjentBoks } from '../felles/kjente-bokser'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -331,8 +332,27 @@ app.get('/api/admin/barcode/:code', async (c) => {
 	}
 
 	// Labelkatalogen (punkt 467): strekkodene fra labelenes nettbutikker
+	// Kjent boks (punkt 614): produktnavnet passer med en boks i referanselistene eller Criterion-katalogen
+	const kjentBoksSvar = (k: KjentBoks, kilde: string | null, fmt: string | null) =>
+		c.json({
+			code,
+			own: null,
+			known: null,
+			product_title: k.navn,
+			source: kilde ? `${kilde}, filmene fra ${k.kilde}` : k.kilde,
+			clean_title: null,
+			format_guess: fmt ?? k.format,
+			director: null,
+			boks: k.films.length,
+			boks_label: k.label,
+			boks_year: null,
+			results: k.films,
+			note: null,
+		})
 	const lab = await finnStrekkode(c.env.DB, codes).catch(() => null)
 	if (lab) {
+		const kb = await finnKjentBoks(c, [lab.box, lab.title]).catch(() => null)
+		if (kb) return kjentBoksSvar(kb, lab.label, lab.barcode_format)
 		const titles = tittelvarianter(lab.title)
 		const results: Hit[] = []
 		const sett = new Set<string>()
@@ -370,6 +390,10 @@ app.get('/api/admin/barcode/:code', async (c) => {
 	const p = await productTitle(c.env, code)
 	let note: string | null = null
 	if (!p.title) note = ingenTreffMerknad(p.status)
+	if (p.title) {
+		const kb = await finnKjentBoks(c, [rettTegn(p.title), cleanProductTitle(p.title), ...p.titles]).catch(() => null)
+		if (kb) return kjentBoksSvar(kb, p.source, p.format)
+	}
 	let results: Hit[] = []
 	if (p.title) {
 		try {
@@ -469,6 +493,14 @@ app.post('/api/admin/library/add-boks', async (c) => {
 	const code = String(b?.barcode ?? '').replace(/\D/g, '')
 	const label = typeof b?.label === 'string' && b.label.trim() ? (kjentLabel(b.label.slice(0, 100)) ?? fellesLabel(b.label.slice(0, 100))) : null
 	const year = Math.trunc(Number(b?.year))
+	// Samme boks to ganger (dobbelttrykk, eller fra bokslisten etter skanning): samme navn eller strekkode i biblioteket
+	const fins = await c.env.DB.prepare(
+		`SELECT e.id FROM library_editions e JOIN library l ON l.id = e.library_id WHERE l.owner = ? AND e.id IN (SELECT edition_id FROM edition_films)
+		 AND (e.edition = ? COLLATE NOCASE OR (? <> '' AND e.barcode = ?)) LIMIT 1`,
+	)
+		.bind(owner, navn, code, code)
+		.first<number>('id')
+	if (fins) return c.json({ error: `«${navn}» er allerede i biblioteket ditt som bokssett`, id: fins }, 409)
 	const ids: number[] = []
 	const lagt: { title: string; year: number; existed: boolean }[] = []
 	const feil: string[] = []

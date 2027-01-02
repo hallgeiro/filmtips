@@ -584,6 +584,13 @@ function utgaveFraTekst(t) {
 	if (boks) return { label: boks[2], format: /4K/.test(boks[3] || '') ? '4K UHD' : 'Blu-ray', edition: boks[1] };
 	return { label: '', format: '', edition: t };
 }
+// Hele boksen i en boksliste (punkt 614): alle filmene med TMDB-id har samme boks som utgave
+function boksIListen(items) {
+	const filmer = items.filter((m) => m.tmdb_id > 0);
+	if (filmer.length < 2 || filmer.some((m) => m.edition !== filmer[0].edition)) return null;
+	const u = utgaveFraTekst(filmer[0].edition || '');
+	return u.edition && u.label ? { navn: u.edition, label: u.label, format: u.format || 'Blu-ray', filmer } : null;
+}
 const utgaveLinje = (m) =>
 	m.edition
 		? `<div class="text-xs text-amber-200/80" data-utgave>Utgave: ${esc(m.edition)}${
@@ -658,6 +665,7 @@ async function openList(id) {
 			<div class="text-sm text-slate-400">av ${esc(list.username)}${members.length ? ` · delt med ${esc(members.join(', '))}` : ''} · ${items.length} ${items.length === 1 ? 'film' : 'filmer'}${list.ranked ? ' · rangert' : ''}</div>
 			${list.description ? `<p class="text-sm text-slate-300 mt-1 break-words">${esc(list.description)}</p>` : ''}
 			${omListenHtml(list)}
+			${myLibrary && boksIListen(items) ? `<button data-liste-boks class="mt-3 w-full rounded-lg bg-emerald-700 hover:bg-emerald-600 py-2 px-3 text-sm font-semibold">${ik('package')} Legg hele boksen i mitt bibliotek (${boksIListen(items).filmer.length} filmer)</button>` : ''}
 			${is_owner ? `<div class="mt-3 flex gap-2 overflow-x-auto"><button data-list-edit class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap">${ik('pencil')} Rediger</button><button data-list-share class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap">${ik('handshake')} Samarbeid</button><button data-list-delete class="flex-1 shrink-0 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap text-red-400">${ik('trash-2')} Slett liste</button></div>` : members.includes(me) ? `<div class="mt-3 flex gap-2"><button data-list-leave class="flex-1 rounded-lg bg-slate-800 hover:bg-slate-700 py-2 px-3 text-xs sm:text-sm font-medium whitespace-nowrap text-red-400">Forlat listen</button></div>` : ''}
 			<div id="list-share" class="hidden mt-3"></div>`;
 		$('#list-add').classList.toggle('hidden', !can_edit);
@@ -927,6 +935,24 @@ $('#tab-lists').addEventListener('click', async (e) => {
 	if (e.target.closest('[data-list-cancel]')) {
 		$('#list-create').classList.add('hidden');
 		$('#list-edit').classList.add('hidden');
+		return;
+	}
+	const lb = e.target.closest('[data-liste-boks]');
+	if (lb && listShown) {
+		const b = boksIListen(listShown.items);
+		if (!b || !confirm(`Legge «${b.navn}» (${b.label}, ${b.format}) med ${b.filmer.length} filmer i biblioteket ditt som ett bokssett?`)) return;
+		lb.disabled = true;
+		lb.textContent = 'Legger til …';
+		try {
+			const r = await api('/api/admin/library/add-boks', {
+				method: 'POST',
+				body: JSON.stringify({ films: b.filmer.map((m) => ({ id: m.tmdb_id, media_type: m.media_type })), formats: [b.format], navn: b.navn, label: b.label }),
+			});
+			lb.textContent = `✓ Bokssettet er lagt til med ${r.films.length} filmer${r.feil?.length ? ` (${r.feil.length} kunne ikke legges til)` : ''}`;
+		} catch (err) {
+			lb.disabled = false;
+			lb.textContent = err.message;
+		}
 		return;
 	}
 	if (e.target.closest('[data-list-edit]')) {
