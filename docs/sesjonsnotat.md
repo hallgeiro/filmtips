@@ -2,6 +2,8 @@
 
 Sist oppdatert 2027-01-02. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
+**2027-01-02 (punkt 610, samme tråd):** 669 manglende plakater i DVDBeaver-listene hentet fra TMDB, og plakater vi allerede hadde kopiert inn i alle referanselister, rett i D1. Letterboxd kan ikke brukes automatisk (robots.txt stenger Claude ute). Igjen: 15 DVDBeaver-filmer og rundt 380 festival-/bokfilmer uten plakat noe sted.
+
 **2027-01-02 (punkt 609, samme tråd):** «TV på Blu-ray» for hvert år 2020–2026 og årets labels som tekst øverst i hvert år, rett i D1. Ingen skjemaendring.
 
 **2027-01-02 (punkt 608, tråden om DVDBeaver):** bokser utenfor topp ti for 2020–2023, Woulda Coulda Shoulda, film noir og giallo for 2020–2026, fire ekstra 2026-lister og favorittkommentatorene som tekst per år, alt rett i D1. Ingen skjemaendring.
@@ -79,6 +81,7 @@ Samme regler som i om-sorg (`hallgeiro/om-sorg`, docs/sesjonsnotat.md):
 - Arbeid på en gren, aldri rett på `main`. Pull request mot `main`. Fra 2026-12-15 slår Claude sammen selv (`gh api -X PUT …/pulls/<n>/merge`) når «Tester» er grønn og pull requesten ikke endrer D1. Claude spør «Skal jeg slå sammen?» og venter på ja når D1 endres, eller når det har vært diskusjon eller usikkerhet rundt løsningen. Aldri push til `main`. Sjekk `gh api repos/hallgeiro/filmtips/pulls/<n> --jq .merged` før hver ny push.
 - Databaseendringer (D1) legges i `src/felles/skjema.ts`; Workeren kjører dem etter publisering (punkt 403). Spør alltid før en slik pull request slås sammen.
 - Hemmeligheter settes bare i Cloudflare (Runtime), aldri i koden. Repoet er offentlig.
+- **Bilder som mangler (eieren 2027-01-02, punkt 610):** gjelder alle referanselister. Sjekk først hva Filmtip allerede har (samme film i lister, karakterer, sett, vil se, kjøpeønsker), så TMDB, og til slutt DVDBeaver. Letterboxd bare der det lar seg gjøre: søk og TMDB-oppslag gir 403 og robots.txt stenger Claude ute, så ikke automatisk.
 - Titler vises på engelsk automatisk (se «Status nå»). Lagre ikke egne titlerettelser i tabellene; vis-laget tar seg av det.
 - Ikke rør andre prosjekter på Cloudflare-kontoen (`cd-samling`, `vindusrekka`, `om-sorg`, `karmoy-fiskeapp`).
 - En pull request som *bare* endrer dokumentasjon (`.md`) kan Claude slå sammen uten å spørre (eieren 2026-12-11).
