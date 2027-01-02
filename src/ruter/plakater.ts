@@ -93,13 +93,77 @@ app.post('/api/admin/plakat/:mt/:id', async (c) => {
 	const buf = await c.req.arrayBuffer()
 	if (!buf.byteLength) return c.json({ error: 'Tomt bilde' }, 400)
 	if (buf.byteLength > MAKS) return c.json({ error: 'Bildet er for stort (maks 3 MB)' }, 400)
-	const gamle = (await c.env.IMAGES.list({ prefix: prefiks(f.mt, f.id) })).objects.map((o) => o.key)
-	const navn = `${Date.now()}.${ext}`
-	await c.env.IMAGES.put(prefiks(f.mt, f.id) + navn, buf, { httpMetadata: { contentType: type } })
+	return c.json({ ok: true, poster_path: await lagre(c, f, buf, type) })
+})
+
+// Lagre bildet i R2 og fyll det inn der filmen mangler plakat. Eldre opplastede plakater for filmen slettes.
+async function lagre(c: Ctx, f: { mt: string; id: number }, buf: ArrayBuffer, type: string): Promise<string> {
+	const IMAGES = c.env.IMAGES!
+	const gamle = (await IMAGES.list({ prefix: prefiks(f.mt, f.id) })).objects.map((o) => o.key)
+	const navn = `${Date.now()}.${TYPER[type]}`
+	await IMAGES.put(prefiks(f.mt, f.id) + navn, buf, { httpMetadata: { contentType: type } })
 	const sti = plakatSti(f.mt, f.id, navn)
 	await fyllInn(c, f.mt, f.id, sti)
-	if (gamle.length) await c.env.IMAGES.delete(gamle).catch(() => {})
-	return c.json({ ok: true, poster_path: sti })
+	if (gamle.length) await IMAGES.delete(gamle).catch(() => {})
+	return sti
+}
+
+// 3. Plakat fra lenke (punkt 611, eieren 2027-01-02: «Ja lag en slik admin knapp», for bilder fra DVDBeaver og
+//    Letterboxd når TMDB ikke har plakat). Body: { url }. Lenken kan gå rett til et bilde, eller til en side med
+//    «og:image» (f.eks. en Letterboxd-side), så hentes bildet derfra. Lagres som en opplastet plakat (punkt 2).
+export function ogBilde(html: string, side: string): string | null {
+	const m =
+		html.match(/<meta[^>]+property=["']og:image["'][^>]*content=["']([^"']+)["']/i) ??
+		html.match(/<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:image["']/i)
+	if (!m) return null
+	try {
+		return new URL(m[1].replace(/&amp;/g, '&'), side).href
+	} catch {
+		return null
+	}
+}
+
+const gyldigLenke = (u: unknown): URL | null => {
+	try {
+		const url = new URL(String(u ?? '').trim())
+		return url.protocol === 'https:' || url.protocol === 'http:' ? url : null
+	} catch {
+		return null
+	}
+}
+
+async function hentBilde(url: URL): Promise<{ buf: ArrayBuffer; type: string } | { error: string }> {
+	const hent = (u: string) =>
+		fetch(u, { headers: { 'user-agent': 'Mozilla/5.0 (Filmtip)', accept: 'image/*,text/html;q=0.8' }, redirect: 'follow', signal: AbortSignal.timeout(15_000) })
+	let res = await hent(url.href).catch(() => null)
+	if (!res?.ok) return { error: `Fikk ikke hentet lenken (${res?.status ?? 'ingen svar'})` }
+	let type = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
+	if (type === 'text/html') {
+		const bilde = ogBilde(await res.text(), res.url || url.href)
+		if (!bilde || !gyldigLenke(bilde)) return { error: 'Fant ikke noe bilde på siden' }
+		res = await hent(bilde).catch(() => null)
+		if (!res?.ok) return { error: `Fikk ikke hentet bildet (${res?.status ?? 'ingen svar'})` }
+		type = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
+	}
+	if (type === 'image/jpg' || type === 'image/pjpeg') type = 'image/jpeg'
+	if (!TYPER[type]) return { error: 'Lenken er ikke et JPEG-, PNG- eller WebP-bilde' }
+	const buf = await res.arrayBuffer()
+	if (!buf.byteLength) return { error: 'Tomt bilde' }
+	if (buf.byteLength > MAKS) return { error: 'Bildet er for stort (maks 3 MB)' }
+	return { buf, type }
+}
+
+app.post('/api/admin/plakat/:mt/:id/lenke', async (c) => {
+	if (!(await isAdmin(c))) return c.json({ error: 'Krever admin' }, 403)
+	if (!c.env.IMAGES) return c.json({ error: 'Bildelagring er ikke satt opp' }, 500)
+	const f = film(c)
+	if (!f) return c.json({ error: 'Ugyldig film' }, 400)
+	const b = await c.req.json<{ url?: unknown }>().catch(() => ({} as { url?: unknown }))
+	const url = gyldigLenke(b.url)
+	if (!url) return c.json({ error: 'Lim inn en nettadresse (https://…)' }, 400)
+	const r = await hentBilde(url)
+	if ('error' in r) return c.json({ error: r.error }, 400)
+	return c.json({ ok: true, poster_path: await lagre(c, f, r.buf, r.type) })
 })
 
 // Fjern opplastet plakat: feltene blir tomme igjen (eller får plakaten fra TMDB hvis den har kommet dit)
