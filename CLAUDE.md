@@ -6,6 +6,7 @@ Struktur, API-ruter, valg og historikk: [ARBEIDSLOGG.md](ARBEIDSLOGG.md). Les de
 endringer, og legg nye punkter i kronologien når noe endres. Oppsett: [README.md](README.md).
 Status, arbeidsregler, lærdom og oppstartsprompt: [docs/sesjonsnotat.md](docs/sesjonsnotat.md). **Les først.**
 Plan for eventuell flytting til egen server: [docs/flytting.md](docs/flytting.md).
+Drift uten Claude: [docs/drift.md](docs/drift.md). Oppdater den når tjenester, hemmeligheter, nattjobber, kopier eller publisering endres.
 
 Live: <https://filmtip.fun> (fra punkt 214; appen heter «Filmtip» for brukerne) og <https://filmtips.hallgeirolsen.com>. Språk i appen, kommentarer og dokumentasjon: norsk bokmål.
 

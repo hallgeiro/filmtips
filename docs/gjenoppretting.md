@@ -33,8 +33,8 @@ beholder alle PIN-en sin, siden den tabellen ikke røres.
 Cloudflare D1 har **Time Travel**: databasen kan settes tilbake til et hvilket som helst minutt de siste 30 dagene
 (Workers Paid). Det overskriver hele databasen, også PIN-er og alt som er gjort etter tidspunktet, men kan angres.
 Time Travel finnes bare som kommando (`wrangler d1 time-travel restore filmtips --timestamp=…`) og API, ikke som
-knapp i dashbordet. Si fra til Claude med tidspunktet (norsk tid) og hva som skjedde. Claude trenger da et
-Cloudflare API-token med D1-tilgang for å gjøre det for deg; ellers må det gjøres fra en maskin med terminal.
+knapp i dashbordet. Kommandoene står i [drift.md](drift.md), og kjøres fra en maskin med terminal. Har du ikke det, kan Claude gjøre
+det med et Cloudflare API-token med D1-tilgang.
 
 ## Kopi utenfor Cloudflare
 
