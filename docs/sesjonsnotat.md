@@ -2,6 +2,8 @@
 
 Sist oppdatert 2027-01-02. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
+**2027-01-02 (punkt 615, samme tråd):** skanning av en boks der bare navnet er kjent («Essential Jacques Tati», «… Trilogy») foreslår filmene fra TMDB (samling, eller regissørens filmer med avkrysning). Tati-boksen lagt rett i D1; **Hallgeir må laste opp bildene selv** i box set-vinduet. Ingen skjemaendring.
+
 **2027-01-02 (punkt 614, samme tråd):** «Legg hele boksen i mitt bibliotek» øverst i bokslistene i Referanselister, og skanning tilbyr hele boksen når produktnavnet passer med en kjent boks (referanselistene eller Criterion). Chaplin-boksen og Fritt Vilt-boksen er rettet i D1 (punkt 613). Ingen skjemaendring. Ikke testet av eieren.
 
 **2027-01-02 (punkt 613, tråden «Legg til hele bokssett ved skanning»):** når strekkoden er en boks fra «Norske filmer på disk», kan alle filmene legges til med ett trykk, og boksen blir ett box set med strekkoden. Ingen D1-endring. Ikke testet av eieren på iPhone.

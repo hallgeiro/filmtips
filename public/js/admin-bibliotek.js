@@ -10,7 +10,9 @@ let scanStop = null;
 let addSel = null;
 let addFormats = new Set();
 let addTimer;
-let addBoksInfo = null; // navn, label og år for «Legg til alle som bokssett» (punkt 613)
+let addBoksInfo = null; // navn, label og år for «Legg til alle som bokssett» (punkt 613); velg: avkrysning (punkt 615)
+let addBoksValgt = new Set(); // filmene som er krysset av når boksen er et forslag fra navnet (punkt 615)
+const boksNokkel = (m) => `${m.media_type}:${m.id}`;
 let addBoks = null; // filmene i en boks fra «Norske filmer på disk» (punkt 480): blir stående til alle er valgt
 let addUtgave = null; // utgaven skanningen fant (serien hos Biblioteksentralen, punkt 470), legges inn med filmen
 let addLabel = null; // labelen fra strekkoden (labelkatalogen eller serien hos Biblioteksentralen, punkt 470)
@@ -225,15 +227,20 @@ function resetAddPick() {
 
 function renderAddResults(results) {
 	// Boks (punkt 613): «Legg til alle» øverst så hele boksen blir ett bokssett
-	const alle =
-		addBoks && addBoksInfo && results === addBoks && results.length > 1
-			? `<button class="add-alle w-full rounded-lg bg-emerald-600 py-3 px-3 font-semibold hover:bg-emerald-500">${ik('package')} Legg til alle ${results.length} som bokssett</button>`
-			: '';
+	const erBoks = addBoks && addBoksInfo && results === addBoks && results.length > 1;
+	const velg = erBoks && addBoksInfo.velg;
+	// Forslag fra navnet (punkt 615): trykk krysser av, knappen legger de avkryssede til som ett bokssett
+	const alle = !erBoks
+		? ''
+		: velg
+			? `<p class="text-xs text-slate-400">Kryss av filmene som er i boksen (fra ${esc(addBoksInfo.kilde || 'TMDB')}).</p><button class="add-alle w-full rounded-lg bg-emerald-600 py-3 px-3 font-semibold hover:bg-emerald-500 disabled:opacity-50" ${addBoksValgt.size ? '' : 'disabled'}>${ik('package')} Legg til ${addBoksValgt.size} valgte som bokssett</button>`
+			: `<button class="add-alle w-full rounded-lg bg-emerald-600 py-3 px-3 font-semibold hover:bg-emerald-500">${ik('package')} Legg til alle ${results.length} som bokssett</button>`;
 	$('#add-results').innerHTML = alle + results
 		.map(
 			(m) => `
 		<button data-add='${esc(JSON.stringify({ id: m.id, media_type: m.media_type, title: m.title, year: m.year, poster_path: m.poster_path }))}'
-			class="add-pick w-full flex gap-3 text-left bg-slate-900 rounded-lg p-2 hover:ring-2 hover:ring-amber-400">
+			class="add-pick w-full flex gap-3 text-left bg-slate-900 rounded-lg p-2 hover:ring-2 hover:ring-amber-400 ${velg && addBoksValgt.has(boksNokkel(m)) ? 'ring-2 ring-emerald-500' : ''}">
+			${velg ? `<span class="shrink-0 self-center text-lg ${addBoksValgt.has(boksNokkel(m)) ? 'text-emerald-400' : 'text-slate-600'}" aria-hidden="true">${addBoksValgt.has(boksNokkel(m)) ? '☑' : '☐'}</span>` : ''}
 			<div class="w-12 shrink-0 self-start aspect-[2/3] bg-slate-700 overflow-hidden">${posterTag(m.poster_path, m.title, 'w92')}</div>
 			<div class="min-w-0">
 				<div class="text-sm font-medium">${esc(m.title)} <span class="text-slate-400">${esc(m.year ?? '')}${m.media_type === 'tv' ? ' · TV' : ''}</span></div>
@@ -283,8 +290,11 @@ async function lookupBarcode(code) {
 			renderAddResults(r.results);
 		} else if (r.boks) {
 			addBoks = r.results;
-			addBoksInfo = { navn: r.product_title, label: r.boks_label || null, year: r.boks_year || null };
-			$('#add-status').textContent = `Strekkoden er en boks: «${r.product_title}» med ${r.boks} filmer (fra ${r.source}). Legg til alle som ett bokssett, eller trykk på hver film du vil legge til:`;
+			addBoksInfo = { navn: r.product_title, label: r.boks_label || null, year: r.boks_year || null, velg: !!r.boks_velg, kilde: r.source };
+			addBoksValgt = new Set();
+			$('#add-status').textContent = r.boks_velg
+				? `Strekkoden er trolig en boks: «${r.product_title}». Vi vet ikke hvilke filmer den har, så her er forslag fra ${r.source}.`
+				: `Strekkoden er en boks: «${r.product_title}» med ${r.boks} filmer (fra ${r.source}). Legg til alle som ett bokssett, eller trykk på hver film du vil legge til:`;
 			renderAddResults(addBoks);
 		} else if (r.product_title) {
 			$('#add-status').textContent = `Strekkoden gir: «${r.product_title}»${r.director ? `, regi ${r.director}` : ''}${r.source ? ` (fra ${r.source})` : ''}${r.label && r.label !== r.source ? `, label ${r.label}` : ''}. Velg riktig film:`;
@@ -352,7 +362,7 @@ $('#add-results').addEventListener('click', (e) => {
 	if (e.target.closest('.add-alle')) {
 		addSel = { alle: true };
 		addFormats = new Set(addFormatGuess ? [addFormatGuess] : []);
-		$('#add-picked').textContent = `Hele boksen: «${addBoksInfo.navn}» (${addBoks.length} filmer) som ett bokssett`;
+		$('#add-picked').textContent = `Hele boksen: «${addBoksInfo.navn}» (${valgteIBoksen().length} filmer) som ett bokssett`;
 		renderAddFormats();
 		$('#add-pick').classList.remove('hidden');
 		$('#add-pick').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -360,6 +370,12 @@ $('#add-results').addEventListener('click', (e) => {
 	}
 	const b = e.target.closest('.add-pick');
 	if (!b) return;
+	if (addBoks && addBoksInfo?.velg) {
+		const k = boksNokkel(JSON.parse(b.dataset.add));
+		addBoksValgt.has(k) ? addBoksValgt.delete(k) : addBoksValgt.add(k);
+		renderAddResults(addBoks);
+		return;
+	}
 	addSel = JSON.parse(b.dataset.add);
 	addFormats = new Set(addFormatGuess ? [addFormatGuess] : lib.format === 'Digital' ? ['Digital'] : []); // formatet fra strekkoden, eller Fil når bare Fil er valgt
 	$('#add-picked').textContent = `${addSel.title}${addSel.year ? ` (${addSel.year})` : ''}`;
@@ -408,16 +424,19 @@ $('#add-save').addEventListener('click', async () => {
 	}
 });
 
+// Filmene som skal i boksen: alle, eller de avkryssede når boksen er et forslag fra navnet (punkt 615)
+const valgteIBoksen = () => (addBoksInfo?.velg ? addBoks.filter((m) => addBoksValgt.has(boksNokkel(m))) : addBoks);
+
 // Hele boksen som ett bokssett (punkt 613): alle filmene legges til, og boksen blir én utgave med filmene i
 async function leggTilHeleBoksen() {
 	const knapp = $('#add-save');
 	knapp.disabled = true;
-	$('#add-status').textContent = `Legger til ${addBoks.length} filmer …`;
+	$('#add-status').textContent = `Legger til ${valgteIBoksen().length} filmer …`;
 	try {
 		const r = await api('/api/admin/library/add-boks', {
 			method: 'POST',
 			body: JSON.stringify({
-				films: addBoks.map((m) => ({ id: m.id, media_type: m.media_type })),
+				films: valgteIBoksen().map((m) => ({ id: m.id, media_type: m.media_type })),
 				formats: [...addFormats],
 				barcode: $('#add-code').value,
 				navn: addBoksInfo.navn,

@@ -13,7 +13,7 @@ import { boksnavn, filmerIDisken, finnNorskDisk, rensDiskTittel } from '../felle
 import { fellesLabel, kjentLabel } from '../felles/labelnavn'
 import { nfkNummer } from '../felles/norskefilmklassikere'
 import { filmInfoFor } from '../felles/filminfo'
-import { finnKjentBoks, type KjentBoks } from '../felles/kjente-bokser'
+import { boksFraNavn, finnKjentBoks, type KjentBoks } from '../felles/kjente-bokser'
 
 const app = new Hono<{ Bindings: Bindings }>()
 
@@ -301,10 +301,33 @@ app.get('/api/admin/barcode/:code', async (c) => {
 		return c.json({ code, own: null, known: hit, product_title: null, format_guess: known.format && FORMATS.includes(known.format) ? known.format : null, results: [hit] })
 	}
 
+	// Kjent boks (punkt 614): produktnavnet passer med en boks i referanselistene eller Criterion-katalogen
+	const kjentBoksSvar = (k: KjentBoks & { velg?: boolean }, kilde: string | null, fmt: string | null) =>
+		c.json({
+			code,
+			own: null,
+			known: null,
+			product_title: k.navn,
+			source: kilde ? `${kilde}, filmene fra ${k.kilde}` : k.kilde,
+			clean_title: null,
+			format_guess: fmt ?? k.format,
+			director: null,
+			boks: k.films.length,
+			boks_label: k.label,
+			boks_year: null,
+			boks_velg: !!k.velg, // punkt 615: filmene er et forslag, eieren krysser av
+			results: k.films,
+			note: null,
+		})
 	// «Norske filmer på disk» (punkt 480): IMDb-id gir riktig film direkte, ellers tittelsøk. En boks viser alle filmene.
 	const disk = finnNorskDisk(codes)
 	if (disk.length) {
 		const filmer = filmerIDisken(disk)
+		// Én rad som er en boks («Fritt Vilt Trilogien», punkt 615): samlingen hos TMDB
+		if (filmer.length === 1) {
+			const nb = await boksFraNavn(c, [disk[0].title]).catch(() => null)
+			if (nb) return kjentBoksSvar({ ...nb, label: disk[0].publisher ?? null }, 'Norske filmer på disk', disk[0].format && FORMATS.includes(disk[0].format) ? disk[0].format : null)
+		}
 		const boks = filmer.length > 1
 		const results: Hit[] = []
 		const sett = new Set<string>()
@@ -332,27 +355,10 @@ app.get('/api/admin/barcode/:code', async (c) => {
 	}
 
 	// Labelkatalogen (punkt 467): strekkodene fra labelenes nettbutikker
-	// Kjent boks (punkt 614): produktnavnet passer med en boks i referanselistene eller Criterion-katalogen
-	const kjentBoksSvar = (k: KjentBoks, kilde: string | null, fmt: string | null) =>
-		c.json({
-			code,
-			own: null,
-			known: null,
-			product_title: k.navn,
-			source: kilde ? `${kilde}, filmene fra ${k.kilde}` : k.kilde,
-			clean_title: null,
-			format_guess: fmt ?? k.format,
-			director: null,
-			boks: k.films.length,
-			boks_label: k.label,
-			boks_year: null,
-			results: k.films,
-			note: null,
-		})
 	const lab = await finnStrekkode(c.env.DB, codes).catch(() => null)
 	if (lab) {
-		const kb = await finnKjentBoks(c, [lab.box, lab.title]).catch(() => null)
-		if (kb) return kjentBoksSvar(kb, lab.label, lab.barcode_format)
+		const kb = (await finnKjentBoks(c, [lab.box, lab.title]).catch(() => null)) ?? (await boksFraNavn(c, [lab.box, lab.title]).catch(() => null))
+		if (kb) return kjentBoksSvar({ ...kb, label: kb.label ?? lab.label }, lab.label, lab.barcode_format)
 		const titles = tittelvarianter(lab.title)
 		const results: Hit[] = []
 		const sett = new Set<string>()
@@ -411,6 +417,11 @@ app.get('/api/admin/barcode/:code', async (c) => {
 			note = 'TMDB-søket feilet.'
 		}
 		if (p.director) results = medRegi(await regiTreff(c, p.director, p.titles.length ? p.titles : [cleanProductTitle(p.title)]), results, true).slice(0, 9)
+	}
+	// Boks der bare navnet er kjent (punkt 615): samling eller person hos TMDB, med avkrysning
+	if (p.title) {
+		const nb = await boksFraNavn(c, [rettTegn(p.title), ...p.titles], results.map((h) => h.title)).catch(() => null)
+		if (nb) return kjentBoksSvar({ ...nb, label: p.label ?? null }, p.source, p.format)
 	}
 	return c.json({
 		code,
