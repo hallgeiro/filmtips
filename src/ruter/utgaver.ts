@@ -328,7 +328,7 @@ app.put('/api/library/editions/:eid', async (c) => {
 // filmen ikke står med samme plate to ganger. Tom liste = vanlig utgave igjen.
 // Setter filmene i box set (utenom filmen det står under), i rekkefølge. Gir en feilmelding eller null.
 // Står filmen box setet står under i listen, får den den plassen; ellers beholder den plassen den hadde (punkt 362).
-async function setBoxFilms(c: Ctx, row: { id: number; library_id: number }, ids: unknown[]): Promise<string | null> {
+export async function setBoxFilms(c: Ctx, row: { id: number; library_id: number }, ids: unknown[]): Promise<string | null> {
 	const order = [...new Set(ids.map((x) => Math.trunc(Number(x))).filter((x) => x > 0))]
 	const wanted = order.filter((x) => x !== row.library_id)
 	const oldHead = await c.env.DB.prepare(`SELECT ord FROM edition_films WHERE edition_id = ? AND library_id = ?`).bind(row.id, row.library_id).first<number>('ord')

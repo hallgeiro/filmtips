@@ -6,7 +6,7 @@ import { directorSortKey, matchTitle } from '../felles/matching'
 import type { Match } from '../felles/matching'
 import { IMDB_RE, hitFrom, searchTmdb, shownTitle, tmdb } from '../felles/tmdb'
 import type { Hit } from '../felles/tmdb'
-import { removeEditionFormat } from './utgaver'
+import { MAX_BOX, cleanEdition, removeEditionFormat, setBoxFilms } from './utgaver'
 import { SHOP_UA } from '../felles/butikk'
 import { finnStrekkode } from '../felles/labelkatalog'
 import { boksnavn, filmerIDisken, finnNorskDisk, rensDiskTittel } from '../felles/norske-disker'
@@ -275,7 +275,24 @@ app.get('/api/admin/barcode/:code', async (c) => {
 	)
 		.bind(owner, ...codes, ...codes)
 		.first()
-	if (own) return c.json({ code, own, product_title: null, results: [] })
+	if (own) {
+		// Strekkoden er et box set i biblioteket (punkt 613): navnet og alle filmene, ikke bare filmen det står under
+		const box = await c.env.DB.prepare(
+			`SELECT e.id, e.edition FROM library_editions e JOIN library l ON l.id = e.library_id
+			 WHERE l.owner = ? AND e.barcode IN (${q}) AND e.id IN (SELECT edition_id FROM edition_films) ORDER BY e.id LIMIT 1`,
+		)
+			.bind(owner, ...codes)
+			.first<{ id: number; edition: string | null }>()
+		if (box) {
+			const { results: films } = await c.env.DB.prepare(
+				`SELECT COALESCE(NULLIF(l.tmdb_title, ''), l.title) AS title, l.year FROM edition_films f JOIN library l ON l.id = f.library_id WHERE f.edition_id = ? ORDER BY f.ord, l.title`,
+			)
+				.bind(box.id)
+				.all<{ title: string; year: number | null }>()
+			return c.json({ code, own: { ...own, boxset: { id: box.id, name: box.edition, films } }, product_title: null, results: [] })
+		}
+		return c.json({ code, own, product_title: null, results: [] })
+	}
 
 	const known = await knownBarcode(c, codes)
 	if (known) {
@@ -305,6 +322,9 @@ app.get('/api/admin/barcode/:code', async (c) => {
 			format_guess: disk[0].format && FORMATS.includes(disk[0].format) ? disk[0].format : null,
 			director: boks ? null : disk[0].director,
 			boks: boks ? filmer.length : null,
+			// Til «Legg til alle som bokssett» (punkt 613): utgiveren og året fra lista
+			boks_label: boks ? (disk[0].publisher ?? null) : null,
+			boks_year: boks ? (disk[0].year ?? null) : null,
 			results,
 			note: results.length ? null : 'TMDB fant ikke filmen. Søk på tittel under.',
 		})
@@ -430,6 +450,44 @@ app.post('/api/admin/library/add', async (c) => {
 	if ('error' in r) return c.json({ error: r.error }, r.status)
 	const { id, ...out } = r
 	return c.json({ ok: true, ...out, library_id: id }) // library_id: til box set-velgeren (punkt 433)
+})
+
+// Admin: hele boksen fra strekkoden på én gang (punkt 613, eieren 2027-01-02: «her bør det være et valg å ta med alle og
+// legge bokssettet som en utgave»). Hver film legges til (eller får formatet) som med «Legg til i biblioteket», og boksen
+// blir ett box set (én utgave i `library_editions` med filmene i `edition_films`) med navn, format, label, år og strekkode.
+// Tomme automatiske utgaver med samme format hos filmene slettes av `setBoxFilms`, så platen ikke står to ganger.
+app.post('/api/admin/library/add-boks', async (c) => {
+	const owner = await myLib(c)
+	if (!owner) return c.json({ error: 'Logg inn med navn og PIN for å endre biblioteket ditt' }, 403)
+	const b = await c.req.json<{ films?: { id?: number; media_type?: string }[]; formats?: string[]; barcode?: string; navn?: string; label?: string; year?: number }>().catch(() => null)
+	const films = (Array.isArray(b?.films) ? b!.films : []).slice(0, MAX_BOX)
+	if (!films.length) return c.json({ error: 'Ingen filmer i boksen' }, 400)
+	const formats = [...new Set((b?.formats ?? []).filter((f) => FORMATS.includes(f)))]
+	if (!formats.length) return c.json({ error: 'Velg minst ett format' }, 400)
+	const navn = String(b?.navn ?? '').trim()
+	if (!navn) return c.json({ error: 'Boksen mangler navn' }, 400)
+	const code = String(b?.barcode ?? '').replace(/\D/g, '')
+	const label = typeof b?.label === 'string' && b.label.trim() ? (kjentLabel(b.label.slice(0, 100)) ?? fellesLabel(b.label.slice(0, 100))) : null
+	const year = Math.trunc(Number(b?.year))
+	const ids: number[] = []
+	const lagt: { title: string; year: number; existed: boolean }[] = []
+	const feil: string[] = []
+	for (const f of films) {
+		const r = await addToLibrary(c, owner, Number(f?.id), f?.media_type === 'tv' ? 'tv' : 'movie', formats, '', undefined, label)
+		if ('error' in r) feil.push(r.error)
+		else if (!ids.includes(r.id)) ids.push(r.id), lagt.push({ title: r.title, year: r.year, existed: r.existed })
+	}
+	if (!ids.length) return c.json({ error: feil[0] ?? 'Fant ingen av filmene' }, 400)
+	const e = cleanEdition({ format: formats.join('|'), label, edition: navn, barcode: code.length >= 8 && code.length <= 14 ? code : null, released: year > 1880 && year < 2100 ? String(year) : null })!
+	const ins = await c.env.DB.prepare(
+		`INSERT INTO library_editions (library_id, format, label, edition, barcode, released, added_date) VALUES (?, ?, ?, ?, ?, ?, date('now'))`,
+	)
+		.bind(ids[0], e.format, e.label, e.edition, e.barcode, e.released)
+		.run()
+	const eid = Number(ins.meta.last_row_id)
+	const err = await setBoxFilms(c, { id: eid, library_id: ids[0] }, ids)
+	if (err) return c.json({ error: err }, 400)
+	return c.json({ ok: true, id: eid, library_id: ids[0], films: lagt, feil })
 })
 
 // Utgaven fra skanningen slik nettleseren sender den tilbake: bare kjente felt, korte og i riktig form
