@@ -305,7 +305,7 @@ app.get('/api/admin/barcode/:code', async (c) => {
 			format_guess: disk[0].format && FORMATS.includes(disk[0].format) ? disk[0].format : null,
 			director: boks ? null : disk[0].director,
 			boks: boks ? filmer.length : null,
-			// Til «Legg til alle som bokssett» (punkt 612): utgiveren og året fra lista
+			// Til «Legg til alle som bokssett» (punkt 613): utgiveren og året fra lista
 			boks_label: boks ? (disk[0].publisher ?? null) : null,
 			boks_year: boks ? (disk[0].year ?? null) : null,
 			results,
@@ -435,7 +435,7 @@ app.post('/api/admin/library/add', async (c) => {
 	return c.json({ ok: true, ...out, library_id: id }) // library_id: til box set-velgeren (punkt 433)
 })
 
-// Admin: hele boksen fra strekkoden på én gang (punkt 612, eieren 2027-01-02: «her bør det være et valg å ta med alle og
+// Admin: hele boksen fra strekkoden på én gang (punkt 613, eieren 2027-01-02: «her bør det være et valg å ta med alle og
 // legge bokssettet som en utgave»). Hver film legges til (eller får formatet) som med «Legg til i biblioteket», og boksen
 // blir ett box set (én utgave i `library_editions` med filmene i `edition_films`) med navn, format, label, år og strekkode.
 // Tomme automatiske utgaver med samme format hos filmene slettes av `setBoxFilms`, så platen ikke står to ganger.

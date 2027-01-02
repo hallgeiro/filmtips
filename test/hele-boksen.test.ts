@@ -1,4 +1,4 @@
-// «Legg til alle som bokssett» ved skanning (punkt 612): alle filmene i boksen legges til, og boksen blir én utgave
+// «Legg til alle som bokssett» ved skanning (punkt 613): alle filmene i boksen legges til, og boksen blir én utgave
 // (box set) med navn, format, label, år og strekkode. En film som fantes fra før får boksen som utgave.
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { api, DB, lagSkjema, loggInn } from './hjelp'
@@ -24,7 +24,7 @@ function falskTmdb() {
 	})
 }
 
-describe('hele boksen som bokssett (punkt 612)', () => {
+describe('hele boksen som bokssett (punkt 613)', () => {
 	it('legger til alle filmene og lager ett box set med strekkoden', async () => {
 		// Eggs finnes fra før på DVD
 		const eggs = Number((await DB.prepare(`INSERT INTO library (title, tmdb_title, tmdb_id, year, formats, owner, media_type) VALUES ('Eggs', 'Eggs', 302, 1995, 'DVD', 'Hallgeir', 'movie')`).run()).meta.last_row_id)

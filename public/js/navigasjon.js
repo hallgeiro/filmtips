@@ -121,10 +121,12 @@ document.addEventListener(
 // visning (åpen liste, filmkveld, Sett, Vil se, Å rette), og til slutt til Søk, før appen forlates. Etter hvert trykk
 // sammenlignes visningen med den forrige; er den endret, legges det inn et historikk-steg med visningen. Tilbake viser
 // visningen fra steget igjen, uten å legge inn et nytt.
-const START_VIEW = { tab: 'search', sub: 'lists', list: null, combined: null, night: null };
+const START_VIEW = { tab: 'search', sub: 'lists', list: null, combined: null, night: null, ref: '' };
 const currentTab = () => document.querySelector('.tab.bg-amber-400')?.dataset.tab || 'search';
-const currentView = () => ({ tab: currentTab(), sub: listsSub, list: listId, combined: combinedKey, night: nightId });
-const viewKey = (v) => JSON.stringify([v.tab, v.tab === 'lists' ? [v.sub, v.list, v.combined] : null, v.tab === 'nights' ? v.night : null]);
+// ref: nivået i Referanselister (punkt 612), så tilbake går ett nivå opp, f.eks. fra DVDBeaver 2025 til DVDBeaver
+const refNiva = () => (listsUi.section === 'ref' ? listsUi.refSti.join(' / ') : '');
+const currentView = () => ({ tab: currentTab(), sub: listsSub, list: listId, combined: combinedKey, night: nightId, ref: refNiva() });
+const viewKey = (v) => JSON.stringify([v.tab, v.tab === 'lists' ? [v.sub, v.list, v.combined, v.list || v.combined ? '' : v.ref || ''] : null, v.tab === 'nights' ? v.night : null]);
 let lastViewKey = viewKey(START_VIEW);
 let pendingView = null;
 
@@ -153,6 +155,12 @@ function restoreView(v) {
 		if (!v.list && !v.combined && v.sub !== listsSub) {
 			listsSub = v.sub;
 			applyListsSub();
+		}
+		// Et nivå i Referanselister: opp ett nivå står raden man kom fra der den sto (se refGaa i lister.js)
+		if (!v.list && !v.combined && listsUi.section === 'ref' && (v.ref || '') !== refNiva()) {
+			refGaa(v.ref ? v.ref.split(' / ') : []);
+			lastViewKey = viewKey(currentView());
+			return;
 		}
 	}
 	if (v.tab === 'nights') {

@@ -10,7 +10,7 @@ let scanStop = null;
 let addSel = null;
 let addFormats = new Set();
 let addTimer;
-let addBoksInfo = null; // navn, label og år for «Legg til alle som bokssett» (punkt 612)
+let addBoksInfo = null; // navn, label og år for «Legg til alle som bokssett» (punkt 613)
 let addBoks = null; // filmene i en boks fra «Norske filmer på disk» (punkt 480): blir stående til alle er valgt
 let addUtgave = null; // utgaven skanningen fant (serien hos Biblioteksentralen, punkt 470), legges inn med filmen
 let addLabel = null; // labelen fra strekkoden (labelkatalogen eller serien hos Biblioteksentralen, punkt 470)
@@ -224,7 +224,7 @@ function resetAddPick() {
 }
 
 function renderAddResults(results) {
-	// Boks (punkt 612): «Legg til alle» øverst så hele boksen blir ett bokssett
+	// Boks (punkt 613): «Legg til alle» øverst så hele boksen blir ett bokssett
 	const alle =
 		addBoks && addBoksInfo && results === addBoks && results.length > 1
 			? `<button class="add-alle w-full rounded-lg bg-emerald-600 py-3 px-3 font-semibold hover:bg-emerald-500">${ik('package')} Legg til alle ${results.length} som bokssett</button>`
@@ -399,7 +399,7 @@ $('#add-save').addEventListener('click', async () => {
 	}
 });
 
-// Hele boksen som ett bokssett (punkt 612): alle filmene legges til, og boksen blir én utgave med filmene i
+// Hele boksen som ett bokssett (punkt 613): alle filmene legges til, og boksen blir én utgave med filmene i
 async function leggTilHeleBoksen() {
 	const knapp = $('#add-save');
 	knapp.disabled = true;

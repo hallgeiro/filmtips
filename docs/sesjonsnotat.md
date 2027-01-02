@@ -2,7 +2,9 @@
 
 Sist oppdatert 2027-01-02. Formålet er at neste økt (som ikke husker denne) kan fortsette uten å spørre om det samme igjen. Les «Start her neste sesjon», «Regler som gjelder hele tiden» og «Bestemt for neste økt» først. Full kronologi og API-oversikt står i [../ARBEIDSLOGG.md](../ARBEIDSLOGG.md). Arbeidsmåten står i [../CLAUDE.md](../CLAUDE.md), og den gjelder foran alt annet her.
 
-**2027-01-02 (punkt 612, tråden «Legg til hele bokssett ved skanning»):** når strekkoden er en boks fra «Norske filmer på disk», kan alle filmene legges til med ett trykk, og boksen blir ett box set med strekkoden. Ingen D1-endring. Ikke testet av eieren på iPhone.
+**2027-01-02 (punkt 613, tråden «Legg til hele bokssett ved skanning»):** når strekkoden er en boks fra «Norske filmer på disk», kan alle filmene legges til med ett trykk, og boksen blir ett box set med strekkoden. Ingen D1-endring. Ikke testet av eieren på iPhone.
+
+**2027-01-02 (punkt 612, samme tråd):** 46 bokser står nå som egne rader i Tim Lucas' topp 10 (2026) og Woulda Coulda Shoulda 2021–2026, rett i D1. Uten plakat ennå. Ikke sett av eieren.
 
 **2027-01-02 (punkt 611, samme tråd):** «Plakat fra lenke» i filmvinduet (admin): lim inn et bilde fra DVDBeaver eller en Letterboxd-side. TV-seriene i DVDBeaver-listene (Lonesome Dove, Broken Trail m.fl.) peker nå på TV-id-en, og Small Axe har plakater. Ikke testet av eieren.
 
@@ -11,6 +13,8 @@ Sist oppdatert 2027-01-02. Formålet er at neste økt (som ikke husker denne) ka
 **2027-01-02 (punkt 609, samme tråd):** «TV på Blu-ray» for hvert år 2020–2026 og årets labels som tekst øverst i hvert år, rett i D1. Ingen skjemaendring.
 
 **2027-01-02 (punkt 608, tråden om DVDBeaver):** bokser utenfor topp ti for 2020–2023, Woulda Coulda Shoulda, film noir og giallo for 2020–2026, fire ekstra 2026-lister og favorittkommentatorene som tekst per år, alt rett i D1. Ingen skjemaendring.
+
+**2027-01-02 (punkt 612, tråden «Gjør Referanselister lettere å navigere»):** Referanselister er mapper med én side per nivå, sti øverst, ← ett nivå opp (også tilbake og sveip) og søk som viser stien. Eieren valgte forslag A av tre. Ingen D1-endring. Ikke sett på en ekte iPhone.
 
 **2027-01-01 kveld (punkt 606, samme tråd):** Bokser teller som én liste i tallet bak året og bak DVDBeaver (2019 = 3, ikke 11). Ingen D1-endring.
 
