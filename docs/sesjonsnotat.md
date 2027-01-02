@@ -10,6 +10,8 @@ Sist oppdatert 2027-01-02. Formålet er at neste økt (som ikke husker denne) ka
 
 **2027-01-02 (punkt 608, tråden om DVDBeaver):** bokser utenfor topp ti for 2020–2023, Woulda Coulda Shoulda, film noir og giallo for 2020–2026, fire ekstra 2026-lister og favorittkommentatorene som tekst per år, alt rett i D1. Ingen skjemaendring.
 
+**2027-01-02 (punkt 612, tråden «Gjør Referanselister lettere å navigere»):** Referanselister er mapper med én side per nivå, sti øverst, ← ett nivå opp (også tilbake og sveip) og søk som viser stien. Eieren valgte forslag A av tre. Ingen D1-endring. Ikke sett på en ekte iPhone.
+
 **2027-01-01 kveld (punkt 606, samme tråd):** Bokser teller som én liste i tallet bak året og bak DVDBeaver (2019 = 3, ikke 11). Ingen D1-endring.
 
 **2027-01-01 kveld (punkt 605, tråden «Gjør listevisning til standard i Lister»):** knappen ▦/☰ er tilbake i Referanselister, ved søkefeltet, og bytter visning på nivåene under de to øverste (f.eks. Sjangerlister). Ingen D1-endring. Kategorien heter nå «Regissører» i D1 (punkt 603, rettet igjen 2.1.).
