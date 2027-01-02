@@ -13,6 +13,7 @@ export type TingAProve = {
 }
 
 export const TING_A_PROVE: TingAProve[] = [
+	{ id: 'p616', punkt: '616', dato: '2027-01-02', tittel: 'Gjør om til bokssett', prove: 'Skann Herzog-boksen (BFI) eller del Toro-trilogien: meldingen skal si at du har bokssettet, med alle filmene. Skann så en film du har, og trykk «Er det en boks?»: er det en vanlig film, står det «Fant ingen boks».' },
 	{ id: 'p615', punkt: '615', dato: '2027-01-02', tittel: 'Boks der bare navnet er kjent', prove: 'Skann en boks du ikke har, der appen før bare fant navnet (f.eks. en regissørboks). Appen skal si «Strekkoden er trolig en boks» og vise regissørens filmer. Kryss av filmene i boksen, trykk «Legg til N valgte som bokssett», velg format og lagre.' },
 	{ id: 'p614', punkt: '614', dato: '2027-01-02', tittel: 'Hele boksen fra en boksliste', prove: 'Åpne Lister → Referanselister → Nettsteder → DVDBeaver → 2025 → Bokser og en boks du ikke har. Trykk «Legg hele boksen i mitt bibliotek» og OK. Filmene skal stå i biblioteket, og boksen under Utgaver som box set. Trykk igjen: appen skal si at boksen allerede er i biblioteket.' },
 	{ id: 'p613', punkt: '613', dato: '2027-01-02', tittel: 'Legg til hele bokssettet ved skanning', prove: 'Skann Bent Hamer Samlebox i Bibliotek → Legg til film. Trykk «Legg til alle 8 som bokssett» øverst, velg Blu-ray og lagre. Alle åtte filmene skal stå i biblioteket, og i filmvinduet til én av dem skal boksen stå under Utgaver som box set med alle filmene. Skann igjen: appen skal si at den allerede er i biblioteket.' },
