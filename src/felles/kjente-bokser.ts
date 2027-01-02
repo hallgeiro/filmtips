@@ -4,7 +4,7 @@
 //    «Navn (Label, 4K UHD)» (punkt 590/595), og 2) Criterion-boksene i labelkatalogen (`label_releases.box`), der
 //    filmene bare har tittel og år og slås opp i TMDB. Leser bare; ingen D1-endring.
 import type { Ctx } from './typer'
-import { searchTmdb, type Hit } from './tmdb'
+import { hitFrom, searchTmdb, tmdb, type Hit } from './tmdb'
 import { tittelNokkel } from './varsler'
 
 export type KjentBoks = { navn: string; label: string | null; format: string | null; films: Hit[]; kilde: string }
@@ -64,3 +64,76 @@ export async function finnKjentBoks(c: Ctx, titler: (string | null | undefined)[
 	})
 	return films.length > 1 ? { navn: boks, label: 'Criterion', format: null, films, kilde: 'labelkatalogen (Criterion)' } : null
 }
+
+// ---------- Boks der bare navnet er kjent (punkt 615) ----------
+// Eieren 2027-01-02 skannet «Essential Jacques Tati» (StudioCanal): UPCitemdb kjente navnet, men TMDB hadde ingen film med
+// det navnet og ingen kjent boks het det samme. Ser navnet ut som en boks, prøves 1) en samling hos TMDB («Fritt Vilt
+// Trilogien» → samlingen med de tre filmene) og 2) en person («Jacques Tati» → filmene han har regissert, ellers spilt i).
+// Fra en person vet vi ikke hvilke filmer boksen har, så eieren krysser av (`velg: true`).
+export const BOKSORD =
+	/\b(collection|complete|essential|essentials|box ?set|boxset|boks|box|trilogy|trilogien|trilogi|quadrilogy|anthology|samleboks|samlebox|samling|samlingen|filmsamling|the films of|films of|\d+ films?|\d+ filmer|double feature|volume \w+|vol\.? ?\d+|masterpiece|masterworks|legacy|ultimate|definitive)\b/i
+
+// Navnet uten boksord, format og parenteser: «Essential Jacques Tati (Blu-ray)» → «Jacques Tati»
+export function kjerneNavn(t: string): string {
+	return t
+		.replace(/[\[(][^\])]*[\])]/g, ' ')
+		.replace(/\b(blu-?ray|dvd|4k|uhd|ultra hd|limited edition|special edition|edition|remastered|restored)\b/gi, ' ')
+		.replace(new RegExp(BOKSORD.source, 'gi'), ' ')
+		.replace(/^\s*(the|a)\s+/i, '')
+		.replace(/\s+(the|of|and|&)\s*$/i, '')
+		.replace(/[:\-–,&+]+/g, ' ')
+		.replace(/\s{2,}/g, ' ')
+		.trim()
+}
+
+export type NavnBoks = KjentBoks & { velg: boolean }
+
+// Ord som alene sier at det er en boks. «Complete», «Essential» o.l. kan også stå på én film («The Complete Metropolis»).
+const STERKE = /\b(collection|box ?set|boxset|boks|trilogy|trilogien|trilogi|quadrilogy|anthology|samleboks|samlebox|samling|samlingen|filmsamling|films of|\d+ films|\d+ filmer|double feature|volume \w+|vol\.? ?\d+)\b/i
+
+// `filmtitler`: titlene TMDB fant på produktnavnet. Er kjernen selv en film og boksordet svakt, er det én film.
+export async function boksFraNavn(c: Ctx, titler: (string | null | undefined)[], filmtitler: string[] = []): Promise<NavnBoks | null> {
+	const navn = titler.find((t): t is string => !!t && BOKSORD.test(t))
+	if (!navn) return null
+	const kjerne = kjerneNavn(navn)
+	if (kjerne.length < 3) return null
+	const k = tittelNokkel(kjerne)
+	if (!STERKE.test(navn) && filmtitler.some((t) => tittelNokkel(t) === k)) return null
+	const lik = (a: string) => {
+		const x = tittelNokkel(a.replace(/\s*[-–]?\s*(collection|samling|samlingen|filmsamling)$/i, ''))
+		return x === k || ` ${x} `.includes(` ${k} `) || ` ${k} `.includes(` ${x} `)
+	}
+	// 1) Samling
+	try {
+		const s = await tmdb(c, '/search/collection', { query: kjerne, language: 'en-US' })
+		const treff = ((s.results ?? []) as any[]).find((r) => lik(String(r.name ?? '')) || lik(String(r.original_name ?? '')))
+		if (treff) {
+			const col = await tmdb(c, `/collection/${treff.id}`, { language: 'en-US' })
+			const films = ((col.parts ?? []) as any[])
+				.filter((p) => p.release_date)
+				.sort((a, b) => String(a.release_date).localeCompare(String(b.release_date)))
+				.map((p) => hitFrom(p, 'movie'))
+			if (films.length > 1) return { navn: rensNavn(navn), label: null, format: null, films, kilde: 'samlingen hos TMDB', velg: false }
+		}
+	} catch {}
+	// 2) Person: regi først, ellers roller
+	try {
+		const s = await tmdb(c, '/search/person', { query: kjerne, language: 'en-US' })
+		const p = ((s.results ?? []) as any[]).find((r) => tittelNokkel(String(r.name ?? '')) === k)
+		if (!p) return null
+		const cr = await tmdb(c, `/person/${p.id}/movie_credits`, { language: 'en-US' })
+		const regi = ((cr.crew ?? []) as any[]).filter((m) => m.job === 'Director')
+		const liste = regi.length >= 2 ? regi : ((cr.cast ?? []) as any[])
+		const sett = new Set<number>()
+		const films = liste
+			.filter((m) => m.release_date && !sett.has(m.id) && (sett.add(m.id), true))
+			.sort((a, b) => String(a.release_date).localeCompare(String(b.release_date)))
+			.slice(0, 50)
+			.map((m) => hitFrom(m, 'movie'))
+		if (films.length > 1) return { navn: rensNavn(navn), label: null, format: null, films, kilde: `${regi.length >= 2 ? 'filmene regissert av' : 'filmene med'} ${p.name} hos TMDB`, velg: true }
+	} catch {}
+	return null
+}
+
+// Boksnavnet slik det vises: uten format og butikkmerknader i parentes
+const rensNavn = (t: string) => t.replace(/\s*[\[(][^\])]*(blu-?ray|dvd|4k|uhd|edition|region|disc)[^\])]*[\])]/gi, '').replace(/\s{2,}/g, ' ').trim()
