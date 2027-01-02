@@ -86,6 +86,8 @@ export function kjerneNavn(t: string): string {
 		.trim()
 }
 
+export const CRITERION = /\(?\s*the criterion collection\s*\)?|criterion collection\s*:?/gi
+
 export type NavnBoks = KjentBoks & { velg: boolean }
 
 // Ord som alene sier at det er en boks. «Complete», «Essential» o.l. kan også stå på én film («The Complete Metropolis»).
@@ -93,7 +95,8 @@ const STERKE = /\b(collection|box ?set|boxset|boks|trilogy|trilogien|trilogi|qua
 
 // `filmtitler`: titlene TMDB fant på produktnavnet. Er kjernen selv en film og boksordet svakt, er det én film.
 export async function boksFraNavn(c: Ctx, titler: (string | null | undefined)[], filmtitler: string[] = []): Promise<NavnBoks | null> {
-	const navn = titler.find((t): t is string => !!t && BOKSORD.test(t))
+	// «Stalker - The Criterion Collection» er én film: serienavnet hos butikken teller ikke som boksord (punkt 616)
+	const navn = titler.map((t) => (t ?? '').replace(CRITERION, ' ').replace(/\s{2,}/g, ' ').trim()).find((t) => !!t && BOKSORD.test(t))
 	if (!navn) return null
 	const kjerne = kjerneNavn(navn)
 	if (kjerne.length < 3) return null

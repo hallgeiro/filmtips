@@ -11,6 +11,7 @@ let addSel = null;
 let addFormats = new Set();
 let addTimer;
 let addBoksInfo = null; // navn, label og år for «Legg til alle som bokssett» (punkt 613); velg: avkrysning (punkt 615)
+let boksForslag = null; // «Gjør om til bokssett» for en strekkode som står på én film (punkt 616)
 let addBoksValgt = new Set(); // filmene som er krysset av når boksen er et forslag fra navnet (punkt 615)
 const boksNokkel = (m) => `${m.media_type}:${m.id}`;
 let addBoks = null; // filmene i en boks fra «Norske filmer på disk» (punkt 480): blir stående til alle er valgt
@@ -259,7 +260,7 @@ function renderAddFormats() {
 	).join('');
 }
 
-async function lookupBarcode(code) {
+async function lookupBarcode(code, sjekkBoks = false) {
 	code = String(code).replace(/\D/g, '');
 	addError('');
 	resetAddPick();
@@ -268,18 +269,27 @@ async function lookupBarcode(code) {
 	addUtgave = null;
 	addBoks = null;
 	addBoksInfo = null;
+	boksForslag = null;
 	$('#add-results').innerHTML = '';
 	if (code.length < 8 || code.length > 14) return addError('Strekkoden må være 8–14 siffer.');
 	$('#add-status').textContent = 'Slår opp…';
 	try {
-		const r = await api('/api/admin/barcode/' + code);
+		const r = await api('/api/admin/barcode/' + code + (sjekkBoks ? '?boks=1' : ''));
 		if (r.own?.boxset) {
 			const bs = r.own.boxset;
 			$('#add-status').innerHTML = `Allerede i biblioteket som bokssettet «${esc(bs.name || 'uten navn')}» med ${bs.films.length} filmer: ${bs.films.map((f) => esc(f.title)).join(', ')}. <button class="underline text-amber-400" data-apne-boks="${bs.id}">Åpne bokssettet</button> for å endre filmene.`;
 			return;
 		}
+		if (r.own && r.boks_forslag) {
+			// Strekkoden står på én film, men er trolig en boks (punkt 616)
+			boksForslag = r.boks_forslag;
+			$('#add-status').innerHTML = `Strekkoden står på ${esc(r.own.title)}${r.own.year ? ` (${esc(r.own.year)})` : ''} i biblioteket ditt, men er trolig boksen «${esc(boksForslag.navn)}» (fra ${esc(boksForslag.kilde)}). <button class="underline text-amber-400" data-gjor-boks>Gjør om til bokssett</button>`;
+			return;
+		}
 		if (r.own) {
-			$('#add-status').textContent = `Allerede i biblioteket: ${r.own.title}${r.own.year ? ` (${r.own.year})` : ''} – ${r.own.formats.split('|').join(' · ')}. Søk på tittel for å legge til et annet format.`;
+			// Oppslagstjenestene spørres bare når man trykker «Er det en boks?» (punkt 616), så vanlige skanninger er raske
+			const sjekk = sjekkBoks ? ' Fant ingen boks med denne strekkoden.' : ` <button class="underline text-amber-400" data-sjekk-boks="${esc(code)}">Er det en boks?</button>`;
+			$('#add-status').innerHTML = `Allerede i biblioteket: ${esc(r.own.title)}${r.own.year ? ` (${esc(r.own.year)})` : ''} – ${esc(r.own.formats.split('|').join(' · '))}. Søk på tittel for å legge til et annet format.${sjekk}`;
 			return;
 		}
 		addFormatGuess = r.format_guess || null;
@@ -355,6 +365,19 @@ $('#add-q').addEventListener('input', () => {
 	addTimer = setTimeout(searchAdd, 400);
 });
 $('#add-status').addEventListener('click', (e) => {
+	if (e.target.closest('[data-gjor-boks]') && boksForslag) {
+		const f = boksForslag;
+		addBoks = f.films;
+		addBoksInfo = { navn: f.navn, label: f.label || null, year: null, velg: f.velg, kilde: f.kilde };
+		addFormatGuess = f.format || null;
+		// Filmen strekkoden står på er krysset av fra før; resten krysser man av selv
+		addBoksValgt = new Set(f.velg && f.own_tmdb_id ? [`movie:${f.own_tmdb_id}`] : []);
+		$('#add-status').textContent = f.velg ? `Kryss av filmene som er i «${f.navn}».` : `«${f.navn}» med ${f.films.length} filmer. Filmene du har fra før, får boksen som utgave.`;
+		renderAddResults(addBoks);
+		return;
+	}
+	const sb = e.target.closest('[data-sjekk-boks]');
+	if (sb) return lookupBarcode(sb.dataset.sjekkBoks, true);
 	const b = e.target.closest('[data-apne-boks]');
 	if (b) closeAdd().then(() => openBoxSet(Number(b.dataset.apneBoks)));
 });

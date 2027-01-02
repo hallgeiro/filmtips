@@ -292,7 +292,11 @@ app.get('/api/admin/barcode/:code', async (c) => {
 				.all<{ title: string; year: number | null }>()
 			return c.json({ code, own: { ...own, boxset: { id: box.id, name: box.edition, films } }, product_title: null, results: [] })
 		}
-		return c.json({ code, own, product_title: null, results: [] })
+		// Strekkoden står på én film, men er trolig en boks (punkt 616, eieren 2027-01-02: Chaplin, Tati og Melville fra
+		// CLZ sto som én film): labelkatalogen alltid, oppslagstjenestene bare med ?boks=1 («Er det en boks?»), så
+		// vanlige skanninger av egne filmer er raske og uten eksterne kall
+		const forslag = await boksForslag(c, codes, own, c.req.query('boks') === '1').catch(() => null)
+		return c.json({ code, own, product_title: null, results: [], ...(forslag ? { boks_forslag: forslag } : {}) })
 	}
 
 	const known = await knownBarcode(c, codes)
@@ -486,6 +490,30 @@ app.post('/api/admin/library/add', async (c) => {
 	const { id, ...out } = r
 	return c.json({ ok: true, ...out, library_id: id }) // library_id: til box set-velgeren (punkt 433)
 })
+
+// Boksforslag for en strekkode som står på én film i biblioteket (punkt 616). Labelkatalogen først, så oppslagstjenestene.
+// Filmen strekkoden står på, er alltid med (først hvis forslaget ikke har den).
+async function boksForslag(c: Ctx, codes: string[], own: Record<string, unknown>, ekstern: boolean) {
+	const lab = await finnStrekkode(c.env.DB, codes).catch(() => null)
+	let titler: (string | null)[] = []
+	let kilde: string | null = null
+	let label: string | null = null
+	let format: string | null = null
+	if (lab) (titler = [lab.box, lab.title]), (kilde = lab.label), (label = lab.label), (format = lab.barcode_format)
+	else {
+		if (!ekstern) return null
+		const p = await productTitle(c.env, codes[0])
+		if (!p.title) return null
+		titler = [rettTegn(p.title), cleanProductTitle(p.title), ...p.titles]
+		;(kilde = p.source), (label = p.label ?? null), (format = p.format)
+	}
+	const ownTitle = String(own.title ?? '')
+	const kb = (await finnKjentBoks(c, titler).catch(() => null)) ?? (await boksFraNavn(c, titler, [ownTitle]).catch(() => null))
+	if (!kb) return null
+	const ownId = Number(own.tmdb_id)
+	const films = kb.films.some((f) => f.id === ownId) || !ownId ? kb.films : [{ id: ownId, media_type: 'movie' as const, title: ownTitle, original_title: null, year: own.year ? String(own.year) : null, poster_path: (own.poster_path as string) ?? null, overview: '' }, ...kb.films]
+	return { navn: kb.navn, label: kb.label ?? label, format: format ?? kb.format, velg: !!(kb as { velg?: boolean }).velg, kilde: kilde ? `${kilde}, filmene fra ${kb.kilde}` : kb.kilde, films, own_tmdb_id: ownId || null }
+}
 
 // Admin: hele boksen fra strekkoden på én gang (punkt 613, eieren 2027-01-02: «her bør det være et valg å ta med alle og
 // legge bokssettet som en utgave»). Hver film legges til (eller får formatet) som med «Legg til i biblioteket», og boksen
